@@ -1,21 +1,26 @@
-import { useCallback, useState } from "react";
-import { Text, View, StyleSheet, TextInput, Pressable, ScrollView, Image } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
-import { getTrend, type Recipe } from "../../lib/api-recipe";
+import { useCallback, useMemo } from "react";
+import { Text, View, StyleSheet, TextInput, Pressable, ScrollView } from "react-native";
+import { useRouter } from "expo-router";
+import { formatRelativeTime, getForkTypeLabel, getTrend } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
+import { useFocusedRequest } from "../../hooks/useFocusedRequest";
+import { RecipeCard } from "../../components/RecipeCard";
 import { colors, textStyles } from "../../theme";
 
 export default function Index() {
   const router = useRouter();
   const { token } = useAuth();
-  const [trendRecipes, setTrendRecipes] = useState<Recipe[]>([]);
+  const fetchTrend = useCallback(() => getTrend(token).then((res) => res.data), [token]);
+  const { data } = useFocusedRequest(fetchTrend);
+  const trendRecipes = useMemo(() => data ?? [], [data]);
 
-  useFocusEffect(
-    useCallback(() => {
-      getTrend(token)
-        .then((res) => setTrendRecipes(res.data))
-        .catch(() => setTrendRecipes([]));
-    }, [token])
+  const recentArrangements = useMemo(
+    () =>
+      [...trendRecipes]
+        .filter((recipe) => recipe.is_fork)
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, 10),
+    [trendRecipes]
   );
 
   return (
@@ -38,17 +43,9 @@ export default function Index() {
       <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.listContainer}>
 
         {trendRecipes.map((recipe) => (
-          <Pressable key={recipe.id} style={styles.recipe} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
-            {recipe.thumbnail ? (
-              <Image style={styles.recipeImage} source={{ uri: recipe.thumbnail }} />
-            ) : (
-              <View style={[styles.recipeImage, styles.recipeImagePlaceholder]} />
-            )}
-            <View style={styles.recipeExplain}>
-              <Text style={textStyles.h3Text}>{recipe.title}</Text>
-              <Text style={textStyles.text}>{recipe.owner.username}</Text>
-            </View>
-          </Pressable>
+          <RecipeCard key={recipe.id} recipe={recipe} width={300}>
+            <Text style={textStyles.text}>{recipe.owner.username}</Text>
+          </RecipeCard>
         ))}
 
         {trendRecipes.length === 0 ? <Text style={textStyles.text}>まだ公開されたレシピがありません。</Text> : null}
@@ -56,37 +53,29 @@ export default function Index() {
       </ScrollView>
 
       <View style={styles.rowBetween}>
-        <Text style={textStyles.h2Text}>レシピの更新</Text>
-        <Text style={textStyles.text}>すべて見る</Text>
+        <Text style={textStyles.h2Text}>新しいアレンジ</Text>
       </View>
 
       <ScrollView style={styles.updateScrollView} contentContainerStyle={styles.listContainer}>
 
-        <View style={styles.update}>
-          <View style={styles.rowStartExpand}>
-            <Image style={styles.userIcon} />
-            <View style={styles.updateInfo}>
-              <Text style={textStyles.h4Text}>田中さんがアレンジしました</Text>
-              <Text style={textStyles.text}>10分前</Text>
-              <View style={styles.updateMessage}>
-                <Text style={textStyles.h4Text}>カレーのスパイスにクミンを追加しました。</Text>
+        {recentArrangements.map((recipe) => (
+          <Pressable key={recipe.id} style={styles.update} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
+            <View style={styles.rowStartExpand}>
+              <View style={styles.userIcon} />
+              <View style={styles.updateInfo}>
+                <Text style={textStyles.h4Text}>
+                  {recipe.owner.username}さんが{getForkTypeLabel(recipe.fork_type)}しました
+                </Text>
+                <Text style={textStyles.text}>{formatRelativeTime(recipe.created_at)}</Text>
+                <View style={styles.updateMessage}>
+                  <Text style={textStyles.h4Text}>{recipe.title}</Text>
+                </View>
               </View>
             </View>
-          </View>
-        </View>
+          </Pressable>
+        ))}
 
-        <View style={styles.update}>
-          <View style={styles.rowStartExpand}>
-            <Image style={styles.userIcon} />
-            <View style={styles.updateInfo}>
-              <Text style={textStyles.h4Text}>佐藤さんがアレンジしました</Text>
-              <Text style={textStyles.text}>1時間前</Text>
-              <View style={styles.updateMessage}>
-                <Text style={textStyles.h4Text}>じゃがいもを大根に置き換えました。</Text>
-              </View>
-            </View>
-          </View>
-        </View>
+        {recentArrangements.length === 0 ? <Text style={textStyles.text}>まだアレンジされたレシピがありません。</Text> : null}
 
       </ScrollView>
     </ScrollView>
@@ -151,25 +140,6 @@ const styles = StyleSheet.create({
     borderRadius: 17.5,
     marginRight: 10,
     backgroundColor: colors.outline,
-  },
-  recipe: {
-    backgroundColor: colors.primary,
-    height: 350,
-    width: 300,
-    overflow: "hidden",
-    borderRadius: 20,
-  },
-  recipeImage: {
-    width: 300,
-    height: 200,
-  },
-  recipeImagePlaceholder: {
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  recipeExplain: {
-    flex: 1,
-    padding: 20,
-    backgroundColor: colors.surfaceContainerLow,
   },
   update: {
     height: 125,
