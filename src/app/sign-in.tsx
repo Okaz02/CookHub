@@ -19,6 +19,14 @@ export default function SignIn() {
       setErrorMessage("ユーザー名・メールアドレス・パスワードを入力してください。");
       return;
     }
+    if (password.length < 8) {
+      setErrorMessage("パスワードは8文字以上にしてください。");
+      return;
+    }
+    if (/[<>]/.test(username)) {
+      setErrorMessage("ユーザー名に「<」「>」は使えません。");
+      return;
+    }
 
     setErrorMessage("");
     setIsSubmitting(true);
@@ -28,6 +36,10 @@ export default function SignIn() {
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setErrorMessage("そのユーザー名またはメールアドレスは既に使われています。");
+      } else if (error instanceof ApiError && error.status === 400) {
+        setErrorMessage("入力内容を確認してください。メールアドレスの形式やパスワードの長さ（8〜72文字）が正しくない可能性があります。");
+      } else if (error instanceof ApiError && error.status === 429) {
+        setErrorMessage("登録の試行回数が多すぎます。しばらく待ってから再度お試しください。");
       } else {
         setErrorMessage("登録に失敗しました。時間をおいて再度お試しください。");
       }
@@ -38,7 +50,7 @@ export default function SignIn() {
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>サインイン</Text>
+      <Text style={styles.title}>新規登録</Text>
 
       <View style={styles.form}>
         <TextInput
@@ -60,7 +72,7 @@ export default function SignIn() {
         />
         <TextInput
           style={styles.input}
-          placeholder="パスワード"
+          placeholder="パスワード（8文字以上）"
           placeholderTextColor={colors.outline}
           secureTextEntry
           value={password}
@@ -74,7 +86,7 @@ export default function SignIn() {
         {isSubmitting ? (
           <ActivityIndicator color={colors.linenCream} />
         ) : (
-          <Text style={styles.submitButtonText}>サインイン</Text>
+          <Text style={styles.submitButtonText}>登録する</Text>
         )}
       </Pressable>
 

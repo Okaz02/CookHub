@@ -27,6 +27,8 @@ export default function Login() {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setErrorMessage("ユーザー名またはパスワードが違います。");
+      } else if (error instanceof ApiError && error.status === 429) {
+        setErrorMessage("ログインの試行回数が多すぎます。しばらく待ってから再度お試しください。");
       } else {
         setErrorMessage("ログインに失敗しました。時間をおいて再度お試しください。");
       }

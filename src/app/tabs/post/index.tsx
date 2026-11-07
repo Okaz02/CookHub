@@ -1,43 +1,22 @@
-import { useCallback, useState } from "react";
+import { useMemo } from "react";
 import { Text, View, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { getUserRecipe, type Recipe } from "../../../lib/api-recipe";
+import { formatRelativeTime, getUserRecipe } from "../../../lib/api-recipe";
 import { RecipeStateBadges } from "../../../components/RecipeStateBadges";
-
+import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
 export default function PostList() {
   const router = useRouter();
   const { token } = useAuth();
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!token) {
-        setRecipes([]);
-        setIsLoading(false);
-        return;
-      }
-      let cancelled = false;
-      setIsLoading(true);
-      getUserRecipe(token)
-        .then((res) => {
-          if (!cancelled) setRecipes(res.data);
-        })
-        .catch(() => {
-          if (!cancelled) setRecipes([]);
-        })
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [token])
+  const fetchRecipes = useMemo(
+    () => (token ? () => getUserRecipe(token).then((res) => res.data) : null),
+    [token]
   );
+  const { data, isLoading } = useFocusedRequest(fetchRecipes);
+  const recipes = data ?? [];
 
   return (
     <View style={styles.screen}>
@@ -72,7 +51,7 @@ export default function PostList() {
                   <Text style={styles.draftTitle}>{recipe.title}</Text>
                   <RecipeStateBadges recipe={recipe} showFork />
                   <Text style={styles.draftMeta}>
-                    最終更新: {new Date(recipe.updated_at).toLocaleDateString("ja-JP")}
+                    最終更新: {formatRelativeTime(recipe.updated_at)}
                   </Text>
                 </View>
                 <MaterialIcons name="chevron-right" size={20} color={colors.outline} />

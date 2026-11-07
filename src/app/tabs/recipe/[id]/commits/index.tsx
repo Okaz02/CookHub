@@ -1,11 +1,12 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Text, View, Pressable, FlatList, ActivityIndicator, StyleSheet } from "react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
-import { formatCommitDate, getCommitAuthorName, getRecipeCommits, type Commit } from "../../../../../lib/api-recipe";
+import { formatCommitDate, getCommitAuthorName, getRecipeCommits } from "../../../../../lib/api-recipe";
+import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 
 export default function RecipeCommits() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -13,29 +14,10 @@ export default function RecipeCommits() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const [commits, setCommits] = useState<Commit[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      setIsLoading(true);
-      getRecipeCommits(recipeId, token)
-        .then((res) => {
-          if (!cancelled) setCommits(res.data);
-        })
-        .catch(() => {
-          if (!cancelled) setErrorMessage("更新履歴の取得に失敗しました。");
-        })
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [recipeId, token])
-  );
+  const fetchCommits = useCallback(() => getRecipeCommits(recipeId, token).then((res) => res.data), [recipeId, token]);
+  const { data, error, isLoading } = useFocusedRequest(fetchCommits);
+  const commits = data ?? [];
+  const errorMessage = error ? "変更履歴の取得に失敗しました。" : "";
 
   if (isLoading) {
     return (
@@ -47,13 +29,13 @@ export default function RecipeCommits() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: "更新履歴" }} />
+      <Stack.Screen options={{ title: "変更履歴" }} />
       {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
       <FlatList
         contentContainerStyle={styles.list}
         data={commits}
         keyExtractor={(item) => item.sha}
-        ListEmptyComponent={<Text style={styles.emptyText}>まだ更新履歴がありません。</Text>}
+        ListEmptyComponent={<Text style={styles.emptyText}>まだ変更履歴がありません。</Text>}
         renderItem={({ item }) => (
           <Pressable
             style={styles.commitRow}
