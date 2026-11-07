@@ -343,16 +343,16 @@ export default function RecipeDetailScreen() {
                   size={18}
                   color={pullRequest.status === "open" ? colors.dustyRose : colors.outline}
                 />
-                <Pressable style={styles.formSubmitButton} onPress={handleMerge} disabled={isMerging}>
-                  {isMerging ? (
-                    <ActivityIndicator size="small" color={colors.linenCream} />
-                  ) : (
-                    <Text style={styles.formSubmitButtonText}>マージする</Text>
-                  )}
-                </Pressable>
-                {mergeResult ? <Text style={styles.formResultText}>{mergeResult}</Text> : null}
-              </View>
-            ) : null}
+                <View style={styles.listRowInfo}>
+                  <Text style={styles.listRowTitle}>{pullRequest.title}</Text>
+                  <Text style={styles.listRowMeta}>
+                    {pullRequest.proposer.username}さん ・ {formatRelativeTime(pullRequest.created_at)} ・{" "}
+                    {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+                  </Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
+              </Pressable>
+            ))}
           </View>
         ) : null}
 
@@ -360,10 +360,28 @@ export default function RecipeDetailScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>必須環境</Text>
             {recipe.environment.map((item, index) => (
-              <View key={index} style={styles.envRow}>
+              <View key={item.id ?? index} style={styles.envRow}>
                 <Text style={styles.envKey}>{item.key_name}</Text>
                 <Text style={styles.envValue}>{item.value}</Text>
               </View>
+            ))}
+          </View>
+        ) : null}
+
+        {otherEnvironments.length > 0 ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>ほかの環境・人数で作る</Text>
+            {otherEnvironments.map((node) => (
+              <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+                <MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />
+                <View style={styles.listRowInfo}>
+                  <Text style={styles.listRowTitle}>{formatEnvironment(node.environment) || "必須環境の指定なし"}</Text>
+                  <Text style={styles.listRowMeta}>
+                    {node.title}（{node.owner.username}・{getForkTypeLabel(node.fork_type)}）
+                  </Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
+              </Pressable>
             ))}
           </View>
         ) : null}
@@ -372,11 +390,9 @@ export default function RecipeDetailScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>材料</Text>
             {recipe.ingredients.map((item, index) => (
-              <View key={index} style={styles.ingredientRow}>
+              <View key={item.id ?? index} style={styles.ingredientRow}>
                 <Text style={styles.ingredientName}>{item.name}</Text>
-                <Text style={styles.ingredientAmount}>
-                  {item.amount} {item.unit}
-                </Text>
+                <Text style={styles.ingredientAmount}>{formatIngredientAmount(item) || "適量"}</Text>
               </View>
             ))}
           </View>
@@ -386,7 +402,7 @@ export default function RecipeDetailScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>作り方</Text>
             {recipe.steps.map((step, index) => (
-              <View key={index} style={styles.stepRow}>
+              <View key={step.id ?? index} style={styles.stepRow}>
                 <View style={styles.stepNumberCircle}>
                   <Text style={styles.stepNumberText}>{index + 1}</Text>
                 </View>
@@ -449,6 +465,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.onSurfaceVariant,
   },
+  starButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+  },
+  starCount: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.onSurface,
+  },
   stateNotice: {
     flexDirection: "row",
     alignItems: "center",
@@ -470,6 +502,7 @@ const styles = StyleSheet.create({
   forkNoticeText: {
     fontSize: 12,
     color: colors.mutedForest,
+    textDecorationLine: "underline",
   },
   description: {
     fontSize: 14,
@@ -477,6 +510,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 10,
   },
   actionButton: {
@@ -542,6 +576,10 @@ const styles = StyleSheet.create({
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
   },
+  formHint: {
+    fontSize: 11,
+    color: colors.onSurfaceVariant,
+  },
   formInput: {
     borderWidth: 1,
     borderColor: colors.outlineVariant,
@@ -567,6 +605,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.mutedForest,
     textAlign: "center",
+  },
+  listRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+  },
+  listRowInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  listRowTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.onSurface,
+  },
+  listRowMeta: {
+    fontSize: 11,
+    color: colors.onSurfaceVariant,
   },
   envRow: {
     flexDirection: "row",
