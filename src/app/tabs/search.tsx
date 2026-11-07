@@ -1,28 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
-import { Text, TextInput, View, StyleSheet, ScrollView, Image, Pressable, ActivityIndicator } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
-import { getTrend, type Recipe } from "../../lib/api-recipe";
+import { Text, TextInput, View, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
+import { getTrend } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
+import { useFocusedRequest } from "../../hooks/useFocusedRequest";
+import { RecipeCard } from "../../components/RecipeCard";
 import { colors, textStyles } from "../../theme";
 
 export default function Search() {
-  const router = useRouter();
   const { token } = useAuth();
   const [query, setQuery] = useState("");
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useFocusEffect(
-    useCallback(() => {
-      setIsLoading(true);
-      getTrend(token)
-        .then((res) => setRecipes(res.data))
-        .catch(() => setRecipes([]))
-        .finally(() => setIsLoading(false));
-    }, [token])
-  );
+  const fetchTrend = useCallback(() => getTrend(token).then((res) => res.data), [token]);
+  const { data, isLoading } = useFocusedRequest(fetchTrend);
 
   const filteredRecipes = useMemo(() => {
+    const recipes = data ?? [];
     const normalized = query.trim().toLowerCase();
     if (!normalized) return recipes;
     return recipes.filter(
@@ -31,7 +22,7 @@ export default function Search() {
         recipe.description?.toLowerCase().includes(normalized) ||
         recipe.owner.username.toLowerCase().includes(normalized)
     );
-  }, [recipes, query]);
+  }, [data, query]);
 
   return (
     <View style={styles.screen}>
@@ -46,17 +37,9 @@ export default function Search() {
       ) : (
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
           {filteredRecipes.map((recipe) => (
-            <Pressable key={recipe.id} style={styles.recipe} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
-              {recipe.thumbnail ? (
-                <Image style={styles.recipeImage} source={{ uri: recipe.thumbnail }} />
-              ) : (
-                <View style={[styles.recipeImage, styles.recipeImagePlaceholder]} />
-              )}
-              <View style={styles.recipeExplain}>
-                <Text style={textStyles.h3Text}>{recipe.title}</Text>
-                <Text style={textStyles.text}>{recipe.owner.username}</Text>
-              </View>
-            </Pressable>
+            <RecipeCard key={recipe.id} recipe={recipe}>
+              <Text style={textStyles.text}>{recipe.owner.username}</Text>
+            </RecipeCard>
           ))}
           {filteredRecipes.length === 0 ? <Text style={textStyles.text}>該当するレシピが見つかりませんでした。</Text> : null}
         </ScrollView>
@@ -90,21 +73,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
     color: colors.onSurface,
   },
-  recipe: {
-    backgroundColor: colors.primary,
-    height: 350,
-    overflow: "hidden",
-    borderRadius: 20,
-  },
-  recipeImage: {
-    height: 200,
-  },
-  recipeImagePlaceholder: {
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  recipeExplain: {
-    flex: 1,
-    padding: 20,
-    backgroundColor: colors.surfaceContainerLow,
-  }
 });
