@@ -1,29 +1,22 @@
 import { useCallback, useMemo, useState } from "react";
 import { Text, View, Image, StyleSheet, ScrollView, Pressable, ActivityIndicator, useWindowDimensions } from "react-native";
 import { TabView, SceneMap, TabBar } from "react-native-tab-view";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
-import { getUserRecipe, type Recipe } from "../../lib/api-recipe";
+import { formatRelativeTime, getUserRecipe, type Recipe } from "../../lib/api-recipe";
+import { getMyPullRequests, PULL_REQUEST_STATUS_LABEL } from "../../lib/api-pull-request";
 import { RecipeStateBadges } from "../../components/RecipeStateBadges";
+import { RecipeCard } from "../../components/RecipeCard";
+import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { colors, textStyles } from "../../theme";
 
 function RecipeListRoute({ recipes, emptyText }: { recipes: Recipe[]; emptyText: string }) {
-  const router = useRouter();
-
   return (
     <ScrollView contentContainerStyle={styles.tabContent}>
       {recipes.map((recipe) => (
-        <Pressable key={recipe.id} style={styles.recipe} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
-          {recipe.thumbnail ? (
-            <Image style={styles.recipeImage} source={{ uri: recipe.thumbnail }} />
-          ) : (
-            <View style={[styles.recipeImage, styles.recipeImagePlaceholder]} />
-          )}
-          <View style={styles.recipeExplain}>
-            <Text style={textStyles.h3Text}>{recipe.title}</Text>
-            <RecipeStateBadges recipe={recipe} />
-          </View>
-        </Pressable>
+        <RecipeCard key={recipe.id} recipe={recipe}>
+          <RecipeStateBadges recipe={recipe} />
+        </RecipeCard>
       ))}
       {recipes.length === 0 ? <Text style={styles.emptyText}>{emptyText}</Text> : null}
     </ScrollView>
@@ -31,9 +24,35 @@ function RecipeListRoute({ recipes, emptyText }: { recipes: Recipe[]; emptyText:
 }
 
 function ProposalsRoute() {
+  const router = useRouter();
+  const { token } = useAuth();
+  const fetchPullRequests = useMemo(
+    () => (token ? () => getMyPullRequests(token).then((res) => res.data) : null),
+    [token]
+  );
+  const { data, isLoading } = useFocusedRequest(fetchPullRequests);
+  const pullRequests = data ?? [];
+
+  if (isLoading) {
+    return <ActivityIndicator color={colors.primary} style={styles.tabContent} />;
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.tabContent}>
-      <Text style={styles.emptyText}>採択提案の一覧はまだ準備中です。</Text>
+      {pullRequests.map((pullRequest) => (
+        <Pressable
+          key={pullRequest.id}
+          style={styles.listItem}
+          onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
+        >
+          <Text style={textStyles.h3Text}>{pullRequest.title}</Text>
+          <Text style={textStyles.h4Text}>
+            「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+          </Text>
+          <Text style={textStyles.text}>{formatRelativeTime(pullRequest.created_at)}</Text>
+        </Pressable>
+      ))}
+      {pullRequests.length === 0 ? <Text style={styles.emptyText}>まだ作者に送った提案がありません。</Text> : null}
     </ScrollView>
   );
 }
@@ -46,36 +65,15 @@ export default function Profile() {
   const [routes] = useState([
     { key: "recipes", title: "レシピ" },
     { key: "arrangements", title: "アレンジ" },
-    { key: "proposals", title: "採択提案" },
+    { key: "proposals", title: "送った提案" },
   ]);
 
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!token) {
-        setRecipes([]);
-        setIsLoading(false);
-        return;
-      }
-      let cancelled = false;
-      setIsLoading(true);
-      getUserRecipe(token)
-        .then((res) => {
-          if (!cancelled) setRecipes(res.data);
-        })
-        .catch(() => {
-          if (!cancelled) setRecipes([]);
-        })
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [token])
+  const fetchRecipes = useMemo(
+    () => (token ? () => getUserRecipe(token).then((res) => res.data) : null),
+    [token]
   );
+  const { data, isLoading } = useFocusedRequest(fetchRecipes);
+  const recipes = useMemo(() => data ?? [], [data]);
 
   const ownRecipes = useMemo(() => recipes.filter((recipe) => !recipe.is_fork), [recipes]);
   const forkedRecipes = useMemo(() => recipes.filter((recipe) => recipe.is_fork), [recipes]);
@@ -229,23 +227,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
     padding: 20,
     borderRadius: 20,
-  },
-  recipe: {
-    backgroundColor: colors.primary,
-    height: 350,
-    overflow: "hidden",
-    borderRadius: 20,
-  },
-  recipeImage: {
-    height: 200,
-  },
-  recipeImagePlaceholder: {
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  recipeExplain: {
-    flex: 1,
-    gap: 6,
-    padding: 20,
-    backgroundColor: colors.surfaceContainerLow,
   },
 });
