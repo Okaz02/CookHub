@@ -1,16 +1,24 @@
 import { useCallback, useState } from "react";
-import { Text, View, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Text, View, ScrollView, ActivityIndicator, StyleSheet, Pressable } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
 import {
   formatCommitDate,
   getCommitAuthorName,
+  getRecipe,
   getRecipeCommit,
+  restoreRecipe,
+  RECIPE_STATUS_LABEL,
   type CommitDetail,
   type DiffRow,
+  type RecipeStatus,
 } from "../../../../../lib/api-recipe";
+import { errorStatus } from "../../../../../lib/api";
+import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
+import { confirmAction } from "../../../../../lib/confirm";
+import { RecipeCompare } from "../../../../../components/RecipeCompare";
 
 const DIFF_LABEL: Record<DiffRow["diff_type"], string> = {
   added: "追加",
@@ -37,12 +45,15 @@ const FIELD_LABEL: Record<string, string> = {
   title: "タイトル",
   description: "説明",
   thumbnail: "サムネイル",
+  recipe_status: "公開状態",
 };
 
-// 並び順は 0 始まりで返ってくるが、画面では 1 番目から数える。
 function formatValue(field: string, value: unknown) {
   if (value === null || value === undefined) return "";
   if (field === "sort_order" && typeof value === "number") return String(value + 1);
+  if (field === "recipe_status" && typeof value === "string" && value in RECIPE_STATUS_LABEL) {
+    return RECIPE_STATUS_LABEL[value as RecipeStatus];
+  }
   return String(value);
 }
 
@@ -87,38 +98,47 @@ function DiffRowView({ row }: { row: DiffRow }) {
 export default function CommitDetailScreen() {
   const { id, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
   const recipeId = Number(id);
+  const router = useRouter();
   const { token } = useAuth();
 
-  const [commit, setCommit] = useState<CommitDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      setIsLoading(true);
-      getRecipeCommit(recipeId, commitId, token)
-        .then((res) => {
-          if (!cancelled) setCommit(res.data);
-        })
-        .catch(() => {
-          if (!cancelled) setErrorMessage("更新内容の取得に失敗しました。");
-        })
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [recipeId, commitId, token])
+  const fetchCommit = useCallback(
+    () =>
+      Promise.all([
+        getRecipeCommit(recipeId, commitId, token).then((res) => res.data),
+        getRecipe(recipeId, token).then((res) => res.data),
+      ]).then(([commit, recipe]) => ({ commit, recipe })),
+    [recipeId, commitId, token]
   );
+  const { data, error, isLoading } = useFocusedRequest(fetchCommit);
+  const commit = data?.commit ?? null;
+  const recipe = data?.recipe ?? null;
+  const errorMessage = error ? "変更内容の取得に失敗しました。" : "";
+  const [restoreMessage, setRestoreMessage] = useState("");
+  const [isRestoring, setIsRestoring] = useState(false);
 
-  if (isLoading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+  async function handleRestore() {
+    if (!token || !commit) return;
+    const confirmed = await confirmAction(
+      "この時点の作り方に戻しますか？",
+      "タイトル・説明・必須環境・材料・手順がこの時点の内容に戻ります。戻したことも変更履歴に残ります。",
+      "戻す",
+      false
     );
+    if (!confirmed) return;
+    setIsRestoring(true);
+    setRestoreMessage("");
+    try {
+      await restoreRecipe(recipeId, commit.sha, token);
+      router.replace(`/tabs/recipe/${recipeId}`);
+    } catch (restoreError) {
+      setRestoreMessage(
+        errorStatus(restoreError) === 409
+          ? "この時点のタイトルと同じ名前のレシピを既に持っているため戻せません。"
+          : "元に戻せませんでした。"
+      );
+    } finally {
+      setIsRestoring(false);
+    }
   }
 
   if (errorMessage || !commit) {
@@ -154,6 +174,28 @@ export default function CommitDetailScreen() {
             </View>
           ))
         )}
+
+        {commit.snapshot && recipe ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>この時点のレシピと今のレシピ</Text>
+            <RecipeCompare
+              before={recipe}
+              after={commit.snapshot}
+              beforeLabel="今"
+              afterLabel="この時点"
+            />
+            {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
+            {recipe.permissions.admin ? (
+              <Pressable style={styles.restoreButton} onPress={handleRestore} disabled={isRestoring}>
+                {isRestoring ? (
+                  <ActivityIndicator size="small" color={colors.linenCream} />
+                ) : (
+                  <Text style={styles.restoreButtonText}>この時点の作り方に戻す</Text>
+                )}
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -256,5 +298,17 @@ const styles = StyleSheet.create({
   diffTo: {
     color: colors.mutedForest,
     fontWeight: "600",
+  },
+  restoreButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: colors.roastedBean,
+  },
+  restoreButtonText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.linenCream,
   },
 });
