@@ -323,6 +323,55 @@ export default function Write() {
           ) : null}
         </View>
 
+        <View style={styles.presetsCard}>
+          <View style={styles.presetsHeaderRow}>
+            <View style={styles.presetsHeaderLeft}>
+              <MaterialIcons name="kitchen" size={16} color={colors.mutedForest} />
+              <Text style={styles.presetsHeaderLabel}>その他の必須環境（調理器具など）</Text>
+            </View>
+          </View>
+          {extraEnvironment.map((item) => (
+            <View key={item.key} style={styles.ingredientRow}>
+              <TextInput
+                style={styles.environmentKeyInput}
+                value={item.key_name}
+                onChangeText={(text) => updateEnvironment(item.key, { key_name: text })}
+                placeholder="項目（例: 調理器具）"
+              />
+              <TextInput
+                style={styles.ingredientNameInput}
+                value={item.value}
+                onChangeText={(text) => updateEnvironment(item.key, { value: text })}
+                placeholder="内容（例: フライパン）"
+              />
+              <Pressable style={styles.ingredientDeleteButton} onPress={() => removeEnvironment(item.key)}>
+                <MaterialIcons name="close" size={18} color={colors.outlineVariant} />
+              </Pressable>
+            </View>
+          ))}
+          <View style={styles.servingPillRow}>
+            {ENVIRONMENT_PRESETS.map((preset) => (
+              <Pressable
+                key={preset}
+                style={styles.servingPill}
+                onPress={() =>
+                  setExtraEnvironment((prev) => [...prev, { key: nextKey(), id: null, key_name: preset, value: "" }])
+                }
+              >
+                <Text style={styles.servingPillText}>+ {preset}</Text>
+              </Pressable>
+            ))}
+            <Pressable
+              style={styles.servingPill}
+              onPress={() =>
+                setExtraEnvironment((prev) => [...prev, { key: nextKey(), id: null, key_name: "", value: "" }])
+              }
+            >
+              <Text style={styles.servingPillText}>+ 自由入力</Text>
+            </Pressable>
+          </View>
+        </View>
+
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>材料</Text>
@@ -358,7 +407,9 @@ export default function Write() {
 
           <Pressable
             style={styles.dashedAddButton}
-            onPress={() => setIngredients((prev) => [...prev, { key: nextKey(), name: "", amount: "", unit: "" }])}
+            onPress={() =>
+              setIngredients((prev) => [...prev, { key: nextKey(), id: null, name: "", amount: "", unit: "" }])
+            }
           >
             <MaterialIcons name="add" size={18} color={colors.roastedBean} />
             <Text style={styles.dashedAddButtonText}>材料を追加する</Text>
@@ -412,12 +463,12 @@ export default function Write() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.fieldLabel}>更新メモ（コミットメッセージ）</Text>
+          <Text style={styles.fieldLabel}>変更メモ（任意・変更履歴に表示されます）</Text>
           <TextInput
             style={styles.titleInput}
             value={commitMessage}
             onChangeText={setCommitMessage}
-            placeholder={editingRecipeId ? "例: 材料の分量を調整" : `例: レシピ作成: ${title || "..."}`}
+            placeholder={editingRecipeId ? "例: 砂糖を減らして甘さ控えめにした" : "例: はじめて投稿"}
           />
         </View>
 
@@ -667,6 +718,17 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.onSurface,
     padding: 4,
+  },
+  environmentKeyInput: {
+    width: 110,
+    fontSize: 12,
+    color: colors.onSurface,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLow,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   ingredientAmountInput: {
     width: 60,
