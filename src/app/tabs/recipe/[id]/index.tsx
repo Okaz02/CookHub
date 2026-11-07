@@ -76,74 +76,55 @@ export default function RecipeDetailScreen() {
   const [isProposing, setIsProposing] = useState(false);
   const [proposeResult, setProposeResult] = useState("");
 
-  const [showMergeForm, setShowMergeForm] = useState(false);
-  const [mergePrId, setMergePrId] = useState("");
-  const [mergeCommitMessage, setMergeCommitMessage] = useState("");
-  const [isMerging, setIsMerging] = useState(false);
-  const [mergeResult, setMergeResult] = useState("");
-
-  useFocusEffect(
-    useCallback(() => {
-      let cancelled = false;
-      setIsLoading(true);
-      setErrorMessage("");
-
-      getRecipe(recipeId, token)
-        .then((res) => {
-          if (!cancelled) setRecipe(res.data);
-        })
-        .catch((error) => {
-          if (cancelled) return;
-          if (error instanceof ApiError && error.status === 403) {
-            setErrorMessage("このレシピは閲覧できません。下書き、または公開範囲が「自分のみ」に設定されています。");
-          } else if (error instanceof ApiError && error.status === 404) {
-            setErrorMessage("レシピが見つかりませんでした。");
-          } else {
-            setErrorMessage("レシピの取得に失敗しました。");
-          }
-        })
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-
-      return () => {
-        cancelled = true;
-      };
-    }, [recipeId, token])
-  );
-
-  function handleDelete() {
+  async function handleDelete() {
     if (!token || !recipe) return;
-    Alert.alert("レシピを削除しますか？", "この操作は取り消せません。", [
-      { text: "キャンセル", style: "cancel" },
-      {
-        text: "削除する",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await deleteRecipe(recipe.id, token);
-            router.replace("/tabs/post");
-          } catch {
-            setErrorMessage("削除に失敗しました。");
-          }
-        },
-      },
-    ]);
+    const confirmed = await confirmAction("レシピを削除しますか？", "この操作は取り消せません。", "削除する");
+    if (!confirmed) return;
+    try {
+      await deleteRecipe(recipe.id, token);
+      router.replace("/tabs/post");
+    } catch {
+      setActionMessage("削除に失敗しました。");
+    }
   }
 
-  async function handleFork() {
+  async function handleFork(forkType: Exclude<ForkType, "original">) {
     if (!token || !recipe) {
       router.push("/login");
       return;
     }
-    setIsForking(true);
+    setForkingType(forkType);
+    setActionMessage("");
     try {
-      const res = await forkRecipe(recipe.id, { title: recipe.title + " (forked)" }, token);
-      router.replace(`/tabs/recipe/${res.data.id}`);
-    } catch {
-      setErrorMessage("フォークに失敗しました。");
+      const res = await forkRecipe(recipe.id, { fork_type: forkType }, token);
+      router.push({ pathname: "/tabs/post/write", params: { id: String(res.data.id) } });
+    } catch (error) {
+      if (errorStatus(error) === 409) {
+        setActionMessage("同じ名前のレシピを既に持っています。自分のレシピの名前を変えてからもう一度お試しください。");
+      } else {
+        setActionMessage(`${getForkTypeLabel(forkType)}に失敗しました。`);
+      }
     } finally {
-      setIsForking(false);
+      setForkingType(null);
+    }
+  }
+
+  async function handleToggleStar() {
+    if (!token || !recipe) {
+      router.push("/login");
+      return;
+    }
+    setIsStarring(true);
+    setActionMessage("");
+    try {
+      const res = await setRecipeStar(recipe.id, !recipe.starred, token);
+      setData((prev) =>
+        prev && { ...prev, recipe: { ...prev.recipe, starred: res.data.starred, stars_count: res.data.stars_count } }
+      );
+    } catch {
+      setActionMessage("いいねに失敗しました。");
+    } finally {
+      setIsStarring(false);
     }
   }
 
