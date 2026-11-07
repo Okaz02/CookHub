@@ -1,13 +1,12 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
-import { getRecipeStateBadges, type Recipe, type RecipeStateTone } from "../lib/api-recipe";
+import { getForkTypeLabel, getRecipeStateBadges, type Recipe, type RecipeStateTone } from "../lib/api-recipe";
 
 type Props = {
-  recipe: Pick<Recipe, "is_draft" | "is_private" | "is_fork" | "fork_type">;
+  recipe: Pick<Recipe, "recipe_status" | "is_fork" | "fork_type">;
   showFork?: boolean;
 };
 
-// 下書きかどうか（状態）と公開範囲（誰が見られるか）を、常に別々のバッジとして並べる。
 export function RecipeStateBadges({ recipe, showFork = false }: Props) {
   return (
     <View style={styles.row}>
@@ -18,7 +17,7 @@ export function RecipeStateBadges({ recipe, showFork = false }: Props) {
       ))}
       {showFork && recipe.is_fork ? (
         <View style={[styles.badge, toneStyles.neutral]}>
-          <Text style={styles.badgeText}>{recipe.fork_type === 2 ? "移植" : "アレンジ"}</Text>
+          <Text style={styles.badgeText}>{getForkTypeLabel(recipe.fork_type)}</Text>
         </View>
       ) : null}
     </View>
