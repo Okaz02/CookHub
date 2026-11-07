@@ -8,6 +8,10 @@ import { ApiError } from "../../../lib/api";
 import {
   createRecipe,
   getRecipe,
+  isDraftStatus,
+  isHttpUrl,
+  isPrivateStatus,
+  toRecipeStatus,
   updateRecipe,
   type Environment,
   type Ingredient,
@@ -16,11 +20,12 @@ import {
 
 const SERVING_PRESETS = ["1人分", "2人分", "3〜4人"];
 const SERVING_CUSTOM = "その他";
+const SERVING_KEY = "人数";
+const ENVIRONMENT_PRESETS = ["調理器具", "熱源", "調理時間"];
 
-// 入力欄は文字列しか扱えないので、下書き中は分量・単位も文字列で持つ。
-// 「少々」のように数量の無い材料は、送信時に null に戻してサーバーに渡す。
-type IngredientDraft = { key: string; name: string; amount: string; unit: string };
+type IngredientDraft = { key: string; id: number | null; name: string; amount: string; unit: string };
 type StepDraft = Step & { key: string };
+type EnvironmentDraft = { key: string; id: number | null; key_name: string; value: string };
 
 let draftKeySeed = 0;
 function nextKey() {
@@ -41,15 +46,15 @@ export default function Write() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [thumbnail, setThumbnail] = useState("");
-  // 下書きかどうか(isDraft)と公開範囲(isPrivate)は独立した設定として保持する。
   const [isDraft, setIsDraft] = useState(true);
   const [isPrivate, setIsPrivate] = useState(false);
   const [serving, setServing] = useState("2人分");
-  // プリセットと自由入力はどちらか一方だけを使う。自由入力モードのときだけ入力欄を表示する。
+  const [servingEnvId, setServingEnvId] = useState<number | null>(null);
   const [isCustomServing, setIsCustomServing] = useState(false);
+  const [extraEnvironment, setExtraEnvironment] = useState<EnvironmentDraft[]>([]);
   const [commitMessage, setCommitMessage] = useState("");
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([
-    { key: nextKey(), name: "", amount: "", unit: "" },
+    { key: nextKey(), id: null, name: "", amount: "", unit: "" },
   ]);
   const [steps, setSteps] = useState<StepDraft[]>([{ key: nextKey(), body: "", image_url: null }]);
 
@@ -65,22 +70,29 @@ export default function Write() {
           setTitle(recipe.title);
           setDescription(recipe.description ?? "");
           setThumbnail(recipe.thumbnail ?? "");
-          setIsDraft(recipe.is_draft);
-          setIsPrivate(recipe.is_private);
-          const servingEnv = recipe.environment.find((env) => env.key_name === "人数");
+          setIsDraft(isDraftStatus(recipe.recipe_status));
+          setIsPrivate(isPrivateStatus(recipe.recipe_status));
+          const servingEnv = recipe.environment.find((env) => env.key_name === SERVING_KEY);
           if (servingEnv) {
             setServing(servingEnv.value);
+            setServingEnvId(servingEnv.id ?? null);
             setIsCustomServing(!SERVING_PRESETS.includes(servingEnv.value));
           }
+          setExtraEnvironment(
+            recipe.environment
+              .filter((env) => env.key_name !== SERVING_KEY)
+              .map((env) => ({ key: nextKey(), id: env.id ?? null, key_name: env.key_name, value: env.value }))
+          );
           setIngredients(
             recipe.ingredients.length > 0
               ? recipe.ingredients.map((item) => ({
                   key: nextKey(),
+                  id: item.id ?? null,
                   name: item.name,
                   amount: item.amount == null ? "" : String(item.amount),
                   unit: item.unit ?? "",
                 }))
-              : [{ key: nextKey(), name: "", amount: "", unit: "" }]
+              : [{ key: nextKey(), id: null, name: "", amount: "", unit: "" }]
           );
           setSteps(
             recipe.steps.length > 0
@@ -112,6 +124,14 @@ export default function Write() {
     setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
+  function updateEnvironment(key: string, patch: Partial<Omit<EnvironmentDraft, "key">>) {
+    setExtraEnvironment((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  }
+
+  function removeEnvironment(key: string) {
+    setExtraEnvironment((prev) => prev.filter((item) => item.key !== key));
+  }
+
   function removeStep(key: string) {
     setSteps((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
   }
@@ -131,17 +151,34 @@ export default function Write() {
       return;
     }
 
-    const environment: Environment[] = [{ key_name: "人数", value: serving.trim() }];
+    const urls = [thumbnail, ...steps.map((step) => step.image_url ?? "")].map((url) => url.trim()).filter(Boolean);
+    if (urls.some((url) => !isHttpUrl(url))) {
+      setErrorMessage("画像URLは http:// または https:// で始まるものを入力してください。");
+      return;
+    }
+
+    if (extraEnvironment.some((item) => !item.key_name.trim() !== !item.value.trim())) {
+      setErrorMessage("必須環境は項目と内容の両方を入力してください。");
+      return;
+    }
+
+    const environment: Environment[] = [
+      { id: servingEnvId, key_name: SERVING_KEY, value: serving.trim() },
+      ...extraEnvironment
+        .filter((item) => item.key_name.trim() && item.value.trim())
+        .map(({ id, key_name, value }) => ({ id, key_name: key_name.trim(), value: value.trim() })),
+    ];
     const cleanedIngredients: Ingredient[] = ingredients
       .filter((item) => item.name.trim())
-      .map(({ name, amount, unit }) => ({
+      .map(({ id, name, amount, unit }) => ({
+        id,
         name: name.trim(),
         amount: amount.trim() || null,
         unit: unit.trim() || null,
       }));
-    const cleanedSteps = steps
+    const cleanedSteps: Step[] = steps
       .filter((item) => item.body.trim())
-      .map(({ body, image_url }) => ({ body, image_url: image_url || null }));
+      .map(({ id, body, image_url }) => ({ id: id ?? null, body, image_url: image_url || null }));
 
     setErrorMessage("");
     setIsSubmitting(true);
@@ -150,9 +187,7 @@ export default function Write() {
         title,
         description,
         thumbnail: thumbnail || null,
-        // 公開範囲は下書き保存でも公開でもユーザーの選択をそのまま送る。
-        is_private: isPrivate,
-        is_draft: nextIsDraft,
+        recipe_status: toRecipeStatus(nextIsDraft, isPrivate),
         environment,
         ingredients: cleanedIngredients,
         steps: cleanedSteps,
@@ -167,6 +202,10 @@ export default function Write() {
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setErrorMessage("同じ名前のレシピを既に持っています。");
+      } else if (error instanceof ApiError && error.status === 403) {
+        setErrorMessage("このレシピを編集する権限がありません。");
+      } else if (error instanceof ApiError && error.status === 400) {
+        setErrorMessage(`入力内容を確認してください。（${error.message}）`);
       } else {
         setErrorMessage("保存に失敗しました。");
       }
