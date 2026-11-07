@@ -1,25 +1,74 @@
 import { useCallback, useState } from "react";
-import { Text, View, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, Alert, TextInput } from "react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Text, View, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, TextInput } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
-import { getRecipe, forkRecipe, deleteRecipe, getRecipeStateNotice, type RecipeDetail } from "../../../../lib/api-recipe";
+import {
+  deleteRecipe,
+  environmentKey,
+  forkRecipe,
+  formatEnvironment,
+  formatIngredientAmount,
+  formatRelativeTime,
+  getForkTypeLabel,
+  getRecipe,
+  getRecipeFamily,
+  getRecipeStateNotice,
+  isDraftStatus,
+  setRecipeStar,
+  type FamilyNode,
+  type ForkType,
+} from "../../../../lib/api-recipe";
 import { RecipeStateBadges } from "../../../../components/RecipeStateBadges";
-import { createPullRequest, mergePullRequest } from "../../../../lib/api-pull-request";
-import { ApiError } from "../../../../lib/api";
+import {
+  createPullRequest,
+  listPullRequests,
+  PULL_REQUEST_STATUS_LABEL,
+  type PullRequest,
+} from "../../../../lib/api-pull-request";
+import { errorStatus } from "../../../../lib/api";
+import { confirmAction } from "../../../../lib/confirm";
+import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 
-export default function RecipeDetail() {
+function loadErrorMessage(error: unknown) {
+  switch (errorStatus(error)) {
+    case 403:
+      return "このレシピは閲覧できません。下書き、または公開範囲が「自分のみ」に設定されています。";
+    case 404:
+      return "レシピが見つかりませんでした。";
+    default:
+      return "レシピの取得に失敗しました。";
+  }
+}
+
+export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipeId = Number(id);
   const router = useRouter();
-  const { token, account } = useAuth();
+  const { token } = useAuth();
 
-  const [recipe, setRecipe] = useState<RecipeDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isForking, setIsForking] = useState(false);
+  const fetchDetail = useCallback(
+    () =>
+      Promise.all([
+        getRecipe(recipeId, token).then((res) => res.data),
+        getRecipeFamily(recipeId, token)
+          .then((res) => res.data.nodes)
+          .catch((): FamilyNode[] => []),
+        listPullRequests(recipeId, token)
+          .then((res) => res.data)
+          .catch((): PullRequest[] => []),
+      ]).then(([recipe, familyNodes, pullRequests]) => ({ recipe, familyNodes, pullRequests })),
+    [recipeId, token]
+  );
+  const { data, error, isLoading, setData } = useFocusedRequest(fetchDetail);
+  const recipe = data?.recipe ?? null;
+  const familyNodes = data?.familyNodes ?? [];
+  const pullRequests = data?.pullRequests ?? [];
+  const [actionMessage, setActionMessage] = useState("");
+  const [forkingType, setForkingType] = useState<Exclude<ForkType, "original"> | null>(null);
+  const [isStarring, setIsStarring] = useState(false);
 
   const [showProposeForm, setShowProposeForm] = useState(false);
   const [proposeTitle, setProposeTitle] = useState("");
