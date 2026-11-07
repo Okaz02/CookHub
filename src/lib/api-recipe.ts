@@ -91,24 +91,19 @@ export type Commit = {
     date: string;
 };
 
-export function getCommitAuthorName(author: CommitAuthor): string {
-    if (!author) return "unknown";
-    if (typeof author === "string") return author;
-    if (author.username) return author.username;
-    if (author.email) return author.email;
-    return "unknown";
-}
-
-export function formatCommitDate(value: string | null | undefined): string {
-    if (!value) return "";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleString("ja-JP");
-}
-
 export type DiffRow = {
     diff_type: "added" | "modified" | "removed";
     [key: string]: unknown;
+};
+
+export type RecipeContent = {
+    title: string;
+    description: string | null;
+    thumbnail: string | null;
+    recipe_status: RecipeStatus;
+    environment: Environment[];
+    ingredients: Ingredient[];
+    steps: Step[];
 };
 
 export type CommitDetail = Commit & {
@@ -118,6 +113,7 @@ export type CommitDetail = Commit & {
         ingredients: DiffRow[];
         steps: DiffRow[];
     };
+    snapshot: RecipeContent | null;
 };
 
 export type RecipeDetail = Recipe & {
@@ -125,6 +121,12 @@ export type RecipeDetail = Recipe & {
     ingredients: Ingredient[];
     steps: Step[];
     latest_commit: Commit | null;
+    starred?: boolean;
+};
+
+export type FamilyNode = Recipe & {
+    environment: Environment[];
+    tree_parent_id: number | null;
 };
 
 export type RecipesResponse = {
@@ -148,11 +150,28 @@ export type CommitResponse = {
     data: CommitDetail;
 };
 
+export type FamilyResponse = {
+    ok: boolean;
+    data: {
+        current_id: number;
+        nodes: FamilyNode[];
+        truncated: boolean;
+    };
+};
+
+export type StarResponse = {
+    ok: boolean;
+    commit?: string | null;
+    data: {
+        starred: boolean;
+        stars_count: number;
+    };
+};
+
 export type RecipeInput = {
     title?: string;
-    description?: string;
-    is_private?: boolean;
-    is_draft?: boolean;
+    description?: string | null;
+    recipe_status?: RecipeStatus;
     thumbnail?: string | null;
     environment?: Environment[];
     ingredients?: Ingredient[];
@@ -161,7 +180,7 @@ export type RecipeInput = {
 };
 
 export type ForkInput = RecipeInput & {
-    fork_type?: 1 | 2;
+    fork_type?: Exclude<ForkType, "original">;
 };
 
 export async function getTrend(token?: string | null): Promise<RecipesResponse> {
@@ -195,6 +214,27 @@ export async function getRecipeCommits(id: number, token?: string | null): Promi
 export async function getRecipeCommit(id: number, commitId: string, token?: string | null): Promise<CommitResponse> {
     return request<CommitResponse>(`/api/recipes/${id}/commits/${commitId}`, {
         method: "GET",
+        headers: authHeaders(token),
+    });
+}
+
+export async function restoreRecipe(id: number, commitId: string, token: string): Promise<RecipeResponse> {
+    return request<RecipeResponse>(`/api/recipes/${id}/commits/${commitId}/restore`, {
+        method: "POST",
+        headers: authHeaders(token),
+    });
+}
+
+export async function getRecipeFamily(id: number, token?: string | null): Promise<FamilyResponse> {
+    return request<FamilyResponse>(`/api/recipes/${id}/family`, {
+        method: "GET",
+        headers: authHeaders(token),
+    });
+}
+
+export async function setRecipeStar(id: number, starred: boolean, token: string): Promise<StarResponse> {
+    return request<StarResponse>(`/api/recipes/${id}/star`, {
+        method: starred ? "POST" : "DELETE",
         headers: authHeaders(token),
     });
 }
