@@ -249,12 +249,25 @@ export default function RecipeDetailScreen() {
             <Text style={styles.actionButtonText}>家系図{derivedCount > 0 ? `（派生 ${derivedCount}）` : ""}</Text>
           </Pressable>
           {isOwner ? (
-            <Pressable style={styles.deleteButton} onPress={handleDelete}>
-              <MaterialIcons name="delete-outline" size={16} color={colors.error} />
-            </Pressable>
-          ) : (
-            <Pressable style={styles.forkButton} onPress={handleFork} disabled={isForking}>
-              {isForking ? (
+            <>
+              <Pressable
+                style={styles.forkButton}
+                onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+              >
+                <MaterialIcons name="edit" size={16} color={colors.linenCream} />
+                <Text style={styles.forkButtonText}>編集する</Text>
+              </Pressable>
+              <Pressable style={styles.deleteButton} onPress={handleDelete}>
+                <MaterialIcons name="delete-outline" size={16} color={colors.error} />
+              </Pressable>
+            </>
+          ) : null}
+        </View>
+
+        {!isOwner ? (
+          <View style={styles.actionRow}>
+            <Pressable style={styles.forkButton} onPress={() => handleFork("arrange")} disabled={forkingType !== null}>
+              {forkingType === "arrange" ? (
                 <ActivityIndicator size="small" color={colors.linenCream} />
               ) : (
                 <>
@@ -263,35 +276,48 @@ export default function RecipeDetailScreen() {
                 </>
               )}
             </Pressable>
-          )}
-        </View>
+            <Pressable style={styles.actionButton} onPress={() => handleFork("port")} disabled={forkingType !== null}>
+              {forkingType === "port" ? (
+                <ActivityIndicator size="small" color={colors.roastedBean} />
+              ) : (
+                <>
+                  <MaterialIcons name="swap-horiz" size={16} color={colors.roastedBean} />
+                  <Text style={styles.actionButtonText}>人数・環境を変えて移植</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+        ) : null}
 
         {isOwner && recipe.is_fork ? (
           <View style={styles.section}>
             <Pressable style={styles.sectionToggle} onPress={() => setShowProposeForm((v) => !v)}>
-              <MaterialIcons name="call-merge" size={16} color={colors.mutedForest} />
-              <Text style={styles.sectionTitle}>元レシピに変更を提案する</Text>
+              <MaterialIcons name="send" size={16} color={colors.mutedForest} />
+              <Text style={styles.sectionTitle}>元レシピの作者に送る</Text>
             </Pressable>
             {showProposeForm ? (
               <View style={styles.formCard}>
+                <Text style={styles.formHint}>
+                  このアレンジの材料・手順を元レシピの作者に提案します。作者が「取り込む」を押すと元レシピに反映されます。
+                </Text>
                 <TextInput
                   style={styles.formInput}
                   value={proposeTitle}
                   onChangeText={setProposeTitle}
-                  placeholder="提案のタイトル（必須）"
+                  placeholder="何を変えましたか？（必須・例: 砂糖を半分に）"
                 />
                 <TextInput
                   style={styles.formInput}
                   value={proposeContent}
                   onChangeText={setProposeContent}
-                  placeholder="提案の説明（任意）"
+                  placeholder="なぜ変えましたか？（任意・例: 家族に甘すぎると言われたので）"
                   multiline
                 />
                 <Pressable style={styles.formSubmitButton} onPress={handlePropose} disabled={isProposing}>
                   {isProposing ? (
                     <ActivityIndicator size="small" color={colors.linenCream} />
                   ) : (
-                    <Text style={styles.formSubmitButtonText}>提案を送信</Text>
+                    <Text style={styles.formSubmitButtonText}>作者に送る</Text>
                   )}
                 </Pressable>
                 {proposeResult ? <Text style={styles.formResultText}>{proposeResult}</Text> : null}
@@ -300,26 +326,22 @@ export default function RecipeDetailScreen() {
           </View>
         ) : null}
 
-        {isOwner ? (
+        {pullRequests.length > 0 ? (
           <View style={styles.section}>
-            <Pressable style={styles.sectionToggle} onPress={() => setShowMergeForm((v) => !v)}>
-              <MaterialIcons name="call-merge" size={16} color={colors.mutedForest} />
-              <Text style={styles.sectionTitle}>提案をマージする</Text>
-            </Pressable>
-            {showMergeForm ? (
-              <View style={styles.formCard}>
-                <TextInput
-                  style={styles.formInput}
-                  value={mergePrId}
-                  onChangeText={setMergePrId}
-                  placeholder="プルリクエスト番号"
-                  keyboardType="number-pad"
-                />
-                <TextInput
-                  style={styles.formInput}
-                  value={mergeCommitMessage}
-                  onChangeText={setMergeCommitMessage}
-                  placeholder="コミットメッセージ（任意）"
+            <Text style={styles.sectionTitle}>
+              {isOwner ? "届いた改良提案" : "このレシピへの改良提案"}
+              {openPullRequests.length > 0 ? `（返事待ち ${openPullRequests.length}）` : ""}
+            </Text>
+            {[...openPullRequests, ...closedPullRequests].map((pullRequest) => (
+              <Pressable
+                key={pullRequest.id}
+                style={styles.listRow}
+                onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
+              >
+                <MaterialIcons
+                  name={pullRequest.status === "open" ? "mark-email-unread" : "drafts"}
+                  size={18}
+                  color={pullRequest.status === "open" ? colors.dustyRose : colors.outline}
                 />
                 <Pressable style={styles.formSubmitButton} onPress={handleMerge} disabled={isMerging}>
                   {isMerging ? (
