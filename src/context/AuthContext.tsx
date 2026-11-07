@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { login as apiLogin, register as apiRegister, fetchSession, type Account } from "../lib/api-login";
+import { login as apiLogin, logout as apiLogout, register as apiRegister, fetchSession, type Account } from "../lib/api-login";
+import { ApiError } from "../lib/api";
 import { getToken, setToken, deleteToken } from "../lib/tokenStorage";
 
 type AuthContextValue = {
@@ -29,8 +30,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const restoredAccount = await fetchSession(storedToken);
         setAccount(restoredAccount);
         setTokenState(storedToken);
-      } catch {
-        await deleteToken();
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          await deleteToken();
+        }
       } finally {
         setIsLoading(false);
       }
@@ -52,6 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    if (token) {
+      await apiLogout(token).catch(() => undefined);
+    }
     await deleteToken();
     setAccount(null);
     setTokenState(null);

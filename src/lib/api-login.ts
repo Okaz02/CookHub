@@ -1,10 +1,12 @@
-import { request, authHeaders } from "./api"
+import { request, authHeaders, COOKIE_SESSION_TOKEN } from "./api"
 
 export type Account = {
-  id: number;
+  user_id: number;
   username: string;
   email: string;
-  [key: string]: unknown;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 };
 
 export type AuthResult = {
@@ -12,14 +14,14 @@ export type AuthResult = {
   token: string;
 };
 
-function splitAccountAndToken(body: Record<string, unknown>): AuthResult {
-  const { token, ...rest } = body;
-  const account = rest.account && typeof rest.account === "object" ? (rest.account as Account) : (rest as Account);
-  return { account, token: token as string };
+type AuthResponse = Account & { token?: string };
+
+function splitAccountAndToken({ token, ...account }: AuthResponse): AuthResult {
+  return { account, token: token ?? COOKIE_SESSION_TOKEN };
 }
 
 export async function login(username: string, password: string): Promise<AuthResult> {
-  const body = await request<Record<string, unknown>>("/api/accounts/login", {
+  const body = await request<AuthResponse>("/api/accounts/login", {
     method: "POST",
     body: JSON.stringify({ username, password }),
   });
@@ -27,11 +29,18 @@ export async function login(username: string, password: string): Promise<AuthRes
 }
 
 export async function register(username: string, email: string, password: string): Promise<AuthResult> {
-  const body = await request<Record<string, unknown>>("/api/accounts/register", {
+  const body = await request<AuthResponse>("/api/accounts/register", {
     method: "POST",
     body: JSON.stringify({ username, email, password }),
   });
   return splitAccountAndToken(body);
+}
+
+export async function logout(token: string): Promise<void> {
+  await request<{ ok: boolean }>("/api/accounts/logout", {
+    method: "POST",
+    headers: authHeaders(token),
+  });
 }
 
 export async function fetchSession(token: string): Promise<Account> {
