@@ -133,43 +133,20 @@ export default function RecipeDetailScreen() {
     setIsProposing(true);
     setProposeResult("");
     try {
-      const res = await createPullRequest(recipe.id, { title: proposeTitle, content: proposeContent }, token);
-      setProposeResult(`提案を送信しました（PR番号: ${res.data.id}）`);
+      await createPullRequest(recipe.id, { title: proposeTitle, content: proposeContent || undefined }, token);
+      setProposeResult("作者に送りました。返事はプロフィールの「送った提案」で確認できます。");
       setProposeTitle("");
       setProposeContent("");
     } catch (error) {
-      if (error instanceof ApiError && error.status === 400) {
-        setProposeResult("このレシピはフォークではないため提案できません。");
+      if (errorStatus(error) === 400) {
+        setProposeResult("このレシピはアレンジではないため送れません。");
+      } else if (errorStatus(error) === 403) {
+        setProposeResult("元レシピが非公開になっているため送れません。");
       } else {
-        setProposeResult("提案の送信に失敗しました。");
+        setProposeResult("送信に失敗しました。");
       }
     } finally {
       setIsProposing(false);
-    }
-  }
-
-  async function handleMerge() {
-    if (!token || !mergePrId.trim()) return;
-    setIsMerging(true);
-    setMergeResult("");
-    try {
-      await mergePullRequest(Number(mergePrId), { commit_message: mergeCommitMessage || undefined }, token);
-      setMergeResult("マージしました。");
-      setMergePrId("");
-      setMergeCommitMessage("");
-      getRecipe(recipeId, token).then((res) => setRecipe(res.data));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 403) {
-        setMergeResult("取り込み先のオーナーのみマージできます。");
-      } else if (error instanceof ApiError && error.status === 409) {
-        setMergeResult("このプルリクエストは既にマージ済みです。");
-      } else if (error instanceof ApiError && error.status === 404) {
-        setMergeResult("プルリクエストが見つかりませんでした。");
-      } else {
-        setMergeResult("マージに失敗しました。");
-      }
-    } finally {
-      setIsMerging(false);
     }
   }
 
@@ -181,16 +158,24 @@ export default function RecipeDetailScreen() {
     );
   }
 
-  if (errorMessage || !recipe) {
+  if (error || !recipe) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>{errorMessage || "レシピの取得に失敗しました。"}</Text>
+        <Text style={styles.errorText}>{loadErrorMessage(error)}</Text>
       </View>
     );
   }
 
-  const isOwner = account?.id === recipe.owner.user_id;
+  const isOwner = recipe.permissions.admin;
   const stateNotice = getRecipeStateNotice(recipe);
+  const parent = familyNodes.find((node) => node.id === recipe.parent_recipe_id);
+  const derivedCount = familyNodes.filter((node) => node.tree_parent_id === recipe.id).length;
+  const currentEnvironmentKey = environmentKey(recipe.environment);
+  const otherEnvironments = familyNodes.filter(
+    (node) => node.id !== recipe.id && environmentKey(node.environment) !== currentEnvironmentKey
+  );
+  const openPullRequests = pullRequests.filter((pullRequest) => pullRequest.status === "open");
+  const closedPullRequests = pullRequests.filter((pullRequest) => pullRequest.status !== "open");
 
   return (
     <View style={styles.screen}>
@@ -207,13 +192,22 @@ export default function RecipeDetailScreen() {
             <Text style={styles.title}>{recipe.title}</Text>
             <Text style={styles.subtitle}>{recipe.owner.username}</Text>
           </View>
-          <RecipeStateBadges recipe={recipe} />
+          <Pressable style={styles.starButton} onPress={handleToggleStar} disabled={isStarring}>
+            <MaterialIcons
+              name={recipe.starred ? "favorite" : "favorite-border"}
+              size={20}
+              color={recipe.starred ? colors.error : colors.outline}
+            />
+            <Text style={styles.starCount}>{recipe.stars_count}</Text>
+          </Pressable>
         </View>
+
+        <RecipeStateBadges recipe={recipe} />
 
         {isOwner && stateNotice ? (
           <View style={styles.stateNotice}>
             <MaterialIcons
-              name={recipe.is_draft ? "edit-note" : "lock"}
+              name={isDraftStatus(recipe.recipe_status) ? "edit-note" : "lock"}
               size={16}
               color={colors.dustyRose}
             />
@@ -222,15 +216,22 @@ export default function RecipeDetailScreen() {
         ) : null}
 
         {recipe.is_fork ? (
-          <View style={styles.forkNotice}>
+          <Pressable
+            style={styles.forkNotice}
+            disabled={!parent}
+            onPress={() => parent && router.push(`/tabs/recipe/${parent.id}`)}
+          >
             <MaterialIcons name="fork-right" size={16} color={colors.mutedForest} />
             <Text style={styles.forkNoticeText}>
-              {recipe.fork_type === 2 ? "移植" : "アレンジ"} ・元レシピ #{recipe.parent_recipe_id}
+              {getForkTypeLabel(recipe.fork_type)}・元レシピ
+              {parent ? `「${parent.title}」（${parent.owner.username}）` : "（非公開または削除済み）"}
             </Text>
-          </View>
+          </Pressable>
         ) : null}
 
         {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
+
+        {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
 
         <View style={styles.actionRow}>
           <Pressable
@@ -238,15 +239,14 @@ export default function RecipeDetailScreen() {
             onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)}
           >
             <MaterialIcons name="history" size={16} color={colors.roastedBean} />
-            <Text style={styles.actionButtonText}>更新履歴</Text>
+            <Text style={styles.actionButtonText}>変更履歴</Text>
           </Pressable>
-          {/* 編集できるかどうかの判定はバックエンドに任せ、フロントは編集画面へ遷移するだけにする。 */}
           <Pressable
-            style={styles.forkButton}
-            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+            style={styles.actionButton}
+            onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
           >
-            <MaterialIcons name="edit" size={16} color={colors.linenCream} />
-            <Text style={styles.forkButtonText}>編集する</Text>
+            <MaterialIcons name="account-tree" size={16} color={colors.roastedBean} />
+            <Text style={styles.actionButtonText}>家系図{derivedCount > 0 ? `（派生 ${derivedCount}）` : ""}</Text>
           </Pressable>
           {isOwner ? (
             <Pressable style={styles.deleteButton} onPress={handleDelete}>
