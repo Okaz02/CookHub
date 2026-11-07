@@ -65,6 +65,18 @@ GitHub の概念をそのまま持ち込むのではなく、日常語の操作�
 
 画面のコードは `src/app` 配下にあります。
 
+### 接続先
+
+API の URL は `EXPO_PUBLIC_API_BASE_URL` で切り替えられます（未指定なら本番の API）。
+
+```bash
+EXPO_PUBLIC_API_BASE_URL=http://localhost:3001 npx expo start
+```
+
+Web 版はトークンを保存せず、API が発行する httpOnly Cookie でログイン状態を保ちます。
+そのため API 側の `CORS_ORIGINS` に Web 版のオリジンを登録しておく必要があります。
+
 ### その他
 
 - Lint: `npm run lint`（`expo lint`）
+- テスト: `npm test`（`node:test`。表示用の計算処理 `src/lib/recipe-format.ts` を検証）
