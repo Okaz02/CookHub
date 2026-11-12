@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { Text, View, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { formatRelativeTime, getSharedRecipes, getUserRecipe, type Recipe } from "../../../lib/api-recipe";
-import { RecipeStateBadges } from "../../../components/RecipeStateBadges";
+import { formatRelativeTime, getMyRecipes, getSharedRecipes, type Recipe } from "../../../lib/api-recipe";
+import { RecipeBadges } from "../../../components/RecipeBadges";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
 export default function PostList() {
@@ -16,8 +16,7 @@ export default function PostList() {
       token
         ? () =>
             Promise.all([
-              getUserRecipe(token).then((res) => res.data),
-              // 共有一覧が取れなくても自分のレシピは出す
+              getMyRecipes(token).then((res) => res.data),
               getSharedRecipes(token)
                 .then((res) => res.data)
                 .catch((): Recipe[] => []),
@@ -26,29 +25,33 @@ export default function PostList() {
     [token]
   );
   const { data, isLoading } = useFocusedRequest(fetchRecipes);
-  const recipes = data?.own ?? [];
-  const sharedRecipes = data?.shared ?? [];
+  const own = data?.own ?? [];
+  const sections = [
+    { title: "公開中", recipes: own.filter((recipe) => recipe.visibility === "public"), showOwner: false },
+    { title: "非公開", recipes: own.filter((recipe) => recipe.visibility === "private"), showOwner: false },
+    { title: "共同編集中", recipes: data?.shared ?? [], showOwner: true },
+  ];
 
-  function renderRecipeCard(recipe: Recipe, showOwner: boolean) {
+  function renderRecipe(recipe: Recipe, showOwner: boolean) {
     return (
       <Pressable
         key={recipe.id}
-        style={styles.draftCard}
+        style={styles.card}
         onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
       >
         {recipe.thumbnail ? (
-          <Image style={styles.draftThumbnail} source={{ uri: recipe.thumbnail }} />
+          <Image style={styles.thumbnail} source={{ uri: recipe.thumbnail }} />
         ) : (
-          <View style={styles.draftThumbnail} />
+          <View style={styles.thumbnail} />
         )}
-        <View style={styles.draftInfo}>
-          <Text style={styles.draftTitle}>{recipe.title}</Text>
-          <RecipeStateBadges recipe={recipe} showFork />
-          <Text style={styles.draftMeta}>
-            {showOwner ? `オーナー: ${recipe.owner.username} ・ ` : ""}最終更新: {formatRelativeTime(recipe.updated_at)}
+        <View style={styles.cardInfo}>
+          <Text style={styles.cardTitle}>{recipe.title}</Text>
+          <RecipeBadges recipe={recipe} />
+          <Text style={styles.cardMeta}>
+            {showOwner ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: {formatRelativeTime(recipe.updated_at)}
           </Text>
         </View>
-        <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
+        <MaterialIcons name="edit" size={18} color={colors.outline} />
       </Pressable>
     );
   }
@@ -59,28 +62,27 @@ export default function PostList() {
         <Text style={styles.headerTitle}>投稿</Text>
       </View>
 
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Pressable style={styles.newButton} onPress={() => router.push("/tabs/post/write")}>
           <MaterialIcons name="add" size={20} color={colors.linenCream} />
-          <Text style={styles.newButtonText}>新規レシピを作成</Text>
+          <Text style={styles.newButtonText}>新しいレシピを書く</Text>
         </Pressable>
 
-        <Text style={styles.sectionLabel}>自分のレシピ</Text>
+        {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
-        {isLoading ? (
-          <ActivityIndicator color={colors.roastedBean} />
-        ) : (
-          <View style={styles.draftList}>
-            {recipes.map((recipe) => renderRecipeCard(recipe, false))}
-            {recipes.length === 0 ? <Text style={styles.emptyText}>まだレシピがありません。</Text> : null}
-          </View>
+        {sections.map((section) =>
+          section.recipes.length > 0 ? (
+            <View key={section.title} style={styles.section}>
+              <Text style={styles.sectionLabel}>
+                {section.title}（{section.recipes.length}）
+              </Text>
+              {section.recipes.map((recipe) => renderRecipe(recipe, section.showOwner))}
+            </View>
+          ) : null
         )}
 
-        {sharedRecipes.length > 0 ? (
-          <>
-            <Text style={styles.sectionLabel}>共同編集中のレシピ</Text>
-            <View style={styles.draftList}>{sharedRecipes.map((recipe) => renderRecipeCard(recipe, true))}</View>
-          </>
+        {data && own.length === 0 && sections[2].recipes.length === 0 ? (
+          <Text style={styles.empty}>まだレシピがありません。</Text>
         ) : null}
       </ScrollView>
     </View>
@@ -97,19 +99,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.outlineVariant,
-    backgroundColor: colors.surface,
   },
   headerTitle: {
     fontSize: 16,
     fontWeight: "700",
     color: colors.primary,
   },
-  scrollView: {
+  scroll: {
     flex: 1,
   },
   content: {
+    gap: 20,
     padding: 16,
-    gap: 16,
   },
   newButton: {
     flexDirection: "row",
@@ -125,21 +126,15 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.linenCream,
   },
+  section: {
+    gap: 10,
+  },
   sectionLabel: {
     fontSize: 14,
     fontWeight: "700",
     color: colors.roastedBean,
   },
-  emptyText: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-    textAlign: "center",
-    paddingVertical: 12,
-  },
-  draftList: {
-    gap: 10,
-  },
-  draftCard: {
+  card: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -149,23 +144,28 @@ const styles = StyleSheet.create({
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
   },
-  draftThumbnail: {
+  thumbnail: {
     width: 56,
     height: 56,
     borderRadius: 10,
     backgroundColor: colors.surfaceContainer,
   },
-  draftInfo: {
+  cardInfo: {
     flex: 1,
-    gap: 2,
+    gap: 4,
   },
-  draftTitle: {
+  cardTitle: {
     fontSize: 13,
     fontWeight: "600",
     color: colors.onSurface,
   },
-  draftMeta: {
+  cardMeta: {
     fontSize: 11,
     color: colors.onSurfaceVariant,
+  },
+  empty: {
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+    textAlign: "center",
   },
 });
