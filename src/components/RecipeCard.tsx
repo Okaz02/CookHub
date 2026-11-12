@@ -9,15 +9,21 @@ import { RecipeBadges } from "./RecipeBadges";
 type Props = {
   recipe: Recipe;
   width?: number;
+  servings?: number | null;
 };
 
-export function RecipeCard({ recipe, width }: Props) {
+export function RecipeCard({ recipe, width, servings }: Props) {
   const router = useRouter();
 
   return (
     <Pressable
       style={[styles.card, width !== undefined && { width }]}
-      onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}
+      onPress={() =>
+        router.push({
+          pathname: "/tabs/recipe/[id]",
+          params: servings ? { id: String(recipe.id), servings: String(servings) } : { id: String(recipe.id) },
+        })
+      }
     >
       {recipe.thumbnail ? (
         <Image style={styles.image} source={{ uri: recipe.thumbnail }} />

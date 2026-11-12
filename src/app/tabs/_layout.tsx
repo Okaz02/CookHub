@@ -45,6 +45,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="kitchens"
+        options={{
+          href: null,
+          title: "マイキッチン",
+        }}
+      />
+      <Tabs.Screen
         name="user/[username]"
         options={{
           href: null,

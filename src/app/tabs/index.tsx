@@ -15,6 +15,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeCard } from "../../components/RecipeCard";
 import { Avatar } from "../../components/Avatar";
+import { AddKitchenCard, KitchenCard } from "../../components/KitchenCard";
+import { getKitchens, type Kitchen } from "../../lib/api-user";
 import { colors, textStyles } from "../../theme";
 
 function RecipeRow({ title, hint, recipes, empty }: { title: string; hint: string; recipes: Recipe[]; empty: string }) {
@@ -45,7 +47,8 @@ export default function Home() {
         token ? getFeed(token).then((res) => res.data) : Promise.resolve<FeedEvent[]>([]),
         getActiveRecipes(token).then((res) => res.data),
         getPopularRecipes(token).then((res) => res.data),
-      ]).then(([feed, active, popular]) => ({ feed, active, popular })),
+        token ? getKitchens(token).then((res) => res.data) : Promise.resolve<Kitchen[]>([]),
+      ]).then(([feed, active, popular, kitchens]) => ({ feed, active, popular, kitchens })),
     [token]
   );
   const { data, isLoading } = useFocusedRequest(fetchHome);
@@ -79,6 +82,23 @@ export default function Home() {
 
       {data ? (
         <>
+          {token ? (
+            <View style={styles.section}>
+              <Text style={textStyles.h2Text}>マイキッチンで探す</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+                {data.kitchens.map((kitchen, index) => (
+                  <KitchenCard
+                    key={kitchen.id}
+                    kitchen={kitchen}
+                    index={index}
+                    onPress={() => router.push({ pathname: "/tabs/search", params: { kitchen: String(kitchen.id) } })}
+                  />
+                ))}
+                {data.kitchens.length === 0 ? <AddKitchenCard onPress={() => router.push("/tabs/kitchens")} /> : null}
+              </ScrollView>
+            </View>
+          ) : null}
+
           <View style={styles.section}>
             <Text style={textStyles.h2Text}>フォロー中の動き</Text>
             {data.feed.map((event) => (

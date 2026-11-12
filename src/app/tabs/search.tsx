@@ -10,10 +10,13 @@ import {
   type Recipe,
   type SearchFilters,
 } from "../../lib/api-recipe";
-import { searchUsers } from "../../lib/api-user";
+import { getKitchens, searchUsers, type Kitchen } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { RecipeCard } from "../../components/RecipeCard";
 import { Avatar } from "../../components/Avatar";
+import { ChipSelect } from "../../components/ChipSelect";
+import { AddKitchenCard, KitchenCard } from "../../components/KitchenCard";
+import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { colors } from "../../theme";
 
 const DEBOUNCE_MS = 300;
@@ -21,38 +24,36 @@ const DEBOUNCE_MS = 300;
 type User = { user_id: number; username: string; avatar_url: string | null };
 type Results = { recipes: Recipe[]; users: User[] };
 
-function toggle(values: string[], value: string) {
-  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
-}
-
-function Chips({ options, selected, onToggle }: { options: string[]; selected: string[]; onToggle: (value: string) => void }) {
-  return (
-    <View style={styles.chips}>
-      {options.map((value) => {
-        const isSelected = selected.includes(value);
-        return (
-          <Pressable key={value} style={[styles.chip, isSelected && styles.chipSelected]} onPress={() => onToggle(value)}>
-            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{value}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 export default function Search() {
-  const { q } = useLocalSearchParams<{ q?: string }>();
-  return <SearchScreen key={q ?? ""} initialQuery={q ?? ""} />;
+  const { q, kitchen } = useLocalSearchParams<{ q?: string; kitchen?: string }>();
+  return <SearchScreen key={`${q ?? ""}:${kitchen ?? ""}`} initialQuery={q ?? ""} initialKitchenId={kitchen ? Number(kitchen) : null} />;
 }
 
-function SearchScreen({ initialQuery }: { initialQuery: string }) {
+function SearchScreen({ initialQuery, initialKitchenId }: { initialQuery: string; initialKitchenId: number | null }) {
   const router = useRouter();
   const { token } = useAuth();
   const [query, setQuery] = useState(initialQuery);
   const [heat, setHeat] = useState<string[]>([]);
   const [onlyMyTools, setOnlyMyTools] = useState(false);
   const [myTools, setMyTools] = useState<string[]>([]);
-  const [showFilters, setShowFilters] = useState(!initialQuery);
+  const [kitchen, setKitchen] = useState<Kitchen | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const fetchKitchens = useMemo(() => (token ? () => getKitchens(token).then((res) => res.data) : null), [token]);
+  const { data: kitchens } = useFocusedRequest(fetchKitchens);
+  const [initialApplied, setInitialApplied] = useState(initialKitchenId === null);
+  const pendingKitchen = !initialApplied ? kitchens?.find((item) => item.id === initialKitchenId) : undefined;
+  if (pendingKitchen) {
+    setInitialApplied(true);
+    applyKitchen(pendingKitchen);
+  }
+
+  function applyKitchen(selected: Kitchen | null) {
+    setKitchen(selected);
+    setHeat(selected?.heat_sources ?? []);
+    setOnlyMyTools(selected !== null);
+    setMyTools(selected?.tools ?? []);
+  }
   const [results, setResults] = useState<Results | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -107,16 +108,32 @@ function SearchScreen({ initialQuery }: { initialQuery: string }) {
       </View>
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
+        {token ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.kitchens}>
+            {(kitchens ?? []).map((item, index) => (
+              <KitchenCard
+                key={item.id}
+                kitchen={item}
+                index={index}
+                width={180}
+                selected={kitchen?.id === item.id}
+                onPress={() => applyKitchen(kitchen?.id === item.id ? null : item)}
+              />
+            ))}
+            {kitchens && kitchens.length === 0 ? <AddKitchenCard width={180} onPress={() => router.push("/tabs/kitchens")} /> : null}
+          </ScrollView>
+        ) : null}
+        {kitchen ? <Text style={styles.kitchenNote}>「{kitchen.name}」で作れるレシピ{kitchen.servings ? `（${kitchen.servings}人分で表示）` : ""}</Text> : null}
         {showFilters ? (
           <View style={styles.filters}>
             <Text style={styles.filterLabel}>熱源（どれかで作れる）</Text>
-            <Chips options={HEAT_PRESETS} selected={heat} onToggle={(value) => setHeat((prev) => toggle(prev, value))} />
+            <ChipSelect options={HEAT_PRESETS} selected={heat} onChange={setHeat} />
             <View style={styles.switchRow}>
               <Text style={styles.filterLabel}>持っている調理器具だけで作れる</Text>
               <Switch value={onlyMyTools} onValueChange={setOnlyMyTools} />
             </View>
             {onlyMyTools ? (
-              <Chips options={TOOL_PRESETS} selected={myTools} onToggle={(value) => setMyTools((prev) => toggle(prev, value))} />
+              <ChipSelect options={TOOL_PRESETS} selected={myTools} onChange={setMyTools} />
             ) : null}
           </View>
         ) : null}
@@ -135,11 +152,11 @@ function SearchScreen({ initialQuery }: { initialQuery: string }) {
           </View>
         ) : null}
 
-        {shown?.recipes.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
+        {shown?.recipes.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} servings={kitchen?.servings} />)}
         {shown && shown.recipes.length === 0 && shown.users.length === 0 && !isLoading ? (
           <Text style={styles.message}>条件に合うレシピは見つかりませんでした。</Text>
         ) : null}
-        {!active ? <Text style={styles.message}>キーワードを入れるか、熱源・調理器具で絞り込んでください。</Text> : null}
+        {!active ? <Text style={styles.message}>キーワードを入れるか、マイキッチンのカードを押すか、熱源・調理器具で絞り込んでください。</Text> : null}
       </ScrollView>
     </View>
   );
@@ -215,32 +232,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  chipSelected: {
-    backgroundColor: colors.roastedBean,
-    borderColor: colors.roastedBean,
-  },
-  chipText: {
-    fontSize: 13,
-    color: colors.onSurface,
-  },
-  chipTextSelected: {
-    color: colors.linenCream,
-  },
   results: {
     flex: 1,
+  },
+  kitchens: {
+    gap: 10,
+  },
+  kitchenNote: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.roastedBean,
   },
   resultList: {
     gap: 16,

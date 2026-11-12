@@ -76,7 +76,7 @@ function IconAction({ icon, label, onPress, active = false, disabled = false }: 
 }
 
 export default function RecipeDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
   const recipeId = Number(id);
   const router = useRouter();
   const { token, account } = useAuth();
@@ -99,7 +99,7 @@ export default function RecipeDetailScreen() {
   const [isForking, setIsForking] = useState(false);
   const [isStarring, setIsStarring] = useState(false);
   const [showShare, setShowShare] = useState(false);
-  const [viewServings, setViewServings] = useState<number | null>(null);
+  const [viewServings, setViewServings] = useState<number | null>(servingsParam ? clampServings(Number(servingsParam)) : null);
   const [proposeTitle, setProposeTitle] = useState("");
   const [proposeContent, setProposeContent] = useState("");
   const [isProposing, setIsProposing] = useState(false);

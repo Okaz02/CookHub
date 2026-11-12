@@ -77,3 +77,30 @@ export async function uploadImage(uri: string, token: string): Promise<string> {
     }
     return body.data.url;
 }
+
+export type Kitchen = {
+    id: number;
+    name: string;
+    servings: number | null;
+    heat_sources: string[];
+    tools: string[];
+};
+
+export type KitchenInput = Omit<Kitchen, "id">;
+
+export function getKitchens(token: string) {
+    return request<Ok<Kitchen[]>>("/api/users/me/kitchens", { method: "GET", headers: authHeaders(token) });
+}
+
+export function saveKitchen(kitchen: KitchenInput & { id?: number }, token: string) {
+    const { id, ...body } = kitchen;
+    return request<Ok<Kitchen>>(id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", {
+        method: id ? "PUT" : "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify(body),
+    });
+}
+
+export function deleteKitchen(id: number, token: string) {
+    return request<Ok<{ id: number }>>(`/api/users/me/kitchens/${id}`, { method: "DELETE", headers: authHeaders(token) });
+}

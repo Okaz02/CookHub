@@ -111,6 +111,10 @@ export default function Profile() {
       />
       {message ? <Text style={styles.error}>{message}</Text> : null}
 
+      <Pressable style={styles.kitchenLink} onPress={() => router.push("/tabs/kitchens")}>
+        <Text style={styles.kitchenLinkText}>マイキッチン（自分の調理環境）を管理</Text>
+      </Pressable>
+
       <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
       {isLoading && !data ? <ActivityIndicator color={colors.primary} /> : null}
       <View style={styles.list}>
@@ -129,6 +133,16 @@ const styles = StyleSheet.create({
   content: {
     gap: 16,
     padding: 20,
+  },
+  kitchenLink: {
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  kitchenLinkText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.roastedBean,
   },
   signOut: {
     fontSize: 12,

@@ -17,6 +17,7 @@ import {
   type Visibility,
 } from "../../../lib/api-recipe";
 import { ImageField } from "../../../components/ImageField";
+import { ChipSelect } from "../../../components/ChipSelect";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
 type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
@@ -30,25 +31,6 @@ function nextKey() {
 const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
 const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
 
-function toggle(values: string[], value: string) {
-  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
-}
-
-function ChipGroup({ options, selected, onToggle }: { options: string[]; selected: string[]; onToggle: (value: string) => void }) {
-  const all = [...options, ...selected.filter((value) => !options.includes(value))];
-  return (
-    <View style={styles.chips}>
-      {all.map((value) => {
-        const isSelected = selected.includes(value);
-        return (
-          <Pressable key={value} style={[styles.chip, isSelected && styles.chipSelected]} onPress={() => onToggle(value)}>
-            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{value}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 function saveErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 403) return "このレシピを編集する権限がありません。";
@@ -247,9 +229,9 @@ export default function Write() {
             </Pressable>
           </View>
           <Text style={styles.label}>作れる熱源（当てはまるものすべて）</Text>
-          <ChipGroup options={HEAT_PRESETS} selected={heatSources} onToggle={(value) => setHeatSources((prev) => toggle(prev, value))} />
+          <ChipSelect options={HEAT_PRESETS} selected={heatSources} onChange={setHeatSources} />
           <Text style={styles.label}>必要な調理器具</Text>
-          <ChipGroup options={TOOL_PRESETS} selected={tools} onToggle={(value) => setTools((prev) => toggle(prev, value))} />
+          <ChipSelect options={TOOL_PRESETS} selected={tools} onChange={setTools} />
         </View>
 
         <View style={styles.field}>
@@ -468,29 +450,6 @@ const styles = StyleSheet.create({
   stepperUnit: {
     fontSize: 13,
     color: colors.onSurface,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  chipSelected: {
-    backgroundColor: colors.roastedBean,
-    borderColor: colors.roastedBean,
-  },
-  chipText: {
-    fontSize: 13,
-    color: colors.onSurface,
-  },
-  chipTextSelected: {
-    color: colors.linenCream,
   },
   ingredientRow: {
     flexDirection: "row",
