@@ -5,7 +5,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
-import { formatCommitDate, getCommitAuthorName, getRecipeCommits } from "../../../../../lib/api-recipe";
+import { formatCommitDate, getRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 
 export default function RecipeCommits() {
@@ -45,7 +45,7 @@ export default function RecipeCommits() {
             <View style={styles.commitInfo}>
               <Text style={styles.commitMessage}>{item.message}</Text>
               <Text style={styles.commitMeta}>
-                {getCommitAuthorName(item.author)} ・ {formatCommitDate(item.date)}
+                {item.author.username ?? "unknown"} ・ {formatCommitDate(item.date)}
               </Text>
             </View>
             <MaterialIcons name="chevron-right" size={20} color={colors.outline} />

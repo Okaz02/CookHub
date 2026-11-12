@@ -1,21 +1,28 @@
 import { useCallback, useState } from "react";
-import { Text, View, Pressable, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
-import { errorStatus } from "../../../../lib/api";
+import { ApiError, errorStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { formatCommitDate } from "../../../../lib/api-recipe";
-import {
-  closePullRequest,
-  getPullRequest,
-  mergePullRequest,
-  PULL_REQUEST_STATUS_LABEL,
-} from "../../../../lib/api-pull-request";
+import { closePullRequest, getPullRequest, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { confirmAction } from "../../../../lib/confirm";
-import { RecipeCompare } from "../../../../components/RecipeCompare";
+import { RecipeChangesView } from "../../../../components/RecipeChangesView";
+import { ProposerSummary } from "../../../../components/ProposerSummary";
+
+function loadErrorMessage(error: unknown) {
+  switch (errorStatus(error)) {
+    case 403:
+      return "この提案は閲覧できません。";
+    case 404:
+      return "提案が見つかりませんでした。";
+    default:
+      return "提案の取得に失敗しました。";
+  }
+}
 
 export default function ProposalDetail() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
@@ -35,7 +42,7 @@ export default function ProposalDetail() {
     if (!token || !pullRequest) return;
     const confirmed = await confirmAction(
       "この提案を取り込みますか？",
-      "提案の材料・手順・必須環境・説明があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
+      "上の変更があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
       "取り込む",
       false
     );
@@ -43,16 +50,12 @@ export default function ProposalDetail() {
     setIsSubmitting(true);
     setActionMessage("");
     try {
-      await mergePullRequest(pullRequest.id, pullRequest.after_digest, token);
+      await mergePullRequest(pullRequest.id, pullRequest.source_head, token);
       setActionMessage("取り込みました。");
       reload();
     } catch (mergeError) {
-      if (errorStatus(mergeError) === 409 && mergeError instanceof Error) {
-        setActionMessage(mergeError.message);
-        reload();
-      } else {
-        setActionMessage("取り込みに失敗しました。");
-      }
+      setActionMessage(mergeError instanceof ApiError && mergeError.status === 409 ? mergeError.message : "取り込みに失敗しました。");
+      if (errorStatus(mergeError) === 409) reload();
     } finally {
       setIsSubmitting(false);
     }
@@ -60,8 +63,7 @@ export default function ProposalDetail() {
 
   async function handleClose() {
     if (!token || !pullRequest) return;
-    const confirmed = await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る");
-    if (!confirmed) return;
+    if (!(await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る"))) return;
     setIsSubmitting(true);
     setActionMessage("");
     try {
@@ -75,7 +77,7 @@ export default function ProposalDetail() {
     }
   }
 
-  if (isLoading) {
+  if (isLoading && !pullRequest) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator color={colors.roastedBean} />
@@ -84,16 +86,9 @@ export default function ProposalDetail() {
   }
 
   if (error || !pullRequest) {
-    const status = errorStatus(error);
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>
-          {status === 403
-            ? "この提案は閲覧できません。"
-            : status === 404
-              ? "提案が見つかりませんでした。"
-              : "提案の取得に失敗しました。"}
-        </Text>
+        <Text style={styles.errorText}>{loadErrorMessage(error)}</Text>
       </View>
     );
   }
@@ -106,15 +101,15 @@ export default function ProposalDetail() {
           <Text style={styles.statusBadgeText}>{PULL_REQUEST_STATUS_LABEL[pullRequest.status]}</Text>
         </View>
         <Text style={styles.title}>{pullRequest.title}</Text>
-        <Text style={styles.meta}>
-          {pullRequest.proposer.username}さんからの提案 ・ {formatCommitDate(pullRequest.created_at)}
-        </Text>
+        <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
         {pullRequest.content ? <Text style={styles.body}>{pullRequest.content}</Text> : null}
+
+        <ProposerSummary proposer={pullRequest.proposer} />
 
         <View style={styles.linkRow}>
           <Pressable style={styles.link} onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
             <MaterialIcons name="restaurant" size={14} color={colors.mutedForest} />
-            <Text style={styles.linkText}>元レシピ「{pullRequest.target_title ?? "非公開のレシピ"}」</Text>
+            <Text style={styles.linkText}>元のレシピ「{pullRequest.target_title ?? "非公開のレシピ"}」</Text>
           </Pressable>
           <Pressable style={styles.link} onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
             <MaterialIcons name="fork-right" size={14} color={colors.mutedForest} />
@@ -122,15 +117,12 @@ export default function ProposalDetail() {
           </Pressable>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>何が変わる？</Text>
-          <RecipeCompare
-            before={pullRequest.before}
-            after={pullRequest.after}
-            beforeLabel="いまの元レシピ"
-            afterLabel="提案されたアレンジ"
-          />
-        </View>
+        {pullRequest.changes ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>取り込むと変わるところ</Text>
+            <RecipeChangesView changes={pullRequest.changes} />
+          </View>
+        ) : null}
 
         {actionMessage ? <Text style={styles.actionMessage}>{actionMessage}</Text> : null}
 

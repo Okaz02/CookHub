@@ -1,31 +1,24 @@
 import { useCallback, useState } from "react";
-import { Text, View, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet, TextInput } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import {
+  clampServings,
   deleteRecipe,
-  environmentKey,
   forkRecipe,
-  formatEnvironment,
   formatIngredientAmount,
   formatRelativeTime,
-  clampServings,
-  getForkTypeLabel,
+  formatSetup,
   getRecipe,
   getRecipeFamily,
-  getRecipeServings,
   scaleIngredientAmount,
-  getRecipeStateNotice,
-  isDraftStatus,
   setRecipeStar,
+  VARIANT_LABEL,
   type FamilyNode,
-  type ForkType,
 } from "../../../../lib/api-recipe";
-import { RecipeStateBadges } from "../../../../components/RecipeStateBadges";
-import { RecipeMembers } from "../../../../components/RecipeMembers";
 import {
   createPullRequest,
   listPullRequests,
@@ -35,15 +28,30 @@ import {
 import { errorStatus } from "../../../../lib/api";
 import { confirmAction } from "../../../../lib/confirm";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { RecipeBadges } from "../../../../components/RecipeBadges";
+import { RecipeMembers } from "../../../../components/RecipeMembers";
+import { Avatar } from "../../../../components/Avatar";
+import { ProposerSummary } from "../../../../components/ProposerSummary";
 
 function loadErrorMessage(error: unknown) {
   switch (errorStatus(error)) {
     case 403:
-      return "このレシピは閲覧できません。下書き、または公開範囲が「メンバーのみ」に設定されていて、あなたはメンバーではありません。";
+      return "このレシピは非公開です。";
     case 404:
       return "レシピが見つかりませんでした。";
     default:
       return "レシピの取得に失敗しました。";
+  }
+}
+
+function proposeErrorMessage(error: unknown) {
+  switch (errorStatus(error)) {
+    case 400:
+      return "元のレシピから変えたところがないため送れません。";
+    case 403:
+      return "元のレシピが非公開になっているため送れません。";
+    default:
+      return "送信に失敗しました。";
   }
 }
 
@@ -70,12 +78,11 @@ export default function RecipeDetailScreen() {
   const recipe = data?.recipe ?? null;
   const familyNodes = data?.familyNodes ?? [];
   const pullRequests = data?.pullRequests ?? [];
-  const [actionMessage, setActionMessage] = useState("");
-  const [forkingType, setForkingType] = useState<Exclude<ForkType, "original"> | null>(null);
-  const [isStarring, setIsStarring] = useState(false);
-  // 閲覧者が選んだ人数。null のときはレシピ本来の人数で表示する
-  const [viewServings, setViewServings] = useState<number | null>(null);
 
+  const [actionMessage, setActionMessage] = useState("");
+  const [isForking, setIsForking] = useState(false);
+  const [isStarring, setIsStarring] = useState(false);
+  const [viewServings, setViewServings] = useState<number | null>(null);
   const [showProposeForm, setShowProposeForm] = useState(false);
   const [proposeTitle, setProposeTitle] = useState("");
   const [proposeContent, setProposeContent] = useState("");
@@ -84,8 +91,7 @@ export default function RecipeDetailScreen() {
 
   async function handleDelete() {
     if (!token || !recipe) return;
-    const confirmed = await confirmAction("レシピを削除しますか？", "この操作は取り消せません。", "削除する");
-    if (!confirmed) return;
+    if (!(await confirmAction("レシピを削除しますか？", "この操作は取り消せません。", "削除する"))) return;
     try {
       await deleteRecipe(recipe.id, token);
       router.replace("/tabs/post");
@@ -94,24 +100,20 @@ export default function RecipeDetailScreen() {
     }
   }
 
-  async function handleFork(forkType: Exclude<ForkType, "original">) {
+  async function handleFork() {
     if (!token || !recipe) {
       router.push("/login");
       return;
     }
-    setForkingType(forkType);
+    setIsForking(true);
     setActionMessage("");
     try {
-      const res = await forkRecipe(recipe.id, { fork_type: forkType }, token);
+      const res = await forkRecipe(recipe.id, token);
       router.push({ pathname: "/tabs/post/write", params: { id: String(res.data.id) } });
-    } catch (error) {
-      if (errorStatus(error) === 409) {
-        setActionMessage("同じ名前のレシピを既に持っています。自分のレシピの名前を変えてからもう一度お試しください。");
-      } else {
-        setActionMessage(`${getForkTypeLabel(forkType)}に失敗しました。`);
-      }
+    } catch {
+      setActionMessage("アレンジを作れませんでした。");
     } finally {
-      setForkingType(null);
+      setIsForking(false);
     }
   }
 
@@ -121,12 +123,9 @@ export default function RecipeDetailScreen() {
       return;
     }
     setIsStarring(true);
-    setActionMessage("");
     try {
       const res = await setRecipeStar(recipe.id, !recipe.starred, token);
-      setData((prev) =>
-        prev && { ...prev, recipe: { ...prev.recipe, starred: res.data.starred, stars_count: res.data.stars_count } }
-      );
+      setData((prev) => prev && { ...prev, recipe: { ...prev.recipe, ...res.data } });
     } catch {
       setActionMessage("いいねに失敗しました。");
     } finally {
@@ -140,23 +139,17 @@ export default function RecipeDetailScreen() {
     setProposeResult("");
     try {
       await createPullRequest(recipe.id, { title: proposeTitle, content: proposeContent || undefined }, token);
-      setProposeResult("作者に送りました。返事はプロフィールの「送った提案」で確認できます。");
+      setProposeResult("送りました。返事はプロフィールの「送った提案」で確認できます。");
       setProposeTitle("");
       setProposeContent("");
-    } catch (error) {
-      if (errorStatus(error) === 400) {
-        setProposeResult("このレシピはアレンジではないため送れません。");
-      } else if (errorStatus(error) === 403) {
-        setProposeResult("元レシピが非公開になっているため送れません。");
-      } else {
-        setProposeResult("送信に失敗しました。");
-      }
+    } catch (proposeError) {
+      setProposeResult(proposeErrorMessage(proposeError));
     } finally {
       setIsProposing(false);
     }
   }
 
-  if (isLoading) {
+  if (isLoading && !recipe) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator color={colors.roastedBean} />
@@ -173,25 +166,19 @@ export default function RecipeDetailScreen() {
   }
 
   const isOwner = recipe.permissions.admin;
-  // 共同編集者も含むメンバー。編集・メンバー一覧はメンバー、削除・公開範囲・招待はオーナーだけ
-  const canEdit = recipe.permissions.push;
-  const stateNotice = getRecipeStateNotice(recipe);
-  const parent = familyNodes.find((node) => node.id === recipe.parent_recipe_id);
+  const isMember = recipe.permissions.push;
   const derivedCount = familyNodes.filter((node) => node.tree_parent_id === recipe.id).length;
-  const currentEnvironmentKey = environmentKey(recipe.environment);
-  const otherEnvironments = familyNodes.filter(
-    (node) => node.id !== recipe.id && environmentKey(node.environment) !== currentEnvironmentKey
-  );
-  const openPullRequests = pullRequests.filter((pullRequest) => pullRequest.status === "open");
-  const closedPullRequests = pullRequests.filter((pullRequest) => pullRequest.status !== "open");
-  const baseServings = getRecipeServings(recipe.environment);
+  const currentSetup = formatSetup(recipe);
+  const otherSetups = familyNodes.filter((node) => node.id !== recipe.id && formatSetup(node) !== currentSetup);
+  const openCount = pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
+  const baseServings = recipe.servings;
   const shownServings = viewServings ?? baseServings ?? 1;
   const servingRatio = baseServings ? shownServings / baseServings : 1;
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: recipe.title }} />
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         {recipe.thumbnail ? (
           <Image style={styles.thumbnail} source={{ uri: recipe.thumbnail }} />
         ) : (
@@ -199,10 +186,7 @@ export default function RecipeDetailScreen() {
         )}
 
         <View style={styles.titleRow}>
-          <View style={styles.titleGroup}>
-            <Text style={styles.title}>{recipe.title}</Text>
-            <Text style={styles.subtitle}>{recipe.owner.username}</Text>
-          </View>
+          <Text style={styles.title}>{recipe.title}</Text>
           <Pressable style={styles.starButton} onPress={handleToggleStar} disabled={isStarring}>
             <MaterialIcons
               name={recipe.starred ? "favorite" : "favorite-border"}
@@ -213,131 +197,107 @@ export default function RecipeDetailScreen() {
           </Pressable>
         </View>
 
-        <RecipeStateBadges recipe={recipe} />
+        <Pressable style={styles.ownerRow} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
+          <Avatar user={recipe.owner} size={28} />
+          <Text style={styles.ownerName}>{recipe.owner.username}</Text>
+          <Text style={styles.meta}>・ {formatRelativeTime(recipe.updated_at)}</Text>
+        </Pressable>
 
-        {canEdit && stateNotice ? (
-          <View style={styles.stateNotice}>
-            <MaterialIcons
-              name={isDraftStatus(recipe.recipe_status) ? "edit-note" : "lock"}
-              size={16}
-              color={colors.dustyRose}
-            />
-            <Text style={styles.stateNoticeText}>{stateNotice}</Text>
-          </View>
-        ) : null}
+        <RecipeBadges recipe={recipe} />
 
         {recipe.is_fork ? (
           <Pressable
-            style={styles.forkNotice}
-            disabled={!parent}
-            onPress={() => parent && router.push(`/tabs/recipe/${parent.id}`)}
+            style={styles.notice}
+            disabled={!recipe.parent}
+            onPress={() => recipe.parent && router.push(`/tabs/recipe/${recipe.parent.id}`)}
           >
             <MaterialIcons name="fork-right" size={16} color={colors.mutedForest} />
-            <Text style={styles.forkNoticeText}>
-              {getForkTypeLabel(recipe.fork_type)}・元レシピ
-              {parent ? `「${parent.title}」（${parent.owner.username}）` : "（非公開または削除済み）"}
+            <Text style={styles.noticeText}>
+              {recipe.parent
+                ? `${recipe.parent.owner.username}さんの「${recipe.parent.title}」の${VARIANT_LABEL[recipe.variant]}`
+                : "元のレシピは非公開か削除されています"}
             </Text>
           </Pressable>
         ) : null}
 
         {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
-
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
 
         <View style={styles.actionRow}>
-          <Pressable
-            style={styles.actionButton}
-            onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)}
-          >
+          <Pressable style={styles.actionButton} onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)}>
             <MaterialIcons name="history" size={16} color={colors.roastedBean} />
             <Text style={styles.actionButtonText}>変更履歴</Text>
           </Pressable>
-          <Pressable
-            style={styles.actionButton}
-            onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
-          >
+          <Pressable style={styles.actionButton} onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}>
             <MaterialIcons name="account-tree" size={16} color={colors.roastedBean} />
-            <Text style={styles.actionButtonText}>家系図{derivedCount > 0 ? `（派生 ${derivedCount}）` : ""}</Text>
+            <Text style={styles.actionButtonText}>家系図{derivedCount > 0 ? `（${derivedCount}）` : ""}</Text>
           </Pressable>
-          {canEdit ? (
-            <Pressable
-              style={styles.forkButton}
-              onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-            >
-              <MaterialIcons name="edit" size={16} color={colors.linenCream} />
-              <Text style={styles.forkButtonText}>編集する</Text>
-            </Pressable>
-          ) : null}
           {isOwner ? (
-            <Pressable style={styles.deleteButton} onPress={handleDelete}>
-              <MaterialIcons name="delete-outline" size={16} color={colors.error} />
+            <Pressable style={styles.iconButton} onPress={handleDelete}>
+              <MaterialIcons name="delete-outline" size={18} color={colors.error} />
             </Pressable>
           ) : null}
         </View>
 
-        {!canEdit ? (
-          <View style={styles.actionRow}>
-            <Pressable style={styles.forkButton} onPress={() => handleFork("arrange")} disabled={forkingType !== null}>
-              {forkingType === "arrange" ? (
-                <ActivityIndicator size="small" color={colors.linenCream} />
-              ) : (
-                <>
-                  <MaterialIcons name="fork-right" size={16} color={colors.linenCream} />
-                  <Text style={styles.forkButtonText}>アレンジする</Text>
-                </>
-              )}
-            </Pressable>
-            <Pressable style={styles.actionButton} onPress={() => handleFork("port")} disabled={forkingType !== null}>
-              {forkingType === "port" ? (
-                <ActivityIndicator size="small" color={colors.roastedBean} />
-              ) : (
-                <>
-                  <MaterialIcons name="swap-horiz" size={16} color={colors.roastedBean} />
-                  <Text style={styles.actionButtonText}>人数・環境を変えて移植</Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        ) : null}
+        {isMember ? (
+          <Pressable
+            style={styles.primaryButton}
+            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+          >
+            <MaterialIcons name="edit" size={16} color={colors.linenCream} />
+            <Text style={styles.primaryButtonText}>編集する</Text>
+          </Pressable>
+        ) : (
+          <Pressable style={styles.primaryButton} onPress={handleFork} disabled={isForking}>
+            {isForking ? (
+              <ActivityIndicator size="small" color={colors.linenCream} />
+            ) : (
+              <>
+                <MaterialIcons name="fork-right" size={16} color={colors.linenCream} />
+                <Text style={styles.primaryButtonText}>アレンジする</Text>
+              </>
+            )}
+          </Pressable>
+        )}
 
-        {isOwner && recipe.is_fork ? (
+        {isOwner && recipe.is_fork && recipe.parent ? (
           <View style={styles.section}>
-            <Pressable style={styles.sectionToggle} onPress={() => setShowProposeForm((v) => !v)}>
+            <Pressable style={styles.sectionToggle} onPress={() => setShowProposeForm((visible) => !visible)}>
               <MaterialIcons name="send" size={16} color={colors.mutedForest} />
-              <Text style={styles.sectionTitle}>元レシピの作者に送る</Text>
+              <Text style={styles.sectionTitle}>元のレシピに改良を提案する</Text>
             </Pressable>
             {showProposeForm ? (
               <View style={styles.formCard}>
-                <Text style={styles.formHint}>
-                  このアレンジの材料・手順を元レシピの作者に提案します。作者が「取り込む」を押すと元レシピに反映されます。
+                <Text style={styles.hint}>
+                  このアレンジで変えたところを{recipe.parent.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
                 </Text>
                 <TextInput
-                  style={styles.formInput}
+                  style={styles.input}
                   value={proposeTitle}
                   onChangeText={setProposeTitle}
-                  placeholder="何を変えましたか？（必須・例: 砂糖を半分に）"
+                  placeholder="何を変えましたか？（例: 砂糖を半分に）"
                 />
                 <TextInput
-                  style={styles.formInput}
+                  style={[styles.input, styles.multiline]}
                   value={proposeContent}
                   onChangeText={setProposeContent}
-                  placeholder="なぜ変えましたか？（任意・例: 家族に甘すぎると言われたので）"
+                  placeholder="なぜ変えましたか？（任意）"
                   multiline
                 />
-                <Pressable style={styles.formSubmitButton} onPress={handlePropose} disabled={isProposing}>
+                <Pressable style={styles.primaryButton} onPress={handlePropose} disabled={isProposing}>
                   {isProposing ? (
                     <ActivityIndicator size="small" color={colors.linenCream} />
                   ) : (
-                    <Text style={styles.formSubmitButtonText}>作者に送る</Text>
+                    <Text style={styles.primaryButtonText}>提案を送る</Text>
                   )}
                 </Pressable>
-                {proposeResult ? <Text style={styles.formResultText}>{proposeResult}</Text> : null}
+                {proposeResult ? <Text style={styles.hint}>{proposeResult}</Text> : null}
               </View>
             ) : null}
           </View>
         ) : null}
 
-        {canEdit && token ? (
+        {isMember && token ? (
           <RecipeMembers
             recipeId={recipe.id}
             token={token}
@@ -351,24 +311,19 @@ export default function RecipeDetailScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
               {isOwner ? "届いた改良提案" : "このレシピへの改良提案"}
-              {openPullRequests.length > 0 ? `（返事待ち ${openPullRequests.length}）` : ""}
+              {openCount > 0 ? `（返事待ち ${openCount}）` : ""}
             </Text>
-            {[...openPullRequests, ...closedPullRequests].map((pullRequest) => (
+            {pullRequests.map((pullRequest) => (
               <Pressable
                 key={pullRequest.id}
                 style={styles.listRow}
                 onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
               >
-                <MaterialIcons
-                  name={pullRequest.status === "open" ? "mark-email-unread" : "drafts"}
-                  size={18}
-                  color={pullRequest.status === "open" ? colors.dustyRose : colors.outline}
-                />
                 <View style={styles.listRowInfo}>
                   <Text style={styles.listRowTitle}>{pullRequest.title}</Text>
-                  <Text style={styles.listRowMeta}>
-                    {pullRequest.proposer.username}さん ・ {formatRelativeTime(pullRequest.created_at)} ・{" "}
-                    {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+                  <ProposerSummary proposer={pullRequest.proposer} compact />
+                  <Text style={styles.meta}>
+                    {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
                   </Text>
                 </View>
                 <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
@@ -377,28 +332,29 @@ export default function RecipeDetailScreen() {
           </View>
         ) : null}
 
-        {recipe.environment.length > 0 ? (
+        {recipe.tools.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>必須環境</Text>
-            {recipe.environment.map((item, index) => (
-              <View key={item.id ?? index} style={styles.envRow}>
-                <Text style={styles.envKey}>{item.key_name}</Text>
-                <Text style={styles.envValue}>{item.value}</Text>
-              </View>
-            ))}
+            <Text style={styles.sectionTitle}>使う調理器具</Text>
+            <View style={styles.chips}>
+              {recipe.tools.map((tool) => (
+                <View key={tool} style={styles.chip}>
+                  <Text style={styles.chipText}>{tool}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         ) : null}
 
-        {otherEnvironments.length > 0 ? (
+        {otherSetups.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>ほかの環境・人数で作る</Text>
-            {otherEnvironments.map((node) => (
+            <Text style={styles.sectionTitle}>ほかの人数・器具で作る</Text>
+            {otherSetups.map((node) => (
               <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
                 <MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />
                 <View style={styles.listRowInfo}>
-                  <Text style={styles.listRowTitle}>{formatEnvironment(node.environment) || "必須環境の指定なし"}</Text>
-                  <Text style={styles.listRowMeta}>
-                    {node.title}（{node.owner.username}・{getForkTypeLabel(node.fork_type)}）
+                  <Text style={styles.listRowTitle}>{formatSetup(node) || "指定なし"}</Text>
+                  <Text style={styles.meta}>
+                    {node.title}（{node.owner.username}）
                   </Text>
                 </View>
                 <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
@@ -409,21 +365,15 @@ export default function RecipeDetailScreen() {
 
         {recipe.ingredients.length > 0 ? (
           <View style={styles.section}>
-            <View style={styles.ingredientHeaderRow}>
+            <View style={styles.ingredientHeader}>
               <Text style={styles.sectionTitle}>材料</Text>
               {baseServings ? (
-                <View style={styles.servingStepper}>
-                  <Pressable
-                    style={styles.servingStepperButton}
-                    onPress={() => setViewServings(clampServings(shownServings - 1))}
-                  >
+                <View style={styles.stepper}>
+                  <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings - 1))}>
                     <MaterialIcons name="remove" size={16} color={colors.roastedBean} />
                   </Pressable>
-                  <Text style={styles.servingStepperText}>{shownServings}人分</Text>
-                  <Pressable
-                    style={styles.servingStepperButton}
-                    onPress={() => setViewServings(clampServings(shownServings + 1))}
-                  >
+                  <Text style={styles.stepperText}>{shownServings}人分</Text>
+                  <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings + 1))}>
                     <MaterialIcons name="add" size={16} color={colors.roastedBean} />
                   </Pressable>
                 </View>
@@ -431,18 +381,15 @@ export default function RecipeDetailScreen() {
             </View>
             {baseServings && servingRatio !== 1 ? (
               <Pressable style={styles.servingNotice} onPress={() => setViewServings(null)}>
-                <Text style={styles.servingNoticeText}>
-                  元のレシピ（{baseServings}人分）から換算しています
-                </Text>
-                <Text style={styles.servingNoticeReset}>元に戻す</Text>
+                <Text style={styles.hint}>元の{baseServings}人分から換算しています</Text>
+                <Text style={styles.link}>元に戻す</Text>
               </Pressable>
             ) : null}
             {recipe.ingredients.map((item, index) => (
               <View key={item.id ?? index} style={styles.ingredientRow}>
                 <Text style={styles.ingredientName}>{item.name}</Text>
                 <Text style={styles.ingredientAmount}>
-                  {formatIngredientAmount({ ...item, amount: scaleIngredientAmount(item.amount, servingRatio) ?? null }) ||
-                    "適量"}
+                  {formatIngredientAmount({ ...item, amount: scaleIngredientAmount(item.amount, servingRatio) ?? null }) || "適量"}
                 </Text>
               </View>
             ))}
@@ -454,11 +401,13 @@ export default function RecipeDetailScreen() {
             <Text style={styles.sectionTitle}>作り方</Text>
             {recipe.steps.map((step, index) => (
               <View key={step.id ?? index} style={styles.stepRow}>
-                <View style={styles.stepNumberCircle}>
+                <View style={styles.stepNumber}>
                   <Text style={styles.stepNumberText}>{index + 1}</Text>
                 </View>
-                {step.image_url ? <Image style={styles.stepImage} source={{ uri: step.image_url }} /> : null}
-                <Text style={styles.stepBody}>{step.body}</Text>
+                <View style={styles.stepBody}>
+                  {step.image_url ? <Image style={styles.stepImage} source={{ uri: step.image_url }} /> : null}
+                  <Text style={styles.stepText}>{step.body}</Text>
+                </View>
               </View>
             ))}
           </View>
@@ -477,44 +426,39 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: colors.surface,
     padding: 24,
+    backgroundColor: colors.surface,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    gap: 16,
+    padding: 16,
+    paddingBottom: 40,
   },
   errorText: {
     color: colors.error,
     textAlign: "center",
   },
-  scrollView: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    gap: 16,
-  },
   thumbnail: {
     width: "100%",
-    height: 200,
+    aspectRatio: 4 / 3,
     borderRadius: 16,
   },
   thumbnailPlaceholder: {
-    backgroundColor: colors.surfaceContainer,
+    backgroundColor: colors.surfaceContainerHigh,
   },
   titleRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  titleGroup: {
-    flex: 1,
+    alignItems: "flex-start",
+    gap: 12,
   },
   title: {
-    fontSize: 20,
+    flex: 1,
+    fontSize: 22,
     fontWeight: "700",
-    color: colors.primary,
-  },
-  subtitle: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
+    color: colors.onSurface,
   },
   starButton: {
     flexDirection: "row",
@@ -525,14 +469,26 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
   },
   starCount: {
-    fontSize: 12,
+    fontSize: 13,
+    color: colors.onSurface,
+  },
+  ownerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  ownerName: {
+    fontSize: 14,
     fontWeight: "600",
     color: colors.onSurface,
   },
-  stateNotice: {
+  meta: {
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+  },
+  notice: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -540,243 +496,204 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: colors.surfaceContainerLow,
   },
-  stateNoticeText: {
+  noticeText: {
     flex: 1,
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  },
-  forkNotice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  forkNoticeText: {
-    fontSize: 12,
+    fontSize: 13,
     color: colors.mutedForest,
-    textDecorationLine: "underline",
   },
   description: {
     fontSize: 14,
+    lineHeight: 21,
     color: colors.onSurface,
   },
   actionRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
+    gap: 8,
   },
   actionButton: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingVertical: 10,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
   },
   actionButtonText: {
-    fontSize: 12,
-    fontWeight: "600",
+    fontSize: 13,
     color: colors.roastedBean,
   },
-  forkButton: {
+  iconButton: {
+    width: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+  },
+  primaryButton: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.roastedBean,
   },
-  forkButtonText: {
-    fontSize: 12,
+  primaryButtonText: {
     fontWeight: "700",
     color: colors.linenCream,
   },
-  deleteButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "rgba(186,26,26,0.4)",
-    backgroundColor: colors.surfaceContainerLowest,
-  },
   section: {
-    gap: 8,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.outlineVariant,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.roastedBean,
+    gap: 10,
   },
   sectionToggle: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.roastedBean,
+  },
   formCard: {
-    gap: 8,
+    gap: 10,
     padding: 12,
     borderRadius: 12,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  hint: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.onSurfaceVariant,
+  },
+  link: {
+    fontSize: 12,
+    color: colors.dustyRose,
+  },
+  input: {
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
-  },
-  formHint: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  formInput: {
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 13,
     color: colors.onSurface,
   },
-  formSubmitButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: colors.roastedBean,
-  },
-  formSubmitButtonText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.linenCream,
-  },
-  formResultText: {
-    fontSize: 12,
-    color: colors.mutedForest,
-    textAlign: "center",
+  multiline: {
+    minHeight: 72,
+    textAlignVertical: "top",
   },
   listRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceContainerLow,
   },
   listRowInfo: {
     flex: 1,
-    gap: 2,
+    gap: 4,
   },
   listRowTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: colors.onSurface,
   },
-  listRowMeta: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  envRow: {
+  chips: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
   },
-  envKey: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceContainerHigh,
   },
-  envValue: {
-    fontSize: 12,
-    fontWeight: "600",
+  chipText: {
+    fontSize: 13,
     color: colors.onSurface,
   },
-  ingredientHeaderRow: {
+  ingredientHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  servingStepper: {
+  stepper: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  servingStepperButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  stepperButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
     alignItems: "center",
     justifyContent: "center",
   },
-  servingStepperText: {
-    minWidth: 48,
-    textAlign: "center",
+  stepperText: {
     fontSize: 13,
-    fontWeight: "600",
-    color: colors.roastedBean,
+    color: colors.onSurface,
   },
   servingNotice: {
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    padding: 8,
     borderRadius: 8,
     backgroundColor: colors.surfaceContainerLow,
-  },
-  servingNoticeText: {
-    fontSize: 11,
-    color: colors.mutedForest,
-  },
-  servingNoticeReset: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.roastedBean,
   },
   ingredientRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingVertical: 4,
+    paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
+    borderBottomColor: colors.surfaceContainerHigh,
   },
   ingredientName: {
-    fontSize: 13,
+    fontSize: 14,
     color: colors.onSurface,
   },
   ingredientAmount: {
-    fontSize: 12,
+    fontSize: 14,
     color: colors.onSurfaceVariant,
   },
   stepRow: {
-    gap: 8,
+    flexDirection: "row",
+    gap: 10,
   },
-  stepNumberCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+  stepNumber: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     backgroundColor: colors.roastedBean,
     alignItems: "center",
     justifyContent: "center",
   },
   stepNumberText: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: "700",
     color: colors.linenCream,
   },
+  stepBody: {
+    flex: 1,
+    gap: 8,
+  },
   stepImage: {
     width: "100%",
-    height: 160,
-    borderRadius: 12,
+    aspectRatio: 4 / 3,
+    borderRadius: 10,
   },
-  stepBody: {
-    fontSize: 13,
+  stepText: {
+    fontSize: 14,
+    lineHeight: 21,
     color: colors.onSurface,
-    lineHeight: 20,
   },
 });
