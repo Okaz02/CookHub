@@ -53,7 +53,15 @@ function Value({ field, value, style }: { field: string; value: string; style?: 
   return <Text style={[styles.fieldValue, style]}>{value}</Text>;
 }
 
-function DiffRowView({ row }: { row: DiffRow }) {
+function rowSubject(section: keyof RecipeChanges, row: DiffRow): string | null {
+  if (row.diff_type !== "modified") return null;
+  if (section === "ingredients") return String(row.to_name ?? row.from_name ?? "");
+  if (section === "steps") return `手順${Number(row.to_sort_order ?? row.from_sort_order) + 1}`;
+  return null;
+}
+
+function DiffRowView({ row, section }: { row: DiffRow; section: keyof RecipeChanges }) {
+  const subject = rowSubject(section, row);
   const fields = Object.keys(row)
     .filter((key) => key.startsWith("to_"))
     .map((key) => key.slice(3))
@@ -71,6 +79,7 @@ function DiffRowView({ row }: { row: DiffRow }) {
         <Text style={styles.badgeText}>{DIFF_LABEL[row.diff_type]}</Text>
       </View>
       <View style={styles.fields}>
+        {subject ? <Text style={styles.subject}>{subject}</Text> : null}
         {fields.map((field) => {
           const from = formatValue(field, row[`from_${field}`]);
           const to = formatValue(field, row[`to_${field}`]);
@@ -113,7 +122,7 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
         <View key={section.key} style={styles.section}>
           <Text style={styles.sectionTitle}>{SECTION_LABEL[section.key]}</Text>
           {section.rows.map((row, index) => (
-            <DiffRowView key={index} row={row} />
+            <DiffRowView key={index} row={row} section={section.key} />
           ))}
         </View>
       ))}
@@ -169,6 +178,11 @@ const styles = StyleSheet.create({
   },
   field: {
     gap: 2,
+  },
+  subject: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.onSurface,
   },
   fieldLabel: {
     fontSize: 11,

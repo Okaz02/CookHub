@@ -19,7 +19,7 @@ export function KitchenCard({ kitchen, index, selected = false, onPress, width =
     <Pressable
       style={[
         styles.card,
-        { width, backgroundColor: CARD_COLORS[index % CARD_COLORS.length] },
+        { width, minHeight: width / 1.6, backgroundColor: CARD_COLORS[index % CARD_COLORS.length] },
         selected && styles.selected,
       ]}
       onPress={onPress}
@@ -41,7 +41,7 @@ export function KitchenCard({ kitchen, index, selected = false, onPress, width =
 
 export function AddKitchenCard({ onPress, width = 220 }: { onPress: () => void; width?: number }) {
   return (
-    <Pressable style={[styles.card, styles.add, { width }]} onPress={onPress}>
+    <Pressable style={[styles.card, styles.add, { width, minHeight: width / 1.6 }]} onPress={onPress}>
       <MaterialIcons name="add" size={24} color={colors.roastedBean} />
       <Text style={styles.addText}>マイキッチンを登録</Text>
     </Pressable>
@@ -50,13 +50,13 @@ export function AddKitchenCard({ onPress, width = 220 }: { onPress: () => void; 
 
 const styles = StyleSheet.create({
   card: {
-    aspectRatio: 1.6,
-    padding: 16,
+    gap: 6,
+    padding: 14,
     borderRadius: 16,
-    justifyContent: "space-between",
+    borderWidth: 3,
+    borderColor: "transparent",
   },
   selected: {
-    borderWidth: 3,
     borderColor: colors.dustyRose,
   },
   top: {
@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   name: {
+    marginTop: "auto",
     fontSize: 20,
     fontWeight: "700",
     color: colors.linenCream,

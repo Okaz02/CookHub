@@ -42,6 +42,7 @@ export default function TabsLayout() {
         name="recipe"
         options={{
           href: null,
+          headerShown: false,
         }}
       />
       <Tabs.Screen

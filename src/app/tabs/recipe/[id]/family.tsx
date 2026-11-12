@@ -9,7 +9,7 @@ import { getRecipeFamily, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } fro
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 
 const CARD_WIDTH = 148;
-const CARD_HEIGHT = 76;
+const CARD_HEIGHT = 96;
 const COLUMN_GAP = 14;
 const ROW_GAP = 44;
 const PADDING = 20;

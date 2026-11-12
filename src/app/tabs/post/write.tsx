@@ -458,18 +458,21 @@ const styles = StyleSheet.create({
   },
   ingredientName: {
     flex: 3,
+    width: 0,
   },
   ingredientAmount: {
-    flex: 1.4,
+    flex: 1.3,
+    width: 0,
   },
   ingredientUnit: {
-    flex: 1.2,
+    flex: 1.3,
+    width: 0,
   },
   rowControls: {
     flexDirection: "row",
   },
   iconButton: {
-    padding: 4,
+    padding: 2,
   },
   addButton: {
     flexDirection: "row",

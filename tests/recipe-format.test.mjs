@@ -84,6 +84,8 @@ test("分量は空の値を飛ばして並べる", () => {
   assert.equal(formatIngredientAmount({ amount: 3, unit: "個" }), "3 個");
   assert.equal(formatIngredientAmount({ amount: null, unit: null }), "");
   assert.equal(formatIngredientAmount({ amount: 0, unit: "" }), "0");
+  assert.equal(formatIngredientAmount({ amount: 2, unit: "大さじ" }), "大さじ2");
+  assert.equal(formatIngredientAmount({ amount: null, unit: "小さじ" }), "小さじ");
 });
 
 test("http(s) 以外の URL は弾く", () => {

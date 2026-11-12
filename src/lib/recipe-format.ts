@@ -21,13 +21,22 @@ export const HEAT_PRESETS = ["IH", "ガス", "電子レンジ", "オーブン", 
 
 export const TOOL_PRESETS = ["フライパン", "鍋", "炊飯器", "トースター", "ミキサー", "蒸し器", "圧力鍋", "ホットプレート"];
 
-export const FEED_EVENT_LABEL: Record<string, string> = {
-  create: "レシピを作りました",
-  update: "レシピを更新しました",
-  arrange: "アレンジしました",
-  merge: "提案を取り込みました",
-  restore: "以前の作り方に戻しました",
-};
+export function feedHeadline(event: { kind: string; actor: { username: string }; recipe: { title: string } }): string {
+  const who = `${event.actor.username}さん`;
+  const title = `「${event.recipe.title}」`;
+  switch (event.kind) {
+    case "create":
+      return `${who}が${title}を作りました`;
+    case "arrange":
+      return `${who}がアレンジ${title}を作りました`;
+    case "merge":
+      return `${who}が${title}に提案を取り込みました`;
+    case "restore":
+      return `${who}が${title}を以前の作り方に戻しました`;
+    default:
+      return `${who}が${title}を更新しました`;
+  }
+}
 
 export const SERVING_MAX = 99;
 
@@ -35,10 +44,14 @@ export function clampServings(n: number): number {
   return Math.min(SERVING_MAX, Math.max(1, Math.round(n)));
 }
 
+// Measuring units read before the number in Japanese ("大さじ2"), others after ("2 個").
+const LEADING_UNITS = ["大さじ", "小さじ", "カップ"];
+
 export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "unit">): string {
-  return [ingredient.amount, ingredient.unit]
-    .filter((value) => value !== null && value !== undefined && value !== "")
-    .join(" ");
+  const amount = ingredient.amount === null || ingredient.amount === undefined || ingredient.amount === "" ? "" : String(ingredient.amount);
+  const unit = ingredient.unit ?? "";
+  if (unit && LEADING_UNITS.includes(unit)) return `${unit}${amount}`;
+  return [amount, unit].filter(Boolean).join(" ");
 }
 
 export function formatSetup(recipe: { servings: number | null; heat_sources: string[]; tools: string[] }): string {

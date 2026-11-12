@@ -7,7 +7,6 @@ export default function RecipeLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.primary,
-        headerTitle: "",
         headerShadowVisible: false,
       }}
     />

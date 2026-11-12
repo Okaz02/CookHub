@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {
-  FEED_EVENT_LABEL,
+  feedHeadline,
   formatRelativeTime,
   getActiveRecipes,
   getFeed,
@@ -107,9 +107,7 @@ export default function Home() {
                   <Avatar user={event.actor} size={36} />
                 </Pressable>
                 <View style={styles.eventText}>
-                  <Text style={textStyles.h4Text}>
-                    {event.actor.username}さんが「{event.recipe.title}」で{FEED_EVENT_LABEL[event.kind]}
-                  </Text>
+                  <Text style={textStyles.h4Text}>{feedHeadline(event)}</Text>
                   <Text style={styles.eventMessage}>{event.message}</Text>
                   <Text style={styles.eventTime}>{formatRelativeTime(event.created_at)}</Text>
                 </View>
