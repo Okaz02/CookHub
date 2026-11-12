@@ -2,16 +2,36 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { formatRelativeTime, getFeed, getPopularRecipes, type Recipe } from "../../lib/api-recipe";
+import {
+  FEED_EVENT_LABEL,
+  formatRelativeTime,
+  getActiveRecipes,
+  getFeed,
+  getPopularRecipes,
+  type FeedEvent,
+  type Recipe,
+} from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeCard } from "../../components/RecipeCard";
 import { Avatar } from "../../components/Avatar";
 import { colors, textStyles } from "../../theme";
 
-function activityLabel(recipe: Recipe) {
-  if (recipe.is_fork) return "アレンジしました";
-  return recipe.created_at === recipe.updated_at ? "レシピを公開しました" : "レシピを更新しました";
+function RecipeRow({ title, hint, recipes, empty }: { title: string; hint: string; recipes: Recipe[]; empty: string }) {
+  return (
+    <View style={styles.section}>
+      <View>
+        <Text style={textStyles.h2Text}>{title}</Text>
+        <Text style={styles.hint}>{hint}</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+        {recipes.map((recipe) => (
+          <RecipeCard key={recipe.id} recipe={recipe} width={260} />
+        ))}
+      </ScrollView>
+      {recipes.length === 0 ? <Text style={styles.empty}>{empty}</Text> : null}
+    </View>
+  );
 }
 
 export default function Home() {
@@ -22,14 +42,13 @@ export default function Home() {
   const fetchHome = useCallback(
     () =>
       Promise.all([
+        token ? getFeed(token).then((res) => res.data) : Promise.resolve<FeedEvent[]>([]),
+        getActiveRecipes(token).then((res) => res.data),
         getPopularRecipes(token).then((res) => res.data),
-        token ? getFeed(token).then((res) => res.data) : Promise.resolve<Recipe[]>([]),
-      ]).then(([popular, feed]) => ({ popular, feed })),
+      ]).then(([feed, active, popular]) => ({ feed, active, popular })),
     [token]
   );
   const { data, isLoading } = useFocusedRequest(fetchHome);
-  const popular = data?.popular ?? [];
-  const feed = data?.feed ?? [];
 
   function submitSearch() {
     const q = query.trim();
@@ -38,53 +57,60 @@ export default function Home() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <View style={styles.searchBox}>
-        <MaterialIcons name="search" size={20} color={colors.outline} />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="レシピ名・材料・作者で検索"
-          placeholderTextColor={colors.outline}
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={submitSearch}
-          returnKeyType="search"
-        />
+      <View style={styles.searchRow}>
+        <View style={styles.searchBox}>
+          <MaterialIcons name="search" size={20} color={colors.outline} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="レシピ名・材料・作者で検索"
+            placeholderTextColor={colors.outline}
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={submitSearch}
+            returnKeyType="search"
+          />
+        </View>
+        <Pressable style={styles.filterButton} onPress={() => router.push("/tabs/search")}>
+          <MaterialIcons name="tune" size={20} color={colors.roastedBean} />
+        </Pressable>
       </View>
 
       {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
-      <View style={styles.section}>
-        <Text style={textStyles.h2Text}>フォロー中の新着</Text>
-        {feed.map((recipe) => (
-          <Pressable key={recipe.id} style={styles.activity} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
-            <Pressable onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
-              <Avatar user={recipe.owner} size={36} />
-            </Pressable>
-            <View style={styles.activityText}>
-              <Text style={textStyles.h4Text}>
-                {recipe.owner.username}さんが{activityLabel(recipe)}
+      {data ? (
+        <>
+          <View style={styles.section}>
+            <Text style={textStyles.h2Text}>フォロー中の動き</Text>
+            {data.feed.map((event) => (
+              <Pressable key={event.id} style={styles.event} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}>
+                <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)}>
+                  <Avatar user={event.actor} size={36} />
+                </Pressable>
+                <View style={styles.eventText}>
+                  <Text style={textStyles.h4Text}>
+                    {event.actor.username}さんが「{event.recipe.title}」で{FEED_EVENT_LABEL[event.kind]}
+                  </Text>
+                  <Text style={styles.eventMessage}>{event.message}</Text>
+                  <Text style={styles.eventTime}>{formatRelativeTime(event.created_at)}</Text>
+                </View>
+              </Pressable>
+            ))}
+            {data.feed.length === 0 ? (
+              <Text style={styles.empty}>
+                フォローしている人の変更がここに流れます。気になる作者のプロフィールからフォローしてください。
               </Text>
-              <Text style={styles.activityTitle}>{recipe.title}</Text>
-              <Text style={styles.activityTime}>{formatRelativeTime(recipe.updated_at)}</Text>
-            </View>
-          </Pressable>
-        ))}
-        {data && feed.length === 0 ? (
-          <Text style={styles.empty}>
-            まだフォローしている人の投稿がありません。気になる作者のプロフィールからフォローすると、ここに新着が表示されます。
-          </Text>
-        ) : null}
-      </View>
+            ) : null}
+          </View>
 
-      <View style={styles.section}>
-        <Text style={textStyles.h2Text}>人気のレシピ</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-          {popular.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} width={260} />
-          ))}
-        </ScrollView>
-        {data && popular.length === 0 ? <Text style={styles.empty}>まだ公開されたレシピがありません。</Text> : null}
-      </View>
+          <RecipeRow
+            title="いま改良が進んでいるレシピ"
+            hint="この30日の変更とアレンジが多い順"
+            recipes={data.active}
+            empty="まだ改良中のレシピがありません。"
+          />
+          <RecipeRow title="人気のレシピ" hint="いいねが多い順" recipes={data.popular} empty="まだ公開されたレシピがありません。" />
+        </>
+      ) : null}
     </ScrollView>
   );
 }
@@ -95,10 +121,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    gap: 24,
+    gap: 28,
     padding: 20,
   },
+  searchRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
   searchBox: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -114,29 +145,42 @@ const styles = StyleSheet.create({
     height: "100%",
     color: colors.onSurface,
   },
+  filterButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   section: {
     gap: 12,
+  },
+  hint: {
+    fontSize: 11,
+    color: colors.onSurfaceVariant,
   },
   carousel: {
     gap: 16,
   },
-  activity: {
+  event: {
     flexDirection: "row",
     gap: 12,
     padding: 14,
     borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
   },
-  activityText: {
+  eventText: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
-  activityTitle: {
-    fontSize: 15,
-    fontWeight: "700",
+  eventMessage: {
+    fontSize: 14,
+    fontWeight: "600",
     color: colors.onSurface,
   },
-  activityTime: {
+  eventTime: {
     fontSize: 11,
     color: colors.onSurfaceVariant,
   },

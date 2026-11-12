@@ -10,7 +10,7 @@ const DIFF_LABEL: Record<DiffRow["diff_type"], string> = {
 
 const SECTION_LABEL: Record<keyof RecipeChanges, string> = {
   info: "レシピ情報",
-  tools: "調理器具",
+  tools: "作る環境",
   ingredients: "材料",
   steps: "手順",
 };
@@ -28,7 +28,15 @@ const FIELD_LABEL: Record<string, string> = {
   sort_order: "順番",
 };
 
-const HIDDEN_FIELDS = new Set(["line_id"]);
+const HIDDEN_FIELDS = new Set(["line_id", "kind"]);
+const KIND_LABEL: Record<string, string> = { heat: "熱源", tool: "調理器具" };
+
+function fieldLabel(row: DiffRow, field: string) {
+  const kind = row.to_kind ?? row.from_kind;
+  if (field === "name" && typeof kind === "string") return KIND_LABEL[kind] ?? field;
+  return FIELD_LABEL[field] ?? field;
+}
+
 const IMAGE_FIELDS = new Set(["thumbnail", "image_url"]);
 
 function formatValue(field: string, value: unknown) {
@@ -68,7 +76,7 @@ function DiffRowView({ row }: { row: DiffRow }) {
           const to = formatValue(field, row[`to_${field}`]);
           return (
             <View key={field} style={styles.field}>
-              <Text style={styles.fieldLabel}>{FIELD_LABEL[field] ?? field}</Text>
+              <Text style={styles.fieldLabel}>{fieldLabel(row, field)}</Text>
               {row.diff_type === "modified" ? (
                 <View style={styles.change}>
                   <Value field={field} value={from} style={styles.from} />

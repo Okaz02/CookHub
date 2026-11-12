@@ -9,6 +9,7 @@ import {
   clampServings,
   createRecipe,
   getRecipe,
+  HEAT_PRESETS,
   moveItem,
   TOOL_PRESETS,
   updateRecipe,
@@ -28,6 +29,26 @@ function nextKey() {
 
 const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
 const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
+
+function toggle(values: string[], value: string) {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+}
+
+function ChipGroup({ options, selected, onToggle }: { options: string[]; selected: string[]; onToggle: (value: string) => void }) {
+  const all = [...options, ...selected.filter((value) => !options.includes(value))];
+  return (
+    <View style={styles.chips}>
+      {all.map((value) => {
+        const isSelected = selected.includes(value);
+        return (
+          <Pressable key={value} style={[styles.chip, isSelected && styles.chipSelected]} onPress={() => onToggle(value)}>
+            <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{value}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 function saveErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 403) return "このレシピを編集する権限がありません。";
@@ -70,6 +91,7 @@ export default function Write() {
   const [description, setDescription] = useState("");
   const [thumbnail, setThumbnail] = useState<string | null>(null);
   const [servings, setServings] = useState("2");
+  const [heatSources, setHeatSources] = useState<string[]>([]);
   const [tools, setTools] = useState<string[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([emptyIngredient()]);
   const [steps, setSteps] = useState<StepDraft[]>([emptyStep()]);
@@ -89,6 +111,7 @@ export default function Write() {
           setDescription(recipe.description ?? "");
           setThumbnail(recipe.thumbnail);
           setServings(recipe.servings ? String(recipe.servings) : "");
+          setHeatSources(recipe.heat_sources);
           setTools(recipe.tools);
           setVisibility(recipe.visibility);
           setIsOwner(recipe.permissions.admin);
@@ -125,10 +148,6 @@ export default function Write() {
     setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
-  function toggleTool(tool: string) {
-    setTools((prev) => (prev.includes(tool) ? prev.filter((item) => item !== tool) : [...prev, tool]));
-  }
-
   async function handleSubmit() {
     if (!token) {
       router.push("/login");
@@ -144,6 +163,7 @@ export default function Write() {
       description,
       thumbnail,
       servings: servings ? clampServings(Number(servings)) : null,
+      heat_sources: heatSources,
       tools,
       ingredients: ingredients
         .filter((item) => item.name.trim())
@@ -174,8 +194,6 @@ export default function Write() {
       </View>
     );
   }
-
-  const toolOptions = [...TOOL_PRESETS, ...tools.filter((tool) => !TOOL_PRESETS.includes(tool))];
 
   return (
     <View style={styles.screen}>
@@ -210,7 +228,8 @@ export default function Write() {
           />
         </View>
 
-        <View style={styles.field}>
+        <View style={styles.environment}>
+          <Text style={styles.sectionTitle}>作る環境</Text>
           <Text style={styles.label}>何人分</Text>
           <View style={styles.stepper}>
             <Pressable style={styles.stepperButton} onPress={() => setServings((prev) => String(clampServings((Number(prev) || 1) - 1)))}>
@@ -227,20 +246,10 @@ export default function Write() {
               <MaterialIcons name="add" size={18} color={colors.roastedBean} />
             </Pressable>
           </View>
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>使う調理器具</Text>
-          <View style={styles.chips}>
-            {toolOptions.map((tool) => {
-              const selected = tools.includes(tool);
-              return (
-                <Pressable key={tool} style={[styles.chip, selected && styles.chipSelected]} onPress={() => toggleTool(tool)}>
-                  <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{tool}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Text style={styles.label}>作れる熱源（当てはまるものすべて）</Text>
+          <ChipGroup options={HEAT_PRESETS} selected={heatSources} onToggle={(value) => setHeatSources((prev) => toggle(prev, value))} />
+          <Text style={styles.label}>必要な調理器具</Text>
+          <ChipGroup options={TOOL_PRESETS} selected={tools} onToggle={(value) => setTools((prev) => toggle(prev, value))} />
         </View>
 
         <View style={styles.field}>
@@ -426,6 +435,12 @@ const styles = StyleSheet.create({
   multiline: {
     minHeight: 72,
     textAlignVertical: "top",
+  },
+  environment: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceContainerLow,
   },
   stepper: {
     flexDirection: "row",

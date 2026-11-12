@@ -1,4 +1,4 @@
-import type { FamilyNode, Ingredient, Variant, Visibility } from "./api-recipe";
+import type { FamilyNode, Ingredient, RecipeContent, Variant, Visibility } from "./api-recipe";
 
 export type FamilyTreeRow = {
   node: FamilyNode;
@@ -17,7 +17,17 @@ export const VARIANT_LABEL: Record<Variant, string> = {
   port: "人数・器具違い",
 };
 
-export const TOOL_PRESETS = ["フライパン", "鍋", "電子レンジ", "オーブン", "トースター", "炊飯器", "ミキサー", "蒸し器"];
+export const HEAT_PRESETS = ["IH", "ガス", "電子レンジ", "オーブン", "火を使わない"];
+
+export const TOOL_PRESETS = ["フライパン", "鍋", "炊飯器", "トースター", "ミキサー", "蒸し器", "圧力鍋", "ホットプレート"];
+
+export const FEED_EVENT_LABEL: Record<string, string> = {
+  create: "レシピを作りました",
+  update: "レシピを更新しました",
+  arrange: "アレンジしました",
+  merge: "提案を取り込みました",
+  restore: "以前の作り方に戻しました",
+};
 
 export const SERVING_MAX = 99;
 
@@ -31,8 +41,31 @@ export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "
     .join(" ");
 }
 
-export function formatSetup(recipe: { servings: number | null; tools: string[] }): string {
-  return [recipe.servings ? `${recipe.servings}人分` : null, ...recipe.tools].filter(Boolean).join(" ・ ");
+export function formatSetup(recipe: { servings: number | null; heat_sources: string[]; tools: string[] }): string {
+  return [recipe.servings ? `${recipe.servings}人分` : null, ...recipe.heat_sources, ...recipe.tools]
+    .filter(Boolean)
+    .join(" ・ ");
+}
+
+// Plain text laid out like a typical recipe posting form, for pasting into other sites.
+export function formatRecipeForSharing(
+  recipe: Pick<RecipeContent, "title" | "description" | "servings" | "heat_sources" | "tools" | "ingredients" | "steps">,
+  options: { url?: string; changesCount?: number } = {}
+): string {
+  const lines = [recipe.title];
+  if (recipe.description) lines.push("", recipe.description);
+  lines.push("", recipe.servings ? `【材料（${recipe.servings}人分）】` : "【材料】");
+  recipe.ingredients.forEach((item) => lines.push(`・${item.name}　${formatIngredientAmount(item) || "適量"}`));
+  if (recipe.heat_sources.length > 0 || recipe.tools.length > 0) {
+    lines.push("", "【使うもの】", [...recipe.heat_sources, ...recipe.tools].join("、"));
+  }
+  lines.push("", "【作り方】");
+  recipe.steps.forEach((step, index) => lines.push(`${index + 1}. ${step.body}`));
+  if (options.url) {
+    const history = options.changesCount ? `${options.changesCount}回の改良を重ねたレシピ` : "改良の記録";
+    lines.push("", `CookHubで${history}: ${options.url}`);
+  }
+  return lines.join("\n");
 }
 
 export function moveItem<T>(items: T[], index: number, offset: number): T[] {

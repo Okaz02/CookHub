@@ -28,6 +28,13 @@ export function getUserProfile(username: string, token?: string | null) {
     return request<Ok<UserProfile>>(userPath(username), { method: "GET", headers: authHeaders(token) });
 }
 
+export function searchUsers(query: string) {
+    return request<Ok<{ user_id: number; username: string; avatar_url: string | null }[]>>(
+        `/api/users?q=${encodeURIComponent(query)}`,
+        { method: "GET" }
+    );
+}
+
 export function getUserRecipes(username: string, token?: string | null) {
     return request<Ok<Recipe[]>>(`${userPath(username)}/recipes`, { method: "GET", headers: authHeaders(token) });
 }

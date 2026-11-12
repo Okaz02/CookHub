@@ -30,6 +30,9 @@ export type Recipe = {
     is_fork: boolean;
     parent_recipe_id: number | null;
     stars_count: number;
+    changes_count: number;
+    arrangements_count: number;
+    last_change: string | null;
     created_at: string;
     updated_at: string;
 };
@@ -71,6 +74,7 @@ export type RecipeContent = {
     description: string | null;
     thumbnail: string | null;
     servings: number | null;
+    heat_sources: string[];
     tools: string[];
     ingredients: Ingredient[];
     steps: Step[];
@@ -89,6 +93,7 @@ export type RecipeDetail = Recipe & RecipeContent & {
 };
 
 export type FamilyNode = Recipe & {
+    heat_sources: string[];
     tools: string[];
     variant: Variant;
     tree_parent_id: number | null;
@@ -119,10 +124,37 @@ function send<T>(method: string, path: string, token: string, body?: unknown) {
 
 export const getPopularRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/popular", token);
 
-export const searchRecipes = (query: string, token?: string | null) =>
-    get<Recipe[]>(`/api/recipes/search?q=${encodeURIComponent(query)}`, token);
+export type SearchFilters = {
+    q: string;
+    heat: string[];
+    tools: string[] | null;
+};
 
-export const getFeed = (token: string) => get<Recipe[]>("/api/recipes/feed", token);
+export function hasSearchCriteria({ q, heat, tools }: SearchFilters) {
+    return q.trim() !== "" || heat.length > 0 || tools !== null;
+}
+
+export function searchRecipes({ q, heat, tools }: SearchFilters, token?: string | null) {
+    const params = new URLSearchParams();
+    if (q.trim()) params.set("q", q.trim());
+    if (heat.length > 0) params.set("heat", heat.join(","));
+    if (tools !== null) params.set("tools", tools.join(","));
+    return get<Recipe[]>(`/api/recipes/search?${params.toString()}`, token);
+}
+
+export const getActiveRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/active", token);
+
+export type FeedEvent = {
+    id: number;
+    kind: "create" | "update" | "arrange" | "merge" | "restore";
+    message: string;
+    commit: string | null;
+    created_at: string;
+    actor: Owner;
+    recipe: { id: number; title: string; thumbnail: string | null };
+};
+
+export const getFeed = (token: string) => get<FeedEvent[]>("/api/recipes/feed", token);
 
 export const getMyRecipes = (token: string) => get<Recipe[]>("/api/recipes/mine", token);
 
