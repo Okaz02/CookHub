@@ -17,7 +17,6 @@ type Props = {
   token: string;
   currentUserId: number | null;
   isOwner: boolean;
-  /** 共同編集者が自分で抜けたあとに呼ぶ（レシピが見えなくなることがあるため） */
   onLeft: () => void;
 };
 
@@ -34,7 +33,6 @@ function addErrorMessage(error: unknown) {
   }
 }
 
-/** レシピのメンバー（オーナーと共同編集者）。メンバーにだけ表示する */
 export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft }: Props) {
   const fetchMembers = useCallback(
     () => getCollaborators(recipeId, token).then((res) => res.data),
@@ -72,8 +70,8 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
     const confirmed = await confirmAction(
       leaving ? "このレシピから抜けますか？" : `${member.username}さんを外しますか？`,
       leaving
-        ? "メンバーのみ・下書きのレシピは見られなくなります。"
-        : "外した人は、メンバーのみ・下書きのレシピを見られなくなります。",
+        ? "非公開のレシピは見られなくなります。"
+        : "外した人は、非公開のレシピを見られなくなります。",
       leaving ? "抜ける" : "外す"
     );
     if (!confirmed) return;
@@ -101,7 +99,7 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
         <Text style={styles.sectionTitle}>メンバー</Text>
       </View>
       <Text style={styles.hint}>
-        メンバーはこのレシピを一緒に編集でき、「メンバーのみ」や下書きの状態でも閲覧できます。
+        メンバーはこのレシピを一緒に編集でき、非公開のときも閲覧できます。
       </Text>
 
       {isLoading ? (

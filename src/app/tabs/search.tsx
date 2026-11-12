@@ -10,16 +10,18 @@ import { colors } from "../../theme";
 const DEBOUNCE_MS = 300;
 
 export default function Search() {
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  return <SearchScreen key={q ?? ""} initialQuery={q ?? ""} />;
+}
+
+function SearchScreen({ initialQuery }: { initialQuery: string }) {
   const { token } = useAuth();
-  const params = useLocalSearchParams<{ q?: string }>();
-  const [query, setQuery] = useState(params.q ?? "");
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<Recipe[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (params.q !== undefined) setQuery(params.q);
-  }, [params.q]);
+  const trimmed = query.trim();
+  const shownResults = trimmed ? results : null;
 
   const run = useCallback(
     (q: string, isCancelled: () => boolean) => {
@@ -34,18 +36,14 @@ export default function Search() {
   );
 
   useEffect(() => {
-    const q = query.trim();
-    if (!q) {
-      setResults(null);
-      return;
-    }
+    if (!trimmed) return;
     let cancelled = false;
-    const timer = setTimeout(() => run(q, () => cancelled), DEBOUNCE_MS);
+    const timer = setTimeout(() => run(trimmed, () => cancelled), DEBOUNCE_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, run]);
+  }, [trimmed, run]);
 
   return (
     <View style={styles.screen}>
@@ -57,19 +55,19 @@ export default function Search() {
           placeholderTextColor={colors.outline}
           value={query}
           onChangeText={setQuery}
-          autoFocus={!params.q}
+          autoFocus={!initialQuery}
           returnKeyType="search"
         />
       </View>
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
-        {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
-        {error ? <Text style={styles.message}>{error}</Text> : null}
-        {results?.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
-        {results && results.length === 0 && !isLoading ? (
-          <Text style={styles.message}>「{query.trim()}」に一致するレシピは見つかりませんでした。</Text>
+        {isLoading && trimmed ? <ActivityIndicator color={colors.roastedBean} /> : null}
+        {error && trimmed ? <Text style={styles.message}>{error}</Text> : null}
+        {shownResults?.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
+        {shownResults && shownResults.length === 0 && !isLoading ? (
+          <Text style={styles.message}>「{trimmed}」に一致するレシピは見つかりませんでした。</Text>
         ) : null}
-        {results === null && !isLoading ? (
+        {shownResults === null && !isLoading ? (
           <Text style={styles.message}>レシピ名・材料名・作者名で探せます。</Text>
         ) : null}
       </ScrollView>

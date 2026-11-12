@@ -44,6 +44,13 @@ export default function TabsLayout() {
           href: null,
         }}
       />
+      <Tabs.Screen
+        name="user/[username]"
+        options={{
+          href: null,
+          title: "ユーザー",
+        }}
+      />
     </Tabs>
   );
 }
