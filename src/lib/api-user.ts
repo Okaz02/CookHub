@@ -1,0 +1,72 @@
+import { API_BASE_URL, ApiError, authHeaders, request, usesCookieSession } from "./api";
+import type { Account } from "./api-login";
+import type { Recipe } from "./api-recipe";
+
+export type UserStats = {
+    recipes_count: number;
+    arrangements_count: number;
+    stars_received: number;
+    followers_count: number;
+    following_count: number;
+    proposals_merged: number;
+    proposals_closed: number;
+    proposals_open: number;
+    followed_by_viewer: boolean;
+};
+
+export type UserProfile = UserStats & {
+    user_id: number;
+    username: string;
+    avatar_url: string | null;
+};
+
+type Ok<T> = { ok: boolean; data: T };
+
+const userPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
+
+export function getUserProfile(username: string, token?: string | null) {
+    return request<Ok<UserProfile>>(userPath(username), { method: "GET", headers: authHeaders(token) });
+}
+
+export function getUserRecipes(username: string, token?: string | null) {
+    return request<Ok<Recipe[]>>(`${userPath(username)}/recipes`, { method: "GET", headers: authHeaders(token) });
+}
+
+export function setFollowing(username: string, following: boolean, token: string) {
+    return request<Ok<{ following: boolean }>>(`${userPath(username)}/follow`, {
+        method: following ? "POST" : "DELETE",
+        headers: authHeaders(token),
+    });
+}
+
+export function updateAvatar(avatarUrl: string | null, token: string) {
+    return request<Ok<Account>>("/api/users/me", {
+        method: "PATCH",
+        headers: authHeaders(token),
+        body: JSON.stringify({ avatar_url: avatarUrl }),
+    });
+}
+
+export async function uploadImage(uri: string, token: string): Promise<string> {
+    const image = await (await fetch(uri)).blob();
+    let response: Response;
+    try {
+        response = await fetch(`${API_BASE_URL}/api/uploads/images`, {
+            method: "POST",
+            credentials: usesCookieSession ? "include" : "omit",
+            headers: {
+                "Content-Type": image.type || "application/octet-stream",
+                ...(usesCookieSession ? { "X-CookHub-Client": "web" } : {}),
+                ...authHeaders(token),
+            },
+            body: image,
+        });
+    } catch {
+        throw new ApiError(0, "サーバーに接続できませんでした。");
+    }
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+        throw new ApiError(response.status, body?.error ?? "画像のアップロードに失敗しました。");
+    }
+    return body.data.url;
+}

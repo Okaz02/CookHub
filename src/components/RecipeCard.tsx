@@ -1,16 +1,16 @@
-import type { ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors, textStyles } from "../theme";
-import type { Recipe } from "../lib/api-recipe";
+import { formatRelativeTime, type Recipe } from "../lib/api-recipe";
+import { Avatar } from "./Avatar";
+import { RecipeBadges } from "./RecipeBadges";
 
 type Props = {
   recipe: Recipe;
   width?: number;
-  children?: ReactNode;
 };
 
-export function RecipeCard({ recipe, width, children }: Props) {
+export function RecipeCard({ recipe, width }: Props) {
   const router = useRouter();
 
   return (
@@ -24,8 +24,16 @@ export function RecipeCard({ recipe, width, children }: Props) {
         <View style={[styles.image, styles.imagePlaceholder]} />
       )}
       <View style={styles.body}>
-        <Text style={textStyles.h3Text}>{recipe.title}</Text>
-        {children}
+        <Text style={textStyles.h3Text} numberOfLines={2}>
+          {recipe.title}
+        </Text>
+        <RecipeBadges recipe={recipe} />
+        <View style={styles.meta}>
+          <Avatar user={recipe.owner} size={20} />
+          <Text style={styles.metaText} numberOfLines={1}>
+            {recipe.owner.username} ・ ♥ {recipe.stars_count} ・ {formatRelativeTime(recipe.updated_at)}
+          </Text>
+        </View>
       </View>
     </Pressable>
   );
@@ -33,21 +41,28 @@ export function RecipeCard({ recipe, width, children }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.primary,
-    height: 350,
     overflow: "hidden",
     borderRadius: 20,
+    backgroundColor: colors.surfaceContainerLow,
   },
   image: {
-    height: 200,
+    height: 180,
   },
   imagePlaceholder: {
     backgroundColor: colors.surfaceContainerHigh,
   },
   body: {
-    flex: 1,
+    gap: 8,
+    padding: 16,
+  },
+  meta: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
-    padding: 20,
-    backgroundColor: colors.surfaceContainerLow,
+  },
+  metaText: {
+    flex: 1,
+    fontSize: 11,
+    color: colors.onSurfaceVariant,
   },
 });

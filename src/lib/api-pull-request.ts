@@ -1,5 +1,6 @@
-import { request, authHeaders } from "./api"
-import type { Owner, RecipeContent } from "./api-recipe"
+import { request, authHeaders } from "./api";
+import type { RecipeChanges, RecipeContent } from "./api-recipe";
+import type { UserStats } from "./api-user";
 
 export type PullRequestStatus = "open" | "merged" | "closed";
 
@@ -9,103 +10,77 @@ export const PULL_REQUEST_STATUS_LABEL: Record<PullRequestStatus, string> = {
     closed: "見送られました",
 };
 
+export type Proposer = {
+    user_id: number;
+    username: string;
+    avatar_url: string | null;
+    stats?: UserStats;
+};
+
 export type PullRequest = {
     id: number;
     target_recipe_id: number;
     source_recipe_id: number;
-    user_id: number;
     title: string;
     content: string | null;
     status: PullRequestStatus;
     merged_commit_hash: string | null;
     created_at: string;
-    updated_at: string;
     merged_at: string | null;
     closed_at: string | null;
-    proposer: Owner;
+    proposer: Proposer;
     source_title: string | null;
     target_title: string | null;
 };
 
 export type PullRequestDetail = PullRequest & {
     before: RecipeContent;
-    after: RecipeContent;
-    after_digest: string;
-    permissions: {
-        merge: boolean;
-        close: boolean;
-    };
+    changes: RecipeChanges | null;
+    source_head: string | null;
+    permissions: { merge: boolean; close: boolean };
 };
 
-export type PullRequestResponse = {
-    ok: boolean;
-    commit?: string | null;
-    data: PullRequest;
-};
+type Ok<T> = { ok: boolean; commit?: string | null; data: T };
 
-export type PullRequestsResponse = {
-    ok: boolean;
-    data: PullRequest[];
-};
+export type MergeConflict = { table: string; count: number };
 
-export type PullRequestDetailResponse = {
-    ok: boolean;
-    data: PullRequestDetail;
-};
-
-export type CreatePullRequestInput = {
-    title: string;
-    content?: string;
-    commit_message?: string;
-};
-
-export async function createPullRequest(
-    forkRecipeId: number,
-    input: CreatePullRequestInput,
-    token: string
-): Promise<PullRequestResponse> {
-    return request<PullRequestResponse>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
+export function createPullRequest(forkRecipeId: number, input: { title: string; content?: string }, token: string) {
+    return request<Ok<PullRequest>>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
         method: "POST",
         headers: authHeaders(token),
         body: JSON.stringify(input),
     });
 }
 
-export async function listPullRequests(recipeId: number, token?: string | null): Promise<PullRequestsResponse> {
-    return request<PullRequestsResponse>(`/api/recipes/${recipeId}/pull-requests`, {
+export function listPullRequests(recipeId: number, token?: string | null) {
+    return request<Ok<PullRequest[]>>(`/api/recipes/${recipeId}/pull-requests`, { method: "GET", headers: authHeaders(token) });
+}
+
+export function getMyPullRequests(token: string) {
+    return request<Ok<PullRequest[]>>("/api/recipes/pull-requests/mine", { method: "GET", headers: authHeaders(token) });
+}
+
+export function getReceivedPullRequests(token: string) {
+    return request<Ok<PullRequest[]>>("/api/recipes/pull-requests/received", { method: "GET", headers: authHeaders(token) });
+}
+
+export function getPullRequest(pullRequestId: number, token?: string | null) {
+    return request<Ok<PullRequestDetail>>(`/api/recipes/${pullRequestId}/pull-request`, {
         method: "GET",
         headers: authHeaders(token),
     });
 }
 
-export async function getMyPullRequests(token: string): Promise<PullRequestsResponse> {
-    return request<PullRequestsResponse>("/api/recipes/pull-requests/mine", {
-        method: "GET",
-        headers: authHeaders(token),
-    });
-}
-
-export async function getPullRequest(pullRequestId: number, token?: string | null): Promise<PullRequestDetailResponse> {
-    return request<PullRequestDetailResponse>(`/api/recipes/${pullRequestId}/pull-request`, {
-        method: "GET",
-        headers: authHeaders(token),
-    });
-}
-
-export async function mergePullRequest(
-    pullRequestId: number,
-    expectedDigest: string,
-    token: string
-): Promise<PullRequestResponse> {
-    return request<PullRequestResponse>(`/api/recipes/${pullRequestId}/pull-request/merge`, {
+export function mergePullRequest(pullRequestId: number, expectedHead: string | null, token: string) {
+    return request<Ok<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/merge`, {
         method: "POST",
         headers: authHeaders(token),
-        body: JSON.stringify({ expected_digest: expectedDigest }),
+        body: JSON.stringify({ expected_head: expectedHead }),
     });
 }
 
-export async function closePullRequest(pullRequestId: number, token: string): Promise<PullRequestResponse> {
-    return request<PullRequestResponse>(`/api/recipes/${pullRequestId}/pull-request/close`, {
+export function closePullRequest(pullRequestId: number, token: string) {
+    return request<Ok<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/close`, {
         method: "POST",
         headers: authHeaders(token),
     });
