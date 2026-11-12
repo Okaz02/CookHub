@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { formatRelativeTime, getUserRecipe } from "../../../lib/api-recipe";
+import { formatRelativeTime, getSharedRecipes, getUserRecipe, type Recipe } from "../../../lib/api-recipe";
 import { RecipeStateBadges } from "../../../components/RecipeStateBadges";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
@@ -12,11 +12,46 @@ export default function PostList() {
   const router = useRouter();
   const { token } = useAuth();
   const fetchRecipes = useMemo(
-    () => (token ? () => getUserRecipe(token).then((res) => res.data) : null),
+    () =>
+      token
+        ? () =>
+            Promise.all([
+              getUserRecipe(token).then((res) => res.data),
+              // 共有一覧が取れなくても自分のレシピは出す
+              getSharedRecipes(token)
+                .then((res) => res.data)
+                .catch((): Recipe[] => []),
+            ]).then(([own, shared]) => ({ own, shared }))
+        : null,
     [token]
   );
   const { data, isLoading } = useFocusedRequest(fetchRecipes);
-  const recipes = data ?? [];
+  const recipes = data?.own ?? [];
+  const sharedRecipes = data?.shared ?? [];
+
+  function renderRecipeCard(recipe: Recipe, showOwner: boolean) {
+    return (
+      <Pressable
+        key={recipe.id}
+        style={styles.draftCard}
+        onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+      >
+        {recipe.thumbnail ? (
+          <Image style={styles.draftThumbnail} source={{ uri: recipe.thumbnail }} />
+        ) : (
+          <View style={styles.draftThumbnail} />
+        )}
+        <View style={styles.draftInfo}>
+          <Text style={styles.draftTitle}>{recipe.title}</Text>
+          <RecipeStateBadges recipe={recipe} showFork />
+          <Text style={styles.draftMeta}>
+            {showOwner ? `オーナー: ${recipe.owner.username} ・ ` : ""}最終更新: {formatRelativeTime(recipe.updated_at)}
+          </Text>
+        </View>
+        <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
+      </Pressable>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -36,30 +71,17 @@ export default function PostList() {
           <ActivityIndicator color={colors.roastedBean} />
         ) : (
           <View style={styles.draftList}>
-            {recipes.map((recipe) => (
-              <Pressable
-                key={recipe.id}
-                style={styles.draftCard}
-                onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-              >
-                {recipe.thumbnail ? (
-                  <Image style={styles.draftThumbnail} source={{ uri: recipe.thumbnail }} />
-                ) : (
-                  <View style={styles.draftThumbnail} />
-                )}
-                <View style={styles.draftInfo}>
-                  <Text style={styles.draftTitle}>{recipe.title}</Text>
-                  <RecipeStateBadges recipe={recipe} showFork />
-                  <Text style={styles.draftMeta}>
-                    最終更新: {formatRelativeTime(recipe.updated_at)}
-                  </Text>
-                </View>
-                <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-              </Pressable>
-            ))}
+            {recipes.map((recipe) => renderRecipeCard(recipe, false))}
             {recipes.length === 0 ? <Text style={styles.emptyText}>まだレシピがありません。</Text> : null}
           </View>
         )}
+
+        {sharedRecipes.length > 0 ? (
+          <>
+            <Text style={styles.sectionLabel}>共同編集中のレシピ</Text>
+            <View style={styles.draftList}>{sharedRecipes.map((recipe) => renderRecipeCard(recipe, true))}</View>
+          </>
+        ) : null}
       </ScrollView>
     </View>
   );

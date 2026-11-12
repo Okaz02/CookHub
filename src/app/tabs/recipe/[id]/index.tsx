@@ -12,9 +12,12 @@ import {
   formatEnvironment,
   formatIngredientAmount,
   formatRelativeTime,
+  clampServings,
   getForkTypeLabel,
   getRecipe,
   getRecipeFamily,
+  getRecipeServings,
+  scaleIngredientAmount,
   getRecipeStateNotice,
   isDraftStatus,
   setRecipeStar,
@@ -22,6 +25,7 @@ import {
   type ForkType,
 } from "../../../../lib/api-recipe";
 import { RecipeStateBadges } from "../../../../components/RecipeStateBadges";
+import { RecipeMembers } from "../../../../components/RecipeMembers";
 import {
   createPullRequest,
   listPullRequests,
@@ -35,7 +39,7 @@ import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 function loadErrorMessage(error: unknown) {
   switch (errorStatus(error)) {
     case 403:
-      return "このレシピは閲覧できません。下書き、または公開範囲が「自分のみ」に設定されています。";
+      return "このレシピは閲覧できません。下書き、または公開範囲が「メンバーのみ」に設定されていて、あなたはメンバーではありません。";
     case 404:
       return "レシピが見つかりませんでした。";
     default:
@@ -47,7 +51,7 @@ export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipeId = Number(id);
   const router = useRouter();
-  const { token } = useAuth();
+  const { token, account } = useAuth();
 
   const fetchDetail = useCallback(
     () =>
@@ -69,6 +73,8 @@ export default function RecipeDetailScreen() {
   const [actionMessage, setActionMessage] = useState("");
   const [forkingType, setForkingType] = useState<Exclude<ForkType, "original"> | null>(null);
   const [isStarring, setIsStarring] = useState(false);
+  // 閲覧者が選んだ人数。null のときはレシピ本来の人数で表示する
+  const [viewServings, setViewServings] = useState<number | null>(null);
 
   const [showProposeForm, setShowProposeForm] = useState(false);
   const [proposeTitle, setProposeTitle] = useState("");
@@ -167,6 +173,8 @@ export default function RecipeDetailScreen() {
   }
 
   const isOwner = recipe.permissions.admin;
+  // 共同編集者も含むメンバー。編集・メンバー一覧はメンバー、削除・公開範囲・招待はオーナーだけ
+  const canEdit = recipe.permissions.push;
   const stateNotice = getRecipeStateNotice(recipe);
   const parent = familyNodes.find((node) => node.id === recipe.parent_recipe_id);
   const derivedCount = familyNodes.filter((node) => node.tree_parent_id === recipe.id).length;
@@ -176,6 +184,9 @@ export default function RecipeDetailScreen() {
   );
   const openPullRequests = pullRequests.filter((pullRequest) => pullRequest.status === "open");
   const closedPullRequests = pullRequests.filter((pullRequest) => pullRequest.status !== "open");
+  const baseServings = getRecipeServings(recipe.environment);
+  const shownServings = viewServings ?? baseServings ?? 1;
+  const servingRatio = baseServings ? shownServings / baseServings : 1;
 
   return (
     <View style={styles.screen}>
@@ -204,7 +215,7 @@ export default function RecipeDetailScreen() {
 
         <RecipeStateBadges recipe={recipe} />
 
-        {isOwner && stateNotice ? (
+        {canEdit && stateNotice ? (
           <View style={styles.stateNotice}>
             <MaterialIcons
               name={isDraftStatus(recipe.recipe_status) ? "edit-note" : "lock"}
@@ -248,23 +259,23 @@ export default function RecipeDetailScreen() {
             <MaterialIcons name="account-tree" size={16} color={colors.roastedBean} />
             <Text style={styles.actionButtonText}>家系図{derivedCount > 0 ? `（派生 ${derivedCount}）` : ""}</Text>
           </Pressable>
+          {canEdit ? (
+            <Pressable
+              style={styles.forkButton}
+              onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+            >
+              <MaterialIcons name="edit" size={16} color={colors.linenCream} />
+              <Text style={styles.forkButtonText}>編集する</Text>
+            </Pressable>
+          ) : null}
           {isOwner ? (
-            <>
-              <Pressable
-                style={styles.forkButton}
-                onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-              >
-                <MaterialIcons name="edit" size={16} color={colors.linenCream} />
-                <Text style={styles.forkButtonText}>編集する</Text>
-              </Pressable>
-              <Pressable style={styles.deleteButton} onPress={handleDelete}>
-                <MaterialIcons name="delete-outline" size={16} color={colors.error} />
-              </Pressable>
-            </>
+            <Pressable style={styles.deleteButton} onPress={handleDelete}>
+              <MaterialIcons name="delete-outline" size={16} color={colors.error} />
+            </Pressable>
           ) : null}
         </View>
 
-        {!isOwner ? (
+        {!canEdit ? (
           <View style={styles.actionRow}>
             <Pressable style={styles.forkButton} onPress={() => handleFork("arrange")} disabled={forkingType !== null}>
               {forkingType === "arrange" ? (
@@ -324,6 +335,16 @@ export default function RecipeDetailScreen() {
               </View>
             ) : null}
           </View>
+        ) : null}
+
+        {canEdit && token ? (
+          <RecipeMembers
+            recipeId={recipe.id}
+            token={token}
+            currentUserId={account?.user_id ?? null}
+            isOwner={isOwner}
+            onLeft={() => router.replace("/tabs/post")}
+          />
         ) : null}
 
         {pullRequests.length > 0 ? (
@@ -388,11 +409,41 @@ export default function RecipeDetailScreen() {
 
         {recipe.ingredients.length > 0 ? (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>材料</Text>
+            <View style={styles.ingredientHeaderRow}>
+              <Text style={styles.sectionTitle}>材料</Text>
+              {baseServings ? (
+                <View style={styles.servingStepper}>
+                  <Pressable
+                    style={styles.servingStepperButton}
+                    onPress={() => setViewServings(clampServings(shownServings - 1))}
+                  >
+                    <MaterialIcons name="remove" size={16} color={colors.roastedBean} />
+                  </Pressable>
+                  <Text style={styles.servingStepperText}>{shownServings}人分</Text>
+                  <Pressable
+                    style={styles.servingStepperButton}
+                    onPress={() => setViewServings(clampServings(shownServings + 1))}
+                  >
+                    <MaterialIcons name="add" size={16} color={colors.roastedBean} />
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+            {baseServings && servingRatio !== 1 ? (
+              <Pressable style={styles.servingNotice} onPress={() => setViewServings(null)}>
+                <Text style={styles.servingNoticeText}>
+                  元のレシピ（{baseServings}人分）から換算しています
+                </Text>
+                <Text style={styles.servingNoticeReset}>元に戻す</Text>
+              </Pressable>
+            ) : null}
             {recipe.ingredients.map((item, index) => (
               <View key={item.id ?? index} style={styles.ingredientRow}>
                 <Text style={styles.ingredientName}>{item.name}</Text>
-                <Text style={styles.ingredientAmount}>{formatIngredientAmount(item) || "適量"}</Text>
+                <Text style={styles.ingredientAmount}>
+                  {formatIngredientAmount({ ...item, amount: scaleIngredientAmount(item.amount, servingRatio) ?? null }) ||
+                    "適量"}
+                </Text>
               </View>
             ))}
           </View>
@@ -641,6 +692,51 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: colors.onSurface,
+  },
+  ingredientHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  servingStepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  servingStepperButton: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  servingStepperText: {
+    minWidth: 48,
+    textAlign: "center",
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.roastedBean,
+  },
+  servingNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  servingNoticeText: {
+    fontSize: 11,
+    color: colors.mutedForest,
+  },
+  servingNoticeReset: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: colors.roastedBean,
   },
   ingredientRow: {
     flexDirection: "row",

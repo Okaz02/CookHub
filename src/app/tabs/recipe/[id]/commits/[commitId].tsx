@@ -185,7 +185,7 @@ export default function CommitDetailScreen() {
               afterLabel="この時点"
             />
             {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
-            {recipe.permissions.admin ? (
+            {recipe.permissions.push ? (
               <Pressable style={styles.restoreButton} onPress={handleRestore} disabled={isRestoring}>
                 {isRestoring ? (
                   <ActivityIndicator size="small" color={colors.linenCream} />

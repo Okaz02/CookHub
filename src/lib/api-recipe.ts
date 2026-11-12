@@ -2,8 +2,15 @@ import { request, authHeaders } from "./api"
 
 export {
     buildCompareSections,
+    clampServings,
     environmentKey,
+    getRecipeServings,
+    parseServings,
+    scaleIngredientAmount,
+    SERVING_KEY,
+    SERVING_MAX,
     flattenFamilyTree,
+    layoutFamilyTree,
     formatCommitDate,
     formatEnvironment,
     formatIngredientAmount,
@@ -22,6 +29,9 @@ export {
 export type {
     CompareRow,
     CompareSection,
+    FamilyTreeLayout,
+    FamilyTreeLayoutNode,
+    FamilyTreeLink,
     FamilyTreeRow,
     RecipeState,
     RecipeStateBadge,
@@ -193,6 +203,55 @@ export async function getTrend(token?: string | null): Promise<RecipesResponse> 
 export async function getUserRecipe(token: string): Promise<RecipesResponse> {
     return request<RecipesResponse>("/api/recipes/mine", {
         method: "GET",
+        headers: authHeaders(token),
+    });
+}
+
+export async function getSharedRecipes(token: string): Promise<RecipesResponse> {
+    return request<RecipesResponse>("/api/recipes/shared", {
+        method: "GET",
+        headers: authHeaders(token),
+    });
+}
+
+export type Collaborator = Owner & {
+    created_at: string;
+};
+
+export type CollaboratorsResponse = {
+    ok: boolean;
+    data: {
+        owner: Owner;
+        collaborators: Collaborator[];
+    };
+};
+
+export async function getCollaborators(id: number, token: string): Promise<CollaboratorsResponse> {
+    return request<CollaboratorsResponse>(`/api/recipes/${id}/collaborators`, {
+        method: "GET",
+        headers: authHeaders(token),
+    });
+}
+
+export async function addCollaborator(
+    id: number,
+    username: string,
+    token: string
+): Promise<{ ok: boolean; commit?: string | null; data: Collaborator }> {
+    return request(`/api/recipes/${id}/collaborators`, {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify({ username }),
+    });
+}
+
+export async function removeCollaborator(
+    id: number,
+    userId: number,
+    token: string
+): Promise<{ ok: boolean; commit?: string | null; data: { user_id: number } }> {
+    return request(`/api/recipes/${id}/collaborators/${userId}`, {
+        method: "DELETE",
         headers: authHeaders(token),
     });
 }

@@ -6,7 +6,10 @@ import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { ApiError } from "../../../lib/api";
 import {
+  clampServings,
   createRecipe,
+  parseServings,
+  SERVING_KEY,
   getRecipe,
   isDraftStatus,
   isHttpUrl,
@@ -18,14 +21,16 @@ import {
   type Step,
 } from "../../../lib/api-recipe";
 
-const SERVING_PRESETS = ["1人分", "2人分", "3〜4人"];
-const SERVING_CUSTOM = "その他";
-const SERVING_KEY = "人数";
-const ENVIRONMENT_PRESETS = ["調理器具", "熱源", "調理時間"];
+const COOK_TIME_KEY = "調理時間";
+const ENVIRONMENT_PRESETS: Record<string, string> = {
+  調理器具: "例: フライパン",
+  熱源: "例: IH・ガスコンロ",
+};
 
 type IngredientDraft = { key: string; id: number | null; name: string; amount: string; unit: string };
 type StepDraft = Step & { key: string };
-type EnvironmentDraft = { key: string; id: number | null; key_name: string; value: string };
+// isPreset: プリセットから追加した行は項目名を固定し、内容だけを入力させる
+type EnvironmentDraft = { key: string; id: number | null; key_name: string; value: string; isPreset: boolean };
 
 let draftKeySeed = 0;
 function nextKey() {
@@ -48,9 +53,12 @@ export default function Write() {
   const [thumbnail, setThumbnail] = useState("");
   const [isDraft, setIsDraft] = useState(true);
   const [isPrivate, setIsPrivate] = useState(false);
-  const [serving, setServing] = useState("2人分");
+  // 共同編集者は内容だけ編集でき、下書き・公開範囲は変えられない（新規作成は常にオーナー）
+  const [isOwner, setIsOwner] = useState(true);
+  const [servings, setServings] = useState("2");
   const [servingEnvId, setServingEnvId] = useState<number | null>(null);
-  const [isCustomServing, setIsCustomServing] = useState(false);
+  const [cookTime, setCookTime] = useState("");
+  const [cookTimeEnvId, setCookTimeEnvId] = useState<number | null>(null);
   const [extraEnvironment, setExtraEnvironment] = useState<EnvironmentDraft[]>([]);
   const [commitMessage, setCommitMessage] = useState("");
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([
@@ -72,16 +80,28 @@ export default function Write() {
           setThumbnail(recipe.thumbnail ?? "");
           setIsDraft(isDraftStatus(recipe.recipe_status));
           setIsPrivate(isPrivateStatus(recipe.recipe_status));
+          setIsOwner(recipe.permissions.admin);
           const servingEnv = recipe.environment.find((env) => env.key_name === SERVING_KEY);
           if (servingEnv) {
-            setServing(servingEnv.value);
+            // 保存値は「N人分」。旧形式（「3〜4人」等）からは先頭の数値を取り出す
+            setServings(String(parseServings(servingEnv.value) ?? ""));
             setServingEnvId(servingEnv.id ?? null);
-            setIsCustomServing(!SERVING_PRESETS.includes(servingEnv.value));
+          }
+          const cookTimeEnv = recipe.environment.find((env) => env.key_name === COOK_TIME_KEY);
+          if (cookTimeEnv) {
+            setCookTime(cookTimeEnv.value);
+            setCookTimeEnvId(cookTimeEnv.id ?? null);
           }
           setExtraEnvironment(
             recipe.environment
-              .filter((env) => env.key_name !== SERVING_KEY)
-              .map((env) => ({ key: nextKey(), id: env.id ?? null, key_name: env.key_name, value: env.value }))
+              .filter((env) => env !== servingEnv && env !== cookTimeEnv)
+              .map((env) => ({
+                key: nextKey(),
+                id: env.id ?? null,
+                key_name: env.key_name,
+                value: env.value,
+                isPreset: env.key_name in ENVIRONMENT_PRESETS,
+              }))
           );
           setIngredients(
             recipe.ingredients.length > 0
@@ -146,8 +166,9 @@ export default function Write() {
       return;
     }
 
-    if (!serving.trim()) {
-      setErrorMessage("分量を選択または入力してください。");
+    const servingsNumber = Number(servings);
+    if (!servingsNumber || servingsNumber < 1) {
+      setErrorMessage("何人分かを1以上の数で入力してください。");
       return;
     }
 
@@ -163,7 +184,8 @@ export default function Write() {
     }
 
     const environment: Environment[] = [
-      { id: servingEnvId, key_name: SERVING_KEY, value: serving.trim() },
+      { id: servingEnvId, key_name: SERVING_KEY, value: `${servingsNumber}人分` },
+      ...(cookTime.trim() ? [{ id: cookTimeEnvId, key_name: COOK_TIME_KEY, value: cookTime.trim() }] : []),
       ...extraEnvironment
         .filter((item) => item.key_name.trim() && item.value.trim())
         .map(({ id, key_name, value }) => ({ id, key_name: key_name.trim(), value: value.trim() })),
@@ -279,70 +301,74 @@ export default function Write() {
           <View style={styles.presetsHeaderRow}>
             <View style={styles.presetsHeaderLeft}>
               <MaterialIcons name="restaurant" size={16} color={colors.mutedForest} />
-              <Text style={styles.presetsHeaderLabel}>分量</Text>
-            </View>
-            <Text style={styles.presetsHeaderValue}>現在: {serving.trim() || "未入力"}</Text>
-          </View>
-          <View style={styles.servingPillRow}>
-            {SERVING_PRESETS.map((preset) => {
-              const isActive = !isCustomServing && serving === preset;
-              return (
-                <Pressable
-                  key={preset}
-                  style={[styles.servingPill, isActive && styles.servingPillActive]}
-                  onPress={() => {
-                    setIsCustomServing(false);
-                    setServing(preset);
-                  }}
-                >
-                  <Text style={isActive ? styles.servingPillActiveText : styles.servingPillText}>
-                    {preset}
-                  </Text>
-                </Pressable>
-              );
-            })}
-            <Pressable
-              style={[styles.servingPill, isCustomServing && styles.servingPillActive]}
-              onPress={() => {
-                setIsCustomServing(true);
-                setServing("");
-              }}
-            >
-              <Text style={isCustomServing ? styles.servingPillActiveText : styles.servingPillText}>
-                {SERVING_CUSTOM}
+              <Text style={styles.presetsHeaderLabel}>
+                何人分？ <Text style={styles.required}>*</Text>
               </Text>
+            </View>
+          </View>
+          <View style={styles.servingStepperRow}>
+            <Pressable
+              style={styles.servingStepperButton}
+              onPress={() => setServings((prev) => String(clampServings((Number(prev) || 1) - 1)))}
+            >
+              <MaterialIcons name="remove" size={18} color={colors.roastedBean} />
+            </Pressable>
+            <TextInput
+              style={styles.servingNumberInput}
+              value={servings}
+              onChangeText={(text) => setServings(text.replace(/[^0-9]/g, "").slice(0, 2))}
+              keyboardType="number-pad"
+              placeholder="2"
+            />
+            <Text style={styles.servingUnitText}>人分</Text>
+            <Pressable
+              style={styles.servingStepperButton}
+              onPress={() => setServings((prev) => String(clampServings((Number(prev) || 0) + 1)))}
+            >
+              <MaterialIcons name="add" size={18} color={colors.roastedBean} />
             </Pressable>
           </View>
-          {isCustomServing ? (
-            <TextInput
-              style={styles.titleInput}
-              value={serving}
-              onChangeText={setServing}
-              placeholder="自由入力（例: 4〜6人分）"
-            />
-          ) : null}
+        </View>
+
+        <View style={styles.presetsCard}>
+          <View style={styles.presetsHeaderRow}>
+            <View style={styles.presetsHeaderLeft}>
+              <MaterialIcons name="schedule" size={16} color={colors.mutedForest} />
+              <Text style={styles.presetsHeaderLabel}>調理時間（任意）</Text>
+            </View>
+          </View>
+          <TextInput
+            style={styles.titleInput}
+            value={cookTime}
+            onChangeText={setCookTime}
+            placeholder="例: 約30分"
+          />
         </View>
 
         <View style={styles.presetsCard}>
           <View style={styles.presetsHeaderRow}>
             <View style={styles.presetsHeaderLeft}>
               <MaterialIcons name="kitchen" size={16} color={colors.mutedForest} />
-              <Text style={styles.presetsHeaderLabel}>その他の必須環境（調理器具など）</Text>
+              <Text style={styles.presetsHeaderLabel}>必要な調理器具・設備（任意）</Text>
             </View>
           </View>
           {extraEnvironment.map((item) => (
             <View key={item.key} style={styles.ingredientRow}>
-              <TextInput
-                style={styles.environmentKeyInput}
-                value={item.key_name}
-                onChangeText={(text) => updateEnvironment(item.key, { key_name: text })}
-                placeholder="項目（例: 調理器具）"
-              />
+              {item.isPreset ? (
+                <Text style={styles.environmentKeyLabel}>{item.key_name}</Text>
+              ) : (
+                <TextInput
+                  style={styles.environmentKeyInput}
+                  value={item.key_name}
+                  onChangeText={(text) => updateEnvironment(item.key, { key_name: text })}
+                  placeholder="項目（例: オーブン）"
+                />
+              )}
               <TextInput
                 style={styles.ingredientNameInput}
                 value={item.value}
                 onChangeText={(text) => updateEnvironment(item.key, { value: text })}
-                placeholder="内容（例: フライパン）"
+                placeholder={item.isPreset ? ENVIRONMENT_PRESETS[item.key_name] : "内容（例: 200℃に予熱）"}
               />
               <Pressable style={styles.ingredientDeleteButton} onPress={() => removeEnvironment(item.key)}>
                 <MaterialIcons name="close" size={18} color={colors.outlineVariant} />
@@ -350,12 +376,15 @@ export default function Write() {
             </View>
           ))}
           <View style={styles.servingPillRow}>
-            {ENVIRONMENT_PRESETS.map((preset) => (
+            {Object.keys(ENVIRONMENT_PRESETS).map((preset) => (
               <Pressable
                 key={preset}
                 style={styles.servingPill}
                 onPress={() =>
-                  setExtraEnvironment((prev) => [...prev, { key: nextKey(), id: null, key_name: preset, value: "" }])
+                  setExtraEnvironment((prev) => [
+                    ...prev,
+                    { key: nextKey(), id: null, key_name: preset, value: "", isPreset: true },
+                  ])
                 }
               >
                 <Text style={styles.servingPillText}>+ {preset}</Text>
@@ -364,7 +393,10 @@ export default function Write() {
             <Pressable
               style={styles.servingPill}
               onPress={() =>
-                setExtraEnvironment((prev) => [...prev, { key: nextKey(), id: null, key_name: "", value: "" }])
+                setExtraEnvironment((prev) => [
+                  ...prev,
+                  { key: nextKey(), id: null, key_name: "", value: "", isPreset: false },
+                ])
               }
             >
               <Text style={styles.servingPillText}>+ 自由入力</Text>
@@ -472,59 +504,78 @@ export default function Write() {
           />
         </View>
 
-        <View style={styles.stateRow}>
-          <MaterialIcons
-            name={isDraft ? "edit-note" : "check-circle"}
-            size={20}
-            color={colors.mutedForest}
-          />
-          <View style={styles.stateRowText}>
-            <Text style={styles.stateTitle}>状態</Text>
-            <Text style={styles.stateSubtitle}>
-              {isDraft ? "下書き（まだ公開していません）" : "公開済み"}
-            </Text>
-            <Text style={styles.stateHint}>
-              {isDraft
-                ? "下書きの間は公開範囲の設定に関わらず、自分以外には表示されません。"
-                : "下の公開範囲の設定どおりに表示されます。"}
-            </Text>
-          </View>
-        </View>
+        {isOwner ? (
+          <>
+            <View style={styles.stateRow}>
+              <MaterialIcons
+                name={isDraft ? "edit-note" : "check-circle"}
+                size={20}
+                color={colors.mutedForest}
+              />
+              <View style={styles.stateRowText}>
+                <Text style={styles.stateTitle}>状態</Text>
+                <Text style={styles.stateSubtitle}>
+                  {isDraft ? "下書き（まだ公開していません）" : "公開済み"}
+                </Text>
+                <Text style={styles.stateHint}>
+                  {isDraft
+                    ? "下書きの間は公開範囲の設定に関わらず、自分と共同編集者以外には表示されません。"
+                    : "下の公開範囲の設定どおりに表示されます。"}
+                </Text>
+              </View>
+            </View>
 
-        <View style={styles.visibilityRow}>
-          <View style={styles.visibilityRowLeft}>
-            <MaterialIcons name={isPrivate ? "lock" : "public"} size={20} color={colors.mutedForest} />
-            <View style={styles.visibilityRowText}>
-              <Text style={styles.visibilityTitle}>公開範囲</Text>
-              <Text style={styles.visibilitySubtitle}>
-                {isPrivate ? "自分のみ（自分だけが閲覧可能）" : "全体公開（CookHubタイムラインに表示）"}
-              </Text>
-              <Text style={styles.visibilityHint}>
-                下書きかどうかとは別の設定です。下書き保存でもこの設定は保持されます。
+            <View style={styles.visibilityRow}>
+              <View style={styles.visibilityRowLeft}>
+                <MaterialIcons name={isPrivate ? "lock" : "public"} size={20} color={colors.mutedForest} />
+                <View style={styles.visibilityRowText}>
+                  <Text style={styles.visibilityTitle}>公開範囲</Text>
+                  <Text style={styles.visibilitySubtitle}>
+                    {isPrivate
+                      ? "メンバーのみ（自分と共同編集者だけが閲覧可能）"
+                      : "全体公開（CookHubタイムラインに表示）"}
+                  </Text>
+                  <Text style={styles.visibilityHint}>
+                    下書きかどうかとは別の設定です。共同編集者はレシピ画面の「メンバー」から招待できます。
+                  </Text>
+                </View>
+              </View>
+              <Switch value={!isPrivate} onValueChange={(value) => setIsPrivate(!value)} />
+            </View>
+          </>
+        ) : (
+          <View style={styles.stateRow}>
+            <MaterialIcons name="group" size={20} color={colors.mutedForest} />
+            <View style={styles.stateRowText}>
+              <Text style={styles.stateTitle}>共同編集者として編集中</Text>
+              <Text style={styles.stateHint}>
+                下書き・公開範囲の切り替えはオーナーだけができます。今の状態（
+                {isDraft ? "下書き" : "公開済み"}・{isPrivate ? "メンバーのみ" : "全体公開"}）のまま保存されます。
               </Text>
             </View>
           </View>
-          <Switch value={!isPrivate} onValueChange={(value) => setIsPrivate(!value)} />
-        </View>
+        )}
       </ScrollView>
 
       <View style={styles.bottomBar}>
         <View style={styles.bottomBarRow}>
-          <Pressable
-            style={styles.draftSaveButton}
-            onPress={() => handleSubmit(true)}
-            disabled={isSubmitting}
-          >
-            <MaterialIcons
-              name={isDraft ? "bookmark-border" : "undo"}
-              size={18}
-              color={colors.roastedBean}
-            />
-            <Text style={styles.draftSaveButtonText}>{isDraft ? "下書き保存" : "下書きに戻す"}</Text>
-          </Pressable>
+          {isOwner ? (
+            <Pressable
+              style={styles.draftSaveButton}
+              onPress={() => handleSubmit(true)}
+              disabled={isSubmitting}
+            >
+              <MaterialIcons
+                name={isDraft ? "bookmark-border" : "undo"}
+                size={18}
+                color={colors.roastedBean}
+              />
+              <Text style={styles.draftSaveButtonText}>{isDraft ? "下書き保存" : "下書きに戻す"}</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             style={styles.publishButton}
-            onPress={() => handleSubmit(false)}
+            onPress={() => handleSubmit(isOwner ? false : isDraft)}
             disabled={isSubmitting}
           >
             {isSubmitting ? (
@@ -532,12 +583,12 @@ export default function Write() {
             ) : (
               <>
                 <MaterialIcons
-                  name={isPrivate ? "lock" : "publish"}
+                  name={!isOwner ? "save" : isPrivate ? "lock" : "publish"}
                   size={18}
                   color={colors.linenCream}
                 />
                 <Text style={styles.publishButtonText}>
-                  {!isDraft ? "更新する" : isPrivate ? "自分のみに公開" : "公開する"}
+                  {!isOwner ? "保存する" : !isDraft ? "更新する" : isPrivate ? "メンバーに公開" : "公開する"}
                 </Text>
               </>
             )}
@@ -654,9 +705,36 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.roastedBean,
   },
-  presetsHeaderValue: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
+  servingStepperRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  servingStepperButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  servingNumberInput: {
+    width: 64,
+    textAlign: "center",
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.onSurface,
+    backgroundColor: colors.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: "rgba(62,39,35,0.2)",
+    borderRadius: 8,
+    paddingVertical: 6,
+  },
+  servingUnitText: {
+    fontSize: 14,
+    color: colors.onSurface,
   },
   servingPillRow: {
     flexDirection: "row",
@@ -674,15 +752,6 @@ const styles = StyleSheet.create({
   servingPillText: {
     fontSize: 12,
     color: colors.onSurfaceVariant,
-  },
-  servingPillActive: {
-    borderColor: colors.roastedBean,
-    backgroundColor: colors.roastedBean,
-  },
-  servingPillActiveText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.linenCream,
   },
   section: {
     gap: 12,
@@ -729,6 +798,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
     paddingHorizontal: 8,
     paddingVertical: 4,
+  },
+  environmentKeyLabel: {
+    width: 110,
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.roastedBean,
+    paddingHorizontal: 8,
   },
   ingredientAmountInput: {
     width: 60,

@@ -39,9 +39,9 @@ export type FamilyTreeRow = {
 
 export const RECIPE_STATUS_LABEL: Record<RecipeStatus, string> = {
   public: "公開済み・全体公開",
-  private: "公開済み・自分のみ",
+  private: "公開済み・メンバーのみ",
   public_draft: "下書き・全体公開",
-  private_draft: "下書き・自分のみ",
+  private_draft: "下書き・メンバーのみ",
 };
 
 export function isDraftStatus(status: RecipeStatus): boolean {
@@ -70,18 +70,19 @@ export function getRecipeStateBadges(recipe: RecipeState): RecipeStateBadge[] {
   const isPrivate = isPrivateStatus(recipe.recipe_status);
   return [
     { key: "status", label: isDraft ? "下書き" : "公開済み", tone: isDraft ? "draft" : "public" },
-    { key: "visibility", label: isPrivate ? "自分のみ" : "全体公開", tone: isPrivate ? "private" : "public" },
+    { key: "visibility", label: isPrivate ? "メンバーのみ" : "全体公開", tone: isPrivate ? "private" : "public" },
   ];
 }
 
+// メンバー = オーナーと共同編集者
 export function getRecipeStateNotice(recipe: RecipeState): string | null {
   switch (recipe.recipe_status) {
     case "private_draft":
-      return "下書きです。公開範囲も「自分のみ」なので、自分だけが閲覧できます。";
+      return "下書きです。公開範囲も「メンバーのみ」なので、オーナーと共同編集者だけが閲覧できます。";
     case "public_draft":
-      return "下書きです。公開範囲は「全体公開」ですが、公開するまで他の人には表示されません。";
+      return "下書きです。公開範囲は「全体公開」ですが、公開するまでオーナーと共同編集者以外には表示されません。";
     case "private":
-      return "公開済みですが、公開範囲が「自分のみ」のため他の人には表示されません。";
+      return "公開済みですが、公開範囲が「メンバーのみ」のため、オーナーと共同編集者以外には表示されません。";
     default:
       return null;
   }
@@ -91,6 +92,62 @@ export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "
   return [ingredient.amount, ingredient.unit]
     .filter((value) => value !== null && value !== undefined && value !== "")
     .join(" ");
+}
+
+export const SERVING_KEY = "人数";
+export const SERVING_MAX = 99;
+
+export function clampServings(n: number): number {
+  return Math.min(SERVING_MAX, Math.max(1, Math.round(n)));
+}
+
+/** 「2人分」「3〜4人」などから先頭の人数を取り出す。数値がなければ null */
+export function parseServings(value: string | null | undefined): number | null {
+  const match = value?.match(/\d+/);
+  return match ? clampServings(Number(match[0])) : null;
+}
+
+export function getRecipeServings(environment: Pick<Environment, "key_name" | "value">[]): number | null {
+  return parseServings(environment.find((item) => item.key_name === SERVING_KEY)?.value);
+}
+
+const FRACTIONS: [number, string][] = [
+  [1 / 4, "1/4"],
+  [1 / 3, "1/3"],
+  [1 / 2, "1/2"],
+  [2 / 3, "2/3"],
+  [3 / 4, "3/4"],
+];
+
+/** 料理向けに数量を読みやすく整形する（1.5 → 1と1/2、0.33 → 1/3） */
+export function formatQuantity(value: number): string {
+  if (value >= 10) return String(Math.round(value));
+  const whole = Math.floor(value);
+  const rest = value - whole;
+  if (rest < 0.05) return whole > 0 ? String(whole) : String(Math.round(value * 100) / 100);
+  if (rest > 0.95) return String(whole + 1);
+  const fraction = FRACTIONS.find(([v]) => Math.abs(rest - v) < 0.05);
+  if (fraction) return whole > 0 ? `${whole}と${fraction[1]}` : fraction[1];
+  return String(Math.round(value * 10) / 10);
+}
+
+// 「1と1/2」「1/2」「1.5」「2」を1つの数として扱う
+const QUANTITY_PATTERN = /(\d+)と(\d+)\/(\d+)|(\d+)\/(\d+)|\d+(?:\.\d+)?/g;
+
+/**
+ * 分量中の数値を ratio 倍する。「大さじ1」「1〜2」のような表記も数値部分だけ換算し、
+ * 「少々」など数値を含まないものはそのまま返す。
+ */
+export function scaleIngredientAmount(amount: number | string | null | undefined, ratio: number) {
+  if (amount === null || amount === undefined || amount === "" || ratio === 1) return amount;
+  if (typeof amount === "number") return formatQuantity(amount * ratio);
+  return amount.replace(QUANTITY_PATTERN, (match, mixWhole, mixNum, mixDen, num, den) => {
+    let value: number;
+    if (mixWhole !== undefined) value = Number(mixWhole) + Number(mixNum) / Number(mixDen);
+    else if (num !== undefined) value = Number(num) / Number(den);
+    else value = Number(match);
+    return Number.isFinite(value) ? formatQuantity(value * ratio) : match;
+  });
 }
 
 export function formatEnvironment(environment: Pick<Environment, "key_name" | "value">[]): string {
@@ -216,6 +273,70 @@ export function buildCompareSections(before: RecipeContent, after: RecipeContent
       })),
     },
   ];
+}
+
+export type FamilyTreeLayoutNode = {
+  node: FamilyNode;
+  depth: number;
+  /** 横位置（列の単位）。親は子の真ん中に来るので 0.5 刻みになりうる */
+  x: number;
+};
+
+export type FamilyTreeLink = {
+  parentId: number;
+  childIds: number[];
+};
+
+export type FamilyTreeLayout = {
+  nodes: FamilyTreeLayoutNode[];
+  links: FamilyTreeLink[];
+  columns: number;
+  depthCount: number;
+};
+
+/**
+ * 家系図を上から下へ枝分かれする図として並べる。葉を左から順に1列ずつ置き、
+ * 親は最初と最後の子の真ん中に置く。木の形は flattenFamilyTree と同じ（見えない親・循環の扱いも同じ）。
+ */
+export function layoutFamilyTree(nodes: FamilyNode[]): FamilyTreeLayout {
+  const rows = flattenFamilyTree(nodes);
+  const childrenById = new Map<number, number[]>();
+  const stack: FamilyTreeRow[] = [];
+
+  // 先行順の並びから、各行の親（直前にある1段浅い行）を復元する
+  rows.forEach((row) => {
+    while (stack.length > 0 && stack[stack.length - 1].depth >= row.depth) stack.pop();
+    const parent = stack[stack.length - 1];
+    if (parent) {
+      const siblings = childrenById.get(parent.node.id) ?? [];
+      siblings.push(row.node.id);
+      childrenById.set(parent.node.id, siblings);
+    }
+    stack.push(row);
+  });
+
+  const xById = new Map<number, number>();
+  let nextColumn = 0;
+  rows.forEach((row) => {
+    if (!childrenById.has(row.node.id)) {
+      xById.set(row.node.id, nextColumn);
+      nextColumn += 1;
+    }
+  });
+  // 逆順なら子が親より先に決まる
+  [...rows].reverse().forEach((row) => {
+    const children = childrenById.get(row.node.id);
+    if (children) {
+      xById.set(row.node.id, (xById.get(children[0])! + xById.get(children[children.length - 1])!) / 2);
+    }
+  });
+
+  return {
+    nodes: rows.map((row) => ({ node: row.node, depth: row.depth, x: xById.get(row.node.id)! })),
+    links: [...childrenById.entries()].map(([parentId, childIds]) => ({ parentId, childIds })),
+    columns: nextColumn,
+    depthCount: rows.reduce((max, row) => Math.max(max, row.depth + 1), 0),
+  };
 }
 
 export function flattenFamilyTree(nodes: FamilyNode[]): FamilyTreeRow[] {

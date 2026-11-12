@@ -1,5 +1,6 @@
 allowBuilds:
   pnpm: false
+  unrs-resolver: set this to true or false
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.20'
   - '@expo/env@2.4.3'
