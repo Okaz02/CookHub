@@ -1,154 +1,148 @@
-import { useCallback, useMemo } from "react";
-import { Text, View, StyleSheet, TextInput, Pressable, ScrollView } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
-import { formatRelativeTime, getForkTypeLabel, getTrend } from "../../lib/api-recipe";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { formatRelativeTime, getFeed, getPopularRecipes, type Recipe } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeCard } from "../../components/RecipeCard";
+import { Avatar } from "../../components/Avatar";
 import { colors, textStyles } from "../../theme";
 
-export default function Index() {
+function activityLabel(recipe: Recipe) {
+  if (recipe.is_fork) return "アレンジしました";
+  return recipe.created_at === recipe.updated_at ? "レシピを公開しました" : "レシピを更新しました";
+}
+
+export default function Home() {
   const router = useRouter();
   const { token } = useAuth();
-  const fetchTrend = useCallback(() => getTrend(token).then((res) => res.data), [token]);
-  const { data } = useFocusedRequest(fetchTrend);
-  const trendRecipes = useMemo(() => data ?? [], [data]);
+  const [query, setQuery] = useState("");
 
-  const recentArrangements = useMemo(
+  const fetchHome = useCallback(
     () =>
-      [...trendRecipes]
-        .filter((recipe) => recipe.is_fork)
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 10),
-    [trendRecipes]
+      Promise.all([
+        getPopularRecipes(token).then((res) => res.data),
+        token ? getFeed(token).then((res) => res.data) : Promise.resolve<Recipe[]>([]),
+      ]).then(([popular, feed]) => ({ popular, feed })),
+    [token]
   );
+  const { data, isLoading } = useFocusedRequest(fetchHome);
+  const popular = data?.popular ?? [];
+  const feed = data?.feed ?? [];
+
+  function submitSearch() {
+    const q = query.trim();
+    if (q) router.push({ pathname: "/tabs/search", params: { q } });
+  }
 
   return (
-    <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-      <Text style={textStyles.h1Text}>世界のレシピを、みんなで改良。</Text>
-      <Text style={textStyles.h3Text}>CookHubは、レシピの更新を記録したり、レシピを自分に合うようにアレンジ、より良いアレンジをもとのレシピに統合</Text>
-
-      <Pressable style={styles.button} onPress={() => router.push("/tabs/post/write")}>
-        <Text style={styles.buttonText}>+ レシピを作る</Text>
-      </Pressable>
-
-      <TextInput style={styles.inputBox} placeholder="レシピを検索" onFocus={() => router.push("/tabs/search")} />
-      <View style={styles.rowBetween}>
-        <Text style={textStyles.h2Text}>人気のレシピ</Text>
-        <Pressable onPress={() => router.push("/tabs/search")}>
-          <Text style={textStyles.text}>すべて見る</Text>
-        </Pressable>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <View style={styles.searchBox}>
+        <MaterialIcons name="search" size={20} color={colors.outline} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="レシピ名・材料・作者で検索"
+          placeholderTextColor={colors.outline}
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={submitSearch}
+          returnKeyType="search"
+        />
       </View>
 
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.listContainer}>
+      {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
-        {trendRecipes.map((recipe) => (
-          <RecipeCard key={recipe.id} recipe={recipe} width={300}>
-            <Text style={textStyles.text}>{recipe.owner.username}</Text>
-          </RecipeCard>
-        ))}
-
-        {trendRecipes.length === 0 ? <Text style={textStyles.text}>まだ公開されたレシピがありません。</Text> : null}
-
-      </ScrollView>
-
-      <View style={styles.rowBetween}>
-        <Text style={textStyles.h2Text}>新しいアレンジ</Text>
-      </View>
-
-      <ScrollView style={styles.updateScrollView} contentContainerStyle={styles.listContainer}>
-
-        {recentArrangements.map((recipe) => (
-          <Pressable key={recipe.id} style={styles.update} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
-            <View style={styles.rowStartExpand}>
-              <View style={styles.userIcon} />
-              <View style={styles.updateInfo}>
-                <Text style={textStyles.h4Text}>
-                  {recipe.owner.username}さんが{getForkTypeLabel(recipe.fork_type)}しました
-                </Text>
-                <Text style={textStyles.text}>{formatRelativeTime(recipe.created_at)}</Text>
-                <View style={styles.updateMessage}>
-                  <Text style={textStyles.h4Text}>{recipe.title}</Text>
-                </View>
-              </View>
+      <View style={styles.section}>
+        <Text style={textStyles.h2Text}>フォロー中の新着</Text>
+        {feed.map((recipe) => (
+          <Pressable key={recipe.id} style={styles.activity} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
+            <Pressable onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
+              <Avatar user={recipe.owner} size={36} />
+            </Pressable>
+            <View style={styles.activityText}>
+              <Text style={textStyles.h4Text}>
+                {recipe.owner.username}さんが{activityLabel(recipe)}
+              </Text>
+              <Text style={styles.activityTitle}>{recipe.title}</Text>
+              <Text style={styles.activityTime}>{formatRelativeTime(recipe.updated_at)}</Text>
             </View>
           </Pressable>
         ))}
+        {data && feed.length === 0 ? (
+          <Text style={styles.empty}>
+            まだフォローしている人の投稿がありません。気になる作者のプロフィールからフォローすると、ここに新着が表示されます。
+          </Text>
+        ) : null}
+      </View>
 
-        {recentArrangements.length === 0 ? <Text style={textStyles.text}>まだアレンジされたレシピがありません。</Text> : null}
-
-      </ScrollView>
+      <View style={styles.section}>
+        <Text style={textStyles.h2Text}>人気のレシピ</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+          {popular.map((recipe) => (
+            <RecipeCard key={recipe.id} recipe={recipe} width={260} />
+          ))}
+        </ScrollView>
+        {data && popular.length === 0 ? <Text style={styles.empty}>まだ公開されたレシピがありません。</Text> : null}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  screen: {
     flex: 1,
     backgroundColor: colors.surface,
   },
-  container: {
-    alignContent: "center",
-    gap: 20,
+  content: {
+    gap: 24,
     padding: 20,
   },
-  listContainer: {
-    gap: 20,
-  },
-  updateScrollView: {
-    maxHeight: 300,
-  },
-  rowBetween: {
+  searchBox: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-  },
-  rowStartExpand: {
-    flex: 1,
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    alignItems: "flex-start",
-  },
-  updateInfo: {
-    flex: 1,
-    alignSelf: "stretch",
-  },
-  button: {
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.roastedBean,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  buttonText: {
-    color: colors.linenCream,
-  },
-  inputBox: {
-    textAlign: "center",
-    padding: 20,
-    height: 40,
-    borderRadius: 20,
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
     borderWidth: 1,
-    borderStyle: "solid",
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLow,
+  },
+  searchInput: {
+    flex: 1,
+    height: "100%",
     color: colors.onSurface,
   },
-  userIcon: {
-    height: 35,
-    width: 35,
-    borderRadius: 17.5,
-    marginRight: 10,
-    backgroundColor: colors.outline,
+  section: {
+    gap: 12,
   },
-  update: {
-    height: 125,
-    padding: 20,
+  carousel: {
+    gap: 16,
+  },
+  activity: {
+    flexDirection: "row",
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
-    borderRadius: 20,
   },
-  updateMessage: {
+  activityText: {
     flex: 1,
-    justifyContent: "center",
+    gap: 2,
+  },
+  activityTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.onSurface,
+  },
+  activityTime: {
+    fontSize: 11,
+    color: colors.onSurfaceVariant,
+  },
+  empty: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.onSurfaceVariant,
   },
 });

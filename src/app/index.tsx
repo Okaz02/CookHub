@@ -13,7 +13,7 @@ export default function Index() {
     );
   }
 
-  return <Redirect href={account ? "/tabs" : "/login"} />;
+  return <Redirect href={account ? "/tabs" : "/welcome"} />;
 }
 
 const styles = StyleSheet.create({

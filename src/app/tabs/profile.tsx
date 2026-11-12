@@ -80,7 +80,7 @@ export default function Profile() {
 
   async function handleSignOut() {
     await signOut();
-    router.replace("/login");
+    router.replace("/welcome");
   }
 
   const renderScene = SceneMap({

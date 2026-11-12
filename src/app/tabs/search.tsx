@@ -1,49 +1,78 @@
-import { useCallback, useMemo, useState } from "react";
-import { Text, TextInput, View, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
-import { getTrend } from "../../lib/api-recipe";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { searchRecipes, type Recipe } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeCard } from "../../components/RecipeCard";
-import { colors, textStyles } from "../../theme";
+import { colors } from "../../theme";
+
+const DEBOUNCE_MS = 300;
 
 export default function Search() {
   const { token } = useAuth();
-  const [query, setQuery] = useState("");
-  const fetchTrend = useCallback(() => getTrend(token).then((res) => res.data), [token]);
-  const { data, isLoading } = useFocusedRequest(fetchTrend);
+  const params = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(params.q ?? "");
+  const [results, setResults] = useState<Recipe[] | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const filteredRecipes = useMemo(() => {
-    const recipes = data ?? [];
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return recipes;
-    return recipes.filter(
-      (recipe) =>
-        recipe.title.toLowerCase().includes(normalized) ||
-        recipe.description?.toLowerCase().includes(normalized) ||
-        recipe.owner.username.toLowerCase().includes(normalized)
-    );
-  }, [data, query]);
+  useEffect(() => {
+    if (params.q !== undefined) setQuery(params.q);
+  }, [params.q]);
+
+  const run = useCallback(
+    (q: string, isCancelled: () => boolean) => {
+      setIsLoading(true);
+      setError("");
+      searchRecipes(q, token)
+        .then((res) => !isCancelled() && setResults(res.data))
+        .catch(() => !isCancelled() && setError("検索に失敗しました。"))
+        .finally(() => !isCancelled() && setIsLoading(false));
+    },
+    [token]
+  );
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) {
+      setResults(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => run(q, () => cancelled), DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query, run]);
 
   return (
     <View style={styles.screen}>
-      <TextInput
-        style={styles.inputBox}
-        placeholder="レシピ名・投稿者で検索"
-        value={query}
-        onChangeText={setQuery}
-      />
-      {isLoading ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : (
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-          {filteredRecipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe}>
-              <Text style={textStyles.text}>{recipe.owner.username}</Text>
-            </RecipeCard>
-          ))}
-          {filteredRecipes.length === 0 ? <Text style={textStyles.text}>該当するレシピが見つかりませんでした。</Text> : null}
-        </ScrollView>
-      )}
+      <View style={styles.searchBox}>
+        <MaterialIcons name="search" size={20} color={colors.outline} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="レシピ名・材料・作者で検索"
+          placeholderTextColor={colors.outline}
+          value={query}
+          onChangeText={setQuery}
+          autoFocus={!params.q}
+          returnKeyType="search"
+        />
+      </View>
+
+      <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
+        {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
+        {error ? <Text style={styles.message}>{error}</Text> : null}
+        {results?.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
+        {results && results.length === 0 && !isLoading ? (
+          <Text style={styles.message}>「{query.trim()}」に一致するレシピは見つかりませんでした。</Text>
+        ) : null}
+        {results === null && !isLoading ? (
+          <Text style={styles.message}>レシピ名・材料名・作者名で探せます。</Text>
+        ) : null}
+      </ScrollView>
     </View>
   );
 }
@@ -51,26 +80,35 @@ export default function Search() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    gap: 16,
     padding: 20,
-    gap: 20,
     backgroundColor: colors.surface,
   },
-  scrollView: {
-    flex: 1,
-  },
-  container: {
-    alignContent: "center",
-    gap: 20,
-  },
-  inputBox: {
-    textAlign: "center",
-    padding: 20,
-    height: 40,
-    borderRadius: 20,
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
     borderWidth: 1,
-    borderStyle: "solid",
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLow,
+  },
+  searchInput: {
+    flex: 1,
+    height: "100%",
     color: colors.onSurface,
+  },
+  results: {
+    flex: 1,
+  },
+  resultList: {
+    gap: 16,
+  },
+  message: {
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+    textAlign: "center",
   },
 });
