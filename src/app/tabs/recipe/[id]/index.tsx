@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ComponentProps } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -9,22 +9,20 @@ import {
   clampServings,
   deleteRecipe,
   forkRecipe,
+  formatCommitDate,
   formatIngredientAmount,
   formatRelativeTime,
   formatSetup,
   getRecipe,
+  getRecipeCommits,
   getRecipeFamily,
   scaleIngredientAmount,
   setRecipeStar,
   VARIANT_LABEL,
+  type Commit,
   type FamilyNode,
 } from "../../../../lib/api-recipe";
-import {
-  createPullRequest,
-  listPullRequests,
-  PULL_REQUEST_STATUS_LABEL,
-  type PullRequest,
-} from "../../../../lib/api-pull-request";
+import { createPullRequest, listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
 import { errorStatus } from "../../../../lib/api";
 import { confirmAction } from "../../../../lib/confirm";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -32,6 +30,13 @@ import { RecipeBadges } from "../../../../components/RecipeBadges";
 import { RecipeMembers } from "../../../../components/RecipeMembers";
 import { Avatar } from "../../../../components/Avatar";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
+import { SegmentedTabs } from "../../../../components/SegmentedTabs";
+import { SharePanel } from "../../../../components/SharePanel";
+
+type IconName = ComponentProps<typeof MaterialIcons>["name"];
+type TabKey = "recipe" | "history";
+
+const HISTORY_PREVIEW = 5;
 
 function loadErrorMessage(error: unknown) {
   switch (errorStatus(error)) {
@@ -55,6 +60,21 @@ function proposeErrorMessage(error: unknown) {
   }
 }
 
+function IconAction({ icon, label, onPress, active = false, disabled = false }: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  active?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable style={styles.iconAction} onPress={onPress} disabled={disabled}>
+      <MaterialIcons name={icon} size={20} color={active ? colors.error : colors.roastedBean} />
+      <Text style={styles.iconActionLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const recipeId = Number(id);
@@ -65,25 +85,21 @@ export default function RecipeDetailScreen() {
     () =>
       Promise.all([
         getRecipe(recipeId, token).then((res) => res.data),
-        getRecipeFamily(recipeId, token)
-          .then((res) => res.data.nodes)
-          .catch((): FamilyNode[] => []),
-        listPullRequests(recipeId, token)
-          .then((res) => res.data)
-          .catch((): PullRequest[] => []),
-      ]).then(([recipe, familyNodes, pullRequests]) => ({ recipe, familyNodes, pullRequests })),
+        getRecipeFamily(recipeId, token).then((res) => res.data.nodes).catch((): FamilyNode[] => []),
+        listPullRequests(recipeId, token).then((res) => res.data).catch((): PullRequest[] => []),
+        getRecipeCommits(recipeId, token).then((res) => res.data).catch((): Commit[] => []),
+      ]).then(([recipe, familyNodes, pullRequests, commits]) => ({ recipe, familyNodes, pullRequests, commits })),
     [recipeId, token]
   );
   const { data, error, isLoading, setData } = useFocusedRequest(fetchDetail);
   const recipe = data?.recipe ?? null;
-  const familyNodes = data?.familyNodes ?? [];
-  const pullRequests = data?.pullRequests ?? [];
 
+  const [tab, setTab] = useState<TabKey>("recipe");
   const [actionMessage, setActionMessage] = useState("");
   const [isForking, setIsForking] = useState(false);
   const [isStarring, setIsStarring] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const [viewServings, setViewServings] = useState<number | null>(null);
-  const [showProposeForm, setShowProposeForm] = useState(false);
   const [proposeTitle, setProposeTitle] = useState("");
   const [proposeContent, setProposeContent] = useState("");
   const [isProposing, setIsProposing] = useState(false);
@@ -157,7 +173,7 @@ export default function RecipeDetailScreen() {
     );
   }
 
-  if (error || !recipe) {
+  if (error || !recipe || !data) {
     return (
       <View style={styles.centered}>
         <Text style={styles.errorText}>{loadErrorMessage(error)}</Text>
@@ -167,116 +183,176 @@ export default function RecipeDetailScreen() {
 
   const isOwner = recipe.permissions.admin;
   const isMember = recipe.permissions.push;
-  const derivedCount = familyNodes.filter((node) => node.tree_parent_id === recipe.id).length;
+  const arrangements = data.familyNodes.filter((node) => node.tree_parent_id === recipe.id);
   const currentSetup = formatSetup(recipe);
-  const otherSetups = familyNodes.filter((node) => node.id !== recipe.id && formatSetup(node) !== currentSetup);
-  const openCount = pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
+  const otherSetups = data.familyNodes.filter((node) => node.id !== recipe.id && formatSetup(node) !== currentSetup);
+  const openCount = data.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
   const baseServings = recipe.servings;
   const shownServings = viewServings ?? baseServings ?? 1;
   const servingRatio = baseServings ? shownServings / baseServings : 1;
+  const tabs: { key: TabKey; label: string }[] = [
+    { key: "recipe", label: "レシピ" },
+    { key: "history", label: `歩み（${data.commits.length}）${openCount > 0 ? ` ・提案${openCount}` : ""}` },
+  ];
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: recipe.title }} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        {recipe.thumbnail ? (
-          <Image style={styles.thumbnail} source={{ uri: recipe.thumbnail }} />
-        ) : (
-          <View style={[styles.thumbnail, styles.thumbnailPlaceholder]} />
-        )}
+        {recipe.thumbnail ? <Image style={styles.thumbnail} source={{ uri: recipe.thumbnail }} /> : null}
 
-        <View style={styles.titleRow}>
+        <View style={styles.headerBlock}>
           <Text style={styles.title}>{recipe.title}</Text>
-          <Pressable style={styles.starButton} onPress={handleToggleStar} disabled={isStarring}>
-            <MaterialIcons
-              name={recipe.starred ? "favorite" : "favorite-border"}
-              size={20}
-              color={recipe.starred ? colors.error : colors.outline}
-            />
-            <Text style={styles.starCount}>{recipe.stars_count}</Text>
-          </Pressable>
-        </View>
-
-        <Pressable style={styles.ownerRow} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
-          <Avatar user={recipe.owner} size={28} />
-          <Text style={styles.ownerName}>{recipe.owner.username}</Text>
-          <Text style={styles.meta}>・ {formatRelativeTime(recipe.updated_at)}</Text>
-        </Pressable>
-
-        <RecipeBadges recipe={recipe} />
-
-        {recipe.is_fork ? (
-          <Pressable
-            style={styles.notice}
-            disabled={!recipe.parent}
-            onPress={() => recipe.parent && router.push(`/tabs/recipe/${recipe.parent.id}`)}
-          >
-            <MaterialIcons name="fork-right" size={16} color={colors.mutedForest} />
-            <Text style={styles.noticeText}>
-              {recipe.parent
-                ? `${recipe.parent.owner.username}さんの「${recipe.parent.title}」の${VARIANT_LABEL[recipe.variant]}`
-                : "元のレシピは非公開か削除されています"}
+          <Pressable style={styles.ownerRow} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
+            <Avatar user={recipe.owner} size={24} />
+            <Text style={styles.ownerName}>{recipe.owner.username}</Text>
+            <Text style={styles.meta}>
+              ・ {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
             </Text>
           </Pressable>
-        ) : null}
-
-        {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
-        {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
-
-        <View style={styles.actionRow}>
-          <Pressable style={styles.actionButton} onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)}>
-            <MaterialIcons name="history" size={16} color={colors.roastedBean} />
-            <Text style={styles.actionButtonText}>変更履歴</Text>
-          </Pressable>
-          <Pressable style={styles.actionButton} onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}>
-            <MaterialIcons name="account-tree" size={16} color={colors.roastedBean} />
-            <Text style={styles.actionButtonText}>家系図{derivedCount > 0 ? `（${derivedCount}）` : ""}</Text>
-          </Pressable>
-          {isOwner ? (
-            <Pressable style={styles.iconButton} onPress={handleDelete}>
-              <MaterialIcons name="delete-outline" size={18} color={colors.error} />
+          <RecipeBadges recipe={recipe} />
+          {recipe.is_fork ? (
+            <Pressable disabled={!recipe.parent} onPress={() => recipe.parent && router.push(`/tabs/recipe/${recipe.parent.id}`)}>
+              <Text style={styles.parentLink}>
+                {recipe.parent
+                  ? `${recipe.parent.owner.username}さんの「${recipe.parent.title}」の${VARIANT_LABEL[recipe.variant]}`
+                  : "元のレシピは非公開か削除されています"}
+              </Text>
             </Pressable>
           ) : null}
+          {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
         </View>
 
-        {isMember ? (
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-          >
-            <MaterialIcons name="edit" size={16} color={colors.linenCream} />
-            <Text style={styles.primaryButtonText}>編集する</Text>
-          </Pressable>
-        ) : (
-          <Pressable style={styles.primaryButton} onPress={handleFork} disabled={isForking}>
-            {isForking ? (
-              <ActivityIndicator size="small" color={colors.linenCream} />
-            ) : (
-              <>
-                <MaterialIcons name="fork-right" size={16} color={colors.linenCream} />
-                <Text style={styles.primaryButtonText}>アレンジする</Text>
-              </>
-            )}
-          </Pressable>
-        )}
+        <View style={styles.actionBar}>
+          <IconAction
+            icon={recipe.starred ? "favorite" : "favorite-border"}
+            label={String(recipe.stars_count)}
+            onPress={handleToggleStar}
+            active={recipe.starred}
+            disabled={isStarring}
+          />
+          {isMember ? (
+            <IconAction
+              icon="edit"
+              label="編集"
+              onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+            />
+          ) : (
+            <IconAction icon="fork-right" label={isForking ? "作成中" : "アレンジ"} onPress={handleFork} disabled={isForking} />
+          )}
+          <IconAction icon="account-tree" label="家系図" onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)} />
+          <IconAction icon="ios-share" label="共有" onPress={() => setShowShare((visible) => !visible)} />
+          {isOwner ? <IconAction icon="delete-outline" label="削除" onPress={handleDelete} /> : null}
+        </View>
+        {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
+        {showShare ? <SharePanel recipe={recipe} onClose={() => setShowShare(false)} /> : null}
 
-        {isOwner && recipe.is_fork && recipe.parent ? (
-          <View style={styles.section}>
-            <Pressable style={styles.sectionToggle} onPress={() => setShowProposeForm((visible) => !visible)}>
-              <MaterialIcons name="send" size={16} color={colors.mutedForest} />
-              <Text style={styles.sectionTitle}>元のレシピに改良を提案する</Text>
-            </Pressable>
-            {showProposeForm ? (
-              <View style={styles.formCard}>
+        <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} />
+
+        {tab === "recipe" ? (
+          <>
+            {recipe.servings || recipe.heat_sources.length > 0 || recipe.tools.length > 0 ? (
+              <View style={styles.environment}>
+                {baseServings ? (
+                  <View style={styles.envRow}>
+                    <Text style={styles.envLabel}>人数</Text>
+                    <View style={styles.stepper}>
+                      <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings - 1))}>
+                        <MaterialIcons name="remove" size={14} color={colors.roastedBean} />
+                      </Pressable>
+                      <Text style={styles.stepperText}>{shownServings}人分</Text>
+                      <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings + 1))}>
+                        <MaterialIcons name="add" size={14} color={colors.roastedBean} />
+                      </Pressable>
+                    </View>
+                    {servingRatio !== 1 ? (
+                      <Pressable onPress={() => setViewServings(null)}>
+                        <Text style={styles.link}>元の{baseServings}人分に戻す</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
+                {recipe.heat_sources.length > 0 ? (
+                  <View style={styles.envRow}>
+                    <Text style={styles.envLabel}>熱源</Text>
+                    <Text style={styles.envValue}>{recipe.heat_sources.join("・")}</Text>
+                  </View>
+                ) : null}
+                {recipe.tools.length > 0 ? (
+                  <View style={styles.envRow}>
+                    <Text style={styles.envLabel}>器具</Text>
+                    <Text style={styles.envValue}>{recipe.tools.join("・")}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
+            {recipe.ingredients.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>材料</Text>
+                <View style={styles.ingredientTable}>
+                  {recipe.ingredients.map((item, index) => (
+                    <View key={item.id ?? index} style={styles.ingredientRow}>
+                      <Text style={styles.ingredientName}>{item.name}</Text>
+                      <Text style={styles.ingredientAmount}>
+                        {formatIngredientAmount({ ...item, amount: scaleIngredientAmount(item.amount, servingRatio) ?? null }) || "適量"}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {recipe.steps.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>作り方</Text>
+                {recipe.steps.map((step, index) => (
+                  <View key={step.id ?? index} style={styles.stepRow}>
+                    <View style={styles.stepNumber}>
+                      <Text style={styles.stepNumberText}>{index + 1}</Text>
+                    </View>
+                    <View style={styles.stepBody}>
+                      <Text style={styles.stepText}>{step.body}</Text>
+                      {step.image_url ? <Image style={styles.stepImage} source={{ uri: step.image_url }} /> : null}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>変更履歴</Text>
+              {data.commits.slice(0, HISTORY_PREVIEW).map((commit) => (
+                <Pressable
+                  key={commit.sha}
+                  style={styles.timelineRow}
+                  onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
+                >
+                  <View style={styles.timelineDot} />
+                  <View style={styles.listRowInfo}>
+                    <Text style={styles.listRowTitle}>{commit.message}</Text>
+                    <Text style={styles.meta}>
+                      {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+              {data.commits.length > HISTORY_PREVIEW ? (
+                <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)}>
+                  <Text style={styles.link}>すべての変更履歴を見る（{data.commits.length}件）</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {isOwner && recipe.is_fork && recipe.parent ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>元のレシピに改良を提案する</Text>
                 <Text style={styles.hint}>
                   このアレンジで変えたところを{recipe.parent.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
                 </Text>
-                <TextInput
-                  style={styles.input}
-                  value={proposeTitle}
-                  onChangeText={setProposeTitle}
-                  placeholder="何を変えましたか？（例: 砂糖を半分に）"
-                />
+                <TextInput style={styles.input} value={proposeTitle} onChangeText={setProposeTitle} placeholder="何を変えましたか？" />
                 <TextInput
                   style={[styles.input, styles.multiline]}
                   value={proposeContent}
@@ -284,134 +360,84 @@ export default function RecipeDetailScreen() {
                   placeholder="なぜ変えましたか？（任意）"
                   multiline
                 />
-                <Pressable style={styles.primaryButton} onPress={handlePropose} disabled={isProposing}>
+                <Pressable style={styles.smallButton} onPress={handlePropose} disabled={isProposing}>
                   {isProposing ? (
                     <ActivityIndicator size="small" color={colors.linenCream} />
                   ) : (
-                    <Text style={styles.primaryButtonText}>提案を送る</Text>
+                    <Text style={styles.smallButtonText}>提案を送る</Text>
                   )}
                 </Pressable>
                 {proposeResult ? <Text style={styles.hint}>{proposeResult}</Text> : null}
               </View>
             ) : null}
-          </View>
-        ) : null}
 
-        {isMember && token ? (
-          <RecipeMembers
-            recipeId={recipe.id}
-            token={token}
-            currentUserId={account?.user_id ?? null}
-            isOwner={isOwner}
-            onLeft={() => router.replace("/tabs/post")}
-          />
-        ) : null}
-
-        {pullRequests.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>
-              {isOwner ? "届いた改良提案" : "このレシピへの改良提案"}
-              {openCount > 0 ? `（返事待ち ${openCount}）` : ""}
-            </Text>
-            {pullRequests.map((pullRequest) => (
-              <Pressable
-                key={pullRequest.id}
-                style={styles.listRow}
-                onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
-              >
-                <View style={styles.listRowInfo}>
-                  <Text style={styles.listRowTitle}>{pullRequest.title}</Text>
-                  <ProposerSummary proposer={pullRequest.proposer} compact />
-                  <Text style={styles.meta}>
-                    {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-                  </Text>
-                </View>
-                <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {recipe.tools.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>使う調理器具</Text>
-            <View style={styles.chips}>
-              {recipe.tools.map((tool) => (
-                <View key={tool} style={styles.chip}>
-                  <Text style={styles.chipText}>{tool}</Text>
-                </View>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>
+                {isOwner ? "届いた改良提案" : "改良提案"}
+                {openCount > 0 ? `（返事待ち ${openCount}）` : ""}
+              </Text>
+              {data.pullRequests.map((pullRequest) => (
+                <Pressable
+                  key={pullRequest.id}
+                  style={styles.listRow}
+                  onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
+                >
+                  <View style={styles.listRowInfo}>
+                    <Text style={styles.listRowTitle}>{pullRequest.title}</Text>
+                    <ProposerSummary proposer={pullRequest.proposer} compact />
+                    <Text style={styles.meta}>
+                      {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+                    </Text>
+                  </View>
+                  <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
+                </Pressable>
               ))}
+              {data.pullRequests.length === 0 ? <Text style={styles.hint}>まだ提案はありません。</Text> : null}
             </View>
-          </View>
-        ) : null}
 
-        {otherSetups.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>ほかの人数・器具で作る</Text>
-            {otherSetups.map((node) => (
-              <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-                <MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />
-                <View style={styles.listRowInfo}>
-                  <Text style={styles.listRowTitle}>{formatSetup(node) || "指定なし"}</Text>
-                  <Text style={styles.meta}>
-                    {node.title}（{node.owner.username}）
-                  </Text>
-                </View>
-                <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
-        {recipe.ingredients.length > 0 ? (
-          <View style={styles.section}>
-            <View style={styles.ingredientHeader}>
-              <Text style={styles.sectionTitle}>材料</Text>
-              {baseServings ? (
-                <View style={styles.stepper}>
-                  <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings - 1))}>
-                    <MaterialIcons name="remove" size={16} color={colors.roastedBean} />
-                  </Pressable>
-                  <Text style={styles.stepperText}>{shownServings}人分</Text>
-                  <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings + 1))}>
-                    <MaterialIcons name="add" size={16} color={colors.roastedBean} />
-                  </Pressable>
-                </View>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>このレシピからのアレンジ（{arrangements.length}）</Text>
+              {arrangements.map((node) => (
+                <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+                  <Avatar user={node.owner} size={28} />
+                  <View style={styles.listRowInfo}>
+                    <Text style={styles.listRowTitle}>{node.title}</Text>
+                    <Text style={styles.meta}>
+                      {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ ♥ {node.stars_count}
+                    </Text>
+                  </View>
+                  <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
+                </Pressable>
+              ))}
+              {otherSetups.length > 0 ? (
+                <>
+                  <Text style={styles.subTitle}>ほかの人数・環境で作る</Text>
+                  {otherSetups.map((node) => (
+                    <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+                      <MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />
+                      <View style={styles.listRowInfo}>
+                        <Text style={styles.listRowTitle}>{formatSetup(node) || "指定なし"}</Text>
+                        <Text style={styles.meta}>
+                          {node.title}（{node.owner.username}）
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </>
               ) : null}
             </View>
-            {baseServings && servingRatio !== 1 ? (
-              <Pressable style={styles.servingNotice} onPress={() => setViewServings(null)}>
-                <Text style={styles.hint}>元の{baseServings}人分から換算しています</Text>
-                <Text style={styles.link}>元に戻す</Text>
-              </Pressable>
-            ) : null}
-            {recipe.ingredients.map((item, index) => (
-              <View key={item.id ?? index} style={styles.ingredientRow}>
-                <Text style={styles.ingredientName}>{item.name}</Text>
-                <Text style={styles.ingredientAmount}>
-                  {formatIngredientAmount({ ...item, amount: scaleIngredientAmount(item.amount, servingRatio) ?? null }) || "適量"}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
 
-        {recipe.steps.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>作り方</Text>
-            {recipe.steps.map((step, index) => (
-              <View key={step.id ?? index} style={styles.stepRow}>
-                <View style={styles.stepNumber}>
-                  <Text style={styles.stepNumberText}>{index + 1}</Text>
-                </View>
-                <View style={styles.stepBody}>
-                  {step.image_url ? <Image style={styles.stepImage} source={{ uri: step.image_url }} /> : null}
-                  <Text style={styles.stepText}>{step.body}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        ) : null}
+            {isMember && token ? (
+              <RecipeMembers
+                recipeId={recipe.id}
+                token={token}
+                currentUserId={account?.user_id ?? null}
+                isOwner={isOwner}
+                onLeft={() => router.replace("/tabs/post")}
+              />
+            ) : null}
+          </>
+        )}
       </ScrollView>
     </View>
   );
@@ -446,41 +472,21 @@ const styles = StyleSheet.create({
     aspectRatio: 4 / 3,
     borderRadius: 16,
   },
-  thumbnailPlaceholder: {
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
+  headerBlock: {
+    gap: 8,
   },
   title: {
-    flex: 1,
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "700",
-    color: colors.onSurface,
-  },
-  starButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  starCount: {
-    fontSize: 13,
     color: colors.onSurface,
   },
   ownerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
   ownerName: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -488,142 +494,55 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.onSurfaceVariant,
   },
-  notice: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    padding: 10,
-    borderRadius: 10,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  noticeText: {
-    flex: 1,
-    fontSize: 13,
+  parentLink: {
+    fontSize: 12,
     color: colors.mutedForest,
+    textDecorationLine: "underline",
   },
   description: {
     fontSize: 14,
     lineHeight: 21,
     color: colors.onSurface,
   },
-  actionRow: {
+  actionBar: {
     flexDirection: "row",
-    gap: 8,
+    justifyContent: "space-around",
+    paddingVertical: 4,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.surfaceContainerHigh,
   },
-  actionButton: {
-    flex: 1,
-    flexDirection: "row",
+  iconAction: {
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
+    gap: 2,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
   },
-  actionButtonText: {
-    fontSize: 13,
-    color: colors.roastedBean,
-  },
-  iconButton: {
-    width: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  primaryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.roastedBean,
-  },
-  primaryButtonText: {
-    fontWeight: "700",
-    color: colors.linenCream,
-  },
-  section: {
-    gap: 10,
-  },
-  sectionToggle: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
-  formCard: {
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  hint: {
-    fontSize: 12,
-    lineHeight: 18,
+  iconActionLabel: {
+    fontSize: 10,
     color: colors.onSurfaceVariant,
   },
-  link: {
-    fontSize: 12,
-    color: colors.dustyRose,
-  },
-  input: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
-  },
-  multiline: {
-    minHeight: 72,
-    textAlignVertical: "top",
-  },
-  listRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+  environment: {
+    gap: 8,
     padding: 12,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },
-  listRowInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  listRowTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  chipText: {
-    fontSize: 13,
-    color: colors.onSurface,
-  },
-  ingredientHeader: {
+  envRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  envLabel: {
+    width: 36,
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+  },
+  envValue: {
+    flex: 1,
+    fontSize: 14,
+    color: colors.onSurface,
   },
   stepper: {
     flexDirection: "row",
@@ -631,39 +550,62 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   stepperButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     alignItems: "center",
     justifyContent: "center",
   },
   stepperText: {
-    fontSize: 13,
+    fontSize: 14,
     color: colors.onSurface,
   },
-  servingNotice: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    padding: 8,
-    borderRadius: 8,
-    backgroundColor: colors.surfaceContainerLow,
+  link: {
+    fontSize: 12,
+    color: colors.dustyRose,
+  },
+  section: {
+    gap: 10,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: colors.roastedBean,
+  },
+  subTitle: {
+    marginTop: 6,
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.onSurfaceVariant,
+  },
+  hint: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.onSurfaceVariant,
+  },
+  ingredientTable: {
+    maxWidth: 480,
   },
   ingredientRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: 12,
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceContainerHigh,
   },
   ingredientName: {
-    fontSize: 14,
+    flexBasis: "55%",
+    flexShrink: 1,
+    fontSize: 15,
     color: colors.onSurface,
   },
   ingredientAmount: {
-    fontSize: 14,
-    color: colors.onSurfaceVariant,
+    flex: 1,
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.onSurface,
   },
   stepRow: {
     flexDirection: "row",
@@ -686,14 +628,68 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 8,
   },
+  stepText: {
+    fontSize: 15,
+    lineHeight: 23,
+    color: colors.onSurface,
+  },
   stepImage: {
     width: "100%",
     aspectRatio: 4 / 3,
     borderRadius: 10,
   },
-  stepText: {
+  timelineRow: {
+    flexDirection: "row",
+    gap: 10,
+    paddingVertical: 6,
+  },
+  timelineDot: {
+    width: 10,
+    height: 10,
+    marginTop: 5,
+    borderRadius: 5,
+    backgroundColor: colors.mutedForest,
+  },
+  listRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  listRowInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  listRowTitle: {
     fontSize: 14,
-    lineHeight: 21,
+    fontWeight: "600",
     color: colors.onSurface,
+  },
+  input: {
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+    color: colors.onSurface,
+  },
+  multiline: {
+    minHeight: 72,
+    textAlignVertical: "top",
+  },
+  smallButton: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: colors.roastedBean,
+  },
+  smallButtonText: {
+    fontWeight: "700",
+    color: colors.linenCream,
   },
 });

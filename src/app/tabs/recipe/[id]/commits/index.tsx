@@ -45,7 +45,14 @@ export default function RecipeCommits() {
             <View style={styles.commitInfo}>
               <Text style={styles.commitMessage}>{item.message}</Text>
               <Text style={styles.commitMeta}>
-                {item.author.username ?? "unknown"} ・ {formatCommitDate(item.date)}
+                {item.author.username ? (
+                  <Text style={styles.authorLink} onPress={() => router.push(`/tabs/user/${item.author.username}`)}>
+                    {item.author.username}
+                  </Text>
+                ) : (
+                  "unknown"
+                )}{" "}
+                ・ {formatCommitDate(item.date)}
               </Text>
             </View>
             <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
@@ -57,6 +64,10 @@ export default function RecipeCommits() {
 }
 
 const styles = StyleSheet.create({
+  authorLink: {
+    color: colors.mutedForest,
+    textDecorationLine: "underline",
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.surface,

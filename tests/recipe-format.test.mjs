@@ -5,6 +5,7 @@ import {
   flattenFamilyTree,
   formatIngredientAmount,
   formatRelativeTime,
+  formatRecipeForSharing,
   formatSetup,
   isHttpUrl,
   layoutFamilyTree,
@@ -22,9 +23,43 @@ test("人数は1〜99に収める", () => {
   assert.equal(clampServings(120), 99);
 });
 
-test("人数と調理器具を1行で表す", () => {
-  assert.equal(formatSetup({ servings: 2, tools: ["鍋", "オーブン"] }), "2人分 ・ 鍋 ・ オーブン");
-  assert.equal(formatSetup({ servings: null, tools: [] }), "");
+test("人数・熱源・調理器具を1行で表す", () => {
+  assert.equal(formatSetup({ servings: 2, heat_sources: ["IH"], tools: ["鍋"] }), "2人分 ・ IH ・ 鍋");
+  assert.equal(formatSetup({ servings: null, heat_sources: [], tools: [] }), "");
+});
+
+test("共有用のテキストは投稿フォームの順に並べ、改良回数とURLを添える", () => {
+  const text = formatRecipeForSharing(
+    {
+      title: "肉じゃが",
+      description: null,
+      servings: 2,
+      heat_sources: ["IH"],
+      tools: ["鍋"],
+      ingredients: [{ name: "じゃがいも", amount: 3, unit: "個" }, { name: "塩", amount: null, unit: null }],
+      steps: [{ body: "切る", image_url: null }, { body: "煮る", image_url: null }],
+    },
+    { url: "https://example.com/r/1", changesCount: 4 }
+  );
+  assert.equal(
+    text,
+    [
+      "肉じゃが",
+      "",
+      "【材料（2人分）】",
+      "・じゃがいも　3 個",
+      "・塩　適量",
+      "",
+      "【使うもの】",
+      "IH、鍋",
+      "",
+      "【作り方】",
+      "1. 切る",
+      "2. 煮る",
+      "",
+      "CookHubで4回の改良を重ねたレシピ: https://example.com/r/1",
+    ].join("\n")
+  );
 });
 
 test("行を上下に入れ替え、端では動かさない", () => {

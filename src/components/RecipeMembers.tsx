@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useRouter } from "expo-router";
 import { colors } from "../theme";
+import { Avatar } from "./Avatar";
 import { errorStatus } from "../lib/api";
 import { confirmAction } from "../lib/confirm";
 import { useFocusedRequest } from "../hooks/useFocusedRequest";
@@ -41,6 +43,7 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
   const { data, error, isLoading, setData } = useFocusedRequest(fetchMembers);
   const owner = data?.owner ?? null;
   const collaborators = data?.collaborators ?? [];
+  const router = useRouter();
   const [username, setUsername] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -108,7 +111,10 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
         <View style={styles.list}>
           {owner ? (
             <View style={styles.memberRow}>
-              <Text style={styles.memberName}>{owner.username}</Text>
+              <Pressable style={styles.memberLink} onPress={() => router.push(`/tabs/user/${owner.username}`)}>
+                <Avatar user={owner} size={24} />
+                <Text style={styles.memberName}>{owner.username}</Text>
+              </Pressable>
               <Text style={styles.roleBadge}>オーナー</Text>
             </View>
           ) : null}
@@ -117,10 +123,13 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
             const canRemove = isOwner || isMe;
             return (
               <View key={member.user_id} style={styles.memberRow}>
-                <Text style={styles.memberName}>
-                  {member.username}
-                  {isMe ? "（あなた）" : ""}
-                </Text>
+                <Pressable style={styles.memberLink} onPress={() => router.push(`/tabs/user/${member.username}`)}>
+                  <Avatar user={member} size={24} />
+                  <Text style={styles.memberName}>
+                    {member.username}
+                    {isMe ? "（あなた）" : ""}
+                  </Text>
+                </Pressable>
                 <Text style={styles.roleBadge}>共同編集者</Text>
                 {canRemove ? (
                   <Pressable style={styles.removeButton} onPress={() => handleRemove(member)} disabled={isBusy}>
@@ -162,6 +171,12 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
 }
 
 const styles = StyleSheet.create({
+  memberLink: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   section: {
     gap: 8,
   },
