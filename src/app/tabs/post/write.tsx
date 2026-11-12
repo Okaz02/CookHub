@@ -12,12 +12,13 @@ import {
   HEAT_PRESETS,
   moveItem,
   TOOL_PRESETS,
+  UNITS,
   updateRecipe,
   type RecipeInput,
   type Visibility,
 } from "../../../lib/api-recipe";
 import { ImageField } from "../../../components/ImageField";
-import { ChipSelect } from "../../../components/ChipSelect";
+import { TagInput } from "../../../components/TagInput";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
 type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
@@ -80,6 +81,7 @@ export default function Write() {
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
+  const [unitPickerKey, setUnitPickerKey] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -190,7 +192,10 @@ export default function Write() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
-        <ImageField value={thumbnail} onChange={setThumbnail} token={token} label="写真を追加" />
+        <View style={styles.thumbnailRow}>
+          <ImageField value={thumbnail} onChange={setThumbnail} token={token} label="写真を追加" width={132} />
+          <Text style={styles.hint}>一覧や共有のときに表示される写真です。</Text>
+        </View>
 
         <View style={styles.field}>
           <Text style={styles.label}>
@@ -229,39 +234,59 @@ export default function Write() {
             </Pressable>
           </View>
           <Text style={styles.label}>作れる熱源（当てはまるものすべて）</Text>
-          <ChipSelect options={HEAT_PRESETS} selected={heatSources} onChange={setHeatSources} />
+          <TagInput kind="heat" presets={HEAT_PRESETS} selected={heatSources} onChange={setHeatSources} placeholder="熱源を入力" />
           <Text style={styles.label}>必要な調理器具</Text>
-          <ChipSelect options={TOOL_PRESETS} selected={tools} onChange={setTools} />
+          <TagInput kind="tool" presets={TOOL_PRESETS} selected={tools} onChange={setTools} placeholder="調理器具を入力" />
         </View>
 
         <View style={styles.field}>
           <Text style={styles.sectionTitle}>材料</Text>
           {ingredients.map((item, index) => (
-            <View key={item.key} style={styles.ingredientRow}>
-              <TextInput
-                style={[styles.input, styles.ingredientName]}
-                value={item.name}
-                onChangeText={(text) => updateIngredient(item.key, { name: text })}
-                placeholder="材料名"
-              />
-              <TextInput
-                style={[styles.input, styles.ingredientAmount]}
-                value={item.amount}
-                onChangeText={(text) => updateIngredient(item.key, { amount: text })}
-                placeholder="分量"
-              />
-              <TextInput
-                style={[styles.input, styles.ingredientUnit]}
-                value={item.unit}
-                onChangeText={(text) => updateIngredient(item.key, { unit: text })}
-                placeholder="単位"
-              />
-              <RowControls
-                index={index}
-                count={ingredients.length}
-                onMove={(offset) => setIngredients((prev) => moveItem(prev, index, offset))}
-                onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
-              />
+            <View key={item.key} style={styles.ingredient}>
+              <View style={styles.ingredientRow}>
+                <TextInput
+                  style={[styles.input, styles.ingredientName]}
+                  value={item.name}
+                  onChangeText={(text) => updateIngredient(item.key, { name: text })}
+                  placeholder="材料名"
+                />
+                <TextInput
+                  style={[styles.input, styles.ingredientAmount]}
+                  value={item.amount}
+                  onChangeText={(text) => updateIngredient(item.key, { amount: text })}
+                  placeholder="分量"
+                />
+                <Pressable
+                  style={[styles.input, styles.ingredientUnit, unitPickerKey === item.key && styles.unitOpen]}
+                  onPress={() => setUnitPickerKey((open) => (open === item.key ? null : item.key))}
+                >
+                  <Text style={item.unit ? styles.unitText : styles.unitPlaceholder} numberOfLines={1}>
+                    {item.unit || "単位"}
+                  </Text>
+                </Pressable>
+                <RowControls
+                  index={index}
+                  count={ingredients.length}
+                  onMove={(offset) => setIngredients((prev) => moveItem(prev, index, offset))}
+                  onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
+                />
+              </View>
+              {unitPickerKey === item.key ? (
+                <View style={styles.unitChips}>
+                  {["", ...UNITS.map((unit) => unit.name)].map((unit) => (
+                    <Pressable
+                      key={unit || "none"}
+                      style={[styles.unitChip, item.unit === unit && styles.unitChipSelected]}
+                      onPress={() => {
+                        updateIngredient(item.key, { unit });
+                        setUnitPickerKey(null);
+                      }}
+                    >
+                      <Text style={[styles.unitChipText, item.unit === unit && styles.unitChipTextSelected]}>{unit || "なし"}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
             </View>
           ))}
           <Pressable style={styles.addButton} onPress={() => setIngredients((prev) => [...prev, emptyIngredient()])}>
@@ -296,8 +321,8 @@ export default function Write() {
                 value={step.image_url}
                 onChange={(url) => updateStep(step.key, { image_url: url })}
                 token={token}
-                label="手順の写真"
-                style={styles.stepImage}
+                label="写真"
+                width={96}
               />
             </View>
           ))}
@@ -451,6 +476,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.onSurface,
   },
+  thumbnailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  ingredient: {
+    gap: 6,
+  },
   ingredientRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -467,6 +500,43 @@ const styles = StyleSheet.create({
   ingredientUnit: {
     flex: 1.3,
     width: 0,
+    justifyContent: "center",
+  },
+  unitOpen: {
+    borderColor: colors.roastedBean,
+  },
+  unitText: {
+    color: colors.onSurface,
+  },
+  unitPlaceholder: {
+    color: colors.outline,
+  },
+  unitChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  unitChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+  },
+  unitChipSelected: {
+    backgroundColor: colors.roastedBean,
+    borderColor: colors.roastedBean,
+  },
+  unitChipText: {
+    fontSize: 12,
+    color: colors.onSurface,
+  },
+  unitChipTextSelected: {
+    color: colors.linenCream,
   },
   rowControls: {
     flexDirection: "row",
@@ -512,9 +582,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "700",
     color: colors.linenCream,
-  },
-  stepImage: {
-    width: "60%",
   },
   visibilityRow: {
     flexDirection: "row",

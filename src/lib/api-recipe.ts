@@ -1,6 +1,8 @@
 import { request, authHeaders } from "./api";
+import type { SearchFilters } from "./recipe-format";
 
 export * from "./recipe-format";
+export * from "./units";
 
 export type Owner = {
     user_id: number;
@@ -124,23 +126,19 @@ function send<T>(method: string, path: string, token: string, body?: unknown) {
 
 export const getPopularRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/popular", token);
 
-export type SearchFilters = {
-    q: string;
-    heat: string[];
-    tools: string[] | null;
-};
-
-export function hasSearchCriteria({ q, heat, tools }: SearchFilters) {
-    return q.trim() !== "" || heat.length > 0 || tools !== null;
-}
-
-export function searchRecipes({ q, heat, tools }: SearchFilters, token?: string | null) {
+export function searchRecipes({ q, heat, tools, servings }: SearchFilters, token?: string | null) {
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
     if (heat.length > 0) params.set("heat", heat.join(","));
     if (tools !== null) params.set("tools", tools.join(","));
+    if (servings !== null) params.set("servings", String(servings));
     return get<Recipe[]>(`/api/recipes/search?${params.toString()}`, token);
 }
+
+export type SetupTagKind = "heat" | "tool";
+
+export const getSetupTags = (kind: SetupTagKind, q: string) =>
+    get<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ kind, q }).toString()}`);
 
 export const getActiveRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/active", token);
 

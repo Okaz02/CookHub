@@ -1,4 +1,5 @@
 import type { FamilyNode, Ingredient, RecipeContent, Variant, Visibility } from "./api-recipe";
+import { isLeadingUnit } from "./units.ts";
 
 export type FamilyTreeRow = {
   node: FamilyNode;
@@ -44,14 +45,67 @@ export function clampServings(n: number): number {
   return Math.min(SERVING_MAX, Math.max(1, Math.round(n)));
 }
 
-// Measuring units read before the number in Japanese ("大さじ2"), others after ("2 個").
-const LEADING_UNITS = ["大さじ", "小さじ", "カップ"];
-
 export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "unit">): string {
   const amount = ingredient.amount === null || ingredient.amount === undefined || ingredient.amount === "" ? "" : String(ingredient.amount);
   const unit = ingredient.unit ?? "";
-  if (unit && LEADING_UNITS.includes(unit)) return `${unit}${amount}`;
+  if (unit && isLeadingUnit(unit)) return `${unit}${amount}`;
   return [amount, unit].filter(Boolean).join(" ");
+}
+
+export type SearchFilters = {
+  q: string;
+  heat: string[];
+  // null: any tools; a list (even empty): only recipes that need nothing outside it.
+  tools: string[] | null;
+  servings: number | null;
+};
+
+export type SearchParams = { q?: string; heat?: string; tools?: string; mytools?: string; servings?: string };
+
+export const EMPTY_FILTERS: SearchFilters = { q: "", heat: [], tools: null, servings: null };
+
+export function hasSearchCriteria({ q, heat, tools, servings }: SearchFilters): boolean {
+  return q.trim() !== "" || heat.length > 0 || tools !== null || servings !== null;
+}
+
+export function countFilters({ heat, tools, servings }: SearchFilters): number {
+  return heat.length + (tools !== null ? 1 : 0) + (servings !== null ? 1 : 0);
+}
+
+export function filtersFromSetup(
+  setup: { servings: number | null; heat_sources: string[]; tools: string[] },
+  q = ""
+): SearchFilters {
+  return { q, heat: [...setup.heat_sources], tools: [...setup.tools], servings: setup.servings };
+}
+
+export function hasSameSetup(a: SearchFilters, b: SearchFilters): boolean {
+  const same = (x: string[], y: string[]) => x.length === y.length && x.every((item) => y.includes(item));
+  const sameTools = a.tools === null || b.tools === null ? a.tools === b.tools : same(a.tools, b.tools);
+  return a.servings === b.servings && same(a.heat, b.heat) && sameTools;
+}
+
+export function filtersToParams({ q, heat, tools, servings }: SearchFilters): SearchParams {
+  const params: SearchParams = {};
+  if (q.trim()) params.q = q.trim();
+  if (heat.length > 0) params.heat = heat.join(",");
+  if (tools !== null) {
+    params.mytools = "1";
+    if (tools.length > 0) params.tools = tools.join(",");
+  }
+  if (servings !== null) params.servings = String(servings);
+  return params;
+}
+
+export function filtersFromParams(params: SearchParams): SearchFilters {
+  const list = (value?: string) => (value ? value.split(",").filter(Boolean) : []);
+  const servings = Number(params.servings);
+  return {
+    q: params.q ?? "",
+    heat: list(params.heat),
+    tools: params.mytools ? list(params.tools) : null,
+    servings: Number.isInteger(servings) && servings > 0 ? clampServings(servings) : null,
+  };
 }
 
 export function formatSetup(recipe: { servings: number | null; heat_sources: string[]; tools: string[] }): string {
@@ -91,40 +145,6 @@ export function moveItem<T>(items: T[], index: number, offset: number): T[] {
 
 export function isHttpUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
-}
-
-const FRACTIONS: [number, string][] = [
-  [1 / 4, "1/4"],
-  [1 / 3, "1/3"],
-  [1 / 2, "1/2"],
-  [2 / 3, "2/3"],
-  [3 / 4, "3/4"],
-];
-
-export function formatQuantity(value: number): string {
-  if (value >= 10) return String(Math.round(value));
-  const whole = Math.floor(value);
-  const rest = value - whole;
-  if (rest < 0.05) return whole > 0 ? String(whole) : String(Math.round(value * 100) / 100);
-  if (rest > 0.95) return String(whole + 1);
-  const fraction = FRACTIONS.find(([v]) => Math.abs(rest - v) < 0.05);
-  if (fraction) return whole > 0 ? `${whole}と${fraction[1]}` : fraction[1];
-  return String(Math.round(value * 10) / 10);
-}
-
-// Matches "1と1/2", "1/2", "1.5" and "2" as single quantities.
-const QUANTITY_PATTERN = /(\d+)と(\d+)\/(\d+)|(\d+)\/(\d+)|\d+(?:\.\d+)?/g;
-
-export function scaleIngredientAmount(amount: number | string | null | undefined, ratio: number) {
-  if (amount === null || amount === undefined || amount === "" || ratio === 1) return amount;
-  if (typeof amount === "number") return formatQuantity(amount * ratio);
-  return amount.replace(QUANTITY_PATTERN, (match, mixWhole, mixNum, mixDen, num, den) => {
-    let value: number;
-    if (mixWhole !== undefined) value = Number(mixWhole) + Number(mixNum) / Number(mixDen);
-    else if (num !== undefined) value = Number(num) / Number(den);
-    else value = Number(match);
-    return Number.isFinite(value) ? formatQuantity(value * ratio) : match;
-  });
 }
 
 export function formatCommitDate(value: string | null | undefined): string {

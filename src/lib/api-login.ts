@@ -5,6 +5,7 @@ export type Account = {
   username: string;
   email: string;
   avatar_url: string | null;
+  bio: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

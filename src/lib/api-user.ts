@@ -14,11 +14,14 @@ export type UserStats = {
     followed_by_viewer: boolean;
 };
 
-export type UserProfile = UserStats & {
+export type UserSummary = {
     user_id: number;
     username: string;
     avatar_url: string | null;
+    bio?: string | null;
 };
+
+export type UserProfile = UserStats & UserSummary & { bio: string | null };
 
 type Ok<T> = { ok: boolean; data: T };
 
@@ -29,7 +32,7 @@ export function getUserProfile(username: string, token?: string | null) {
 }
 
 export function searchUsers(query: string) {
-    return request<Ok<{ user_id: number; username: string; avatar_url: string | null }[]>>(
+    return request<Ok<UserSummary[]>>(
         `/api/users?q=${encodeURIComponent(query)}`,
         { method: "GET" }
     );
@@ -46,11 +49,19 @@ export function setFollowing(username: string, following: boolean, token: string
     });
 }
 
-export function updateAvatar(avatarUrl: string | null, token: string) {
+export function getFollowers(username: string) {
+    return request<Ok<UserSummary[]>>(`${userPath(username)}/followers`, { method: "GET" });
+}
+
+export function getFollowing(username: string) {
+    return request<Ok<UserSummary[]>>(`${userPath(username)}/following`, { method: "GET" });
+}
+
+export function updateProfile(fields: { avatar_url?: string | null; bio?: string | null }, token: string) {
     return request<Ok<Account>>("/api/users/me", {
         method: "PATCH",
         headers: authHeaders(token),
-        body: JSON.stringify({ avatar_url: avatarUrl }),
+        body: JSON.stringify(fields),
     });
 }
 

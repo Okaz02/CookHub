@@ -9,7 +9,7 @@ import { ApiError } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { AddKitchenCard, KitchenCard } from "../../components/KitchenCard";
-import { ChipSelect } from "../../components/ChipSelect";
+import { TagInput } from "../../components/TagInput";
 import { colors } from "../../theme";
 
 const MAX_KITCHENS = 5;
@@ -125,10 +125,22 @@ export default function Kitchens() {
           </View>
 
           <Text style={styles.label}>使える熱源</Text>
-          <ChipSelect options={HEAT_PRESETS} selected={draft.heat_sources} onChange={(heat_sources) => setDraft((prev) => ({ ...prev, heat_sources }))} />
+          <TagInput
+            kind="heat"
+            presets={HEAT_PRESETS}
+            selected={draft.heat_sources}
+            onChange={(heat_sources) => setDraft((prev) => ({ ...prev, heat_sources }))}
+            placeholder="熱源を入力"
+          />
 
           <Text style={styles.label}>持っている調理器具</Text>
-          <ChipSelect options={TOOL_PRESETS} selected={draft.tools} onChange={(tools) => setDraft((prev) => ({ ...prev, tools }))} />
+          <TagInput
+            kind="tool"
+            presets={TOOL_PRESETS}
+            selected={draft.tools}
+            onChange={(tools) => setDraft((prev) => ({ ...prev, tools }))}
+            placeholder="調理器具を入力"
+          />
 
           {message ? <Text style={styles.error}>{message}</Text> : null}
 

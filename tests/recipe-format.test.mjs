@@ -10,8 +10,14 @@ import {
   isHttpUrl,
   layoutFamilyTree,
   moveItem,
-  scaleIngredientAmount,
+  filtersFromParams,
+  filtersToParams,
+  filtersFromSetup,
+  hasSameSetup,
+  hasSearchCriteria,
+  EMPTY_FILTERS,
 } from "../src/lib/recipe-format.ts";
+import { convertAmount, convertibleUnits, nextUnit, parseQuantity } from "../src/lib/units.ts";
 
 function node(id, treeParentId) {
   return { id, tree_parent_id: treeParentId };
@@ -70,14 +76,38 @@ test("行を上下に入れ替え、端では動かさない", () => {
   assert.equal(moveItem(items, 1, 1), items);
 });
 
-test("人数に合わせて分量の数値部分だけを換算する", () => {
-  assert.equal(scaleIngredientAmount(200, 1.5), "300");
-  assert.equal(scaleIngredientAmount("1/2", 2), "1");
-  assert.equal(scaleIngredientAmount("1と1/2", 2), "3");
-  assert.equal(scaleIngredientAmount("1〜2", 3), "3〜6");
-  assert.equal(scaleIngredientAmount(1, 1 / 3), "1/3");
-  assert.equal(scaleIngredientAmount(1.5, 1), 1.5);
-  assert.equal(scaleIngredientAmount(null, 2), null);
+test("分量は1つの数量だけを読み取り、幅や言葉はそのまま", () => {
+  assert.equal(parseQuantity("1と1/2"), 1.5);
+  assert.equal(parseQuantity("1/2"), 0.5);
+  assert.equal(parseQuantity(200), 200);
+  assert.equal(parseQuantity("1〜2"), null);
+  assert.equal(parseQuantity("少々"), null);
+});
+
+test("同じ種類の単位どうしだけ換算する", () => {
+  assert.equal(convertAmount(1, "大さじ", "ml"), "15");
+  assert.equal(convertAmount("1と1/2", "大さじ", "小さじ"), "4と1/2");
+  assert.equal(convertAmount(300, "g", "kg"), "0.3");
+  assert.equal(convertAmount(1, "大さじ", "g"), null);
+  assert.equal(convertAmount("少々", "大さじ", "ml"), null);
+  assert.deepEqual(convertibleUnits("個"), []);
+  assert.equal(nextUnit("大さじ", "大さじ"), "小さじ");
+  assert.equal(nextUnit("大さじ", "L"), "大さじ");
+});
+
+test("検索条件はURLのパラメータと行き来でき、持っている器具が空でも残る", () => {
+  const filters = { q: "肉じゃが", heat: ["IH"], tools: [], servings: 4 };
+  assert.deepEqual(filtersFromParams(filtersToParams(filters)), filters);
+  assert.deepEqual(filtersFromParams({}), EMPTY_FILTERS);
+  assert.equal(hasSearchCriteria({ ...EMPTY_FILTERS, servings: 2 }), true);
+});
+
+test("マイキッチンは検索条件に展開され、並び順が違っても同じ環境とみなす", () => {
+  const kitchen = { servings: 2, heat_sources: ["IH", "電子レンジ"], tools: ["鍋"] };
+  const filters = filtersFromSetup(kitchen, "カレー");
+  assert.deepEqual(filters, { q: "カレー", heat: ["IH", "電子レンジ"], tools: ["鍋"], servings: 2 });
+  assert.ok(hasSameSetup(filters, { ...filters, q: "", heat: ["電子レンジ", "IH"] }));
+  assert.ok(!hasSameSetup(filters, { ...filters, servings: null }));
 });
 
 test("分量は空の値を飛ばして並べる", () => {

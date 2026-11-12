@@ -5,20 +5,25 @@ import { colors } from "../theme";
 import type { UserProfile } from "../lib/api-user";
 import { Avatar } from "./Avatar";
 
+export type ProfileStat = "recipes" | "arrangements" | "stars" | "followers" | "following";
+
 type Props = {
   profile: Pick<UserProfile, "username" | "avatar_url"> & Partial<UserProfile>;
   onPressAvatar?: () => void;
   isAvatarBusy?: boolean;
   action?: ReactNode;
+  bioFooter?: ReactNode;
+  activeStat?: ProfileStat | null;
+  onPressStat?: (stat: ProfileStat) => void;
 };
 
-export function ProfileHeader({ profile, onPressAvatar, isAvatarBusy = false, action }: Props) {
-  const stats = [
-    { label: "レシピ", value: profile.recipes_count },
-    { label: "アレンジ", value: profile.arrangements_count },
-    { label: "いいね", value: profile.stars_received },
-    { label: "フォロワー", value: profile.followers_count },
-    { label: "フォロー中", value: profile.following_count },
+export function ProfileHeader({ profile, onPressAvatar, isAvatarBusy = false, action, bioFooter, activeStat, onPressStat }: Props) {
+  const stats: { key: ProfileStat; label: string; value: number | undefined }[] = [
+    { key: "recipes", label: "レシピ", value: profile.recipes_count },
+    { key: "arrangements", label: "アレンジ", value: profile.arrangements_count },
+    { key: "stars", label: "いいね", value: profile.stars_received },
+    { key: "followers", label: "フォロワー", value: profile.followers_count },
+    { key: "following", label: "フォロー中", value: profile.following_count },
   ];
 
   return (
@@ -39,12 +44,19 @@ export function ProfileHeader({ profile, onPressAvatar, isAvatarBusy = false, ac
         <Text style={styles.name}>{profile.username}</Text>
         {action}
       </View>
+      {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+      {bioFooter}
       <View style={styles.stats}>
         {stats.map((stat) => (
-          <View key={stat.label} style={styles.stat}>
+          <Pressable
+            key={stat.key}
+            style={[styles.stat, stat.key === activeStat && styles.statActive]}
+            onPress={() => onPressStat?.(stat.key)}
+            disabled={!onPressStat || stat.key === "stars"}
+          >
             <Text style={styles.statValue}>{stat.value ?? "-"}</Text>
             <Text style={styles.statLabel}>{stat.label}</Text>
-          </View>
+          </Pressable>
         ))}
       </View>
     </View>
@@ -80,6 +92,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.onSurface,
   },
+  bio: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: colors.onSurface,
+  },
   stats: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -87,6 +104,11 @@ const styles = StyleSheet.create({
   stat: {
     flex: 1,
     alignItems: "center",
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  statActive: {
+    backgroundColor: colors.surfaceContainerHigh,
   },
   statValue: {
     fontSize: 16,

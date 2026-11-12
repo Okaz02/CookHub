@@ -3,7 +3,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
 import type { Kitchen } from "../lib/api-user";
 
-const CARD_COLORS = [colors.roastedBean, colors.mutedForest, colors.dustyRose, colors.secondary, colors.primary];
+export const KITCHEN_COLORS = [colors.roastedBean, colors.mutedForest, colors.dustyRose, colors.secondary, colors.primary];
 
 type Props = {
   kitchen: Kitchen;
@@ -19,7 +19,7 @@ export function KitchenCard({ kitchen, index, selected = false, onPress, width =
     <Pressable
       style={[
         styles.card,
-        { width, minHeight: width / 1.6, backgroundColor: CARD_COLORS[index % CARD_COLORS.length] },
+        { width, minHeight: width / 1.6, backgroundColor: KITCHEN_COLORS[index % KITCHEN_COLORS.length] },
         selected && styles.selected,
       ]}
       onPress={onPress}

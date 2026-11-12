@@ -3,32 +3,46 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../context/AuthContext";
-import { getUserProfile, getUserRecipes, setFollowing } from "../../../lib/api-user";
+import { getFollowers, getFollowing, getUserProfile, getUserRecipes, setFollowing } from "../../../lib/api-user";
 import { errorStatus } from "../../../lib/api";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import { RecipeCard } from "../../../components/RecipeCard";
 import { ProfileHeader } from "../../../components/ProfileHeader";
+import { SegmentedTabs } from "../../../components/SegmentedTabs";
+import { UserList } from "../../../components/UserList";
 import { colors } from "../../../theme";
+
+type TabKey = "recipes" | "arrangements" | "followers" | "following";
+
+const TABS: { key: TabKey; label: string }[] = [
+  { key: "recipes", label: "レシピ" },
+  { key: "arrangements", label: "アレンジ" },
+  { key: "followers", label: "フォロワー" },
+  { key: "following", label: "フォロー中" },
+];
 
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
   const { token, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
+  const [tab, setTab] = useState<TabKey>("recipes");
 
   const fetchUser = useCallback(
     () =>
       Promise.all([
         getUserProfile(username, token).then((res) => res.data),
         getUserRecipes(username, token).then((res) => res.data),
-      ]).then(([profile, recipes]) => ({ profile, recipes })),
+        getFollowers(username).then((res) => res.data),
+        getFollowing(username).then((res) => res.data),
+      ]).then(([profile, recipes, followers, following]) => ({ profile, recipes, followers, following })),
     [username, token]
   );
   const { data, error, isLoading, setData } = useFocusedRequest(fetchUser);
   const isSelf = account?.username === username;
 
   async function toggleFollow() {
-    if (!token || !data) {
+    if (!token || !data || !account) {
       router.push("/login");
       return;
     }
@@ -45,6 +59,9 @@ export default function UserPage() {
               followed_by_viewer: following,
               followers_count: prev.profile.followers_count + (following ? 1 : -1),
             },
+            followers: following
+              ? [account, ...prev.followers]
+              : prev.followers.filter((user) => user.user_id !== account.user_id),
           }
       );
     } finally {
@@ -69,12 +86,15 @@ export default function UserPage() {
   }
 
   const following = data.profile.followed_by_viewer;
+  const recipes = data.recipes.filter((recipe) => (tab === "arrangements" ? recipe.is_fork : !recipe.is_fork));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: username }} />
       <ProfileHeader
         profile={data.profile}
+        activeStat={tab}
+        onPressStat={(stat) => stat !== "stars" && setTab(stat)}
         action={
           isSelf ? null : (
             <Pressable
@@ -87,11 +107,19 @@ export default function UserPage() {
           )
         }
       />
-      <Text style={styles.sectionTitle}>レシピ</Text>
-      {data.recipes.map((recipe) => (
-        <RecipeCard key={recipe.id} recipe={recipe} />
-      ))}
-      {data.recipes.length === 0 ? <Text style={styles.empty}>公開しているレシピはまだありません。</Text> : null}
+      <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
+      {tab === "followers" ? <UserList users={data.followers} empty="まだフォロワーはいません。" /> : null}
+      {tab === "following" ? <UserList users={data.following} empty="まだだれもフォローしていません。" /> : null}
+      {tab === "recipes" || tab === "arrangements" ? (
+        <>
+          {recipes.map((recipe) => (
+            <RecipeCard key={recipe.id} recipe={recipe} />
+          ))}
+          {recipes.length === 0 ? (
+            <Text style={styles.empty}>{tab === "recipes" ? "公開しているレシピはまだありません。" : "公開しているアレンジはまだありません。"}</Text>
+          ) : null}
+        </>
+      ) : null}
     </ScrollView>
   );
 }
@@ -131,11 +159,6 @@ const styles = StyleSheet.create({
     color: colors.linenCream,
   },
   followingText: {
-    color: colors.roastedBean,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
     color: colors.roastedBean,
   },
   empty: {

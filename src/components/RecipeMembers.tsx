@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
@@ -7,12 +7,17 @@ import { Avatar } from "./Avatar";
 import { errorStatus } from "../lib/api";
 import { confirmAction } from "../lib/confirm";
 import { useFocusedRequest } from "../hooks/useFocusedRequest";
+import { useAuth } from "../context/AuthContext";
+import { getFollowing, searchUsers, type UserSummary } from "../lib/api-user";
 import {
   addCollaborator,
   getCollaborators,
   removeCollaborator,
   type Collaborator,
 } from "../lib/api-recipe";
+
+const SEARCH_DEBOUNCE_MS = 250;
+const CANDIDATE_LIMIT = 6;
 
 type Props = {
   recipeId: number;
@@ -44,23 +49,53 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
   const owner = data?.owner ?? null;
   const collaborators = data?.collaborators ?? [];
   const router = useRouter();
-  const [username, setUsername] = useState("");
+  const { account } = useAuth();
+  const [query, setQuery] = useState("");
+  const [following, setFollowingUsers] = useState<UserSummary[]>([]);
+  const [found, setFound] = useState<UserSummary[]>([]);
   const [isBusy, setIsBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const typed = query.trim();
+
+  useEffect(() => {
+    if (!isOwner || !account) return;
+    let cancelled = false;
+    getFollowing(account.username)
+      .then((res) => !cancelled && setFollowingUsers(res.data))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOwner, account]);
+
+  useEffect(() => {
+    if (!typed) return;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchUsers(typed)
+        .then((res) => !cancelled && setFound(res.data))
+        .catch(() => {});
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [typed]);
+
+  const memberIds = new Set([owner?.user_id, ...collaborators.map((member) => member.user_id)]);
+  const candidates = (typed ? found : following).filter((user) => !memberIds.has(user.user_id)).slice(0, CANDIDATE_LIMIT);
 
   function setCollaborators(update: (prev: Collaborator[]) => Collaborator[]) {
     setData((prev) => prev && { ...prev, collaborators: update(prev.collaborators) });
   }
 
-  async function handleAdd() {
-    const name = username.trim();
-    if (!name) return;
+  async function handleAdd(name: string) {
     setIsBusy(true);
     setMessage("");
     try {
       const res = await addCollaborator(recipeId, name, token);
       setCollaborators((prev) => [...prev, res.data]);
-      setUsername("");
+      setQuery("");
     } catch (error) {
       setMessage(addErrorMessage(error));
     } finally {
@@ -143,24 +178,36 @@ export function RecipeMembers({ recipeId, token, currentUserId, isOwner, onLeft 
       )}
 
       {isOwner ? (
-        <View style={styles.addRow}>
-          <TextInput
-            style={styles.input}
-            value={username}
-            onChangeText={setUsername}
-            placeholder="招待する人のユーザー名"
-            autoCapitalize="none"
-            autoCorrect={false}
-            onSubmitEditing={handleAdd}
-          />
-          <Pressable
-            style={[styles.addButton, (!username.trim() || isBusy) && styles.addButtonDisabled]}
-            onPress={handleAdd}
-            disabled={!username.trim() || isBusy}
-          >
-            <MaterialIcons name="person-add" size={16} color={colors.linenCream} />
-            <Text style={styles.addButtonText}>招待</Text>
-          </Pressable>
+        <View style={styles.invite}>
+          <Text style={styles.inviteTitle}>一緒に編集する人を選ぶ</Text>
+          <View style={styles.searchBox}>
+            <MaterialIcons name="person-search" size={18} color={colors.outline} />
+            <TextInput
+              style={styles.input}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="ユーザー名で探す"
+              placeholderTextColor={colors.outline}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+          {!typed && candidates.length > 0 ? <Text style={styles.hint}>フォロー中の人</Text> : null}
+          {candidates.map((user) => (
+            <View key={user.user_id} style={styles.candidate}>
+              <Avatar user={user} size={28} />
+              <Text style={styles.memberName}>{user.username}</Text>
+              <Pressable
+                style={[styles.addButton, isBusy && styles.addButtonDisabled]}
+                onPress={() => handleAdd(user.username)}
+                disabled={isBusy}
+              >
+                <MaterialIcons name="person-add" size={16} color={colors.linenCream} />
+                <Text style={styles.addButtonText}>招待</Text>
+              </Pressable>
+            </View>
+          ))}
+          {typed && candidates.length === 0 ? <Text style={styles.hint}>見つかりませんでした。</Text> : null}
         </View>
       ) : null}
 
@@ -225,21 +272,36 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.error,
   },
-  addRow: {
+  invite: {
+    gap: 8,
+    marginTop: 8,
+  },
+  inviteTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.onSurface,
+  },
+  searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
+    height: 40,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
   },
   input: {
     flex: 1,
-    backgroundColor: colors.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: "rgba(62,39,35,0.2)",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    height: "100%",
     fontSize: 13,
     color: colors.onSurface,
+  },
+  candidate: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   addButton: {
     flexDirection: "row",

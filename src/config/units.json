@@ -1,0 +1,24 @@
+{
+  "units": [
+    { "name": "g", "group": "weight", "factor": 1 },
+    { "name": "kg", "group": "weight", "factor": 1000 },
+    { "name": "大さじ", "group": "volume", "factor": 15, "prefix": true },
+    { "name": "小さじ", "group": "volume", "factor": 5, "prefix": true },
+    { "name": "カップ", "group": "volume", "factor": 200, "prefix": true },
+    { "name": "ml", "group": "volume", "factor": 1 },
+    { "name": "L", "group": "volume", "factor": 1000 },
+    { "name": "個" },
+    { "name": "本" },
+    { "name": "枚" },
+    { "name": "片" },
+    { "name": "かけ" },
+    { "name": "束" },
+    { "name": "袋" },
+    { "name": "パック" },
+    { "name": "缶" },
+    { "name": "合" },
+    { "name": "つまみ" },
+    { "name": "少々" },
+    { "name": "適量" }
+  ]
+}

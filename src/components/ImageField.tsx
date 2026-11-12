@@ -11,10 +11,11 @@ type Props = {
   token: string;
   label: string;
   aspect?: [number, number];
+  width?: number;
   style?: ViewStyle;
 };
 
-export function ImageField({ value, onChange, token, label, aspect = [4, 3], style }: Props) {
+export function ImageField({ value, onChange, token, label, aspect = [4, 3], width = 120, style }: Props) {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,14 +40,14 @@ export function ImageField({ value, onChange, token, label, aspect = [4, 3], sty
   }
 
   return (
-    <View style={style}>
+    <View style={[{ width }, style]}>
       <Pressable style={[styles.frame, { aspectRatio: aspect[0] / aspect[1] }]} onPress={pick} disabled={isUploading}>
         {value ? <Image style={StyleSheet.absoluteFill} source={{ uri: value }} /> : null}
         {isUploading ? (
           <ActivityIndicator color={colors.roastedBean} />
         ) : value ? null : (
           <View style={styles.placeholder}>
-            <MaterialIcons name="add-photo-alternate" size={28} color={colors.outline} />
+            <MaterialIcons name="add-photo-alternate" size={22} color={colors.outline} />
             <Text style={styles.placeholderText}>{label}</Text>
           </View>
         )}
@@ -78,16 +79,16 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   placeholderText: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   remove: {
     position: "absolute",
-    top: 8,
-    right: 8,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
     justifyContent: "center",

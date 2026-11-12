@@ -6,7 +6,8 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import {
-  clampServings,
+  convertAmount,
+  convertibleUnits,
   deleteRecipe,
   forkRecipe,
   formatCommitDate,
@@ -16,11 +17,13 @@ import {
   getRecipe,
   getRecipeCommits,
   getRecipeFamily,
-  scaleIngredientAmount,
+  nextUnit,
+  parseQuantity,
   setRecipeStar,
   VARIANT_LABEL,
   type Commit,
   type FamilyNode,
+  type Ingredient,
 } from "../../../../lib/api-recipe";
 import { createPullRequest, listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
 import { errorStatus } from "../../../../lib/api";
@@ -60,6 +63,21 @@ function proposeErrorMessage(error: unknown) {
   }
 }
 
+function convertible(item: Ingredient): boolean {
+  return convertibleUnits(item.unit).length > 1 && parseQuantity(item.amount) !== null;
+}
+
+// The most liked version of each other serving size in the family.
+function otherServings(nodes: FamilyNode[], current: { id: number; servings: number | null }): FamilyNode[] {
+  const best = new Map<number, FamilyNode>();
+  nodes.forEach((node) => {
+    if (node.id === current.id || node.servings === null || node.servings === current.servings) return;
+    const known = best.get(node.servings);
+    if (!known || node.stars_count > known.stars_count) best.set(node.servings, node);
+  });
+  return [...best.values()].sort((a, b) => a.servings! - b.servings!);
+}
+
 function IconAction({ icon, label, onPress, active = false, disabled = false }: {
   icon: IconName;
   label: string;
@@ -76,7 +94,7 @@ function IconAction({ icon, label, onPress, active = false, disabled = false }: 
 }
 
 export default function RecipeDetailScreen() {
-  const { id, servings: servingsParam } = useLocalSearchParams<{ id: string; servings?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const recipeId = Number(id);
   const router = useRouter();
   const { token, account } = useAuth();
@@ -98,8 +116,8 @@ export default function RecipeDetailScreen() {
   const [actionMessage, setActionMessage] = useState("");
   const [isForking, setIsForking] = useState(false);
   const [isStarring, setIsStarring] = useState(false);
-  const [showShare, setShowShare] = useState(false);
-  const [viewServings, setViewServings] = useState<number | null>(servingsParam ? clampServings(Number(servingsParam)) : null);
+  const [panel, setPanel] = useState<"share" | "members" | null>(null);
+  const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [proposeTitle, setProposeTitle] = useState("");
   const [proposeContent, setProposeContent] = useState("");
   const [isProposing, setIsProposing] = useState(false);
@@ -186,10 +204,10 @@ export default function RecipeDetailScreen() {
   const arrangements = data.familyNodes.filter((node) => node.tree_parent_id === recipe.id);
   const currentSetup = formatSetup(recipe);
   const otherSetups = data.familyNodes.filter((node) => node.id !== recipe.id && formatSetup(node) !== currentSetup);
+  const servingVariants = otherServings(data.familyNodes, recipe);
   const openCount = data.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
-  const baseServings = recipe.servings;
-  const shownServings = viewServings ?? baseServings ?? 1;
-  const servingRatio = baseServings ? shownServings / baseServings : 1;
+  const hasConvertible = recipe.ingredients.some(convertible);
+  const togglePanel = (next: "share" | "members") => setPanel((current) => (current === next ? null : next));
   const tabs: { key: TabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
     { key: "history", label: `歩み（${data.commits.length}）${openCount > 0 ? ` ・提案${openCount}` : ""}` },
@@ -241,11 +259,23 @@ export default function RecipeDetailScreen() {
             <IconAction icon="fork-right" label={isForking ? "作成中" : "アレンジ"} onPress={handleFork} disabled={isForking} />
           )}
           <IconAction icon="account-tree" label="家系図" onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)} />
-          <IconAction icon="ios-share" label="共有" onPress={() => setShowShare((visible) => !visible)} />
+          <IconAction icon="ios-share" label="共有" onPress={() => togglePanel("share")} />
+          {isMember ? <IconAction icon="group" label="メンバー" onPress={() => togglePanel("members")} /> : null}
           {isOwner ? <IconAction icon="delete-outline" label="削除" onPress={handleDelete} /> : null}
         </View>
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
-        {showShare ? <SharePanel recipe={recipe} onClose={() => setShowShare(false)} /> : null}
+        {panel === "share" ? <SharePanel recipe={recipe} onClose={() => setPanel(null)} /> : null}
+        {panel === "members" && token ? (
+          <View style={styles.panel}>
+            <RecipeMembers
+              recipeId={recipe.id}
+              token={token}
+              currentUserId={account?.user_id ?? null}
+              isOwner={isOwner}
+              onLeft={() => router.replace("/tabs/post")}
+            />
+          </View>
+        ) : null}
 
         <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} />
 
@@ -253,23 +283,23 @@ export default function RecipeDetailScreen() {
           <>
             {recipe.servings || recipe.heat_sources.length > 0 || recipe.tools.length > 0 ? (
               <View style={styles.environment}>
-                {baseServings ? (
+                {recipe.servings ? (
                   <View style={styles.envRow}>
                     <Text style={styles.envLabel}>人数</Text>
-                    <View style={styles.stepper}>
-                      <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings - 1))}>
-                        <MaterialIcons name="remove" size={14} color={colors.roastedBean} />
-                      </Pressable>
-                      <Text style={styles.stepperText}>{shownServings}人分</Text>
-                      <Pressable style={styles.stepperButton} onPress={() => setViewServings(clampServings(shownServings + 1))}>
-                        <MaterialIcons name="add" size={14} color={colors.roastedBean} />
-                      </Pressable>
+                    <Text style={styles.envValue}>{recipe.servings}人分</Text>
+                  </View>
+                ) : null}
+                {servingVariants.length > 0 ? (
+                  <View style={styles.envRow}>
+                    <Text style={styles.envLabel}>ほか</Text>
+                    <View style={styles.servingLinks}>
+                      {servingVariants.map((node) => (
+                        <Pressable key={node.id} style={styles.servingLink} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+                          <Text style={styles.servingLinkText}>{node.servings}人分</Text>
+                          <MaterialIcons name="chevron-right" size={14} color={colors.roastedBean} />
+                        </Pressable>
+                      ))}
                     </View>
-                    {servingRatio !== 1 ? (
-                      <Pressable onPress={() => setViewServings(null)}>
-                        <Text style={styles.link}>元の{baseServings}人分に戻す</Text>
-                      </Pressable>
-                    ) : null}
                   </View>
                 ) : null}
                 {recipe.heat_sources.length > 0 ? (
@@ -289,16 +319,41 @@ export default function RecipeDetailScreen() {
 
             {recipe.ingredients.length > 0 ? (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>材料</Text>
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>材料</Text>
+                  {Object.keys(shownUnits).length > 0 ? (
+                    <Pressable onPress={() => setShownUnits({})}>
+                      <Text style={styles.link}>元の単位に戻す</Text>
+                    </Pressable>
+                  ) : hasConvertible ? (
+                    <Text style={styles.hint}>分量をタップで単位を切り替え</Text>
+                  ) : null}
+                </View>
                 <View style={styles.ingredientTable}>
-                  {recipe.ingredients.map((item, index) => (
-                    <View key={item.id ?? index} style={styles.ingredientRow}>
-                      <Text style={styles.ingredientName}>{item.name}</Text>
-                      <Text style={styles.ingredientAmount}>
-                        {formatIngredientAmount({ ...item, amount: scaleIngredientAmount(item.amount, servingRatio) ?? null }) || "適量"}
-                      </Text>
-                    </View>
-                  ))}
+                  {recipe.ingredients.map((item, index) => {
+                    const key = item.id ?? String(index);
+                    const unit = shownUnits[key] ?? item.unit;
+                    const amount =
+                      unit && unit !== item.unit
+                        ? formatIngredientAmount({ amount: convertAmount(item.amount, item.unit!, unit), unit })
+                        : formatIngredientAmount(item);
+                    return (
+                      <View key={key} style={styles.ingredientRow}>
+                        <Text style={styles.ingredientName}>{item.name}</Text>
+                        {convertible(item) ? (
+                          <Pressable
+                            style={styles.amountButton}
+                            onPress={() => setShownUnits((prev) => ({ ...prev, [key]: nextUnit(item.unit!, unit!) }))}
+                          >
+                            <Text style={[styles.ingredientAmount, styles.amountInline, unit !== item.unit && styles.convertedAmount]}>{amount}</Text>
+                            <MaterialIcons name="swap-horiz" size={14} color={colors.outline} />
+                          </Pressable>
+                        ) : (
+                          <Text style={styles.ingredientAmount}>{amount || "適量"}</Text>
+                        )}
+                      </View>
+                    );
+                  })}
                 </View>
               </View>
             ) : null}
@@ -321,13 +376,13 @@ export default function RecipeDetailScreen() {
             ) : null}
           </>
         ) : (
-          <>
+          <View style={styles.history}>
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>変更履歴</Text>
               {data.commits.slice(0, HISTORY_PREVIEW).map((commit) => (
                 <Pressable
                   key={commit.sha}
-                  style={styles.timelineRow}
+                  style={styles.listRow}
                   onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
                 >
                   <View style={styles.timelineDot} />
@@ -337,6 +392,7 @@ export default function RecipeDetailScreen() {
                       {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
                     </Text>
                   </View>
+                  <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
                 </Pressable>
               ))}
               {data.commits.length > HISTORY_PREVIEW ? (
@@ -427,16 +483,7 @@ export default function RecipeDetailScreen() {
               ) : null}
             </View>
 
-            {isMember && token ? (
-              <RecipeMembers
-                recipeId={recipe.id}
-                token={token}
-                currentUserId={account?.user_id ?? null}
-                isOwner={isOwner}
-                onLeft={() => router.replace("/tabs/post")}
-              />
-            ) : null}
-          </>
+          </View>
         )}
       </ScrollView>
     </View>
@@ -469,8 +516,55 @@ const styles = StyleSheet.create({
   },
   thumbnail: {
     width: "100%",
-    aspectRatio: 4 / 3,
+    height: 200,
     borderRadius: 16,
+  },
+  panel: {
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  history: {
+    gap: 28,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+  },
+  servingLinks: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  servingLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 10,
+    paddingRight: 4,
+    paddingVertical: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+  },
+  servingLinkText: {
+    fontSize: 13,
+    color: colors.roastedBean,
+  },
+  amountButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  amountInline: {
+    flexGrow: 0,
+    flexBasis: "auto",
+  },
+  convertedAmount: {
+    color: colors.mutedForest,
   },
   headerBlock: {
     gap: 8,
@@ -541,24 +635,6 @@ const styles = StyleSheet.create({
   },
   envValue: {
     flex: 1,
-    fontSize: 14,
-    color: colors.onSurface,
-  },
-  stepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  stepperButton: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepperText: {
     fontSize: 14,
     color: colors.onSurface,
   },
@@ -638,15 +714,9 @@ const styles = StyleSheet.create({
     aspectRatio: 4 / 3,
     borderRadius: 10,
   },
-  timelineRow: {
-    flexDirection: "row",
-    gap: 10,
-    paddingVertical: 6,
-  },
   timelineDot: {
     width: 10,
     height: 10,
-    marginTop: 5,
     borderRadius: 5,
     backgroundColor: colors.mutedForest,
   },
