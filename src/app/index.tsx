@@ -1,25 +1,6 @@
 import { Redirect } from "expo-router";
-import { ActivityIndicator, View, StyleSheet } from "react-native";
-import { useAuth } from "../context/AuthContext";
+import { AuthGate } from "../components/AuthGate";
 
 export default function Index() {
-  const { account, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
-
-  return <Redirect href={account ? "/tabs" : "/welcome"} />;
+  return <AuthGate signedIn={<Redirect href="/tabs" />} signedOut={<Redirect href="/welcome" />} />;
 }
-
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-});

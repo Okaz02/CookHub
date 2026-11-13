@@ -1,8 +1,13 @@
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { colors } from "../../theme";
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { AuthGate } from "../../components/AuthGate";
 
 export default function TabsLayout() {
+  return <AuthGate signedIn={<SignedInTabs />} signedOut={<Redirect href="/welcome" />} />;
+}
+
+function SignedInTabs() {
   return (
     <Tabs
       screenOptions={{

@@ -1,12 +1,16 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { login as apiLogin, logout as apiLogout, register as apiRegister, fetchSession, type Account } from "../lib/api-login";
-import { ApiError } from "../lib/api";
+import { ApiError, setUnauthorizedHandler } from "../lib/api";
 import { getToken, setToken, deleteToken } from "../lib/tokenStorage";
 
+export type AuthStatus = "loading" | "signedIn" | "signedOut" | "unreachable";
+
 type AuthContextValue = {
+  status: AuthStatus;
   account: Account | null;
   token: string | null;
   isLoading: boolean;
+  retry: () => void;
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (username: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -15,57 +19,98 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+type Restored =
+  | { status: "signedIn"; account: Account; token: string }
+  | { status: "signedOut" | "unreachable" };
+
+// A 401 means the stored session is gone; any other failure leaves it for a retry.
+async function restoreSession(): Promise<Restored> {
+  const token = await getToken();
+  if (!token) return { status: "signedOut" };
+  try {
+    return { status: "signedIn", account: await fetchSession(token), token };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      await deleteToken();
+      return { status: "signedOut" };
+    }
+    return { status: "unreachable" };
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthStatus>("loading");
   const [account, setAccount] = useState<Account | null>(null);
   const [token, setTokenState] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+
+  const clearSession = useCallback(async () => {
+    await deleteToken();
+    setAccount(null);
+    setTokenState(null);
+    setStatus("signedOut");
+  }, []);
+
+  const applyRestored = useCallback((restored: Restored) => {
+    setAccount(restored.status === "signedIn" ? restored.account : null);
+    setTokenState(restored.status === "signedIn" ? restored.token : null);
+    setStatus(restored.status);
+  }, []);
 
   useEffect(() => {
-    (async () => {
-      const storedToken = await getToken();
-      if (!storedToken) {
-        setIsLoading(false);
-        return;
-      }
-      try {
-        const restoredAccount = await fetchSession(storedToken);
-        setAccount(restoredAccount);
-        setTokenState(storedToken);
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 401) {
-          await deleteToken();
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    })();
-  }, []);
+    restoreSession().then(applyRestored);
+  }, [applyRestored]);
+
+  function retry() {
+    setStatus("loading");
+    restoreSession().then(applyRestored);
+  }
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      if (status === "signedIn") clearSession();
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [status, clearSession]);
+
+  function startSession(signedInAccount: Account, newToken: string) {
+    setAccount(signedInAccount);
+    setTokenState(newToken);
+    setStatus("signedIn");
+  }
 
   async function signIn(username: string, password: string) {
     const { account: signedInAccount, token: newToken } = await apiLogin(username, password);
     await setToken(newToken);
-    setAccount(signedInAccount);
-    setTokenState(newToken);
+    startSession(signedInAccount, newToken);
   }
 
   async function signUp(username: string, email: string, password: string) {
     const { account: createdAccount, token: newToken } = await apiRegister(username, email, password);
     await setToken(newToken);
-    setAccount(createdAccount);
-    setTokenState(newToken);
+    startSession(createdAccount, newToken);
   }
 
   async function signOut() {
     if (token) {
       await apiLogout(token).catch(() => undefined);
     }
-    await deleteToken();
-    setAccount(null);
-    setTokenState(null);
+    await clearSession();
   }
 
   return (
-    <AuthContext.Provider value={{ account, token, isLoading, signIn, signUp, signOut, replaceAccount: setAccount }}>
+    <AuthContext.Provider
+      value={{
+        status,
+        account,
+        token,
+        isLoading: status === "loading",
+        retry,
+        signIn,
+        signUp,
+        signOut,
+        replaceAccount: setAccount,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

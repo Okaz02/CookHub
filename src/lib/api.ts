@@ -15,6 +15,12 @@ export class ApiError extends Error {
     }
 }
 
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+    onUnauthorized = handler;
+}
+
 export function errorStatus(error: unknown): number | null {
     return error instanceof ApiError ? error.status : null;
 }
@@ -42,6 +48,7 @@ export async function request<T>(path: string, options: RequestInit): Promise<T>
     const body = await response.json().catch(() => null);
 
     if (!response.ok) {
+        if (response.status === 401) onUnauthorized?.();
         throw new ApiError(response.status, body?.error ?? "リクエストに失敗しました。");
     }
 
