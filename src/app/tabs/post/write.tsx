@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -36,6 +36,14 @@ function nextKey() {
 
 const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
 const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
+
+// Lets a tap on a unit suggestion land before the blur hides them.
+const UNIT_BLUR_DELAY_MS = 200;
+
+function unitSuggestions(typed: string): string[] {
+  const text = typed.trim();
+  return UNITS.map((unit) => unit.name).filter((name) => name !== text && name.includes(text));
+}
 
 
 function saveErrorMessage(error: unknown) {
@@ -87,6 +95,7 @@ export default function Write() {
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
   const [unitPickerKey, setUnitPickerKey] = useState<string | null>(null);
+  const unitBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
 
@@ -142,6 +151,15 @@ export default function Write() {
 
   function updateIngredient(key: string, patch: Partial<IngredientDraft>) {
     setIngredients((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  }
+
+  function openUnitSuggestions(key: string) {
+    if (unitBlurTimer.current) clearTimeout(unitBlurTimer.current);
+    setUnitPickerKey(key);
+  }
+
+  function closeUnitSuggestions() {
+    unitBlurTimer.current = setTimeout(() => setUnitPickerKey(null), UNIT_BLUR_DELAY_MS);
   }
 
   function updateStep(key: string, patch: Partial<StepDraft>) {
@@ -287,14 +305,14 @@ export default function Write() {
                   onChangeText={(text) => updateIngredient(item.key, { amount: text })}
                   placeholder="分量"
                 />
-                <Pressable
-                  style={[styles.input, styles.ingredientUnit, unitPickerKey === item.key && styles.unitOpen]}
-                  onPress={() => setUnitPickerKey((open) => (open === item.key ? null : item.key))}
-                >
-                  <Text style={item.unit ? styles.unitText : styles.unitPlaceholder} numberOfLines={1}>
-                    {item.unit || "単位"}
-                  </Text>
-                </Pressable>
+                <TextInput
+                  style={[styles.input, styles.ingredientUnit]}
+                  value={item.unit}
+                  onChangeText={(text) => updateIngredient(item.key, { unit: text })}
+                  onFocus={() => openUnitSuggestions(item.key)}
+                  onBlur={closeUnitSuggestions}
+                  placeholder="単位"
+                />
                 <RowControls
                   index={index}
                   count={ingredients.length}
@@ -302,18 +320,19 @@ export default function Write() {
                   onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
                 />
               </View>
-              {unitPickerKey === item.key ? (
+              {unitPickerKey === item.key && unitSuggestions(item.unit).length > 0 ? (
                 <View style={styles.unitChips}>
-                  {["", ...UNITS.map((unit) => unit.name)].map((unit) => (
+                  {unitSuggestions(item.unit).map((unit) => (
                     <Pressable
-                      key={unit || "none"}
-                      style={[styles.unitChip, item.unit === unit && styles.unitChipSelected]}
+                      key={unit}
+                      style={styles.unitChip}
                       onPress={() => {
                         updateIngredient(item.key, { unit });
                         setUnitPickerKey(null);
                       }}
                     >
-                      <Text style={[styles.unitChipText, item.unit === unit && styles.unitChipTextSelected]}>{unit || "なし"}</Text>
+                      <MaterialIcons name="add" size={14} color={colors.onSurfaceVariant} />
+                      <Text style={styles.unitChipText}>{unit}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -551,43 +570,26 @@ const styles = StyleSheet.create({
   ingredientUnit: {
     flex: 1.3,
     width: 0,
-    justifyContent: "center",
-  },
-  unitOpen: {
-    borderColor: colors.roastedBean,
-  },
-  unitText: {
-    color: colors.onSurface,
-  },
-  unitPlaceholder: {
-    color: colors.outline,
   },
   unitChips: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 6,
-    padding: 8,
-    borderRadius: 10,
-    backgroundColor: colors.surfaceContainerLow,
   },
   unitChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
   },
-  unitChipSelected: {
-    backgroundColor: colors.roastedBean,
-    borderColor: colors.roastedBean,
-  },
   unitChipText: {
     fontSize: 12,
     color: colors.onSurface,
-  },
-  unitChipTextSelected: {
-    color: colors.linenCream,
   },
   rowControls: {
     flexDirection: "row",
