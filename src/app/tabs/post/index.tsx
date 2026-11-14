@@ -5,8 +5,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { formatRelativeTime, getMyRecipes, getSharedRecipes, type Recipe } from "../../../lib/api-recipe";
-import { RecipeBadges } from "../../../components/RecipeBadges";
-import { ListRow, ListThumbnail } from "../../../components/ListRow";
+import { RecipeRow } from "../../../components/RecipeRow";
 import { Section } from "../../../components/Section";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
@@ -48,16 +47,13 @@ export default function PostList() {
           section.recipes.length > 0 ? (
             <Section key={section.title} title={section.title} count={section.recipes.length}>
               {section.recipes.map((recipe) => (
-                <ListRow
+                <RecipeRow
                   key={recipe.id}
-                  title={recipe.title}
-                  leading={<ListThumbnail uri={recipe.thumbnail} />}
+                  recipe={recipe}
                   trailing={<MaterialIcons name="edit" size={18} color={colors.outline} />}
                   meta={`${section.showOwner ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: ${formatRelativeTime(recipe.updated_at)}`}
                   onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-                >
-                  <RecipeBadges recipe={recipe} />
-                </ListRow>
+                />
               ))}
             </Section>
           ) : null

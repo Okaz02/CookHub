@@ -1,7 +1,7 @@
 import type { Recipe } from "../lib/api-recipe";
 import type { UserSummary } from "../lib/api-user";
 import type { ProfileStat } from "./ProfileHeader";
-import { RecipeCard } from "./RecipeCard";
+import { RecipeRow } from "./RecipeRow";
 import { Section } from "./Section";
 import { UserList } from "./UserList";
 
@@ -40,7 +40,7 @@ export function ProfileStatList({ stat, recipes, followers, following }: Props) 
     <Section title={TITLES[stat]} empty={EMPTY[stat]}>
       {users
         ? users.length > 0 && <UserList users={users} />
-        : recipesFor(stat, recipes).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
+        : recipesFor(stat, recipes).map((recipe) => <RecipeRow key={recipe.id} recipe={recipe} />)}
     </Section>
   );
 }
