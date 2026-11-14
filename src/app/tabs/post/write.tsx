@@ -193,26 +193,25 @@ export default function Write() {
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
         <View style={styles.thumbnailRow}>
-          <ImageField value={thumbnail} onChange={setThumbnail} token={token} label="写真を追加" width={132} />
-          <Text style={styles.hint}>一覧や共有のときに表示される写真です。</Text>
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>
-            タイトル <Text style={styles.required}>*</Text>
-          </Text>
-          <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="例: 我が家の煮込みハンバーグ" />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>説明</Text>
-          <TextInput
-            style={[styles.input, styles.multiline]}
-            multiline
-            value={description}
-            onChangeText={setDescription}
-            placeholder="このレシピのこだわりやポイント"
-          />
+          <ImageField value={thumbnail} onChange={setThumbnail} token={token} label="写真を追加" width={112} />
+          <View style={styles.thumbnailFields}>
+            <View style={styles.field}>
+              <Text style={styles.label}>
+                タイトル <Text style={styles.required}>*</Text>
+              </Text>
+              <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="例: 我が家の煮込みハンバーグ" />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>説明</Text>
+              <TextInput
+                style={[styles.input, styles.multiline]}
+                multiline
+                value={description}
+                onChangeText={setDescription}
+                placeholder="このレシピのこだわりやポイント"
+              />
+            </View>
+          </View>
         </View>
 
         <View style={styles.environment}>
@@ -310,20 +309,22 @@ export default function Write() {
                   onRemove={() => setSteps((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== step.key) : [emptyStep()]))}
                 />
               </View>
-              <TextInput
-                style={[styles.input, styles.multiline]}
-                multiline
-                value={step.body}
-                onChangeText={(text) => updateStep(step.key, { body: text })}
-                placeholder="手順を入力"
-              />
-              <ImageField
-                value={step.image_url}
-                onChange={(url) => updateStep(step.key, { image_url: url })}
-                token={token}
-                label="写真"
-                width={96}
-              />
+              <View style={styles.stepBody}>
+                <TextInput
+                  style={[styles.input, styles.multiline, styles.stepText]}
+                  multiline
+                  value={step.body}
+                  onChangeText={(text) => updateStep(step.key, { body: text })}
+                  placeholder="手順を入力"
+                />
+                <ImageField
+                  value={step.image_url}
+                  onChange={(url) => updateStep(step.key, { image_url: url })}
+                  token={token}
+                  label="写真"
+                  width={88}
+                />
+              </View>
             </View>
           ))}
           <Pressable style={styles.addButton} onPress={() => setSteps((prev) => [...prev, emptyStep()])}>
@@ -478,7 +479,11 @@ const styles = StyleSheet.create({
   },
   thumbnailRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  thumbnailFields: {
+    flex: 1,
     gap: 12,
   },
   ingredient: {
@@ -564,6 +569,14 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
+  },
+  stepBody: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+  },
+  stepText: {
+    flex: 1,
   },
   stepHeader: {
     flexDirection: "row",
