@@ -6,11 +6,14 @@ import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { ApiError } from "../../../lib/api";
 import {
+  addCollaborator,
   clampServings,
   createRecipe,
+  getCollaborators,
   getRecipe,
   HEAT_PRESETS,
   moveItem,
+  removeCollaborator,
   TOOL_PRESETS,
   UNITS,
   updateRecipe,
@@ -19,6 +22,8 @@ import {
 } from "../../../lib/api-recipe";
 import { ImageField } from "../../../components/ImageField";
 import { TagInput } from "../../../components/TagInput";
+import { UserPicker } from "../../../components/UserPicker";
+import type { UserSummary } from "../../../lib/api-user";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
 type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
@@ -82,6 +87,8 @@ export default function Write() {
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
   const [unitPickerKey, setUnitPickerKey] = useState<string | null>(null);
+  const [members, setMembers] = useState<UserSummary[]>([]);
+  const [savedMembers, setSavedMembers] = useState<UserSummary[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -99,6 +106,15 @@ export default function Write() {
           setTools(recipe.tools);
           setVisibility(recipe.visibility);
           setIsOwner(recipe.permissions.admin);
+          if (recipe.permissions.admin) {
+            getCollaborators(recipe.id, token!)
+              .then((res) => {
+                if (cancelled) return;
+                setMembers(res.data.collaborators);
+                setSavedMembers(res.data.collaborators);
+              })
+              .catch(() => {});
+          }
           setIngredients(
             recipe.ingredients.length > 0
               ? recipe.ingredients.map((item) => ({
@@ -132,6 +148,14 @@ export default function Write() {
     setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
+  async function syncMembers(recipeId: number, authToken: string) {
+    const has = (list: UserSummary[], user: UserSummary) => list.some((item) => item.user_id === user.user_id);
+    await Promise.allSettled([
+      ...members.filter((user) => !has(savedMembers, user)).map((user) => addCollaborator(recipeId, user.username, authToken)),
+      ...savedMembers.filter((user) => !has(members, user)).map((user) => removeCollaborator(recipeId, user.user_id, authToken)),
+    ]);
+  }
+
   async function handleSubmit() {
     if (!token) {
       router.push("/login");
@@ -163,6 +187,7 @@ export default function Write() {
     setIsSubmitting(true);
     try {
       const res = editingRecipeId ? await updateRecipe(editingRecipeId, input, token) : await createRecipe(input, token);
+      if (isOwner && visibility === "private") await syncMembers(res.data.id, token);
       router.replace(`/tabs/recipe/${res.data.id}`);
     } catch (error) {
       setErrorMessage(saveErrorMessage(error));
@@ -344,15 +369,20 @@ export default function Write() {
         </View>
 
         {isOwner ? (
-          <View style={styles.visibilityRow}>
-            <MaterialIcons name={visibility === "public" ? "public" : "lock"} size={20} color={colors.mutedForest} />
-            <View style={styles.visibilityText}>
-              <Text style={styles.label}>{visibility === "public" ? "公開" : "非公開"}</Text>
-              <Text style={styles.hint}>
-                {visibility === "public" ? "だれでも見られます。" : "自分と共同編集者だけが見られます。"}
-              </Text>
+          <View style={styles.visibility}>
+            <View style={styles.visibilityRow}>
+              <MaterialIcons name={visibility === "public" ? "public" : "lock"} size={20} color={colors.mutedForest} />
+              <View style={styles.visibilityText}>
+                <Text style={styles.label}>{visibility === "public" ? "公開" : "非公開"}</Text>
+                <Text style={styles.hint}>
+                  {visibility === "public" ? "だれでも見られます。" : "自分と、選んだ人だけが見られます。"}
+                </Text>
+              </View>
+              <Switch value={visibility === "public"} onValueChange={(on) => setVisibility(on ? "public" : "private")} />
             </View>
-            <Switch value={visibility === "public"} onValueChange={(on) => setVisibility(on ? "public" : "private")} />
+            {visibility === "private" ? (
+              <UserPicker selected={members} onChange={setMembers} placeholder="見られる人をユーザー名で探す" />
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -596,13 +626,16 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.linenCream,
   },
-  visibilityRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  visibility: {
     gap: 12,
     padding: 14,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
+  },
+  visibilityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
   visibilityText: {
     flex: 1,
