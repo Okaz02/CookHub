@@ -31,6 +31,8 @@ import { confirmAction } from "../../../../lib/confirm";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { RecipeBadges } from "../../../../components/RecipeBadges";
 import { RecipeMembers } from "../../../../components/RecipeMembers";
+import { ListRow } from "../../../../components/ListRow";
+import { Section } from "../../../../components/Section";
 import { Avatar } from "../../../../components/Avatar";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
 import { SegmentedTabs } from "../../../../components/SegmentedTabs";
@@ -325,17 +327,18 @@ export default function RecipeDetailScreen() {
             ) : null}
 
             {recipe.ingredients.length > 0 ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>材料</Text>
-                  {Object.keys(shownUnits).length > 0 ? (
+              <Section
+                title="材料"
+                action={
+                  Object.keys(shownUnits).length > 0 ? (
                     <Pressable onPress={() => setShownUnits({})}>
                       <Text style={styles.link}>元の単位に戻す</Text>
                     </Pressable>
                   ) : hasConvertible ? (
                     <Text style={styles.hint}>分量をタップで単位を切り替え</Text>
-                  ) : null}
-                </View>
+                  ) : null
+                }
+              >
                 <View style={styles.ingredientTable}>
                   {recipe.ingredients.map((item, index) => {
                     const key = item.id ?? String(index);
@@ -362,12 +365,11 @@ export default function RecipeDetailScreen() {
                     );
                   })}
                 </View>
-              </View>
+              </Section>
             ) : null}
 
             {recipe.steps.length > 0 ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>作り方</Text>
+              <Section title="作り方">
                 {recipe.steps.map((step, index) => (
                   <View key={step.id ?? index} style={styles.stepRow}>
                     <View style={styles.stepNumber}>
@@ -379,45 +381,39 @@ export default function RecipeDetailScreen() {
                     </View>
                   </View>
                 ))}
-              </View>
+              </Section>
             ) : null}
           </>
         ) : null}
 
         {tab === "history" ? (
-          <View style={styles.history}>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>変更履歴</Text>
-              {data.commits.slice(0, HISTORY_PREVIEW).map((commit) => (
-                <Pressable
-                  key={commit.sha}
-                  style={styles.listRow}
-                  onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
-                >
-                  <View style={styles.timelineDot} />
-                  <View style={styles.listRowInfo}>
-                    <Text style={styles.listRowTitle}>{commit.message}</Text>
-                    <Text style={styles.meta}>
-                      {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
-                    </Text>
-                  </View>
-                  <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-                </Pressable>
-              ))}
-              {data.commits.length > HISTORY_PREVIEW ? (
+          <Section
+            title="変更履歴"
+            count={data.commits.length}
+            action={
+              data.commits.length > HISTORY_PREVIEW ? (
                 <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)}>
-                  <Text style={styles.link}>すべての変更履歴を見る（{data.commits.length}件）</Text>
+                  <Text style={styles.link}>すべて見る</Text>
                 </Pressable>
-              ) : null}
-            </View>
-          </View>
+              ) : null
+            }
+          >
+            {data.commits.slice(0, HISTORY_PREVIEW).map((commit) => (
+              <ListRow
+                key={commit.sha}
+                title={commit.message}
+                leading={<View style={styles.timelineDot} />}
+                meta={`${commit.author.username ?? "unknown"} ・ ${formatCommitDate(commit.date)}`}
+                onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
+              />
+            ))}
+          </Section>
         ) : null}
 
         {tab === "proposals" ? (
           <View style={styles.history}>
             {isOwner && recipe.is_fork && recipe.parent ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>元のレシピに改良を提案する</Text>
+              <Section title="元のレシピに改良を提案する">
                 <Text style={styles.hint}>
                   このアレンジで変えたところを{recipe.parent.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
                 </Text>
@@ -437,69 +433,55 @@ export default function RecipeDetailScreen() {
                   )}
                 </Pressable>
                 {proposeResult ? <Text style={styles.hint}>{proposeResult}</Text> : null}
-              </View>
+              </Section>
             ) : null}
 
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>
-                {isOwner ? "届いた改良提案" : "改良提案"}
-                {openCount > 0 ? `（返事待ち ${openCount}）` : ""}
-              </Text>
+            <Section
+              title={isOwner ? "届いた改良提案" : "改良提案"}
+              count={data.pullRequests.length}
+              action={openCount > 0 ? <Text style={styles.hint}>返事待ち {openCount}</Text> : null}
+              empty="まだ提案はありません。"
+            >
               {data.pullRequests.map((pullRequest) => (
-                <Pressable
+                <ListRow
                   key={pullRequest.id}
-                  style={styles.listRow}
+                  title={pullRequest.title}
+                  meta={`${formatRelativeTime(pullRequest.created_at)} ・ ${PULL_REQUEST_STATUS_LABEL[pullRequest.status]}`}
                   onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
                 >
-                  <View style={styles.listRowInfo}>
-                    <Text style={styles.listRowTitle}>{pullRequest.title}</Text>
-                    <ProposerSummary proposer={pullRequest.proposer} compact />
-                    <Text style={styles.meta}>
-                      {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-                    </Text>
-                  </View>
-                  <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-                </Pressable>
+                  <ProposerSummary proposer={pullRequest.proposer} compact />
+                </ListRow>
               ))}
-              {data.pullRequests.length === 0 ? <Text style={styles.hint}>まだ提案はありません。</Text> : null}
-            </View>
+            </Section>
           </View>
         ) : null}
 
         {tab === "arrangements" ? (
           <View style={styles.history}>
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>このレシピからのアレンジ（{arrangements.length}）</Text>
+            <Section title="このレシピからのアレンジ" count={arrangements.length} empty="まだアレンジはありません。">
               {arrangements.map((node) => (
-                <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-                  <Avatar user={node.owner} size={28} />
-                  <View style={styles.listRowInfo}>
-                    <Text style={styles.listRowTitle}>{node.title}</Text>
-                    <Text style={styles.meta}>
-                      {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ ♥ {node.stars_count}
-                    </Text>
-                  </View>
-                  <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-                </Pressable>
+                <ListRow
+                  key={node.id}
+                  title={node.title}
+                  leading={<Avatar user={node.owner} size={32} />}
+                  meta={`${node.owner.username} ・ ${VARIANT_LABEL[node.variant]} ・ ♥ ${node.stars_count}`}
+                  onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                />
               ))}
-              {arrangements.length === 0 ? <Text style={styles.hint}>まだアレンジはありません。</Text> : null}
-            </View>
+            </Section>
 
             {otherSetups.length > 0 ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>ほかの人数・環境で作る</Text>
+              <Section title="ほかの人数・環境で作る" count={otherSetups.length}>
                 {otherSetups.map((node) => (
-                  <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-                    <MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />
-                    <View style={styles.listRowInfo}>
-                      <Text style={styles.listRowTitle}>{formatSetup(node) || "指定なし"}</Text>
-                      <Text style={styles.meta}>
-                        {node.title}（{node.owner.username}）
-                      </Text>
-                    </View>
-                  </Pressable>
+                  <ListRow
+                    key={node.id}
+                    title={formatSetup(node) || "指定なし"}
+                    leading={<MaterialIcons name="swap-horiz" size={20} color={colors.mutedForest} />}
+                    meta={`${node.title}（${node.owner.username}）`}
+                    onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                  />
                 ))}
-              </View>
+              </Section>
             ) : null}
           </View>
         ) : null}
@@ -544,11 +526,6 @@ const styles = StyleSheet.create({
   },
   history: {
     gap: 28,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
   },
   servingLinks: {
     flex: 1,
@@ -660,20 +637,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.dustyRose,
   },
-  section: {
-    gap: 10,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
-  subTitle: {
-    marginTop: 6,
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.onSurfaceVariant,
-  },
   hint: {
     fontSize: 12,
     lineHeight: 18,
@@ -737,23 +700,6 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     backgroundColor: colors.mutedForest,
-  },
-  listRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  listRowInfo: {
-    flex: 1,
-    gap: 3,
-  },
-  listRowTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.onSurface,
   },
   input: {
     minHeight: 42,

@@ -1,11 +1,13 @@
 import { useMemo } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { formatRelativeTime, getMyRecipes, getSharedRecipes, type Recipe } from "../../../lib/api-recipe";
 import { RecipeBadges } from "../../../components/RecipeBadges";
+import { ListRow, ListThumbnail } from "../../../components/ListRow";
+import { Section } from "../../../components/Section";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
 export default function PostList() {
@@ -32,30 +34,6 @@ export default function PostList() {
     { title: "共同編集中", recipes: data?.shared ?? [], showOwner: true },
   ];
 
-  function renderRecipe(recipe: Recipe, showOwner: boolean) {
-    return (
-      <Pressable
-        key={recipe.id}
-        style={styles.card}
-        onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-      >
-        {recipe.thumbnail ? (
-          <Image style={styles.thumbnail} source={{ uri: recipe.thumbnail }} />
-        ) : (
-          <View style={styles.thumbnail} />
-        )}
-        <View style={styles.cardInfo}>
-          <Text style={styles.cardTitle}>{recipe.title}</Text>
-          <RecipeBadges recipe={recipe} />
-          <Text style={styles.cardMeta}>
-            {showOwner ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: {formatRelativeTime(recipe.updated_at)}
-          </Text>
-        </View>
-        <MaterialIcons name="edit" size={18} color={colors.outline} />
-      </Pressable>
-    );
-  }
-
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
@@ -68,12 +46,20 @@ export default function PostList() {
 
         {sections.map((section) =>
           section.recipes.length > 0 ? (
-            <View key={section.title} style={styles.section}>
-              <Text style={styles.sectionLabel}>
-                {section.title}（{section.recipes.length}）
-              </Text>
-              {section.recipes.map((recipe) => renderRecipe(recipe, section.showOwner))}
-            </View>
+            <Section key={section.title} title={section.title} count={section.recipes.length}>
+              {section.recipes.map((recipe) => (
+                <ListRow
+                  key={recipe.id}
+                  title={recipe.title}
+                  leading={<ListThumbnail uri={recipe.thumbnail} />}
+                  trailing={<MaterialIcons name="edit" size={18} color={colors.outline} />}
+                  meta={`${section.showOwner ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: ${formatRelativeTime(recipe.updated_at)}`}
+                  onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+                >
+                  <RecipeBadges recipe={recipe} />
+                </ListRow>
+              ))}
+            </Section>
           ) : null
         )}
 
@@ -110,41 +96,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: colors.linenCream,
-  },
-  section: {
-    gap: 10,
-  },
-  sectionLabel: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  thumbnail: {
-    width: 64,
-    height: 64,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  cardInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  cardMeta: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
   },
   empty: {
     fontSize: 12,

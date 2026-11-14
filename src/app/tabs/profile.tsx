@@ -10,6 +10,8 @@ import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/ProfileHeader";
 import { ProfileStatList } from "../../components/ProfileStatList";
 import { ProposerSummary } from "../../components/ProposerSummary";
+import { ListRow } from "../../components/ListRow";
+import { Section } from "../../components/Section";
 import { colors } from "../../theme";
 
 type ProposalKey = "received" | "sent";
@@ -19,14 +21,13 @@ const BIO_MAX = 300;
 function ProposalRow({ pullRequest, showProposer }: { pullRequest: PullRequest; showProposer: boolean }) {
   const router = useRouter();
   return (
-    <Pressable style={styles.listItem} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-      <Text style={styles.listTitle}>{pullRequest.title}</Text>
+    <ListRow
+      title={pullRequest.title}
+      meta={`「${pullRequest.target_title ?? "非公開のレシピ"}」へ ・ ${PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ ${formatRelativeTime(pullRequest.created_at)}`}
+      onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
+    >
       {showProposer ? <ProposerSummary proposer={pullRequest.proposer} compact /> : null}
-      <Text style={styles.listMeta}>
-        「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・{" "}
-        {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
-      </Text>
-    </Pressable>
+    </ListRow>
   );
 }
 
@@ -166,15 +167,14 @@ export default function Profile() {
 
       {isLoading && !data ? <ActivityIndicator color={colors.primary} /> : null}
       {data && proposals ? (
-        <View style={styles.list}>
-          <Text style={styles.listHeading}>{selected === "received" ? "届いた提案" : "送った提案"}</Text>
+        <Section
+          title={selected === "received" ? "届いた提案" : "送った提案"}
+          empty={selected === "received" ? "まだ届いた提案はありません。" : "まだ送った提案はありません。"}
+        >
           {proposals.map((pr) => (
             <ProposalRow key={pr.id} pullRequest={pr} showProposer={selected === "received"} />
           ))}
-          {proposals.length === 0 ? (
-            <Text style={styles.empty}>{selected === "received" ? "まだ届いた提案はありません。" : "まだ送った提案はありません。"}</Text>
-          ) : null}
-        </View>
+        </Section>
       ) : null}
       {data && !proposals ? (
         <ProfileStatList
@@ -260,34 +260,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.error,
     textAlign: "center",
-  },
-  list: {
-    gap: 12,
-  },
-  listHeading: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
-  listItem: {
-    gap: 4,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  listTitle: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  listMeta: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  },
-  empty: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-    textAlign: "center",
-    padding: 20,
   },
 });

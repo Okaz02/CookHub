@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Text, View, Pressable, FlatList, ActivityIndicator, StyleSheet } from "react-native";
+import { Text, View, FlatList, ActivityIndicator, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -7,6 +7,7 @@ import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, getRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
+import { ListRow } from "../../../../../components/ListRow";
 
 export default function RecipeCommits() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,14 +38,11 @@ export default function RecipeCommits() {
         keyExtractor={(item) => item.sha}
         ListEmptyComponent={<Text style={styles.emptyText}>まだ変更履歴がありません。</Text>}
         renderItem={({ item }) => (
-          <Pressable
-            style={styles.commitRow}
-            onPress={() => router.push(`/tabs/recipe/${recipeId}/commits/${item.sha}`)}
-          >
-            <MaterialIcons name="commit" size={18} color={colors.mutedForest} />
-            <View style={styles.commitInfo}>
-              <Text style={styles.commitMessage}>{item.message}</Text>
-              <Text style={styles.commitMeta}>
+          <ListRow
+            title={item.message}
+            leading={<MaterialIcons name="commit" size={18} color={colors.mutedForest} />}
+            meta={
+              <>
                 {item.author.username ? (
                   <Text style={styles.authorLink} onPress={() => router.push(`/tabs/user/${item.author.username}`)}>
                     {item.author.username}
@@ -53,10 +51,10 @@ export default function RecipeCommits() {
                   "unknown"
                 )}{" "}
                 ・ {formatCommitDate(item.date)}
-              </Text>
-            </View>
-            <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-          </Pressable>
+              </>
+            }
+            onPress={() => router.push(`/tabs/recipe/${recipeId}/commits/${item.sha}`)}
+          />
         )}
       />
     </View>
@@ -89,30 +87,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   list: {
-    padding: 16,
-    gap: 8,
-  },
-  commitRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    padding: 20,
     gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  commitInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  commitMessage: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  commitMeta: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
 });

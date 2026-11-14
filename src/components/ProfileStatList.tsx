@@ -1,9 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../theme";
 import type { Recipe } from "../lib/api-recipe";
 import type { UserSummary } from "../lib/api-user";
 import type { ProfileStat } from "./ProfileHeader";
 import { RecipeCard } from "./RecipeCard";
+import { Section } from "./Section";
 import { UserList } from "./UserList";
 
 const TITLES: Record<ProfileStat, string> = {
@@ -37,31 +36,11 @@ function recipesFor(stat: ProfileStat, recipes: Recipe[]): Recipe[] {
 
 export function ProfileStatList({ stat, recipes, followers, following }: Props) {
   const users = stat === "followers" ? followers : stat === "following" ? following : null;
-  const shown = users ? [] : recipesFor(stat, recipes);
-  const isEmpty = users ? users.length === 0 : shown.length === 0;
-
   return (
-    <View style={styles.list}>
-      <Text style={styles.title}>{TITLES[stat]}</Text>
-      {users ? <UserList users={users} /> : shown.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
-      {isEmpty ? <Text style={styles.empty}>{EMPTY[stat]}</Text> : null}
-    </View>
+    <Section title={TITLES[stat]} empty={EMPTY[stat]}>
+      {users
+        ? users.length > 0 && <UserList users={users} />
+        : recipesFor(stat, recipes).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
+    </Section>
   );
 }
-
-const styles = StyleSheet.create({
-  list: {
-    gap: 12,
-  },
-  title: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
-  empty: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-    textAlign: "center",
-    padding: 20,
-  },
-});
