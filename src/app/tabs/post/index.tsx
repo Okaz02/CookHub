@@ -58,10 +58,6 @@ export default function PostList() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>投稿</Text>
-      </View>
-
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Pressable style={styles.newButton} onPress={() => router.push("/tabs/post/write")}>
           <MaterialIcons name="add" size={20} color={colors.linenCream} />
@@ -94,31 +90,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface,
   },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.primary,
-  },
   scroll: {
     flex: 1,
   },
   content: {
-    gap: 20,
-    padding: 16,
+    gap: 24,
+    padding: 20,
   },
   newButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 12,
-    borderRadius: 8,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: colors.roastedBean,
   },
   newButtonText: {
@@ -130,7 +115,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionLabel: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "700",
     color: colors.roastedBean,
   },
@@ -138,29 +123,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceContainerLow,
   },
   thumbnail: {
-    width: 56,
-    height: 56,
-    borderRadius: 10,
-    backgroundColor: colors.surfaceContainer,
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceContainerHigh,
   },
   cardInfo: {
     flex: 1,
     gap: 4,
   },
   cardTitle: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: "600",
     color: colors.onSurface,
   },
   cardMeta: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
   empty: {
