@@ -200,7 +200,9 @@ export default function RecipeDetailScreen() {
   }
 
   const isOwner = recipe.permissions.admin;
-  const isMember = recipe.permissions.push;
+  const canEdit = recipe.permissions.push;
+  // Only members can open a private recipe, so pull there means a view-only member.
+  const isMember = canEdit || (recipe.visibility === "private" && recipe.permissions.pull);
   const arrangements = data.familyNodes.filter((node) => node.tree_parent_id === recipe.id);
   const currentSetup = formatSetup(recipe);
   const otherSetups = data.familyNodes.filter((node) => node.id !== recipe.id && formatSetup(node) !== currentSetup);
@@ -249,7 +251,7 @@ export default function RecipeDetailScreen() {
             active={recipe.starred}
             disabled={isStarring}
           />
-          {isMember ? (
+          {canEdit ? (
             <IconAction
               icon="edit"
               label="編集"
@@ -270,6 +272,7 @@ export default function RecipeDetailScreen() {
             <RecipeMembers
               recipeId={recipe.id}
               token={token}
+              visibility={recipe.visibility}
               currentUserId={account?.user_id ?? null}
               isOwner={isOwner}
               onLeft={() => router.replace("/tabs/post")}

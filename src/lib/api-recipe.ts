@@ -108,7 +108,10 @@ export type RecipeInput = Partial<RecipeContent> & {
     commit_message?: string;
 };
 
+export type CollaboratorRole = "editor" | "viewer";
+
 export type Collaborator = Owner & {
+    role: CollaboratorRole;
     created_at: string;
 };
 
@@ -186,8 +189,11 @@ export const forkRecipe = (id: number, token: string) => send<RecipeDetail>("POS
 export const getCollaborators = (id: number, token: string) =>
     get<{ owner: Owner; collaborators: Collaborator[] }>(`/api/recipes/${id}/collaborators`, token);
 
-export const addCollaborator = (id: number, username: string, token: string) =>
-    send<Collaborator>("POST", `/api/recipes/${id}/collaborators`, token, { username });
+export const addCollaborator = (id: number, username: string, role: CollaboratorRole, token: string) =>
+    send<Collaborator>("POST", `/api/recipes/${id}/collaborators`, token, { username, role });
+
+export const setCollaboratorRole = (id: number, userId: number, role: CollaboratorRole, token: string) =>
+    send<{ user_id: number; role: CollaboratorRole }>("PATCH", `/api/recipes/${id}/collaborators/${userId}`, token, { role });
 
 export const removeCollaborator = (id: number, userId: number, token: string) =>
     send<{ user_id: number }>("DELETE", `/api/recipes/${id}/collaborators/${userId}`, token);

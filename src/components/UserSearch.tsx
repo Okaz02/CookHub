@@ -10,12 +10,13 @@ const SUGGESTION_LIMIT = 8;
 const DEBOUNCE_MS = 250;
 
 type Props = {
-  selected: UserSummary[];
-  onChange: (selected: UserSummary[]) => void;
+  excludeIds: number[];
+  onPick: (user: UserSummary) => void;
   placeholder: string;
 };
 
-export function UserPicker({ selected, onChange, placeholder }: Props) {
+// Suggests people you follow until a name is typed.
+export function UserSearch({ excludeIds, onPick, placeholder }: Props) {
   const { account } = useAuth();
   const [text, setText] = useState("");
   const [following, setFollowing] = useState<UserSummary[]>([]);
@@ -47,35 +48,19 @@ export function UserPicker({ selected, onChange, placeholder }: Props) {
     };
   }, [typed]);
 
-  const selectedIds = new Set(selected.map((user) => user.user_id));
   const suggestions = (typed ? found : following)
-    .filter((user) => user.user_id !== account?.user_id && !selectedIds.has(user.user_id))
+    .filter((user) => user.user_id !== account?.user_id && !excludeIds.includes(user.user_id))
     .slice(0, SUGGESTION_LIMIT);
 
-  function add(user: UserSummary) {
-    onChange([...selected, user]);
+  function pick(user: UserSummary) {
+    onPick(user);
     setText("");
   }
 
   return (
     <View style={styles.container}>
-      {selected.length > 0 ? (
-        <View style={styles.chips}>
-          {selected.map((user) => (
-            <Pressable
-              key={user.user_id}
-              style={[styles.chip, styles.selected]}
-              onPress={() => onChange(selected.filter((item) => item.user_id !== user.user_id))}
-            >
-              <Avatar user={user} size={18} />
-              <Text style={styles.selectedText}>{user.username}</Text>
-              <MaterialIcons name="close" size={14} color={colors.linenCream} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
       <View style={styles.inputRow}>
-        <MaterialIcons name="person-search" size={16} color={colors.outline} />
+        <MaterialIcons name="person-add-alt" size={16} color={colors.outline} />
         <TextInput
           style={styles.input}
           value={text}
@@ -89,7 +74,7 @@ export function UserPicker({ selected, onChange, placeholder }: Props) {
       {suggestions.length > 0 ? (
         <View style={styles.chips}>
           {suggestions.map((user) => (
-            <Pressable key={user.user_id} style={styles.chip} onPress={() => add(user)}>
+            <Pressable key={user.user_id} style={styles.chip} onPress={() => pick(user)}>
               <Avatar user={user} size={18} />
               <Text style={styles.chipText}>{user.username}</Text>
               <MaterialIcons name="add" size={14} color={colors.onSurfaceVariant} />
@@ -128,19 +113,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.onSurface,
   },
-  selected: {
-    backgroundColor: colors.roastedBean,
-    borderColor: colors.roastedBean,
-  },
-  selectedText: {
-    fontSize: 12,
-    color: colors.linenCream,
-  },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    height: 36,
+    height: 40,
     paddingHorizontal: 10,
     borderRadius: 10,
     borderWidth: 1,

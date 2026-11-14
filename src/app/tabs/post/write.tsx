@@ -14,6 +14,7 @@ import {
   HEAT_PRESETS,
   moveItem,
   removeCollaborator,
+  setCollaboratorRole,
   TOOL_PRESETS,
   UNITS,
   updateRecipe,
@@ -22,8 +23,7 @@ import {
 } from "../../../lib/api-recipe";
 import { ImageField } from "../../../components/ImageField";
 import { TagInput } from "../../../components/TagInput";
-import { UserPicker } from "../../../components/UserPicker";
-import type { UserSummary } from "../../../lib/api-user";
+import { MemberAccess, type Member } from "../../../components/MemberAccess";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
 type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
@@ -69,7 +69,7 @@ export default function Write() {
   const router = useRouter();
   const { id: recipeIdParam } = useLocalSearchParams<{ id?: string }>();
   const editingRecipeId = recipeIdParam ? Number(recipeIdParam) : null;
-  const { token } = useAuth();
+  const { token, account } = useAuth();
 
   const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -87,8 +87,8 @@ export default function Write() {
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
   const [unitPickerKey, setUnitPickerKey] = useState<string | null>(null);
-  const [members, setMembers] = useState<UserSummary[]>([]);
-  const [savedMembers, setSavedMembers] = useState<UserSummary[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [savedMembers, setSavedMembers] = useState<Member[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -149,10 +149,17 @@ export default function Write() {
   }
 
   async function syncMembers(recipeId: number, authToken: string) {
-    const has = (list: UserSummary[], user: UserSummary) => list.some((item) => item.user_id === user.user_id);
+    const find = (list: Member[], member: Member) => list.find((item) => item.user_id === member.user_id);
     await Promise.allSettled([
-      ...members.filter((user) => !has(savedMembers, user)).map((user) => addCollaborator(recipeId, user.username, authToken)),
-      ...savedMembers.filter((user) => !has(members, user)).map((user) => removeCollaborator(recipeId, user.user_id, authToken)),
+      ...members.map((member) => {
+        const saved = find(savedMembers, member);
+        if (!saved) return addCollaborator(recipeId, member.username, member.role, authToken);
+        if (saved.role !== member.role) return setCollaboratorRole(recipeId, member.user_id, member.role, authToken);
+        return null;
+      }),
+      ...savedMembers
+        .filter((member) => !find(members, member))
+        .map((member) => removeCollaborator(recipeId, member.user_id, authToken)),
     ]);
   }
 
@@ -187,7 +194,7 @@ export default function Write() {
     setIsSubmitting(true);
     try {
       const res = editingRecipeId ? await updateRecipe(editingRecipeId, input, token) : await createRecipe(input, token);
-      if (isOwner && visibility === "private") await syncMembers(res.data.id, token);
+      if (isOwner) await syncMembers(res.data.id, token);
       router.replace(`/tabs/recipe/${res.data.id}`);
     } catch (error) {
       setErrorMessage(saveErrorMessage(error));
@@ -375,14 +382,23 @@ export default function Write() {
               <View style={styles.visibilityText}>
                 <Text style={styles.label}>{visibility === "public" ? "公開" : "非公開"}</Text>
                 <Text style={styles.hint}>
-                  {visibility === "public" ? "だれでも見られます。" : "自分と、選んだ人だけが見られます。"}
+                  {visibility === "public" ? "だれでも見られます。" : "自分と、ここにいる人だけが見られます。"}
                 </Text>
               </View>
               <Switch value={visibility === "public"} onValueChange={(on) => setVisibility(on ? "public" : "private")} />
             </View>
-            {visibility === "private" ? (
-              <UserPicker selected={members} onChange={setMembers} placeholder="見られる人をユーザー名で探す" />
-            ) : null}
+            <MemberAccess
+              owner={account}
+              members={members}
+              visibility={visibility}
+              currentUserId={account?.user_id ?? null}
+              canManage
+              onAdd={(user, role) => setMembers((prev) => [...prev, { ...user, avatar_url: user.avatar_url ?? null, role }])}
+              onChangeRole={(member, role) =>
+                setMembers((prev) => prev.map((item) => (item.user_id === member.user_id ? { ...item, role } : item)))
+              }
+              onRemove={(member) => setMembers((prev) => prev.filter((item) => item.user_id !== member.user_id))}
+            />
           </View>
         ) : null}
       </ScrollView>
