@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
+import { RemoteImage } from "./RemoteImage";
 
 type Props = {
   title: string;
@@ -38,7 +39,7 @@ export function ListRow({ title, meta, leading, trailing, children, onPress }: P
 }
 
 export function ListThumbnail({ uri }: { uri: string | null }) {
-  return uri ? <Image style={styles.thumbnail} source={{ uri }} /> : <View style={styles.thumbnail} />;
+  return <RemoteImage uri={uri} style={styles.thumbnail} fallback="box" />;
 }
 
 const styles = StyleSheet.create({
@@ -67,6 +68,5 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 12,
-    backgroundColor: colors.surfaceContainerHigh,
   },
 });

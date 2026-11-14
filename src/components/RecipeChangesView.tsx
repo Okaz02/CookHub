@@ -1,5 +1,6 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
+import { RemoteImage } from "./RemoteImage";
 import type { DiffRow, RecipeChanges } from "../lib/api-recipe";
 
 const DIFF_LABEL: Record<DiffRow["diff_type"], string> = {
@@ -47,8 +48,8 @@ function formatValue(field: string, value: unknown) {
 }
 
 function Value({ field, value, style }: { field: string; value: string; style?: object }) {
-  if (IMAGE_FIELDS.has(field) && value) {
-    return <Image style={styles.image} source={{ uri: value }} />;
+  if (IMAGE_FIELDS.has(field)) {
+    return <RemoteImage uri={value} style={styles.image} fallback={<Text style={[styles.fieldValue, style]}>なし</Text>} />;
   }
   return <Text style={[styles.fieldValue, style]}>{value}</Text>;
 }

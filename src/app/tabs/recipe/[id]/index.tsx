@@ -1,5 +1,5 @@
 import { useCallback, useState, type ComponentProps } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -32,6 +32,7 @@ import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { RecipeBadges } from "../../../../components/RecipeBadges";
 import { RecipeMembers } from "../../../../components/RecipeMembers";
 import { ListRow } from "../../../../components/ListRow";
+import { RemoteImage } from "../../../../components/RemoteImage";
 import { Section } from "../../../../components/Section";
 import { Avatar } from "../../../../components/Avatar";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
@@ -225,7 +226,7 @@ export default function RecipeDetailScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: recipe.title }} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        {recipe.thumbnail ? <Image style={styles.thumbnail} source={{ uri: recipe.thumbnail }} /> : null}
+        <RemoteImage uri={recipe.thumbnail} style={styles.thumbnail} />
 
         <View style={styles.headerBlock}>
           <Text style={styles.title}>{recipe.title}</Text>
@@ -377,7 +378,7 @@ export default function RecipeDetailScreen() {
                     </View>
                     <View style={styles.stepBody}>
                       <Text style={styles.stepText}>{step.body}</Text>
-                      {step.image_url ? <Image style={styles.stepImage} source={{ uri: step.image_url }} /> : null}
+                      <RemoteImage uri={step.image_url} style={styles.stepImage} />
                     </View>
                   </View>
                 ))}

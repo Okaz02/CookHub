@@ -1,10 +1,11 @@
 import type { ComponentProps } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, textStyles } from "../theme";
 import { formatRelativeTime, type Recipe } from "../lib/api-recipe";
 import { Avatar } from "./Avatar";
+import { RemoteImage } from "./RemoteImage";
 
 type IconName = ComponentProps<typeof MaterialIcons>["name"];
 
@@ -19,7 +20,7 @@ export function RecipeCard({ recipe, width }: Props) {
   return (
     <Pressable style={[styles.card, width !== undefined && { width }]} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
       <View style={styles.image}>
-        {recipe.thumbnail ? <Image style={StyleSheet.absoluteFill} source={{ uri: recipe.thumbnail }} /> : null}
+        <RemoteImage uri={recipe.thumbnail} style={StyleSheet.absoluteFill} fallback="box" />
         <View style={styles.marks}>
           {recipe.is_fork ? <Mark icon="fork-right" label="アレンジ" /> : null}
           {recipe.visibility === "private" ? <Mark icon="lock" label="非公開" /> : null}
@@ -76,7 +77,6 @@ const styles = StyleSheet.create({
   },
   image: {
     height: 150,
-    backgroundColor: colors.surfaceContainerHigh,
   },
   marks: {
     position: "absolute",

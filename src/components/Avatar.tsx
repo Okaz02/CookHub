@@ -1,5 +1,6 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
+import { RemoteImage } from "./RemoteImage";
 
 type Props = {
   user: { username: string; avatar_url: string | null };
@@ -8,13 +9,16 @@ type Props = {
 
 export function Avatar({ user, size = 32 }: Props) {
   const shape = { width: size, height: size, borderRadius: size / 2 };
-  if (user.avatar_url) {
-    return <Image style={[styles.image, shape]} source={{ uri: user.avatar_url }} />;
-  }
   return (
-    <View style={[styles.placeholder, shape]}>
-      <Text style={[styles.initial, { fontSize: size * 0.45 }]}>{user.username.slice(0, 1).toUpperCase()}</Text>
-    </View>
+    <RemoteImage
+      uri={user.avatar_url}
+      style={[styles.image, shape]}
+      fallback={
+        <View style={[styles.placeholder, shape]}>
+          <Text style={[styles.initial, { fontSize: size * 0.45 }]}>{user.username.slice(0, 1).toUpperCase()}</Text>
+        </View>
+      }
+    />
   );
 }
 

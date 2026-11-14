@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
 import { uploadImage } from "../lib/api-user";
+import { RemoteImage } from "./RemoteImage";
 
 type Props = {
   value: string | null;
@@ -42,7 +43,7 @@ export function ImageField({ value, onChange, token, label, aspect = [4, 3], wid
   return (
     <View style={[{ width }, style]}>
       <Pressable style={[styles.frame, { aspectRatio: aspect[0] / aspect[1] }]} onPress={pick} disabled={isUploading}>
-        {value ? <Image style={StyleSheet.absoluteFill} source={{ uri: value }} /> : null}
+        <RemoteImage uri={value} style={StyleSheet.absoluteFill} />
         {isUploading ? (
           <ActivityIndicator color={colors.roastedBean} />
         ) : value ? null : (
