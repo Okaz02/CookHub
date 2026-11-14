@@ -37,7 +37,7 @@ import { SegmentedTabs } from "../../../../components/SegmentedTabs";
 import { SharePanel } from "../../../../components/SharePanel";
 
 type IconName = ComponentProps<typeof MaterialIcons>["name"];
-type TabKey = "recipe" | "history";
+type TabKey = "recipe" | "history" | "proposals" | "arrangements";
 
 const HISTORY_PREVIEW = 5;
 
@@ -205,14 +205,18 @@ export default function RecipeDetailScreen() {
   const isMember = canEdit || (recipe.visibility === "private" && recipe.permissions.pull);
   const arrangements = data.familyNodes.filter((node) => node.tree_parent_id === recipe.id);
   const currentSetup = formatSetup(recipe);
-  const otherSetups = data.familyNodes.filter((node) => node.id !== recipe.id && formatSetup(node) !== currentSetup);
+  const otherSetups = data.familyNodes.filter(
+    (node) => node.id !== recipe.id && node.tree_parent_id !== recipe.id && formatSetup(node) !== currentSetup
+  );
   const servingVariants = otherServings(data.familyNodes, recipe);
   const openCount = data.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
   const hasConvertible = recipe.ingredients.some(convertible);
   const togglePanel = (next: "share" | "members") => setPanel((current) => (current === next ? null : next));
   const tabs: { key: TabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
-    { key: "history", label: `歩み（${data.commits.length}）${openCount > 0 ? ` ・提案${openCount}` : ""}` },
+    { key: "history", label: `歩み ${data.commits.length}` },
+    { key: "proposals", label: openCount > 0 ? `提案 ${openCount}` : "提案" },
+    { key: "arrangements", label: `アレンジ ${arrangements.length + otherSetups.length}` },
   ];
 
   return (
@@ -378,7 +382,9 @@ export default function RecipeDetailScreen() {
               </View>
             ) : null}
           </>
-        ) : (
+        ) : null}
+
+        {tab === "history" ? (
           <View style={styles.history}>
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>変更履歴</Text>
@@ -404,7 +410,11 @@ export default function RecipeDetailScreen() {
                 </Pressable>
               ) : null}
             </View>
+          </View>
+        ) : null}
 
+        {tab === "proposals" ? (
+          <View style={styles.history}>
             {isOwner && recipe.is_fork && recipe.parent ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>元のレシピに改良を提案する</Text>
@@ -453,7 +463,11 @@ export default function RecipeDetailScreen() {
               ))}
               {data.pullRequests.length === 0 ? <Text style={styles.hint}>まだ提案はありません。</Text> : null}
             </View>
+          </View>
+        ) : null}
 
+        {tab === "arrangements" ? (
+          <View style={styles.history}>
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>このレシピからのアレンジ（{arrangements.length}）</Text>
               {arrangements.map((node) => (
@@ -468,26 +482,27 @@ export default function RecipeDetailScreen() {
                   <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
                 </Pressable>
               ))}
-              {otherSetups.length > 0 ? (
-                <>
-                  <Text style={styles.subTitle}>ほかの人数・環境で作る</Text>
-                  {otherSetups.map((node) => (
-                    <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-                      <MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />
-                      <View style={styles.listRowInfo}>
-                        <Text style={styles.listRowTitle}>{formatSetup(node) || "指定なし"}</Text>
-                        <Text style={styles.meta}>
-                          {node.title}（{node.owner.username}）
-                        </Text>
-                      </View>
-                    </Pressable>
-                  ))}
-                </>
-              ) : null}
+              {arrangements.length === 0 ? <Text style={styles.hint}>まだアレンジはありません。</Text> : null}
             </View>
 
+            {otherSetups.length > 0 ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>ほかの人数・環境で作る</Text>
+                {otherSetups.map((node) => (
+                  <Pressable key={node.id} style={styles.listRow} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+                    <MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />
+                    <View style={styles.listRowInfo}>
+                      <Text style={styles.listRowTitle}>{formatSetup(node) || "指定なし"}</Text>
+                      <Text style={styles.meta}>
+                        {node.title}（{node.owner.username}）
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
-        )}
+        ) : null}
       </ScrollView>
     </View>
   );
