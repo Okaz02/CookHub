@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -7,23 +7,14 @@ import { formatRelativeTime, getMyRecipes } from "../../lib/api-recipe";
 import { getMyPullRequests, getReceivedPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../lib/api-pull-request";
 import { getFollowers, getFollowing, getUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { RecipeCard } from "../../components/RecipeCard";
 import { ProfileHeader, type ProfileStat } from "../../components/ProfileHeader";
-import { UserList } from "../../components/UserList";
+import { ProfileStatList } from "../../components/ProfileStatList";
 import { ProposerSummary } from "../../components/ProposerSummary";
-import { SegmentedTabs } from "../../components/SegmentedTabs";
 import { colors } from "../../theme";
 
-type TabKey = "recipes" | "arrangements" | "received" | "sent" | "followers" | "following";
+type ProposalKey = "received" | "sent";
 
 const BIO_MAX = 300;
-
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "recipes", label: "レシピ" },
-  { key: "arrangements", label: "アレンジ" },
-  { key: "received", label: "届いた提案" },
-  { key: "sent", label: "送った提案" },
-];
 
 function ProposalRow({ pullRequest, showProposer }: { pullRequest: PullRequest; showProposer: boolean }) {
   const router = useRouter();
@@ -42,7 +33,7 @@ function ProposalRow({ pullRequest, showProposer }: { pullRequest: PullRequest; 
 export default function Profile() {
   const router = useRouter();
   const { account, token, signOut, replaceAccount } = useAuth();
-  const [tab, setTab] = useState<TabKey>("recipes");
+  const [selected, setSelected] = useState<ProfileStat | ProposalKey>("recipes");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [bioDraft, setBioDraft] = useState<string | null>(null);
@@ -113,41 +104,27 @@ export default function Profile() {
 
   if (!account) return null;
 
-  const recipes = data?.recipes ?? [];
-  const lists: Record<TabKey, ReactElement[]> = {
-    recipes: recipes.filter((recipe) => !recipe.is_fork).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />),
-    arrangements: recipes.filter((recipe) => recipe.is_fork).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />),
-    received: (data?.received ?? []).map((pr) => <ProposalRow key={pr.id} pullRequest={pr} showProposer />),
-    sent: (data?.sent ?? []).map((pr) => <ProposalRow key={pr.id} pullRequest={pr} showProposer={false} />),
-    followers: [<UserList key="followers" users={data?.followers ?? []} />],
-    following: [<UserList key="following" users={data?.following ?? []} />],
-  };
-  const isEmpty: Record<TabKey, boolean> = {
-    recipes: lists.recipes.length === 0,
-    arrangements: lists.arrangements.length === 0,
-    received: lists.received.length === 0,
-    sent: lists.sent.length === 0,
-    followers: (data?.followers ?? []).length === 0,
-    following: (data?.following ?? []).length === 0,
-  };
-  const emptyText: Record<TabKey, string> = {
-    recipes: "まだレシピがありません。",
-    arrangements: "まだアレンジしたレシピがありません。",
-    received: "まだ届いた提案はありません。",
-    sent: "まだ送った提案はありません。",
-    followers: "まだフォロワーはいません。",
-    following: "まだだれもフォローしていません。",
-  };
   const profile = data?.profile ?? account;
+  const received = data?.received ?? [];
+  const sent = data?.sent ?? [];
+  const proposals = selected === "received" ? received : selected === "sent" ? sent : null;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Pressable style={styles.kitchenLink} onPress={() => router.push("/tabs/kitchens")}>
+        <Text style={styles.kitchenLinkText}>マイキッチン（自分の調理環境）を管理</Text>
+      </Pressable>
+
       <ProfileHeader
         profile={bioDraft === null ? profile : { ...profile, bio: null }}
         onPressAvatar={changeAvatar}
         isAvatarBusy={isAvatarBusy}
-        activeStat={tab === "received" || tab === "sent" ? null : tab}
-        onPressStat={(stat: ProfileStat) => stat !== "stars" && setTab(stat)}
+        active={selected}
+        onSelect={setSelected}
+        extraStats={[
+          { key: "received" as const, label: "届いた提案", value: received.length },
+          { key: "sent" as const, label: "送った提案", value: sent.length },
+        ]}
         action={
           <Pressable onPress={handleSignOut}>
             <Text style={styles.signOut}>ログアウト</Text>
@@ -187,16 +164,26 @@ export default function Profile() {
       />
       {message ? <Text style={styles.error}>{message}</Text> : null}
 
-      <Pressable style={styles.kitchenLink} onPress={() => router.push("/tabs/kitchens")}>
-        <Text style={styles.kitchenLinkText}>マイキッチン（自分の調理環境）を管理</Text>
-      </Pressable>
-
-      <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
       {isLoading && !data ? <ActivityIndicator color={colors.primary} /> : null}
-      <View style={styles.list}>
-        {lists[tab]}
-        {data && isEmpty[tab] ? <Text style={styles.empty}>{emptyText[tab]}</Text> : null}
-      </View>
+      {data && proposals ? (
+        <View style={styles.list}>
+          <Text style={styles.listHeading}>{selected === "received" ? "届いた提案" : "送った提案"}</Text>
+          {proposals.map((pr) => (
+            <ProposalRow key={pr.id} pullRequest={pr} showProposer={selected === "received"} />
+          ))}
+          {proposals.length === 0 ? (
+            <Text style={styles.empty}>{selected === "received" ? "まだ届いた提案はありません。" : "まだ送った提案はありません。"}</Text>
+          ) : null}
+        </View>
+      ) : null}
+      {data && !proposals ? (
+        <ProfileStatList
+          stat={selected as ProfileStat}
+          recipes={data.recipes}
+          followers={data.followers}
+          following={data.following}
+        />
+      ) : null}
     </ScrollView>
   );
 }
@@ -275,7 +262,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   list: {
-    gap: 16,
+    gap: 12,
+  },
+  listHeading: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.roastedBean,
   },
   listItem: {
     gap: 4,

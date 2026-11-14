@@ -6,27 +6,16 @@ import { useAuth } from "../../../context/AuthContext";
 import { getFollowers, getFollowing, getUserProfile, getUserRecipes, setFollowing } from "../../../lib/api-user";
 import { errorStatus } from "../../../lib/api";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
-import { RecipeCard } from "../../../components/RecipeCard";
-import { ProfileHeader } from "../../../components/ProfileHeader";
-import { SegmentedTabs } from "../../../components/SegmentedTabs";
-import { UserList } from "../../../components/UserList";
+import { ProfileHeader, type ProfileStat } from "../../../components/ProfileHeader";
+import { ProfileStatList } from "../../../components/ProfileStatList";
 import { colors } from "../../../theme";
-
-type TabKey = "recipes" | "arrangements" | "followers" | "following";
-
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "recipes", label: "レシピ" },
-  { key: "arrangements", label: "アレンジ" },
-  { key: "followers", label: "フォロワー" },
-  { key: "following", label: "フォロー中" },
-];
 
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
   const { token, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
-  const [tab, setTab] = useState<TabKey>("recipes");
+  const [stat, setStat] = useState<ProfileStat>("recipes");
 
   const fetchUser = useCallback(
     () =>
@@ -86,15 +75,14 @@ export default function UserPage() {
   }
 
   const following = data.profile.followed_by_viewer;
-  const recipes = data.recipes.filter((recipe) => (tab === "arrangements" ? recipe.is_fork : !recipe.is_fork));
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: username }} />
       <ProfileHeader
         profile={data.profile}
-        activeStat={tab}
-        onPressStat={(stat) => stat !== "stars" && setTab(stat)}
+        active={stat}
+        onSelect={setStat}
         action={
           isSelf ? null : (
             <Pressable
@@ -107,19 +95,7 @@ export default function UserPage() {
           )
         }
       />
-      <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
-      {tab === "followers" ? <UserList users={data.followers} empty="まだフォロワーはいません。" /> : null}
-      {tab === "following" ? <UserList users={data.following} empty="まだだれもフォローしていません。" /> : null}
-      {tab === "recipes" || tab === "arrangements" ? (
-        <>
-          {recipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} />
-          ))}
-          {recipes.length === 0 ? (
-            <Text style={styles.empty}>{tab === "recipes" ? "公開しているレシピはまだありません。" : "公開しているアレンジはまだありません。"}</Text>
-          ) : null}
-        </>
-      ) : null}
+      <ProfileStatList stat={stat} recipes={data.recipes} followers={data.followers} following={data.following} />
     </ScrollView>
   );
 }
@@ -160,10 +136,5 @@ const styles = StyleSheet.create({
   },
   followingText: {
     color: colors.roastedBean,
-  },
-  empty: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-    textAlign: "center",
   },
 });

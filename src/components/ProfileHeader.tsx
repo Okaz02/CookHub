@@ -7,17 +7,30 @@ import { Avatar } from "./Avatar";
 
 export type ProfileStat = "recipes" | "arrangements" | "stars" | "followers" | "following";
 
-type Props = {
+export type ExtraStat<K extends string> = { key: K; label: string; value: number };
+
+type Props<K extends string> = {
   profile: Pick<UserProfile, "username" | "avatar_url"> & Partial<UserProfile>;
   onPressAvatar?: () => void;
   isAvatarBusy?: boolean;
   action?: ReactNode;
   bioFooter?: ReactNode;
-  activeStat?: ProfileStat | null;
-  onPressStat?: (stat: ProfileStat) => void;
+  active: NoInfer<ProfileStat | K>;
+  onSelect: (key: NoInfer<ProfileStat | K>) => void;
+  extraStats?: ExtraStat<K>[];
 };
 
-export function ProfileHeader({ profile, onPressAvatar, isAvatarBusy = false, action, bioFooter, activeStat, onPressStat }: Props) {
+// The stats double as the switch for the list shown below the header.
+export function ProfileHeader<K extends string = never>({
+  profile,
+  onPressAvatar,
+  isAvatarBusy = false,
+  action,
+  bioFooter,
+  active,
+  onSelect,
+  extraStats = [],
+}: Props<K>) {
   const stats: { key: ProfileStat; label: string; value: number | undefined }[] = [
     { key: "recipes", label: "レシピ", value: profile.recipes_count },
     { key: "arrangements", label: "アレンジ", value: profile.arrangements_count },
@@ -47,18 +60,31 @@ export function ProfileHeader({ profile, onPressAvatar, isAvatarBusy = false, ac
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
       {bioFooter}
       <View style={styles.stats}>
-        {stats.map((stat) => (
-          <Pressable
-            key={stat.key}
-            style={[styles.stat, stat.key === activeStat && styles.statActive]}
-            onPress={() => onPressStat?.(stat.key)}
-            disabled={!onPressStat || stat.key === "stars"}
-          >
-            <Text style={styles.statValue}>{stat.value ?? "-"}</Text>
-            <Text style={styles.statLabel}>{stat.label}</Text>
-          </Pressable>
-        ))}
+        {stats.map((stat) => {
+          const selected = stat.key === active;
+          return (
+            <Pressable key={stat.key} style={styles.stat} onPress={() => onSelect(stat.key)}>
+              <Text style={[styles.statValue, selected && styles.selectedText]}>{stat.value ?? "-"}</Text>
+              <Text style={[styles.statLabel, selected && styles.selectedText]}>{stat.label}</Text>
+              <View style={[styles.indicator, selected && styles.indicatorActive]} />
+            </Pressable>
+          );
+        })}
       </View>
+      {extraStats.length > 0 ? (
+        <View style={styles.extras}>
+          {extraStats.map((stat) => {
+            const selected = stat.key === active;
+            return (
+              <Pressable key={stat.key} style={[styles.extra, selected && styles.extraActive]} onPress={() => onSelect(stat.key)}>
+                <Text style={[styles.extraText, selected && styles.extraTextActive]}>
+                  {stat.label} {stat.value}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -104,11 +130,8 @@ const styles = StyleSheet.create({
   stat: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  statActive: {
-    backgroundColor: colors.surfaceContainerHigh,
+    gap: 2,
+    paddingTop: 4,
   },
   statValue: {
     fontSize: 16,
@@ -118,5 +141,41 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 10,
     color: colors.onSurfaceVariant,
+  },
+  selectedText: {
+    color: colors.roastedBean,
+    fontWeight: "700",
+  },
+  indicator: {
+    width: 24,
+    height: 3,
+    marginTop: 4,
+    borderRadius: 2,
+  },
+  indicatorActive: {
+    backgroundColor: colors.roastedBean,
+  },
+  extras: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  extra: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+  },
+  extraActive: {
+    borderColor: colors.roastedBean,
+    backgroundColor: colors.roastedBean,
+  },
+  extraText: {
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+  },
+  extraTextActive: {
+    color: colors.linenCream,
+    fontWeight: "700",
   },
 });
