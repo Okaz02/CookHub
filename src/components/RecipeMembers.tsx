@@ -13,12 +13,13 @@ import {
   setCollaboratorRole,
   type Collaborator,
   type CollaboratorRole,
+  type RecipeId,
   type Visibility,
 } from "../lib/api-recipe";
 import type { UserSummary } from "../lib/api-user";
 
 type Props = {
-  recipeId: number;
+  recipeId: RecipeId;
   token: string;
   visibility: Visibility;
   currentUserId: number | null;

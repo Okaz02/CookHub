@@ -18,6 +18,7 @@ import {
   TOOL_PRESETS,
   UNITS,
   updateRecipe,
+  type RecipeId,
   type RecipeInput,
   type Visibility,
 } from "../../../lib/api-recipe";
@@ -57,7 +58,7 @@ function saveErrorMessage(error: unknown) {
 export default function Write() {
   const router = useRouter();
   const { id: recipeIdParam } = useLocalSearchParams<{ id?: string }>();
-  const editingRecipeId = recipeIdParam ? Number(recipeIdParam) : null;
+  const editingRecipeId = recipeIdParam ?? null;
   const { token, account } = useAuth();
 
   const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
@@ -147,7 +148,7 @@ export default function Write() {
     setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
-  async function syncMembers(recipeId: number, authToken: string) {
+  async function syncMembers(recipeId: RecipeId, authToken: string) {
     const find = (list: Member[], member: Member) => list.find((item) => item.user_id === member.user_id);
     await Promise.allSettled([
       ...members.map((member) => {

@@ -1,4 +1,4 @@
-import type { FamilyNode, Ingredient, RecipeContent, Variant, Visibility } from "./api-recipe";
+import type { FamilyNode, Ingredient, RecipeContent, RecipeId, Variant, Visibility } from "./api-recipe";
 import { isLeadingUnit } from "./units.ts";
 
 export type FamilyTreeRow = {
@@ -194,8 +194,8 @@ export type FamilyTreeLayoutNode = {
 };
 
 export type FamilyTreeLink = {
-  parentId: number;
-  childIds: number[];
+  parentId: RecipeId;
+  childIds: RecipeId[];
 };
 
 export type FamilyTreeLayout = {
@@ -207,7 +207,7 @@ export type FamilyTreeLayout = {
 
 export function layoutFamilyTree(nodes: FamilyNode[]): FamilyTreeLayout {
   const rows = flattenFamilyTree(nodes);
-  const childrenById = new Map<number, number[]>();
+  const childrenById = new Map<RecipeId, RecipeId[]>();
   const stack: FamilyTreeRow[] = [];
 
   rows.forEach((row) => {
@@ -221,7 +221,7 @@ export function layoutFamilyTree(nodes: FamilyNode[]): FamilyTreeLayout {
     stack.push(row);
   });
 
-  const xById = new Map<number, number>();
+  const xById = new Map<RecipeId, number>();
   let nextColumn = 0;
   rows.forEach((row) => {
     if (!childrenById.has(row.node.id)) {
@@ -246,7 +246,7 @@ export function layoutFamilyTree(nodes: FamilyNode[]): FamilyTreeLayout {
 
 export function flattenFamilyTree(nodes: FamilyNode[]): FamilyTreeRow[] {
   const ids = new Set(nodes.map((node) => node.id));
-  const childrenByParent = new Map<number | null, FamilyNode[]>();
+  const childrenByParent = new Map<RecipeId | null, FamilyNode[]>();
   nodes.forEach((node) => {
     const parentId = node.tree_parent_id !== null && ids.has(node.tree_parent_id) ? node.tree_parent_id : null;
     const siblings = childrenByParent.get(parentId) ?? [];
@@ -256,7 +256,7 @@ export function flattenFamilyTree(nodes: FamilyNode[]): FamilyTreeRow[] {
 
   const rows: FamilyTreeRow[] = [];
   const stack = [...(childrenByParent.get(null) ?? [])].reverse().map((node) => ({ node, depth: 0 }));
-  const visited = new Set<number>();
+  const visited = new Set<RecipeId>();
 
   while (stack.length > 0) {
     const { node, depth } = stack.pop()!;

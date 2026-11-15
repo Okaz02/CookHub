@@ -1,5 +1,5 @@
 import { request, authHeaders } from "./api";
-import type { RecipeChanges, RecipeContent } from "./api-recipe";
+import type { RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
 import type { UserStats } from "./api-user";
 
 export type PullRequestStatus = "open" | "merged" | "closed";
@@ -19,8 +19,8 @@ export type Proposer = {
 
 export type PullRequest = {
     id: number;
-    target_recipe_id: number;
-    source_recipe_id: number;
+    target_recipe_id: RecipeId;
+    source_recipe_id: RecipeId;
     title: string;
     content: string | null;
     status: PullRequestStatus;
@@ -44,7 +44,7 @@ type Ok<T> = { ok: boolean; commit?: string | null; data: T };
 
 export type MergeConflict = { table: string; count: number };
 
-export function createPullRequest(forkRecipeId: number, input: { title: string; content?: string }, token: string) {
+export function createPullRequest(forkRecipeId: RecipeId, input: { title: string; content?: string }, token: string) {
     return request<Ok<PullRequest>>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
         method: "POST",
         headers: authHeaders(token),
@@ -52,7 +52,7 @@ export function createPullRequest(forkRecipeId: number, input: { title: string; 
     });
 }
 
-export function listPullRequests(recipeId: number, token?: string | null) {
+export function listPullRequests(recipeId: RecipeId, token?: string | null) {
     return request<Ok<PullRequest[]>>(`/api/recipes/${recipeId}/pull-requests`, { method: "GET", headers: authHeaders(token) });
 }
 

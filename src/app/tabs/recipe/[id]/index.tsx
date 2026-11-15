@@ -24,6 +24,7 @@ import {
   type Commit,
   type FamilyNode,
   type Ingredient,
+  type RecipeId,
 } from "../../../../lib/api-recipe";
 import { createPullRequest, listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
 import { errorStatus } from "../../../../lib/api";
@@ -72,7 +73,7 @@ function convertible(item: Ingredient): boolean {
 }
 
 // The most liked version of each other serving size in the family.
-function otherServings(nodes: FamilyNode[], current: { id: number; servings: number | null }): FamilyNode[] {
+function otherServings(nodes: FamilyNode[], current: { id: RecipeId; servings: number | null }): FamilyNode[] {
   const best = new Map<number, FamilyNode>();
   nodes.forEach((node) => {
     if (node.id === current.id || node.servings === null || node.servings === current.servings) return;
@@ -83,8 +84,7 @@ function otherServings(nodes: FamilyNode[], current: { id: number; servings: num
 }
 
 export default function RecipeDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const recipeId = Number(id);
+  const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { token, account } = useAuth();
 

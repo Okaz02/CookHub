@@ -4,6 +4,9 @@ import type { SearchFilters } from "./recipe-format";
 export * from "./recipe-format";
 export * from "./units";
 
+// Random public id; the sequential database id never leaves the API.
+export type RecipeId = string;
+
 export type Owner = {
     user_id: number;
     username: string;
@@ -21,7 +24,7 @@ export type Visibility = "public" | "private";
 export type Variant = "original" | "arrange" | "port";
 
 export type Recipe = {
-    id: number;
+    id: RecipeId;
     title: string;
     description: string | null;
     thumbnail: string | null;
@@ -30,7 +33,7 @@ export type Recipe = {
     owner: Owner;
     permissions: Permissions;
     is_fork: boolean;
-    parent_recipe_id: number | null;
+    parent_recipe_id: RecipeId | null;
     stars_count: number;
     changes_count: number;
     arrangements_count: number;
@@ -89,7 +92,7 @@ export type CommitDetail = Commit & {
 
 export type RecipeDetail = Recipe & RecipeContent & {
     variant: Variant;
-    parent: { id: number; title: string; owner: Owner } | null;
+    parent: { id: RecipeId; title: string; owner: Owner } | null;
     latest_commit: Commit | null;
     starred: boolean;
 };
@@ -98,7 +101,7 @@ export type FamilyNode = Recipe & {
     heat_sources: string[];
     tools: string[];
     variant: Variant;
-    tree_parent_id: number | null;
+    tree_parent_id: RecipeId | null;
 };
 
 type Ok<T> = { ok: boolean; commit?: string | null; data: T };
@@ -152,7 +155,7 @@ export type FeedEvent = {
     commit: string | null;
     created_at: string;
     actor: Owner;
-    recipe: { id: number; title: string; thumbnail: string | null };
+    recipe: { id: RecipeId; title: string; thumbnail: string | null };
 };
 
 export const getFeed = (token: string) => get<FeedEvent[]>("/api/recipes/feed", token);
@@ -161,39 +164,39 @@ export const getMyRecipes = (token: string) => get<Recipe[]>("/api/recipes/mine"
 
 export const getSharedRecipes = (token: string) => get<Recipe[]>("/api/recipes/shared", token);
 
-export const getRecipe = (id: number, token?: string | null) => get<RecipeDetail>(`/api/recipes/${id}`, token);
+export const getRecipe = (id: RecipeId, token?: string | null) => get<RecipeDetail>(`/api/recipes/${id}`, token);
 
-export const getRecipeCommits = (id: number, token?: string | null) => get<Commit[]>(`/api/recipes/${id}/commits`, token);
+export const getRecipeCommits = (id: RecipeId, token?: string | null) => get<Commit[]>(`/api/recipes/${id}/commits`, token);
 
-export const getRecipeCommit = (id: number, commitId: string, token?: string | null) =>
+export const getRecipeCommit = (id: RecipeId, commitId: string, token?: string | null) =>
     get<CommitDetail>(`/api/recipes/${id}/commits/${commitId}`, token);
 
-export const restoreRecipe = (id: number, commitId: string, token: string) =>
+export const restoreRecipe = (id: RecipeId, commitId: string, token: string) =>
     send<RecipeDetail>("POST", `/api/recipes/${id}/commits/${commitId}/restore`, token);
 
-export const getRecipeFamily = (id: number, token?: string | null) =>
-    get<{ current_id: number; nodes: FamilyNode[]; truncated: boolean }>(`/api/recipes/${id}/family`, token);
+export const getRecipeFamily = (id: RecipeId, token?: string | null) =>
+    get<{ current_id: RecipeId; nodes: FamilyNode[]; truncated: boolean }>(`/api/recipes/${id}/family`, token);
 
-export const setRecipeStar = (id: number, starred: boolean, token: string) =>
+export const setRecipeStar = (id: RecipeId, starred: boolean, token: string) =>
     send<{ starred: boolean; stars_count: number }>(starred ? "POST" : "DELETE", `/api/recipes/${id}/star`, token);
 
 export const createRecipe = (input: RecipeInput, token: string) => send<RecipeDetail>("POST", "/api/recipes", token, input);
 
-export const updateRecipe = (id: number, input: RecipeInput, token: string) =>
+export const updateRecipe = (id: RecipeId, input: RecipeInput, token: string) =>
     send<RecipeDetail>("PATCH", `/api/recipes/${id}`, token, input);
 
-export const deleteRecipe = (id: number, token: string) => send<{ id: number }>("DELETE", `/api/recipes/${id}`, token);
+export const deleteRecipe = (id: RecipeId, token: string) => send<{ id: RecipeId }>("DELETE", `/api/recipes/${id}`, token);
 
-export const forkRecipe = (id: number, token: string) => send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, {});
+export const forkRecipe = (id: RecipeId, token: string) => send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, {});
 
-export const getCollaborators = (id: number, token: string) =>
+export const getCollaborators = (id: RecipeId, token: string) =>
     get<{ owner: Owner; collaborators: Collaborator[] }>(`/api/recipes/${id}/collaborators`, token);
 
-export const addCollaborator = (id: number, username: string, role: CollaboratorRole, token: string) =>
+export const addCollaborator = (id: RecipeId, username: string, role: CollaboratorRole, token: string) =>
     send<Collaborator>("POST", `/api/recipes/${id}/collaborators`, token, { username, role });
 
-export const setCollaboratorRole = (id: number, userId: number, role: CollaboratorRole, token: string) =>
+export const setCollaboratorRole = (id: RecipeId, userId: number, role: CollaboratorRole, token: string) =>
     send<{ user_id: number; role: CollaboratorRole }>("PATCH", `/api/recipes/${id}/collaborators/${userId}`, token, { role });
 
-export const removeCollaborator = (id: number, userId: number, token: string) =>
+export const removeCollaborator = (id: RecipeId, userId: number, token: string) =>
     send<{ user_id: number }>("DELETE", `/api/recipes/${id}/collaborators/${userId}`, token);

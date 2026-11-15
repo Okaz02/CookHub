@@ -40,8 +40,7 @@ function clampScale(scale: number) {
 }
 
 export default function RecipeFamily() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const recipeId = Number(id);
+  const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { token } = useAuth();
   const [viewport, setViewport] = useState({ width: 0, height: 0 });

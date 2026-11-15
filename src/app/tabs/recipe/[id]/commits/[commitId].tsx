@@ -10,8 +10,7 @@ import { confirmAction } from "../../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../../components/RecipeChangesView";
 
 export default function CommitDetailScreen() {
-  const { id, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
-  const recipeId = Number(id);
+  const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
   const router = useRouter();
   const { token } = useAuth();
 

@@ -10,8 +10,7 @@ import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { ListRow } from "../../../../../components/ListRow";
 
 export default function RecipeCommits() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const recipeId = Number(id);
+  const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { token } = useAuth();
 
