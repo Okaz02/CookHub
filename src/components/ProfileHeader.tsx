@@ -31,12 +31,13 @@ export function ProfileHeader<K extends string = never>({
   onSelect,
   extraStats = [],
 }: Props<K>) {
-  const stats: { key: ProfileStat; label: string; value: number | undefined }[] = [
+  const stats: { key: ProfileStat | K; label: string; value: number | undefined }[] = [
     { key: "recipes", label: "レシピ", value: profile.recipes_count },
     { key: "arrangements", label: "アレンジ", value: profile.arrangements_count },
     { key: "stars", label: "いいね", value: profile.stars_received },
     { key: "followers", label: "フォロワー", value: profile.followers_count },
     { key: "following", label: "フォロー中", value: profile.following_count },
+    ...extraStats,
   ];
 
   return (
@@ -65,26 +66,14 @@ export function ProfileHeader<K extends string = never>({
           return (
             <Pressable key={stat.key} style={styles.stat} onPress={() => onSelect(stat.key)}>
               <Text style={[styles.statValue, selected && styles.selectedText]}>{stat.value ?? "-"}</Text>
-              <Text style={[styles.statLabel, selected && styles.selectedText]}>{stat.label}</Text>
+              <Text style={[styles.statLabel, selected && styles.selectedText]} numberOfLines={1}>
+                {stat.label}
+              </Text>
               <View style={[styles.indicator, selected && styles.indicatorActive]} />
             </Pressable>
           );
         })}
       </View>
-      {extraStats.length > 0 ? (
-        <View style={styles.extras}>
-          {extraStats.map((stat) => {
-            const selected = stat.key === active;
-            return (
-              <Pressable key={stat.key} style={[styles.extra, selected && styles.extraActive]} onPress={() => onSelect(stat.key)}>
-                <Text style={[styles.extraText, selected && styles.extraTextActive]}>
-                  {stat.label} {stat.value}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -126,6 +115,7 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: "row",
     justifyContent: "space-between",
+    marginHorizontal: -12,
   },
   stat: {
     flex: 1,
@@ -154,28 +144,5 @@ const styles = StyleSheet.create({
   },
   indicatorActive: {
     backgroundColor: colors.roastedBean,
-  },
-  extras: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  extra: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  extraActive: {
-    borderColor: colors.roastedBean,
-    backgroundColor: colors.roastedBean,
-  },
-  extraText: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  },
-  extraTextActive: {
-    color: colors.linenCream,
-    fontWeight: "700",
   },
 });

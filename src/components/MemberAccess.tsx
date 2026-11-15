@@ -3,6 +3,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
 import { Avatar } from "./Avatar";
 import { UserSearch } from "./UserSearch";
+import { PillToggle } from "./PillToggle";
 import type { CollaboratorRole, Owner, Visibility } from "../lib/api-recipe";
 import type { UserSummary } from "../lib/api-user";
 
@@ -65,24 +66,15 @@ export function MemberAccess({ owner, members, visibility, currentUserId, canMan
                   {you(member.user_id)}
                 </Text>
                 {canManage ? (
-                  <View style={styles.roles}>
-                    {(["viewer", "editor"] as const).map((role) => {
-                      const active = member.role === role;
-                      const blocked = role === "viewer" && isPublic && !active;
-                      return (
-                        <Pressable
-                          key={role}
-                          style={[styles.role, active && styles.roleActive]}
-                          onPress={() => !active && onChangeRole(member, role)}
-                          disabled={disabled || blocked}
-                        >
-                          <Text style={[styles.roleText, active && styles.roleTextActive, blocked && styles.roleTextBlocked]}>
-                            {ROLE_LABELS[role]}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  <PillToggle
+                    options={[
+                      { key: "viewer", label: ROLE_LABELS.viewer, disabled: isPublic },
+                      { key: "editor", label: ROLE_LABELS.editor },
+                    ]}
+                    value={member.role}
+                    onChange={(role) => onChangeRole(member, role)}
+                    disabled={disabled}
+                  />
                 ) : (
                   <Text style={styles.roleLabel}>{ROLE_LABELS[member.role]}</Text>
                 )}
@@ -145,32 +137,6 @@ const styles = StyleSheet.create({
   roleLabel: {
     fontSize: 12,
     color: colors.mutedForest,
-  },
-  roles: {
-    flexDirection: "row",
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    overflow: "hidden",
-  },
-  role: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  roleActive: {
-    backgroundColor: colors.roastedBean,
-  },
-  roleText: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  roleTextActive: {
-    color: colors.linenCream,
-    fontWeight: "700",
-  },
-  roleTextBlocked: {
-    color: colors.outlineVariant,
   },
   remove: {
     paddingHorizontal: 2,

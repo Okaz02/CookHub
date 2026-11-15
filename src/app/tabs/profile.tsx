@@ -12,9 +12,10 @@ import { ProfileStatList } from "../../components/ProfileStatList";
 import { ProposerSummary } from "../../components/ProposerSummary";
 import { ListRow } from "../../components/ListRow";
 import { Section } from "../../components/Section";
+import { PillToggle } from "../../components/PillToggle";
 import { colors } from "../../theme";
 
-type ProposalKey = "received" | "sent";
+type ProposalDirection = "received" | "sent";
 
 const BIO_MAX = 300;
 
@@ -34,7 +35,8 @@ function ProposalRow({ pullRequest, showProposer }: { pullRequest: PullRequest; 
 export default function Profile() {
   const router = useRouter();
   const { account, token, signOut, replaceAccount } = useAuth();
-  const [selected, setSelected] = useState<ProfileStat | ProposalKey>("recipes");
+  const [selected, setSelected] = useState<ProfileStat | "proposals">("recipes");
+  const [direction, setDirection] = useState<ProposalDirection>("received");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [bioDraft, setBioDraft] = useState<string | null>(null);
@@ -108,7 +110,7 @@ export default function Profile() {
   const profile = data?.profile ?? account;
   const received = data?.received ?? [];
   const sent = data?.sent ?? [];
-  const proposals = selected === "received" ? received : selected === "sent" ? sent : null;
+  const proposals = direction === "received" ? received : sent;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -122,10 +124,7 @@ export default function Profile() {
         isAvatarBusy={isAvatarBusy}
         active={selected}
         onSelect={setSelected}
-        extraStats={[
-          { key: "received" as const, label: "届いた提案", value: received.length },
-          { key: "sent" as const, label: "送った提案", value: sent.length },
-        ]}
+        extraStats={[{ key: "proposals" as const, label: "提案", value: received.length + sent.length }]}
         action={
           <Pressable onPress={handleSignOut}>
             <Text style={styles.signOut}>ログアウト</Text>
@@ -166,19 +165,29 @@ export default function Profile() {
       {message ? <Text style={styles.error}>{message}</Text> : null}
 
       {isLoading && !data ? <ActivityIndicator color={colors.primary} /> : null}
-      {data && proposals ? (
+      {data && selected === "proposals" ? (
         <Section
-          title={selected === "received" ? "届いた提案" : "送った提案"}
-          empty={selected === "received" ? "まだ届いた提案はありません。" : "まだ送った提案はありません。"}
+          title="提案"
+          action={
+            <PillToggle
+              options={[
+                { key: "received", label: `届いた ${received.length}` },
+                { key: "sent", label: `送った ${sent.length}` },
+              ]}
+              value={direction}
+              onChange={setDirection}
+            />
+          }
+          empty={direction === "received" ? "まだ届いた提案はありません。" : "まだ送った提案はありません。"}
         >
           {proposals.map((pr) => (
-            <ProposalRow key={pr.id} pullRequest={pr} showProposer={selected === "received"} />
+            <ProposalRow key={pr.id} pullRequest={pr} showProposer={direction === "received"} />
           ))}
         </Section>
       ) : null}
-      {data && !proposals ? (
+      {data && selected !== "proposals" ? (
         <ProfileStatList
-          stat={selected as ProfileStat}
+          stat={selected}
           recipes={data.recipes}
           followers={data.followers}
           following={data.following}
