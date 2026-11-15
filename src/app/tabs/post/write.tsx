@@ -23,6 +23,7 @@ import {
 } from "../../../lib/api-recipe";
 import { ImageField } from "../../../components/ImageField";
 import { TagInput } from "../../../components/TagInput";
+import { Chip, ChipRow } from "../../../components/Chip";
 import { MemberAccess, type Member } from "../../../components/MemberAccess";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
@@ -321,21 +322,19 @@ export default function Write() {
                 />
               </View>
               {unitPickerKey === item.key && unitSuggestions(item.unit).length > 0 ? (
-                <View style={styles.unitChips}>
+                <ChipRow>
                   {unitSuggestions(item.unit).map((unit) => (
-                    <Pressable
+                    <Chip
                       key={unit}
-                      style={styles.unitChip}
+                      label={unit}
+                      icon="add"
                       onPress={() => {
                         updateIngredient(item.key, { unit });
                         setUnitPickerKey(null);
                       }}
-                    >
-                      <MaterialIcons name="add" size={14} color={colors.onSurfaceVariant} />
-                      <Text style={styles.unitChipText}>{unit}</Text>
-                    </Pressable>
+                    />
                   ))}
-                </View>
+                </ChipRow>
               ) : null}
             </View>
           ))}
@@ -570,26 +569,6 @@ const styles = StyleSheet.create({
   ingredientUnit: {
     flex: 1.3,
     width: 0,
-  },
-  unitChips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  unitChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  unitChipText: {
-    fontSize: 12,
-    color: colors.onSurface,
   },
   rowControls: {
     flexDirection: "row",

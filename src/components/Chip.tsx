@@ -1,0 +1,102 @@
+import type { ComponentProps, ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { colors } from "../theme";
+
+type IconName = ComponentProps<typeof MaterialIcons>["name"];
+
+type ChipProps = {
+  label: string;
+  onPress?: () => void;
+  selected?: boolean;
+  leading?: ReactNode;
+  icon?: IconName;
+  iconAtEnd?: boolean;
+};
+
+export function Chip({ label, onPress, selected = false, leading, icon, iconAtEnd = false }: ChipProps) {
+  const iconNode = icon ? (
+    <MaterialIcons name={icon} size={14} color={selected ? colors.linenCream : colors.onSurfaceVariant} />
+  ) : null;
+  return (
+    <Pressable style={[styles.chip, leading ? styles.withLeading : null, selected && styles.selected]} onPress={onPress} disabled={!onPress}>
+      {leading}
+      {iconAtEnd ? null : iconNode}
+      <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+      {iconAtEnd ? iconNode : null}
+    </Pressable>
+  );
+}
+
+export function ChipRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.row, style]}>{children}</View>;
+}
+
+export type BadgeTone = "muted" | "soft" | "outlined" | "danger";
+
+export function Badge({ label, tone = "muted" }: { label: string; tone?: BadgeTone }) {
+  return (
+    <View style={[styles.badge, styles[tone]]}>
+      <Text style={styles.badgeLabel}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+  },
+  withLeading: {
+    gap: 4,
+    paddingLeft: 4,
+  },
+  selected: {
+    borderColor: colors.roastedBean,
+    backgroundColor: colors.roastedBean,
+  },
+  label: {
+    fontSize: 12,
+    color: colors.onSurface,
+  },
+  selectedLabel: {
+    color: colors.linenCream,
+  },
+  badge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  badgeLabel: {
+    fontSize: 11,
+    color: colors.onSurface,
+  },
+  muted: {
+    backgroundColor: colors.surfaceContainerHigh,
+  },
+  soft: {
+    backgroundColor: colors.secondaryContainer,
+  },
+  outlined: {
+    backgroundColor: colors.surfaceContainerHigh,
+    borderColor: colors.outline,
+  },
+  danger: {
+    backgroundColor: "#f5d5d0",
+  },
+});

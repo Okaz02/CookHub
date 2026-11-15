@@ -23,6 +23,7 @@ import { RecipeCard } from "../../components/RecipeCard";
 import { Avatar } from "../../components/Avatar";
 import { SearchBar } from "../../components/SearchBar";
 import { TagInput } from "../../components/TagInput";
+import { Chip } from "../../components/Chip";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { colors } from "../../theme";
 
@@ -111,10 +112,7 @@ function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFi
             <View style={styles.servingsRow}>
               <Text style={styles.filterLabel}>人数（合うものを先に）</Text>
               {filters.servings === null ? (
-                <Pressable style={styles.servingsAny} onPress={() => update({ servings: DEFAULT_SERVINGS })}>
-                  <Text style={styles.servingsAnyText}>指定なし</Text>
-                  <MaterialIcons name="add" size={14} color={colors.roastedBean} />
-                </Pressable>
+                <Chip label="指定なし" icon="add" iconAtEnd onPress={() => update({ servings: DEFAULT_SERVINGS })} />
               ) : (
                 <View style={styles.stepper}>
                   <Pressable
@@ -219,20 +217,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  servingsAny: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  servingsAnyText: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
   },
   stepper: {
     flexDirection: "row",

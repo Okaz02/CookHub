@@ -33,6 +33,7 @@ import { RecipeBadges } from "../../../../components/RecipeBadges";
 import { RecipeMembers } from "../../../../components/RecipeMembers";
 import { ListRow } from "../../../../components/ListRow";
 import { RemoteImage } from "../../../../components/RemoteImage";
+import { Chip, ChipRow } from "../../../../components/Chip";
 import { Section } from "../../../../components/Section";
 import { Avatar } from "../../../../components/Avatar";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
@@ -302,14 +303,17 @@ export default function RecipeDetailScreen() {
                 {servingVariants.length > 0 ? (
                   <View style={styles.envRow}>
                     <Text style={styles.envLabel}>ほか</Text>
-                    <View style={styles.servingLinks}>
+                    <ChipRow style={styles.servingLinks}>
                       {servingVariants.map((node) => (
-                        <Pressable key={node.id} style={styles.servingLink} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-                          <Text style={styles.servingLinkText}>{node.servings}人分</Text>
-                          <MaterialIcons name="chevron-right" size={14} color={colors.roastedBean} />
-                        </Pressable>
+                        <Chip
+                          key={node.id}
+                          label={`${node.servings}人分`}
+                          icon="chevron-right"
+                          iconAtEnd
+                          onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                        />
                       ))}
-                    </View>
+                    </ChipRow>
                   </View>
                 ) : null}
                 {recipe.heat_sources.length > 0 ? (
@@ -530,24 +534,6 @@ const styles = StyleSheet.create({
   },
   servingLinks: {
     flex: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  servingLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingLeft: 10,
-    paddingRight: 4,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  servingLinkText: {
-    fontSize: 13,
-    color: colors.roastedBean,
   },
   amountButton: {
     flex: 1,

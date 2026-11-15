@@ -12,6 +12,7 @@ import { closePullRequest, getPullRequest, mergePullRequest, PULL_REQUEST_STATUS
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/RecipeChangesView";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
+import { Badge } from "../../../../components/Chip";
 
 function loadErrorMessage(error: unknown) {
   switch (errorStatus(error)) {
@@ -97,9 +98,7 @@ export default function ProposalDetail() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "改良提案" }} />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.statusBadge}>
-          <Text style={styles.statusBadgeText}>{PULL_REQUEST_STATUS_LABEL[pullRequest.status]}</Text>
-        </View>
+        <Badge label={PULL_REQUEST_STATUS_LABEL[pullRequest.status]} />
         <Text style={styles.title}>{pullRequest.title}</Text>
         <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
         {pullRequest.content ? <Text style={styles.body}>{pullRequest.content}</Text> : null}
@@ -168,18 +167,6 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     gap: 12,
-  },
-  statusBadge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  statusBadgeText: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: colors.roastedBean,
   },
   title: {
     fontSize: 18,

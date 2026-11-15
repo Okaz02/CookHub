@@ -1,6 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../theme";
 import { VARIANT_LABEL, type Recipe, type Variant } from "../lib/api-recipe";
+import { Badge, ChipRow } from "./Chip";
 
 type Props = {
   recipe: Pick<Recipe, "visibility" | "is_fork"> & { variant?: Variant };
@@ -8,44 +7,11 @@ type Props = {
 
 export function RecipeBadges({ recipe }: Props) {
   const variant = recipe.variant ?? (recipe.is_fork ? "arrange" : "original");
+  if (recipe.visibility !== "private" && variant === "original") return null;
   return (
-    <View style={styles.row}>
-      {recipe.visibility === "private" ? (
-        <View style={[styles.badge, styles.private]}>
-          <Text style={styles.text}>非公開</Text>
-        </View>
-      ) : null}
-      {variant !== "original" ? (
-        <View style={[styles.badge, styles.neutral]}>
-          <Text style={styles.text}>{VARIANT_LABEL[variant]}</Text>
-        </View>
-      ) : null}
-    </View>
+    <ChipRow>
+      {recipe.visibility === "private" ? <Badge label="非公開" tone="outlined" /> : null}
+      {variant !== "original" ? <Badge label={VARIANT_LABEL[variant]} tone="soft" /> : null}
+    </ChipRow>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  private: {
-    backgroundColor: colors.surfaceContainerHigh,
-    borderColor: colors.outline,
-  },
-  neutral: {
-    backgroundColor: colors.secondaryContainer,
-    borderColor: colors.secondaryContainer,
-  },
-  text: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-});

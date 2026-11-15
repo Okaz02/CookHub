@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
 import { getSetupTags, type SetupTagKind } from "../lib/api-recipe";
+import { Chip, ChipRow } from "./Chip";
 
 const SUGGESTION_LIMIT = 10;
 const DEBOUNCE_MS = 250;
@@ -46,14 +47,11 @@ export function TagInput({ kind, presets, selected, onChange, placeholder }: Pro
   return (
     <View style={styles.container}>
       {selected.length > 0 ? (
-        <View style={styles.chips}>
+        <ChipRow>
           {selected.map((tag) => (
-            <Pressable key={tag} style={[styles.chip, styles.selected]} onPress={() => onChange(selected.filter((item) => item !== tag))}>
-              <Text style={styles.selectedText}>{tag}</Text>
-              <MaterialIcons name="close" size={14} color={colors.linenCream} />
-            </Pressable>
+            <Chip key={tag} label={tag} selected icon="close" iconAtEnd onPress={() => onChange(selected.filter((item) => item !== tag))} />
           ))}
-        </View>
+        </ChipRow>
       ) : null}
       <View style={styles.inputRow}>
         <MaterialIcons name="sell" size={16} color={colors.outline} />
@@ -74,14 +72,11 @@ export function TagInput({ kind, presets, selected, onChange, placeholder }: Pro
         ) : null}
       </View>
       {suggestions.length > 0 ? (
-        <View style={styles.chips}>
+        <ChipRow>
           {suggestions.map((tag) => (
-            <Pressable key={tag} style={styles.chip} onPress={() => add(tag)}>
-              <MaterialIcons name="add" size={14} color={colors.onSurfaceVariant} />
-              <Text style={styles.chipText}>{tag}</Text>
-            </Pressable>
+            <Chip key={tag} label={tag} icon="add" onPress={() => add(tag)} />
           ))}
-        </View>
+        </ChipRow>
       ) : null}
     </View>
   );
@@ -90,34 +85,6 @@ export function TagInput({ kind, presets, selected, onChange, placeholder }: Pro
 const styles = StyleSheet.create({
   container: {
     gap: 8,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  chipText: {
-    fontSize: 12,
-    color: colors.onSurface,
-  },
-  selected: {
-    backgroundColor: colors.roastedBean,
-    borderColor: colors.roastedBean,
-  },
-  selectedText: {
-    fontSize: 12,
-    color: colors.linenCream,
   },
   inputRow: {
     flexDirection: "row",

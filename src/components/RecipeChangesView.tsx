@@ -1,12 +1,19 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
 import { RemoteImage } from "./RemoteImage";
+import { Badge, type BadgeTone } from "./Chip";
 import type { DiffRow, RecipeChanges } from "../lib/api-recipe";
 
 const DIFF_LABEL: Record<DiffRow["diff_type"], string> = {
   added: "追加",
   modified: "変更",
   removed: "削除",
+};
+
+const DIFF_TONE: Record<DiffRow["diff_type"], BadgeTone> = {
+  added: "soft",
+  modified: "muted",
+  removed: "danger",
 };
 
 const SECTION_LABEL: Record<keyof RecipeChanges, string> = {
@@ -49,7 +56,8 @@ function formatValue(field: string, value: unknown) {
 
 function Value({ field, value, style }: { field: string; value: string; style?: object }) {
   if (IMAGE_FIELDS.has(field)) {
-    return <RemoteImage uri={value} style={styles.image} fallback={<Text style={[styles.fieldValue, style]}>なし</Text>} />;
+    const missing = value ? "表示できない写真" : "なし";
+    return <RemoteImage uri={value} style={styles.image} fallback={<Text style={[styles.fieldValue, style]}>{missing}</Text>} />;
   }
   return <Text style={[styles.fieldValue, style]}>{value}</Text>;
 }
@@ -76,9 +84,7 @@ function DiffRowView({ row, section }: { row: DiffRow; section: keyof RecipeChan
 
   return (
     <View style={styles.row}>
-      <View style={[styles.badge, styles[row.diff_type]]}>
-        <Text style={styles.badgeText}>{DIFF_LABEL[row.diff_type]}</Text>
-      </View>
+      <Badge label={DIFF_LABEL[row.diff_type]} tone={DIFF_TONE[row.diff_type]} />
       <View style={styles.fields}>
         {subject ? <Text style={styles.subject}>{subject}</Text> : null}
         {fields.map((field) => {
@@ -153,25 +159,6 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 10,
     backgroundColor: colors.surfaceContainerLow,
-  },
-  badge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  added: {
-    backgroundColor: colors.secondaryContainer,
-  },
-  modified: {
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  removed: {
-    backgroundColor: "#f5d5d0",
-  },
-  badgeText: {
-    fontSize: 11,
-    color: colors.onSurface,
   },
   fields: {
     flex: 1,

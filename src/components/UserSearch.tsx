@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
 import { Avatar } from "./Avatar";
+import { Chip, ChipRow } from "./Chip";
 import { useAuth } from "../context/AuthContext";
 import { getFollowing, searchUsers, type UserSummary } from "../lib/api-user";
 
@@ -72,15 +73,18 @@ export function UserSearch({ excludeIds, onPick, placeholder }: Props) {
         />
       </View>
       {suggestions.length > 0 ? (
-        <View style={styles.chips}>
+        <ChipRow>
           {suggestions.map((user) => (
-            <Pressable key={user.user_id} style={styles.chip} onPress={() => pick(user)}>
-              <Avatar user={user} size={18} />
-              <Text style={styles.chipText}>{user.username}</Text>
-              <MaterialIcons name="add" size={14} color={colors.onSurfaceVariant} />
-            </Pressable>
+            <Chip
+              key={user.user_id}
+              label={user.username}
+              leading={<Avatar user={user} size={18} />}
+              icon="add"
+              iconAtEnd
+              onPress={() => pick(user)}
+            />
           ))}
-        </View>
+        </ChipRow>
       ) : typed ? (
         <Text style={styles.hint}>見つかりませんでした。</Text>
       ) : null}
@@ -91,27 +95,6 @@ export function UserSearch({ excludeIds, onPick, placeholder }: Props) {
 const styles = StyleSheet.create({
   container: {
     gap: 8,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingLeft: 4,
-    paddingRight: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  chipText: {
-    fontSize: 12,
-    color: colors.onSurface,
   },
   inputRow: {
     flexDirection: "row",
