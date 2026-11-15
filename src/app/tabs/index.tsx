@@ -11,33 +11,15 @@ import {
   getFeed,
   getPopularRecipes,
   type FeedEvent,
-  type Recipe,
   type SearchFilters,
 } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { RecipeCard } from "../../components/RecipeCard";
+import { RecipeCarousel } from "../../components/RecipeCarousel";
 import { Avatar } from "../../components/Avatar";
 import { SearchBar } from "../../components/SearchBar";
 import { getKitchens, type Kitchen } from "../../lib/api-user";
 import { colors, textStyles } from "../../theme";
-
-function RecipeRow({ title, hint, recipes, empty }: { title: string; hint: string; recipes: Recipe[]; empty: string }) {
-  return (
-    <View style={styles.section}>
-      <View>
-        <Text style={textStyles.h2Text}>{title}</Text>
-        <Text style={styles.hint}>{hint}</Text>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-        {recipes.map((recipe) => (
-          <RecipeCard key={recipe.id} recipe={recipe} width={260} />
-        ))}
-      </ScrollView>
-      {recipes.length === 0 ? <Text style={styles.empty}>{empty}</Text> : null}
-    </View>
-  );
-}
 
 export default function Home() {
   const router = useRouter();
@@ -98,13 +80,13 @@ export default function Home() {
             ) : null}
           </View>
 
-          <RecipeRow
+          <RecipeCarousel
             title="いま改良が進んでいるレシピ"
             hint="この30日の変更とアレンジが多い順"
             recipes={data.active}
             empty="まだ改良中のレシピがありません。"
           />
-          <RecipeRow title="人気のレシピ" hint="いいねが多い順" recipes={data.popular} empty="まだ公開されたレシピがありません。" />
+          <RecipeCarousel title="人気のレシピ" hint="いいねが多い順" recipes={data.popular} empty="まだ公開されたレシピがありません。" />
         </>
       ) : null}
     </ScrollView>
@@ -122,13 +104,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 12,
-  },
-  hint: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  carousel: {
-    gap: 16,
   },
   event: {
     flexDirection: "row",

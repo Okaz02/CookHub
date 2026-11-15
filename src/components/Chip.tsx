@@ -1,9 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import type { IconName } from "./icons";
 import { colors } from "../theme";
-
-type IconName = ComponentProps<typeof MaterialIcons>["name"];
 
 type ChipProps = {
   label: string;

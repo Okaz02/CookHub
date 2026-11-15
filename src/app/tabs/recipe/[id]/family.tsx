@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState, type ComponentProps } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -7,6 +7,8 @@ import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { getRecipeFamily, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { LegendItem } from "../../../../components/LegendItem";
+import type { IconName } from "../../../../components/icons";
 
 const CARD_WIDTH = 148;
 const CARD_HEIGHT = 96;
@@ -19,8 +21,6 @@ const ROW_HEIGHT = CARD_HEIGHT + ROW_GAP;
 const MIN_SCALE = 0.2;
 const MAX_SCALE = 1.5;
 const ZOOM_STEP = 1.25;
-
-type IconName = ComponentProps<typeof MaterialIcons>["name"];
 
 function variantIcon(node: FamilyNode): IconName {
   if (node.variant === "original") return "restaurant";
@@ -179,15 +179,6 @@ export default function RecipeFamily() {
   );
 }
 
-function LegendItem({ icon, label }: { icon: IconName; label: string }) {
-  return (
-    <View style={styles.legendItem}>
-      <MaterialIcons name={icon} size={13} color={colors.mutedForest} />
-      <Text style={styles.legendText}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -228,15 +219,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
     flex: 1,
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-  },
-  legendText: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
   zoomControls: {
     flexDirection: "row",

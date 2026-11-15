@@ -3,14 +3,13 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
-import { formatRelativeTime, getMyRecipes } from "../../lib/api-recipe";
-import { getMyPullRequests, getReceivedPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../lib/api-pull-request";
+import { getMyRecipes } from "../../lib/api-recipe";
+import { getMyPullRequests, getReceivedPullRequests } from "../../lib/api-pull-request";
 import { getFollowers, getFollowing, getUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/ProfileHeader";
 import { ProfileStatList } from "../../components/ProfileStatList";
-import { ProposerSummary } from "../../components/ProposerSummary";
-import { ListRow } from "../../components/ListRow";
+import { ProposalRow } from "../../components/ProposalRow";
 import { Section } from "../../components/Section";
 import { PillToggle } from "../../components/PillToggle";
 import { colors } from "../../theme";
@@ -18,19 +17,6 @@ import { colors } from "../../theme";
 type ProposalDirection = "received" | "sent";
 
 const BIO_MAX = 300;
-
-function ProposalRow({ pullRequest, showProposer }: { pullRequest: PullRequest; showProposer: boolean }) {
-  const router = useRouter();
-  return (
-    <ListRow
-      title={pullRequest.title}
-      meta={`「${pullRequest.target_title ?? "非公開のレシピ"}」へ ・ ${PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ ${formatRelativeTime(pullRequest.created_at)}`}
-      onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
-    >
-      {showProposer ? <ProposerSummary proposer={pullRequest.proposer} compact /> : null}
-    </ListRow>
-  );
-}
 
 export default function Profile() {
   const router = useRouter();

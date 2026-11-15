@@ -24,6 +24,7 @@ import {
 import { ImageField } from "../../../components/ImageField";
 import { TagInput } from "../../../components/TagInput";
 import { Chip, ChipRow } from "../../../components/Chip";
+import { RowControls } from "../../../components/RowControls";
 import { MemberAccess, type Member } from "../../../components/MemberAccess";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
@@ -51,27 +52,6 @@ function saveErrorMessage(error: unknown) {
   if (error instanceof ApiError && error.status === 403) return "このレシピを編集する権限がありません。";
   if (error instanceof ApiError && error.status === 400) return `入力内容を確認してください。（${error.message}）`;
   return "保存に失敗しました。";
-}
-
-function RowControls({ index, count, onMove, onRemove }: {
-  index: number;
-  count: number;
-  onMove: (offset: number) => void;
-  onRemove: () => void;
-}) {
-  return (
-    <View style={styles.rowControls}>
-      <Pressable style={styles.iconButton} onPress={() => onMove(-1)} disabled={index === 0}>
-        <MaterialIcons name="arrow-upward" size={18} color={index === 0 ? colors.outlineVariant : colors.outline} />
-      </Pressable>
-      <Pressable style={styles.iconButton} onPress={() => onMove(1)} disabled={index === count - 1}>
-        <MaterialIcons name="arrow-downward" size={18} color={index === count - 1 ? colors.outlineVariant : colors.outline} />
-      </Pressable>
-      <Pressable style={styles.iconButton} onPress={onRemove}>
-        <MaterialIcons name="close" size={18} color={colors.outline} />
-      </Pressable>
-    </View>
-  );
 }
 
 export default function Write() {
@@ -569,12 +549,6 @@ const styles = StyleSheet.create({
   ingredientUnit: {
     flex: 1.3,
     width: 0,
-  },
-  rowControls: {
-    flexDirection: "row",
-  },
-  iconButton: {
-    padding: 2,
   },
   addButton: {
     flexDirection: "row",

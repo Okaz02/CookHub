@@ -1,13 +1,11 @@
-import type { ComponentProps } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import type { IconName } from "./icons";
 import { colors, textStyles } from "../theme";
 import { formatRelativeTime, type Recipe } from "../lib/api-recipe";
 import { Avatar } from "./Avatar";
 import { RemoteImage } from "./RemoteImage";
-
-type IconName = ComponentProps<typeof MaterialIcons>["name"];
 
 type Props = {
   recipe: Recipe;

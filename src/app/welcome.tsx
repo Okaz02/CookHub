@@ -1,10 +1,8 @@
-import type { ComponentProps } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import type { IconName } from "../components/icons";
 import { colors } from "../theme";
-
-type IconName = ComponentProps<typeof MaterialIcons>["name"];
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: "history", title: "変更がすべて残る", body: "レシピを直すたびに履歴が残り、いつでも前の作り方に戻せます。" },

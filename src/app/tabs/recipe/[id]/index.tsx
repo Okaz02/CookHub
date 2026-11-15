@@ -1,4 +1,4 @@
-import { useCallback, useState, type ComponentProps } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -34,13 +34,13 @@ import { RecipeMembers } from "../../../../components/RecipeMembers";
 import { ListRow } from "../../../../components/ListRow";
 import { RemoteImage } from "../../../../components/RemoteImage";
 import { Chip, ChipRow } from "../../../../components/Chip";
+import { IconAction } from "../../../../components/IconAction";
 import { Section } from "../../../../components/Section";
 import { Avatar } from "../../../../components/Avatar";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
 import { SegmentedTabs } from "../../../../components/SegmentedTabs";
 import { SharePanel } from "../../../../components/SharePanel";
 
-type IconName = ComponentProps<typeof MaterialIcons>["name"];
 type TabKey = "recipe" | "history" | "proposals" | "arrangements";
 
 const HISTORY_PREVIEW = 5;
@@ -80,21 +80,6 @@ function otherServings(nodes: FamilyNode[], current: { id: number; servings: num
     if (!known || node.stars_count > known.stars_count) best.set(node.servings, node);
   });
   return [...best.values()].sort((a, b) => a.servings! - b.servings!);
-}
-
-function IconAction({ icon, label, onPress, active = false, disabled = false }: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  active?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable style={styles.iconAction} onPress={onPress} disabled={disabled}>
-      <MaterialIcons name={icon} size={20} color={active ? colors.error : colors.roastedBean} />
-      <Text style={styles.iconActionLabel}>{label}</Text>
-    </Pressable>
-  );
 }
 
 export default function RecipeDetailScreen() {
@@ -587,16 +572,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: colors.surfaceContainerHigh,
-  },
-  iconAction: {
-    alignItems: "center",
-    gap: 2,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  iconActionLabel: {
-    fontSize: 10,
-    color: colors.onSurfaceVariant,
   },
   environment: {
     gap: 8,
