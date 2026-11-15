@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {
   clampServings,
@@ -20,10 +20,11 @@ import {
 import { getKitchens, searchUsers, type Kitchen, type UserSummary } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { RecipeCard } from "../../components/RecipeCard";
-import { Avatar } from "../../components/Avatar";
+import { UserList } from "../../components/UserList";
 import { SearchBar } from "../../components/SearchBar";
 import { TagInput } from "../../components/TagInput";
 import { Chip } from "../../components/Chip";
+import { FilterGroup } from "../../components/FilterGroup";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { colors } from "../../theme";
 
@@ -38,7 +39,6 @@ export default function Search() {
 }
 
 function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFilters: boolean }) {
-  const router = useRouter();
   const { token } = useAuth();
   const [filters, setFilters] = useState(initial);
   const [showFilters, setShowFilters] = useState(openFilters || countFilters(initial) > 0);
@@ -109,67 +109,64 @@ function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFi
               ) : null}
             </View>
 
-            <View style={styles.servingsRow}>
-              <Text style={styles.filterLabel}>人数（合うものを先に）</Text>
-              {filters.servings === null ? (
-                <Chip label="指定なし" icon="add" iconAtEnd onPress={() => update({ servings: DEFAULT_SERVINGS })} />
-              ) : (
-                <View style={styles.stepper}>
-                  <Pressable
-                    style={styles.stepperButton}
-                    onPress={() => update({ servings: filters.servings! > 1 ? clampServings(filters.servings! - 1) : null })}
-                  >
-                    <MaterialIcons name="remove" size={14} color={colors.roastedBean} />
-                  </Pressable>
-                  <Text style={styles.stepperText}>{filters.servings}人分</Text>
-                  <Pressable style={styles.stepperButton} onPress={() => update({ servings: clampServings(filters.servings! + 1) })}>
-                    <MaterialIcons name="add" size={14} color={colors.roastedBean} />
-                  </Pressable>
-                  <Pressable onPress={() => update({ servings: null })}>
-                    <Text style={styles.link}>指定しない</Text>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-
-            <Text style={styles.filterLabel}>熱源（どれかで作れる）</Text>
-            <TagInput
-              kind="heat"
-              presets={HEAT_PRESETS}
-              selected={filters.heat}
-              onChange={(heat) => update({ heat })}
-              placeholder="熱源を入力"
+            <FilterGroup
+              title="人数"
+              hint="合う人数を先に表示"
+              trailing={
+                filters.servings === null ? (
+                  <Chip label="指定する" icon="add" iconAtEnd onPress={() => update({ servings: DEFAULT_SERVINGS })} />
+                ) : (
+                  <View style={styles.stepper}>
+                    <Pressable
+                      style={styles.stepperButton}
+                      onPress={() => update({ servings: filters.servings! > 1 ? clampServings(filters.servings! - 1) : null })}
+                    >
+                      <MaterialIcons name="remove" size={14} color={colors.roastedBean} />
+                    </Pressable>
+                    <Text style={styles.stepperText}>{filters.servings}人分</Text>
+                    <Pressable style={styles.stepperButton} onPress={() => update({ servings: clampServings(filters.servings! + 1) })}>
+                      <MaterialIcons name="add" size={14} color={colors.roastedBean} />
+                    </Pressable>
+                    <Pressable onPress={() => update({ servings: null })} hitSlop={6}>
+                      <MaterialIcons name="close" size={16} color={colors.outline} />
+                    </Pressable>
+                  </View>
+                )
+              }
             />
 
-            <View style={styles.switchRow}>
-              <Text style={styles.filterLabel}>持っている調理器具だけで作れる</Text>
-              <Switch value={filters.tools !== null} onValueChange={(on) => update({ tools: on ? [] : null })} />
-            </View>
-            {filters.tools !== null ? (
+            <FilterGroup title="熱源" hint="選んだどれかで作れるレシピ">
               <TagInput
-                kind="tool"
-                presets={TOOL_PRESETS}
-                selected={filters.tools}
-                onChange={(tools) => update({ tools })}
-                placeholder="持っている器具を入力"
+                kind="heat"
+                presets={HEAT_PRESETS}
+                selected={filters.heat}
+                onChange={(heat) => update({ heat })}
+                placeholder="熱源を入力"
               />
-            ) : null}
+            </FilterGroup>
+
+            <FilterGroup
+              title="調理器具"
+              hint="持っている器具だけで作れるレシピ"
+              trailing={<Switch value={filters.tools !== null} onValueChange={(on) => update({ tools: on ? [] : null })} />}
+            >
+              {filters.tools !== null ? (
+                <TagInput
+                  kind="tool"
+                  presets={TOOL_PRESETS}
+                  selected={filters.tools}
+                  onChange={(tools) => update({ tools })}
+                  placeholder="持っている器具を入力"
+                />
+              ) : null}
+            </FilterGroup>
           </View>
         ) : null}
 
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
         {error && active ? <Text style={styles.message}>{error}</Text> : null}
 
-        {shown && shown.users.length > 0 ? (
-          <View style={styles.users}>
-            {shown.users.map((user) => (
-              <Pressable key={user.user_id} style={styles.user} onPress={() => router.push(`/tabs/user/${user.username}`)}>
-                <Avatar user={user} size={36} />
-                <Text style={styles.userName}>{user.username}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+        {shown && shown.users.length > 0 ? <UserList users={shown.users} /> : null}
 
         {shown?.recipes.map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />)}
         {shown && shown.recipes.length === 0 && shown.users.length === 0 && !isLoading ? (
@@ -189,9 +186,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   filters: {
-    gap: 10,
-    padding: 14,
-    borderRadius: 14,
+    gap: 14,
+    padding: 16,
+    borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
   },
   filterHeader: {
@@ -200,23 +197,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   filterTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "700",
     color: colors.roastedBean,
-  },
-  filterLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.onSurface,
   },
   link: {
     fontSize: 12,
     color: colors.dustyRose,
-  },
-  servingsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
   },
   stepper: {
     flexDirection: "row",
@@ -236,33 +223,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.onSurface,
   },
-  switchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
   results: {
     flex: 1,
   },
   resultList: {
     gap: 16,
     paddingBottom: 24,
-  },
-  users: {
-    gap: 8,
-  },
-  user: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    padding: 10,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  userName: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.onSurface,
   },
   message: {
     fontSize: 12,
