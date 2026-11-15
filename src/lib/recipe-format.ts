@@ -114,6 +114,25 @@ export function formatSetup(recipe: { servings: number | null; heat_sources: str
     .join(" ・ ");
 }
 
+export type RecipeGroup<T> = { title: string; recipes: T[]; shared: boolean };
+
+// Groups for the post tab; empty groups are left out.
+export function groupMyRecipes<T extends { visibility: Visibility }>(own: T[], shared: T[]): RecipeGroup<T>[] {
+  return [
+    { title: "公開中", recipes: own.filter((recipe) => recipe.visibility === "public"), shared: false },
+    { title: "非公開", recipes: own.filter((recipe) => recipe.visibility === "private"), shared: false },
+    { title: "共同編集中", recipes: shared, shared: true },
+  ].filter((group) => group.recipes.length > 0);
+}
+
+export type ProfileRecipeView = "recipes" | "arrangements" | "stars";
+
+export function recipesForProfile<T extends { is_fork: boolean; stars_count: number }>(view: ProfileRecipeView, recipes: T[]): T[] {
+  if (view === "recipes") return recipes.filter((recipe) => !recipe.is_fork);
+  if (view === "arrangements") return recipes.filter((recipe) => recipe.is_fork);
+  return [...recipes].sort((a, b) => b.stars_count - a.stars_count);
+}
+
 // Plain text laid out like a typical recipe posting form, for pasting into other sites.
 export function formatRecipeForSharing(
   recipe: Pick<RecipeContent, "title" | "description" | "servings" | "heat_sources" | "tools" | "ingredients" | "steps">,

@@ -16,12 +16,45 @@ import {
   hasSameSetup,
   hasSearchCriteria,
   EMPTY_FILTERS,
+  groupMyRecipes,
+  recipesForProfile,
 } from "../src/lib/recipe-format.ts";
 import { convertAmount, convertibleUnits, nextUnit, parseQuantity } from "../src/lib/units.ts";
 
 function node(id, treeParentId) {
   return { id, tree_parent_id: treeParentId };
 }
+
+test("投稿タブは公開中・非公開・共同編集中に分け、空の分類は出さない", () => {
+  const own = [
+    { id: 1, visibility: "public" },
+    { id: 2, visibility: "private" },
+    { id: 3, visibility: "public" },
+  ];
+  const groups = groupMyRecipes(own, []);
+  assert.deepEqual(
+    groups.map((group) => [group.title, group.recipes.map((recipe) => recipe.id), group.shared]),
+    [
+      ["公開中", [1, 3], false],
+      ["非公開", [2], false],
+    ]
+  );
+  assert.deepEqual(groupMyRecipes([], [{ id: 9, visibility: "private" }]).map((group) => group.title), ["共同編集中"]);
+  assert.deepEqual(groupMyRecipes([], []), []);
+});
+
+test("プロフィールのレシピはオリジナル・アレンジ・いいね順で出し分ける", () => {
+  const recipes = [
+    { id: 1, is_fork: false, stars_count: 1 },
+    { id: 2, is_fork: true, stars_count: 5 },
+    { id: 3, is_fork: false, stars_count: 3 },
+  ];
+  const ids = (view) => recipesForProfile(view, recipes).map((recipe) => recipe.id);
+  assert.deepEqual(ids("recipes"), [1, 3]);
+  assert.deepEqual(ids("arrangements"), [2]);
+  assert.deepEqual(ids("stars"), [2, 3, 1]);
+  assert.deepEqual(recipes.map((recipe) => recipe.id), [1, 2, 3]);
+});
 
 test("人数は1〜99に収める", () => {
   assert.equal(clampServings(0), 1);

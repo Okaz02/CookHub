@@ -1,4 +1,4 @@
-import type { Recipe } from "../lib/api-recipe";
+import { recipesForProfile, type Recipe } from "../lib/api-recipe";
 import type { UserSummary } from "../lib/api-user";
 import type { ProfileStat } from "./ProfileHeader";
 import { RecipeRow } from "./RecipeRow";
@@ -28,19 +28,19 @@ type Props = {
   following: UserSummary[];
 };
 
-function recipesFor(stat: ProfileStat, recipes: Recipe[]): Recipe[] {
-  if (stat === "recipes") return recipes.filter((recipe) => !recipe.is_fork);
-  if (stat === "arrangements") return recipes.filter((recipe) => recipe.is_fork);
-  return [...recipes].sort((a, b) => b.stars_count - a.stars_count);
+// A plain call, not a component, so Section can tell when it renders nothing.
+function items({ stat, recipes, followers, following }: Props) {
+  if (stat === "followers" || stat === "following") {
+    const users = stat === "followers" ? followers : following;
+    return users.length > 0 ? <UserList users={users} /> : null;
+  }
+  return recipesForProfile(stat, recipes).map((recipe) => <RecipeRow key={recipe.id} recipe={recipe} />);
 }
 
-export function ProfileStatList({ stat, recipes, followers, following }: Props) {
-  const users = stat === "followers" ? followers : stat === "following" ? following : null;
+export function ProfileStatList(props: Props) {
   return (
-    <Section title={TITLES[stat]} empty={EMPTY[stat]}>
-      {users
-        ? users.length > 0 && <UserList users={users} />
-        : recipesFor(stat, recipes).map((recipe) => <RecipeRow key={recipe.id} recipe={recipe} />)}
+    <Section title={TITLES[props.stat]} empty={EMPTY[props.stat]}>
+      {items(props)}
     </Section>
   );
 }

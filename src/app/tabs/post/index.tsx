@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { formatRelativeTime, getMyRecipes, getSharedRecipes, type Recipe } from "../../../lib/api-recipe";
+import { formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
 import { RecipeRow } from "../../../components/RecipeRow";
 import { Section } from "../../../components/Section";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
@@ -26,12 +26,7 @@ export default function PostList() {
     [token]
   );
   const { data, isLoading } = useFocusedRequest(fetchRecipes);
-  const own = data?.own ?? [];
-  const sections = [
-    { title: "公開中", recipes: own.filter((recipe) => recipe.visibility === "public"), showOwner: false },
-    { title: "非公開", recipes: own.filter((recipe) => recipe.visibility === "private"), showOwner: false },
-    { title: "共同編集中", recipes: data?.shared ?? [], showOwner: true },
-  ];
+  const groups = groupMyRecipes(data?.own ?? [], data?.shared ?? []);
 
   return (
     <View style={styles.screen}>
@@ -43,23 +38,21 @@ export default function PostList() {
 
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
-        {sections.map((section) =>
-          section.recipes.length > 0 ? (
-            <Section key={section.title} title={section.title} count={section.recipes.length}>
-              {section.recipes.map((recipe) => (
-                <RecipeRow
-                  key={recipe.id}
-                  recipe={recipe}
-                  trailing={<MaterialIcons name="edit" size={18} color={colors.outline} />}
-                  meta={`${section.showOwner ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: ${formatRelativeTime(recipe.updated_at)}`}
-                  onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-                />
-              ))}
-            </Section>
-          ) : null
-        )}
+        {groups.map((group) => (
+          <Section key={group.title} title={group.title} count={group.recipes.length}>
+            {group.recipes.map((recipe) => (
+              <RecipeRow
+                key={recipe.id}
+                recipe={recipe}
+                trailing={<MaterialIcons name="edit" size={18} color={colors.outline} />}
+                meta={`${group.shared ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: ${formatRelativeTime(recipe.updated_at)}`}
+                onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+              />
+            ))}
+          </Section>
+        ))}
 
-        {data && own.length === 0 && sections[2].recipes.length === 0 ? (
+        {data && groups.length === 0 ? (
           <Text style={styles.empty}>まだレシピがありません。</Text>
         ) : null}
       </ScrollView>
