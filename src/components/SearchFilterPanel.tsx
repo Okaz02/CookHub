@@ -1,4 +1,4 @@
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
 import { countFilters, type SearchFilters } from "../lib/api-recipe";
 import { Button } from "./Button";
@@ -34,19 +34,8 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
         <TagInput kind="heat" selected={filters.heat} onChange={(heat) => onChange({ heat })} placeholder="熱源を入力" />
       </FilterGroup>
 
-      <FilterGroup
-        title="調理器具"
-        hint="持っている器具だけで作れるレシピ"
-        trailing={<Switch value={filters.tools !== null} onValueChange={(on) => onChange({ tools: on ? [] : null })} />}
-      >
-        {filters.tools !== null ? (
-          <TagInput
-            kind="tool"
-            selected={filters.tools}
-            onChange={(tools) => onChange({ tools })}
-            placeholder="持っている器具を入力"
-          />
-        ) : null}
+      <FilterGroup title="調理器具" hint="選んだ器具だけで作れるレシピ">
+        <TagInput kind="tool" selected={filters.tools} onChange={(tools) => onChange({ tools })} placeholder="持っている器具を入力" />
       </FilterGroup>
     </View>
   );

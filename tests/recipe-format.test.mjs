@@ -129,18 +129,17 @@ test("同じ種類の単位どうしだけ換算する", () => {
   assert.equal(nextUnit("大さじ", "L"), "大さじ");
 });
 
-test("検索条件はURLのパラメータと行き来でき、持っている器具が空でも残る", () => {
-  const filters = { q: "肉じゃが", heat: ["IH"], tools: [], servings: 4 };
+test("検索条件はURLのパラメータと行き来できる", () => {
+  const filters = { q: "肉じゃが", heat: ["IH"], tools: ["鍋", "フライパン"], servings: 4 };
   assert.deepEqual(filtersFromParams(filtersToParams(filters)), filters);
   assert.deepEqual(filtersFromParams({}), EMPTY_FILTERS);
   assert.equal(hasSearchCriteria({ ...EMPTY_FILTERS, servings: 2 }), true);
 });
 
-test("器具の絞り込みは、器具を1つ以上選ぶまで条件に数えない", () => {
-  assert.equal(hasSearchCriteria({ ...EMPTY_FILTERS, tools: [] }), false);
+test("器具は熱源と同じく、選んだ数だけ条件に数える", () => {
+  assert.equal(hasSearchCriteria(EMPTY_FILTERS), false);
   assert.equal(hasSearchCriteria({ ...EMPTY_FILTERS, tools: ["鍋"] }), true);
-  assert.equal(countFilters({ ...EMPTY_FILTERS, tools: [] }), 0);
-  assert.equal(countFilters({ ...EMPTY_FILTERS, tools: ["鍋"] }), 1);
+  assert.equal(countFilters({ ...EMPTY_FILTERS, heat: ["IH"], tools: ["鍋", "フライパン"] }), 3);
 });
 
 test("マイキッチンは検索条件に展開され、並び順が違っても同じ環境とみなす", () => {

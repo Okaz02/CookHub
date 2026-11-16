@@ -136,7 +136,7 @@ export function searchRecipes({ q, heat, tools, servings }: SearchFilters, token
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
     if (heat.length > 0) params.set("heat", heat.join(","));
-    if (tools !== null) params.set("tools", tools.join(","));
+    if (tools.length > 0) params.set("tools", tools.join(","));
     if (servings !== null) params.set("servings", String(servings));
     return get<Recipe[]>(`/api/recipes/search?${params.toString()}`, token);
 }

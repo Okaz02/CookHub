@@ -51,21 +51,21 @@ export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "
 export type SearchFilters = {
   q: string;
   heat: string[];
-  // null: any tools; a list (even empty): only recipes that need nothing outside it.
-  tools: string[] | null;
+  // Recipes that list tools, all of them in here; empty means no tool filter.
+  tools: string[];
   servings: number | null;
 };
 
-export type SearchParams = { q?: string; heat?: string; tools?: string; mytools?: string; servings?: string };
+export type SearchParams = { q?: string; heat?: string; tools?: string; servings?: string };
 
-export const EMPTY_FILTERS: SearchFilters = { q: "", heat: [], tools: null, servings: null };
+export const EMPTY_FILTERS: SearchFilters = { q: "", heat: [], tools: [], servings: null };
 
 export function hasSearchCriteria({ q, heat, tools, servings }: SearchFilters): boolean {
-  return q.trim() !== "" || heat.length > 0 || (tools?.length ?? 0) > 0 || servings !== null;
+  return q.trim() !== "" || heat.length > 0 || tools.length > 0 || servings !== null;
 }
 
 export function countFilters({ heat, tools, servings }: SearchFilters): number {
-  return heat.length + ((tools?.length ?? 0) > 0 ? 1 : 0) + (servings !== null ? 1 : 0);
+  return heat.length + tools.length + (servings !== null ? 1 : 0);
 }
 
 export function filtersFromSetup(
@@ -77,18 +77,14 @@ export function filtersFromSetup(
 
 export function hasSameSetup(a: SearchFilters, b: SearchFilters): boolean {
   const same = (x: string[], y: string[]) => x.length === y.length && x.every((item) => y.includes(item));
-  const sameTools = a.tools === null || b.tools === null ? a.tools === b.tools : same(a.tools, b.tools);
-  return a.servings === b.servings && same(a.heat, b.heat) && sameTools;
+  return a.servings === b.servings && same(a.heat, b.heat) && same(a.tools, b.tools);
 }
 
 export function filtersToParams({ q, heat, tools, servings }: SearchFilters): SearchParams {
   const params: SearchParams = {};
   if (q.trim()) params.q = q.trim();
   if (heat.length > 0) params.heat = heat.join(",");
-  if (tools !== null) {
-    params.mytools = "1";
-    if (tools.length > 0) params.tools = tools.join(",");
-  }
+  if (tools.length > 0) params.tools = tools.join(",");
   if (servings !== null) params.servings = String(servings);
   return params;
 }
@@ -99,7 +95,7 @@ export function filtersFromParams(params: SearchParams): SearchFilters {
   return {
     q: params.q ?? "",
     heat: list(params.heat),
-    tools: params.mytools ? list(params.tools) : null,
+    tools: list(params.tools),
     servings: Number.isInteger(servings) && servings > 0 ? clampServings(servings) : null,
   };
 }
