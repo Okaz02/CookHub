@@ -61,11 +61,11 @@ export type SearchParams = { q?: string; heat?: string; tools?: string; mytools?
 export const EMPTY_FILTERS: SearchFilters = { q: "", heat: [], tools: null, servings: null };
 
 export function hasSearchCriteria({ q, heat, tools, servings }: SearchFilters): boolean {
-  return q.trim() !== "" || heat.length > 0 || tools !== null || servings !== null;
+  return q.trim() !== "" || heat.length > 0 || (tools?.length ?? 0) > 0 || servings !== null;
 }
 
 export function countFilters({ heat, tools, servings }: SearchFilters): number {
-  return heat.length + (tools !== null ? 1 : 0) + (servings !== null ? 1 : 0);
+  return heat.length + ((tools?.length ?? 0) > 0 ? 1 : 0) + (servings !== null ? 1 : 0);
 }
 
 export function filtersFromSetup(

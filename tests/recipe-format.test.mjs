@@ -15,6 +15,7 @@ import {
   filtersFromSetup,
   hasSameSetup,
   hasSearchCriteria,
+  countFilters,
   EMPTY_FILTERS,
   groupMyRecipes,
   recipesForProfile,
@@ -133,6 +134,13 @@ test("検索条件はURLのパラメータと行き来でき、持っている�
   assert.deepEqual(filtersFromParams(filtersToParams(filters)), filters);
   assert.deepEqual(filtersFromParams({}), EMPTY_FILTERS);
   assert.equal(hasSearchCriteria({ ...EMPTY_FILTERS, servings: 2 }), true);
+});
+
+test("器具の絞り込みは、器具を1つ以上選ぶまで条件に数えない", () => {
+  assert.equal(hasSearchCriteria({ ...EMPTY_FILTERS, tools: [] }), false);
+  assert.equal(hasSearchCriteria({ ...EMPTY_FILTERS, tools: ["鍋"] }), true);
+  assert.equal(countFilters({ ...EMPTY_FILTERS, tools: [] }), 0);
+  assert.equal(countFilters({ ...EMPTY_FILTERS, tools: ["鍋"] }), 1);
 });
 
 test("マイキッチンは検索条件に展開され、並び順が違っても同じ環境とみなす", () => {
