@@ -1,8 +1,9 @@
-import { forwardRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, type StyleProp, type ViewStyle } from "react-native";
+import { forwardRef, useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors } from "../theme";
-import { isLeadingUnit, UNITS } from "../lib/api-recipe";
+import { isKnownUnit, isLeadingUnit, UNITS } from "../lib/api-recipe";
 import { Chip, ChipRow } from "./Chip";
+import { OriginMark } from "./IngredientInput";
 
 type Props = {
   amount: string;
@@ -20,6 +21,7 @@ export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
   ref
 ) {
   const unitLabel = unit ? <Text style={styles.unit}>{unit}</Text> : null;
+  const ownUnit = unit !== "" && !isKnownUnit(unit) ? <OriginMark registered={false} /> : null;
   const leading = unit !== "" && isLeadingUnit(unit);
   return (
     <Pressable
@@ -39,6 +41,7 @@ export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
         keyboardType="numbers-and-punctuation"
       />
       {leading ? null : unitLabel}
+      {ownUnit}
     </Pressable>
   );
 });
@@ -46,21 +49,54 @@ export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
 type PickerProps = {
   selected: string;
   onSelect: (unit: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
-// Tapping the selected unit again clears it.
-export function UnitPicker({ selected, onSelect }: PickerProps) {
+// Tapping the selected unit again clears it; a unit not in the list can be typed as the author's own.
+export function UnitPicker({ selected, onSelect, onFocus, onBlur }: PickerProps) {
+  const [own, setOwn] = useState("");
+  const ownSelected = selected !== "" && !isKnownUnit(selected);
+
+  function addOwn() {
+    const unit = own.trim();
+    if (unit) onSelect(unit);
+    setOwn("");
+  }
+
   return (
-    <ChipRow>
-      {UNITS.map((item) => (
-        <Chip
-          key={item.name}
-          label={item.name}
-          selected={item.name === selected}
-          onPress={() => onSelect(item.name === selected ? "" : item.name)}
+    <View style={styles.picker}>
+      <ChipRow>
+        {UNITS.map((item) => (
+          <Chip
+            key={item.name}
+            label={item.name}
+            selected={item.name === selected}
+            onPress={() => onSelect(item.name === selected ? "" : item.name)}
+          />
+        ))}
+        {ownSelected ? <Chip label={`${selected}（独自）`} selected onPress={() => onSelect("")} /> : null}
+      </ChipRow>
+      <View style={styles.ownRow}>
+        <TextInput
+          style={styles.ownInput}
+          value={own}
+          onChangeText={setOwn}
+          onSubmitEditing={addOwn}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          placeholder="ほかの単位を入力（例：房）"
+          placeholderTextColor={colors.outline}
+          returnKeyType="done"
+          submitBehavior="submit"
         />
-      ))}
-    </ChipRow>
+        {own.trim() ? (
+          <Pressable onPress={addOwn}>
+            <Text style={styles.addText}>追加</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
   );
 }
 
@@ -85,6 +121,31 @@ const styles = StyleSheet.create({
     height: "100%",
     fontSize: 14,
     color: colors.onSurface,
+  },
+  picker: {
+    gap: 8,
+  },
+  ownRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+  },
+  ownInput: {
+    flex: 1,
+    height: "100%",
+    fontSize: 13,
+    color: colors.onSurface,
+  },
+  addText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.roastedBean,
   },
   unit: {
     fontSize: 14,

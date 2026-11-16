@@ -26,6 +26,7 @@ import {
 import { ImageField } from "../../../components/ImageField";
 import { TagInput } from "../../../components/TagInput";
 import { AmountInput, UnitPicker } from "../../../components/AmountInput";
+import { IngredientNameInput, IngredientSuggestions } from "../../../components/IngredientInput";
 import { RowControls } from "../../../components/RowControls";
 import { Button } from "../../../components/Button";
 import { IconButton } from "../../../components/IconButton";
@@ -43,8 +44,10 @@ function nextKey() {
 const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
 const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
 
-// Lets a tap on a unit land before the blur hides the list.
-const UNIT_BLUR_DELAY_MS = 200;
+// Lets a tap on a suggestion land before the blur hides the list.
+const PICKER_BLUR_DELAY_MS = 200;
+
+type Picker = { key: string; field: "name" | "unit" };
 
 function amountText(item: { amount: number | string | null; unit: string | null }): string {
   const value = parseQuantity(item.amount);
@@ -85,8 +88,9 @@ export default function Write() {
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
-  const [unitPickerKey, setUnitPickerKey] = useState<string | null>(null);
-  const unitBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [picker, setPicker] = useState<Picker | null>(null);
+  const pickerBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
 
@@ -115,6 +119,7 @@ export default function Write() {
               })
               .catch(() => {});
           }
+          setKnownNames(new Set(recipe.ingredients.filter((item) => item.grams_per_ml != null).map((item) => item.name)));
           setIngredients(
             recipe.ingredients.length > 0
               ? recipe.ingredients.map((item) => ({
@@ -144,13 +149,17 @@ export default function Write() {
     setIngredients((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
-  function openUnitSuggestions(key: string) {
-    if (unitBlurTimer.current) clearTimeout(unitBlurTimer.current);
-    setUnitPickerKey(key);
+  function openPicker(key: string, field: Picker["field"]) {
+    if (pickerBlurTimer.current) clearTimeout(pickerBlurTimer.current);
+    setPicker({ key, field });
   }
 
-  function closeUnitSuggestions() {
-    unitBlurTimer.current = setTimeout(() => setUnitPickerKey(null), UNIT_BLUR_DELAY_MS);
+  function closePicker() {
+    pickerBlurTimer.current = setTimeout(() => setPicker(null), PICKER_BLUR_DELAY_MS);
+  }
+
+  function rememberKnownNames(names: string[]) {
+    setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
   }
 
   function updateStep(key: string, patch: Partial<StepDraft>) {
@@ -287,23 +296,27 @@ export default function Write() {
 
         <View style={styles.field}>
           <Text style={styles.sectionTitle}>材料</Text>
+          <Text style={styles.hint}>候補から選んだ材料と単位は、レシピでgと大さじを換算できます。「独自」は水として目安で換算します。</Text>
           {ingredients.map((item, index) => (
             <View key={item.key} style={styles.ingredient}>
               <View style={styles.ingredientRow}>
-                <TextInput
-                  style={[styles.input, styles.ingredientName]}
+                <IngredientNameInput
+                  style={styles.ingredientName}
                   value={item.name}
+                  registered={knownNames.has(item.name.trim())}
+                  active={picker?.key === item.key && picker.field === "name"}
                   onChangeText={(text) => updateIngredient(item.key, { name: text })}
-                  placeholder="材料名"
+                  onFocus={() => openPicker(item.key, "name")}
+                  onBlur={closePicker}
                 />
                 <AmountInput
                   style={styles.ingredientAmount}
                   amount={item.amount}
                   unit={item.unit}
-                  active={unitPickerKey === item.key}
+                  active={picker?.key === item.key && picker.field === "unit"}
                   onChangeAmount={(amount) => updateIngredient(item.key, { amount })}
-                  onFocus={() => openUnitSuggestions(item.key)}
-                  onBlur={closeUnitSuggestions}
+                  onFocus={() => openPicker(item.key, "unit")}
+                  onBlur={closePicker}
                 />
                 <RowControls
                   index={index}
@@ -312,12 +325,24 @@ export default function Write() {
                   onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
                 />
               </View>
-              {unitPickerKey === item.key ? (
+              {picker?.key === item.key && picker.field === "name" ? (
+                <IngredientSuggestions
+                  name={item.name}
+                  onLoad={rememberKnownNames}
+                  onPick={(name) => {
+                    updateIngredient(item.key, { name });
+                    setPicker(null);
+                  }}
+                />
+              ) : null}
+              {picker?.key === item.key && picker.field === "unit" ? (
                 <UnitPicker
                   selected={item.unit}
+                  onFocus={() => openPicker(item.key, "unit")}
+                  onBlur={closePicker}
                   onSelect={(unit) => {
                     updateIngredient(item.key, { unit });
-                    setUnitPickerKey(null);
+                    setPicker(null);
                   }}
                 />
               ) : null}

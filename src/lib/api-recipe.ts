@@ -47,6 +47,7 @@ export type Ingredient = {
     name: string;
     amount: number | string | null;
     unit: string | null;
+    grams_per_ml?: number | null;
 };
 
 export type Step = {
@@ -145,6 +146,9 @@ export type SetupTagKind = "heat" | "tool";
 
 export const getSetupTags = (kind: SetupTagKind, q: string) =>
     get<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ kind, q }).toString()}`);
+
+export const getIngredientSuggestions = (q: string) =>
+    get<{ name: string; grams_per_ml: number; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q }).toString()}`);
 
 export const getActiveRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/active", token);
 

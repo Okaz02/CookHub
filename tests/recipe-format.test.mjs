@@ -151,14 +151,14 @@ test("分量は1つの数量だけを読み取り、幅や言葉はそのまま"
   assert.equal(parseQuantity("少々"), null);
 });
 
-test("重さと体積は互いに換算し、材料の重さの目安を使う", () => {
+test("重さと体積は互いに換算し、重さの分からない材料は水として目安にする", () => {
   const text = (...args) => convertAmount(...args)?.text ?? null;
   assert.equal(text(1, "大さじ", "ml"), "15");
   assert.equal(text("1と1/2", "大さじ", "小さじ"), "4と1/2");
   assert.equal(text(300, "g", "kg"), "0.3");
-  assert.deepEqual(convertAmount(1, "大さじ", "g", "砂糖"), { text: "9", approximate: false });
-  assert.deepEqual(convertAmount(18, "g", "大さじ", "濃口醤油"), { text: "1", approximate: false });
-  assert.deepEqual(convertAmount(200, "g", "カップ", "鶏もも肉"), { text: "1", approximate: true });
+  assert.deepEqual(convertAmount(1, "大さじ", "g", 0.6), { text: "9", approximate: false });
+  assert.deepEqual(convertAmount(18, "g", "大さじ", 1.2), { text: "1", approximate: false });
+  assert.deepEqual(convertAmount(200, "g", "カップ"), { text: "1", approximate: true });
   assert.equal(convertAmount("少々", "大さじ", "ml"), null);
   assert.deepEqual(convertibleUnits("個"), []);
   assert.ok(convertibleUnits("g").includes("大さじ"));

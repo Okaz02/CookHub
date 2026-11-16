@@ -11,6 +11,10 @@ export const UNITS: UnitDefinition[] = unitConfig.units;
 
 const unitByName = new Map(UNITS.map((unit) => [unit.name, unit]));
 
+export function isKnownUnit(unit: string): boolean {
+  return unitByName.has(unit);
+}
+
 export function isLeadingUnit(unit: string): boolean {
   return unitByName.get(unit)?.prefix === true;
 }
@@ -88,14 +92,6 @@ export function formatAmountText({ amount, unit }: AmountParts): string {
   return isLeadingUnit(unit) ? `${unit}${quantity}` : `${quantity}${unit}`;
 }
 
-const DENSITIES: { names: string[]; gramsPerMl: number }[] = unitConfig.densities;
-
-// Grams per ml for an ingredient; unknown ones are taken as water, so the result is only a guide.
-export function densityOf(ingredient: string): { gramsPerMl: number; known: boolean } {
-  const match = DENSITIES.find((entry) => entry.names.some((name) => ingredient.includes(name)));
-  return match ? { gramsPerMl: match.gramsPerMl, known: true } : { gramsPerMl: 1, known: false };
-}
-
 const MEASURED = new Set(["weight", "volume"]);
 
 // Weights and volumes convert into each other; counts like "個" do not convert.
@@ -111,7 +107,7 @@ export function convertAmount(
   amount: number | string | null | undefined,
   from: string,
   to: string,
-  ingredient = ""
+  gramsPerMl: number | null = null
 ): Converted | null {
   const value = parseQuantity(amount);
   const source = unitByName.get(from);
@@ -121,10 +117,11 @@ export function convertAmount(
 
   let base = value * source.factor;
   let approximate = false;
+  // An ingredient without a known weight per volume is taken as water, so the result is only a guide.
   if (source.group !== target.group) {
-    const density = densityOf(ingredient);
-    base = source.group === "volume" ? base * density.gramsPerMl : base / density.gramsPerMl;
-    approximate = !density.known;
+    const density = gramsPerMl ?? 1;
+    base = source.group === "volume" ? base * density : base / density;
+    approximate = gramsPerMl === null;
   }
   return { text: formatQuantity(base / target.factor, isLeadingUnit(to)), approximate };
 }

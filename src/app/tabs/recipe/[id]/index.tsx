@@ -336,7 +336,7 @@ export default function RecipeDetailScreen() {
                   {recipe.ingredients.map((item, index) => {
                     const key = item.id ?? String(index);
                     const unit = shownUnits[key] ?? item.unit;
-                    const converted = unit && unit !== item.unit ? convertAmount(item.amount, item.unit!, unit, item.name) : null;
+                    const converted = unit && unit !== item.unit ? convertAmount(item.amount, item.unit!, unit, item.grams_per_ml ?? null) : null;
                     const amount = converted
                       ? `${formatIngredientAmount({ amount: converted.text, unit })}${converted.approximate ? "（目安）" : ""}`
                       : formatIngredientAmount(item);
