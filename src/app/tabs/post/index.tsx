@@ -5,7 +5,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
-import { RecipeRow } from "../../../components/RecipeRow";
+import { RecipeList } from "../../../components/RecipeList";
 import { Section } from "../../../components/Section";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
@@ -40,15 +40,15 @@ export default function PostList() {
 
         {groups.map((group) => (
           <Section key={group.title} title={group.title} count={group.recipes.length}>
-            {group.recipes.map((recipe) => (
-              <RecipeRow
-                key={recipe.id}
-                recipe={recipe}
-                trailing={<MaterialIcons name="edit" size={18} color={colors.outline} />}
-                meta={`${group.shared ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: ${formatRelativeTime(recipe.updated_at)}`}
-                onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-              />
-            ))}
+            <RecipeList
+              recipes={group.recipes}
+              compact
+              rowOptions={(recipe) => ({
+                trailing: <MaterialIcons name="edit" size={18} color={colors.outline} />,
+                meta: `${group.shared ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: ${formatRelativeTime(recipe.updated_at)}`,
+                onPress: () => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } }),
+              })}
+            />
           </Section>
         ))}
 

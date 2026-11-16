@@ -1,7 +1,7 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { colors, textStyles } from "../theme";
 import type { Recipe } from "../lib/api-recipe";
-import { RecipeCard } from "./RecipeCard";
+import { RecipeList } from "./RecipeList";
 
 type Props = {
   title: string;
@@ -18,12 +18,7 @@ export function RecipeCarousel({ title, hint, recipes, empty }: Props) {
         <Text style={textStyles.h2Text}>{title}</Text>
         <Text style={styles.hint}>{hint}</Text>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
-        {recipes.map((recipe) => (
-          <RecipeCard key={recipe.id} recipe={recipe} width={260} />
-        ))}
-      </ScrollView>
-      {recipes.length === 0 ? <Text style={styles.empty}>{empty}</Text> : null}
+      <RecipeList recipes={recipes} horizontal empty={empty} />
     </View>
   );
 }
@@ -34,14 +29,6 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  cards: {
-    gap: 16,
-  },
-  empty: {
-    fontSize: 12,
-    lineHeight: 18,
     color: colors.onSurfaceVariant,
   },
 });

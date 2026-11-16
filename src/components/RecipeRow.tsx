@@ -4,12 +4,13 @@ import { formatRelativeTime, type Recipe } from "../lib/api-recipe";
 import { ListRow, ListThumbnail } from "./ListRow";
 import { RecipeBadges } from "./RecipeBadges";
 
-type Props = {
-  recipe: Recipe;
+export type RecipeRowOptions = {
   meta?: string;
   trailing?: ReactNode;
   onPress?: () => void;
 };
+
+type Props = RecipeRowOptions & { recipe: Recipe };
 
 // Compact recipe row; opens the recipe unless onPress says otherwise.
 export function RecipeRow({ recipe, meta, trailing, onPress }: Props) {
