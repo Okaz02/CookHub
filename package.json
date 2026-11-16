@@ -6,6 +6,7 @@
     "@expo-google-fonts/material-symbols-rounded": "^0.4.57",
     "@expo/ui": "~57.0.14",
     "@expo/vector-icons": "^15.1.1",
+    "@react-native-picker/picker": "2.11.4",
     "expo": "~57.0.18",
     "expo-asset": "~57.0.19",
     "expo-clipboard": "~57.0.2",

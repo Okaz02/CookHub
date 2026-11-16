@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -25,7 +25,7 @@ import {
 } from "../../../lib/api-recipe";
 import { ImageField } from "../../../components/ImageField";
 import { TagInput } from "../../../components/TagInput";
-import { AmountInput, UnitPicker } from "../../../components/AmountInput";
+import { AmountInput } from "../../../components/AmountInput";
 import { RowControls } from "../../../components/RowControls";
 import { Button } from "../../../components/Button";
 import { IconButton } from "../../../components/IconButton";
@@ -42,9 +42,6 @@ function nextKey() {
 
 const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
 const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
-
-// Lets a tap on a unit land before the blur hides the list.
-const UNIT_BLUR_DELAY_MS = 200;
 
 function amountText(item: { amount: number | string | null; unit: string | null }): string {
   const value = parseQuantity(item.amount);
@@ -85,8 +82,6 @@ export default function Write() {
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
-  const [unitPickerKey, setUnitPickerKey] = useState<string | null>(null);
-  const unitBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
 
@@ -142,15 +137,6 @@ export default function Write() {
 
   function updateIngredient(key: string, patch: Partial<IngredientDraft>) {
     setIngredients((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
-  }
-
-  function openUnitSuggestions(key: string) {
-    if (unitBlurTimer.current) clearTimeout(unitBlurTimer.current);
-    setUnitPickerKey(key);
-  }
-
-  function closeUnitSuggestions() {
-    unitBlurTimer.current = setTimeout(() => setUnitPickerKey(null), UNIT_BLUR_DELAY_MS);
   }
 
   function updateStep(key: string, patch: Partial<StepDraft>) {
@@ -300,10 +286,8 @@ export default function Write() {
                   style={styles.ingredientAmount}
                   amount={item.amount}
                   unit={item.unit}
-                  active={unitPickerKey === item.key}
                   onChangeAmount={(amount) => updateIngredient(item.key, { amount })}
-                  onFocus={() => openUnitSuggestions(item.key)}
-                  onBlur={closeUnitSuggestions}
+                  onChangeUnit={(unit) => updateIngredient(item.key, { unit })}
                 />
                 <RowControls
                   index={index}
@@ -312,15 +296,6 @@ export default function Write() {
                   onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
                 />
               </View>
-              {unitPickerKey === item.key ? (
-                <UnitPicker
-                  selected={item.unit}
-                  onSelect={(unit) => {
-                    updateIngredient(item.key, { unit });
-                    setUnitPickerKey(null);
-                  }}
-                />
-              ) : null}
             </View>
           ))}
           <Button label="材料を追加" icon="add" variant="dashed" onPress={() => setIngredients((prev) => [...prev, emptyIngredient()])} />
@@ -523,11 +498,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   ingredientName: {
-    flex: 3,
+    flex: 2.2,
     width: 0,
   },
   ingredientAmount: {
-    flex: 2,
+    flex: 3,
     width: 0,
   },
   stepCard: {

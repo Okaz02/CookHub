@@ -1,94 +1,65 @@
-import { forwardRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
+import { Picker } from "@react-native-picker/picker";
 import { colors } from "../theme";
-import { isLeadingUnit, UNITS } from "../lib/api-recipe";
-import { Chip, ChipRow } from "./Chip";
+import { UNITS } from "../lib/api-recipe";
 
 type Props = {
   amount: string;
   unit: string;
   onChangeAmount: (amount: string) => void;
-  onFocus?: () => void;
-  onBlur?: () => void;
-  active?: boolean;
+  onChangeUnit: (unit: string) => void;
   style?: StyleProp<ViewStyle>;
 };
 
-// The number is typed; the unit is shown where it is read ("大さじ1", "200g") and picked with UnitPicker.
-export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
-  { amount, unit, onChangeAmount, onFocus, onBlur, active = false, style },
-  ref
-) {
-  const unitLabel = unit ? <Text style={styles.unit}>{unit}</Text> : null;
-  const leading = unit !== "" && isLeadingUnit(unit);
+// The number is typed; the unit is chosen from the platform's own picker.
+export function AmountInput({ amount, unit, onChangeAmount, onChangeUnit, style }: Props) {
   return (
-    <Pressable
-      style={[styles.box, active && styles.boxActive, style]}
-      onPress={() => (ref && "current" in ref ? ref.current?.focus() : undefined)}
-    >
-      {leading ? unitLabel : null}
+    <View style={[styles.row, style]}>
       <TextInput
-        ref={ref}
-        style={styles.input}
+        style={[styles.field, styles.amount]}
         value={amount}
         onChangeText={onChangeAmount}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        placeholder={unit ? "" : "分量"}
+        placeholder="分量"
         placeholderTextColor={colors.outline}
         keyboardType="numbers-and-punctuation"
       />
-      {leading ? null : unitLabel}
-    </Pressable>
-  );
-});
-
-type PickerProps = {
-  selected: string;
-  onSelect: (unit: string) => void;
-};
-
-// Tapping the selected unit again clears it.
-export function UnitPicker({ selected, onSelect }: PickerProps) {
-  return (
-    <ChipRow>
-      {UNITS.map((item) => (
-        <Chip
-          key={item.name}
-          label={item.name}
-          selected={item.name === selected}
-          onPress={() => onSelect(item.name === selected ? "" : item.name)}
-        />
-      ))}
-    </ChipRow>
+      <Picker
+        style={[styles.field, styles.unit]}
+        selectedValue={unit}
+        onValueChange={(value) => onChangeUnit(String(value))}
+        accessibilityLabel="単位"
+      >
+        <Picker.Item label="単位" value="" color={colors.outline} />
+        {UNITS.map((item) => (
+          <Picker.Item key={item.name} label={item.name} value={item.name} />
+        ))}
+      </Picker>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
+  row: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    minHeight: 42,
-    paddingHorizontal: 12,
+    gap: 6,
+  },
+  field: {
+    height: 42,
+    paddingHorizontal: 10,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
-  },
-  boxActive: {
-    borderColor: colors.dustyRose,
-  },
-  input: {
-    flex: 1,
-    minWidth: 24,
-    height: "100%",
     fontSize: 14,
     color: colors.onSurface,
   },
+  amount: {
+    flex: 1,
+    width: 0,
+  },
   unit: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.roastedBean,
+    flex: 1.5,
+    width: 0,
+    paddingHorizontal: 6,
   },
 });
