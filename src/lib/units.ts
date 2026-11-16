@@ -47,6 +47,59 @@ export function parseQuantity(amount: number | string | null | undefined): numbe
   return /^\d+(?:\.\d+)?$/.test(text) ? Number(text) : null;
 }
 
+const QUANTITY = String.raw`\d+と\d+/\d+|\d+/\d+|\d+(?:\.\d+)?`;
+const LEADING = new RegExp(String.raw`^(\D+?)\s*(${QUANTITY})$`);
+// The unit after a number may not hold digits or start a range, so "1〜2個" stays whole.
+const TRAILING = new RegExp(String.raw`^(${QUANTITY})\s*((?![〜~～-])\D*)$`);
+
+export type AmountParts = { amount: number | null; unit: string | null };
+
+// One field holds both: "大さじ1", "200g", "1と1/2個", "少々". Text that is not a single
+// quantity ("1〜2個") is kept whole as the unit so nothing typed is lost.
+export function parseAmountText(text: string): AmountParts {
+  const value = text.normalize("NFKC").trim();
+  if (!value) return { amount: null, unit: null };
+  const leading = LEADING.exec(value);
+  if (leading && isLeadingUnit(leading[1].trim())) {
+    return { amount: parseQuantity(leading[2]), unit: leading[1].trim() };
+  }
+  const trailing = TRAILING.exec(value);
+  if (trailing) {
+    return { amount: parseQuantity(trailing[1]), unit: trailing[2].trim() || null };
+  }
+  return { amount: null, unit: value };
+}
+
+// Metric units read as decimals; spoons, cups and counts as fractions when they are exact.
+function formatAmountValue(value: number, unit: string | null): string {
+  const metric = unit !== null && unitByName.get(unit)?.factor !== undefined && !isLeadingUnit(unit);
+  const whole = Math.floor(value);
+  const rest = value - whole;
+  if (metric || rest < 1e-9) return String(value);
+  const fraction = FRACTIONS.find(([v]) => Math.abs(rest - v) < 0.006);
+  if (!fraction) return String(value);
+  return whole > 0 ? `${whole}と${fraction[1]}` : fraction[1];
+}
+
+export function formatAmountText({ amount, unit }: AmountParts): string {
+  if (amount === null) return unit ?? "";
+  const quantity = formatAmountValue(amount, unit);
+  if (!unit) return quantity;
+  return isLeadingUnit(unit) ? `${unit}${quantity}` : `${quantity}${unit}`;
+}
+
+// Puts `unit` on whatever quantity has been typed so far.
+export function withUnit(text: string, unit: string): string {
+  const { amount } = parseAmountText(text);
+  return formatAmountText({ amount, unit });
+}
+
+export function unitSuggestions(text: string): string[] {
+  const { amount, unit } = parseAmountText(text);
+  const typed = amount === null ? text.trim() : (unit ?? "");
+  return UNITS.map((item) => item.name).filter((name) => name !== typed && name.includes(typed));
+}
+
 export function convertibleUnits(unit: string | null | undefined): string[] {
   const group = unit ? unitByName.get(unit)?.group : undefined;
   if (!group) return [];

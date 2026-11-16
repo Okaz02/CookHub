@@ -1,5 +1,5 @@
 import type { FamilyNode, Ingredient, RecipeContent, RecipeId, Variant, Visibility } from "./api-recipe";
-import { isLeadingUnit } from "./units.ts";
+import { formatAmountText, parseQuantity } from "./units.ts";
 
 export type FamilyTreeRow = {
   node: FamilyNode;
@@ -41,11 +41,9 @@ export function clampServings(n: number): number {
   return Math.min(SERVING_MAX, Math.max(1, Math.round(n)));
 }
 
+// Same notation as the editor's amount field, so "200g" reads the same everywhere.
 export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "unit">): string {
-  const amount = ingredient.amount === null || ingredient.amount === undefined || ingredient.amount === "" ? "" : String(ingredient.amount);
-  const unit = ingredient.unit ?? "";
-  if (unit && isLeadingUnit(unit)) return `${unit}${amount}`;
-  return [amount, unit].filter(Boolean).join(" ");
+  return formatAmountText({ amount: parseQuantity(ingredient.amount), unit: ingredient.unit || null });
 }
 
 export type SearchFilters = {

@@ -14,7 +14,11 @@ import {
   moveItem,
   removeCollaborator,
   setCollaboratorRole,
-  UNITS,
+  formatAmountText,
+  parseAmountText,
+  parseQuantity,
+  unitSuggestions,
+  withUnit,
   updateRecipe,
   type RecipeId,
   type RecipeInput,
@@ -28,7 +32,8 @@ import { Button } from "../../../components/Button";
 import { IconButton } from "../../../components/IconButton";
 import { MemberAccess, type Member } from "../../../components/MemberAccess";
 
-type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
+// quantity is what the cook typed, e.g. "大さじ1"; it is split into amount and unit on save.
+type IngredientDraft = { key: string; id: string | null; name: string; quantity: string };
 type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
 
 let draftKeySeed = 0;
@@ -37,16 +42,11 @@ function nextKey() {
   return `draft-${draftKeySeed}`;
 }
 
-const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
+const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", quantity: "" });
 const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
 
 // Lets a tap on a unit suggestion land before the blur hides them.
 const UNIT_BLUR_DELAY_MS = 200;
-
-function unitSuggestions(typed: string): string[] {
-  const text = typed.trim();
-  return UNITS.map((unit) => unit.name).filter((name) => name !== text && name.includes(text));
-}
 
 
 function saveErrorMessage(error: unknown) {
@@ -112,8 +112,7 @@ export default function Write() {
                   key: nextKey(),
                   id: item.id ?? null,
                   name: item.name,
-                  amount: item.amount == null ? "" : String(item.amount),
-                  unit: item.unit ?? "",
+                  quantity: formatAmountText({ amount: parseQuantity(item.amount), unit: item.unit ?? null }),
                 }))
               : [emptyIngredient()]
           );
@@ -182,7 +181,7 @@ export default function Write() {
       tools,
       ingredients: ingredients
         .filter((item) => item.name.trim())
-        .map(({ id, name, amount, unit }) => ({ id, name: name.trim(), amount: amount.trim() || null, unit: unit.trim() || null })),
+        .map(({ id, name, quantity }) => ({ id, name: name.trim(), ...parseAmountText(quantity) })),
       steps: steps
         .filter((item) => item.body.trim())
         .map(({ id, body, image_url }) => ({ id, body, image_url })),
@@ -289,17 +288,11 @@ export default function Write() {
                 />
                 <TextInput
                   style={[styles.input, styles.ingredientAmount]}
-                  value={item.amount}
-                  onChangeText={(text) => updateIngredient(item.key, { amount: text })}
-                  placeholder="分量"
-                />
-                <TextInput
-                  style={[styles.input, styles.ingredientUnit]}
-                  value={item.unit}
-                  onChangeText={(text) => updateIngredient(item.key, { unit: text })}
+                  value={item.quantity}
+                  onChangeText={(text) => updateIngredient(item.key, { quantity: text })}
                   onFocus={() => openUnitSuggestions(item.key)}
                   onBlur={closeUnitSuggestions}
-                  placeholder="単位"
+                  placeholder="大さじ1・200g"
                 />
                 <RowControls
                   index={index}
@@ -308,15 +301,15 @@ export default function Write() {
                   onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
                 />
               </View>
-              {unitPickerKey === item.key && unitSuggestions(item.unit).length > 0 ? (
+              {unitPickerKey === item.key && unitSuggestions(item.quantity).length > 0 ? (
                 <ChipRow>
-                  {unitSuggestions(item.unit).map((unit) => (
+                  {unitSuggestions(item.quantity).map((unit) => (
                     <Chip
                       key={unit}
                       label={unit}
                       icon="add"
                       onPress={() => {
-                        updateIngredient(item.key, { unit });
+                        updateIngredient(item.key, { quantity: withUnit(item.quantity, unit) });
                         setUnitPickerKey(null);
                       }}
                     />
@@ -529,11 +522,7 @@ const styles = StyleSheet.create({
     width: 0,
   },
   ingredientAmount: {
-    flex: 1.3,
-    width: 0,
-  },
-  ingredientUnit: {
-    flex: 1.3,
+    flex: 2,
     width: 0,
   },
   stepCard: {

@@ -20,7 +20,43 @@ import {
   groupMyRecipes,
   recipesForProfile,
 } from "../src/lib/recipe-format.ts";
-import { convertAmount, convertibleUnits, nextUnit, parseQuantity } from "../src/lib/units.ts";
+import {
+  convertAmount,
+  convertibleUnits,
+  formatAmountText,
+  nextUnit,
+  parseAmountText,
+  parseQuantity,
+  unitSuggestions,
+  withUnit,
+} from "../src/lib/units.ts";
+
+test("分量の欄は数と単位に分けて読み取り、読めないものはそのまま残す", () => {
+  assert.deepEqual(parseAmountText("大さじ1"), { amount: 1, unit: "大さじ" });
+  assert.deepEqual(parseAmountText("大さじ 1と1/2"), { amount: 1.5, unit: "大さじ" });
+  assert.deepEqual(parseAmountText("200g"), { amount: 200, unit: "g" });
+  assert.deepEqual(parseAmountText("２００ ｇ"), { amount: 200, unit: "g" });
+  assert.deepEqual(parseAmountText("1/2個"), { amount: 0.5, unit: "個" });
+  assert.deepEqual(parseAmountText("3"), { amount: 3, unit: null });
+  assert.deepEqual(parseAmountText("少々"), { amount: null, unit: "少々" });
+  assert.deepEqual(parseAmountText("1〜2個"), { amount: null, unit: "1〜2個" });
+  assert.deepEqual(parseAmountText("  "), { amount: null, unit: null });
+});
+
+test("分量の欄は保存した値から元の書き方に戻せる", () => {
+  for (const text of ["大さじ1", "大さじ1と1/2", "200g", "1/2個", "12.5g", "少々", "3"]) {
+    assert.equal(formatAmountText(parseAmountText(text)), text);
+  }
+  assert.equal(formatAmountText({ amount: 0.33, unit: "カップ" }), "カップ1/3");
+});
+
+test("単位の候補は打った数に付けられ、打った単位で絞られる", () => {
+  assert.equal(withUnit("200", "g"), "200g");
+  assert.equal(withUnit("1", "大さじ"), "大さじ1");
+  assert.equal(withUnit("", "少々"), "少々");
+  assert.deepEqual(unitSuggestions("200g"), ["kg"]);
+  assert.ok(unitSuggestions("200").includes("大さじ"));
+});
 
 function node(id, treeParentId) {
   return { id, tree_parent_id: treeParentId };
@@ -87,7 +123,7 @@ test("共有用のテキストは投稿フォームの順に並べ、改良回�
       "肉じゃが",
       "",
       "【材料（2人分）】",
-      "・じゃがいも　3 個",
+      "・じゃがいも　3個",
       "・塩　適量",
       "",
       "【使うもの】",
@@ -151,7 +187,7 @@ test("マイキッチンは検索条件に展開され、並び順が違って�
 });
 
 test("分量は空の値を飛ばして並べる", () => {
-  assert.equal(formatIngredientAmount({ amount: 3, unit: "個" }), "3 個");
+  assert.equal(formatIngredientAmount({ amount: 3, unit: "個" }), "3個");
   assert.equal(formatIngredientAmount({ amount: null, unit: null }), "");
   assert.equal(formatIngredientAmount({ amount: 0, unit: "" }), "0");
   assert.equal(formatIngredientAmount({ amount: 2, unit: "大さじ" }), "大さじ2");
