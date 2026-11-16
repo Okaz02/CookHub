@@ -18,10 +18,6 @@ export const VARIANT_LABEL: Record<Variant, string> = {
   port: "人数・器具違い",
 };
 
-export const HEAT_PRESETS = ["IH", "ガス", "電子レンジ", "オーブン", "火を使わない"];
-
-export const TOOL_PRESETS = ["フライパン", "鍋", "炊飯器", "トースター", "ミキサー", "蒸し器", "圧力鍋", "ホットプレート"];
-
 export function feedHeadline(event: { kind: string; actor: { username: string }; recipe: { title: string } }): string {
   const who = `${event.actor.username}さん`;
   const title = `「${event.recipe.title}」`;

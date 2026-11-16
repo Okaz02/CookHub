@@ -1,6 +1,6 @@
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { colors } from "../theme";
-import { countFilters, HEAT_PRESETS, TOOL_PRESETS, type SearchFilters } from "../lib/api-recipe";
+import { countFilters, type SearchFilters } from "../lib/api-recipe";
 import { Button } from "./Button";
 import { FilterGroup } from "./FilterGroup";
 import { ServingsFilter } from "./ServingsFilter";
@@ -31,7 +31,7 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
       />
 
       <FilterGroup title="熱源" hint="選んだどれかで作れるレシピ">
-        <TagInput kind="heat" presets={HEAT_PRESETS} selected={filters.heat} onChange={(heat) => onChange({ heat })} placeholder="熱源を入力" />
+        <TagInput kind="heat" selected={filters.heat} onChange={(heat) => onChange({ heat })} placeholder="熱源を入力" />
       </FilterGroup>
 
       <FilterGroup
@@ -42,7 +42,6 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
         {filters.tools !== null ? (
           <TagInput
             kind="tool"
-            presets={TOOL_PRESETS}
             selected={filters.tools}
             onChange={(tools) => onChange({ tools })}
             placeholder="持っている器具を入力"

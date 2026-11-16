@@ -10,22 +10,22 @@ const DEBOUNCE_MS = 250;
 
 type Props = {
   kind: SetupTagKind;
-  presets: string[];
   selected: string[];
   onChange: (selected: string[]) => void;
   placeholder: string;
 };
 
-export function TagInput({ kind, presets, selected, onChange, placeholder }: Props) {
+// Suggestions come from the setup_tags table; typing a new name adds it as a tag.
+export function TagInput({ kind, selected, onChange, placeholder }: Props) {
   const [text, setText] = useState("");
-  const [used, setUsed] = useState<string[]>([]);
+  const [known, setKnown] = useState<string[]>([]);
   const typed = text.trim();
 
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
       getSetupTags(kind, typed)
-        .then((res) => !cancelled && setUsed(res.data.map((tag) => tag.name)))
+        .then((res) => !cancelled && setKnown(res.data.map((tag) => tag.name)))
         .catch(() => {});
     }, DEBOUNCE_MS);
     return () => {
@@ -34,9 +34,7 @@ export function TagInput({ kind, presets, selected, onChange, placeholder }: Pro
     };
   }, [kind, typed]);
 
-  const suggestions = [...new Set([...presets.filter((tag) => tag.includes(typed)), ...used])]
-    .filter((tag) => !selected.includes(tag))
-    .slice(0, SUGGESTION_LIMIT);
+  const suggestions = known.filter((tag) => !selected.includes(tag)).slice(0, SUGGESTION_LIMIT);
 
   function add(tag: string) {
     const value = tag.trim();

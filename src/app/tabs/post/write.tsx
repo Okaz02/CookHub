@@ -11,11 +11,9 @@ import {
   createRecipe,
   getCollaborators,
   getRecipe,
-  HEAT_PRESETS,
   moveItem,
   removeCollaborator,
   setCollaboratorRole,
-  TOOL_PRESETS,
   UNITS,
   updateRecipe,
   type RecipeId,
@@ -273,9 +271,9 @@ export default function Write() {
             />
           </View>
           <Text style={styles.label}>作れる熱源（当てはまるものすべて）</Text>
-          <TagInput kind="heat" presets={HEAT_PRESETS} selected={heatSources} onChange={setHeatSources} placeholder="熱源を入力" />
+          <TagInput kind="heat" selected={heatSources} onChange={setHeatSources} placeholder="熱源を入力" />
           <Text style={styles.label}>必要な調理器具</Text>
-          <TagInput kind="tool" presets={TOOL_PRESETS} selected={tools} onChange={setTools} placeholder="調理器具を入力" />
+          <TagInput kind="tool" selected={tools} onChange={setTools} placeholder="調理器具を入力" />
         </View>
 
         <View style={styles.field}>

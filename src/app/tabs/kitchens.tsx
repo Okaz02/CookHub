@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
-import { clampServings, HEAT_PRESETS, TOOL_PRESETS } from "../../lib/api-recipe";
+import { clampServings } from "../../lib/api-recipe";
 import { deleteKitchen, getKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
 import { ApiError } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
@@ -128,7 +128,6 @@ export default function Kitchens() {
           <Text style={styles.label}>使える熱源</Text>
           <TagInput
             kind="heat"
-            presets={HEAT_PRESETS}
             selected={draft.heat_sources}
             onChange={(heat_sources) => setDraft((prev) => ({ ...prev, heat_sources }))}
             placeholder="熱源を入力"
@@ -137,7 +136,6 @@ export default function Kitchens() {
           <Text style={styles.label}>持っている調理器具</Text>
           <TagInput
             kind="tool"
-            presets={TOOL_PRESETS}
             selected={draft.tools}
             onChange={(tools) => setDraft((prev) => ({ ...prev, tools }))}
             placeholder="調理器具を入力"
