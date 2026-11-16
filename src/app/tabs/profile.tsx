@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
@@ -12,6 +12,7 @@ import { ProfileStatList } from "../../components/ProfileStatList";
 import { ProposalRow } from "../../components/ProposalRow";
 import { Section } from "../../components/Section";
 import { PillToggle } from "../../components/PillToggle";
+import { Button } from "../../components/Button";
 import { colors } from "../../theme";
 
 type ProposalDirection = "received" | "sent";
@@ -100,9 +101,7 @@ export default function Profile() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Pressable style={styles.kitchenLink} onPress={() => router.push("/tabs/kitchens")}>
-        <Text style={styles.kitchenLinkText}>マイキッチン（自分の調理環境）を管理</Text>
-      </Pressable>
+      <Button label="マイキッチン（自分の調理環境）を管理" icon="kitchen" variant="subtle" onPress={() => router.push("/tabs/kitchens")} />
 
       <ProfileHeader
         profile={bioDraft === null ? profile : { ...profile, bio: null }}
@@ -112,15 +111,16 @@ export default function Profile() {
         onSelect={setSelected}
         extraStats={[{ key: "proposals" as const, label: "提案", value: received.length + sent.length }]}
         action={
-          <Pressable onPress={handleSignOut}>
-            <Text style={styles.signOut}>ログアウト</Text>
-          </Pressable>
+          <Button label="ログアウト" variant="danger" onPress={handleSignOut} />
         }
         bioFooter={
           bioDraft === null ? (
-            <Pressable style={styles.bioEdit} onPress={() => setBioDraft(profile.bio ?? "")}>
-              <Text style={styles.bioEditText}>{profile.bio ? "自己紹介を編集" : "自己紹介を書く"}</Text>
-            </Pressable>
+            <Button
+              label={profile.bio ? "自己紹介を編集" : "自己紹介を書く"}
+              variant="text"
+              style={styles.bioEdit}
+              onPress={() => setBioDraft(profile.bio ?? "")}
+            />
           ) : (
             <View style={styles.bioForm}>
               <TextInput
@@ -137,12 +137,8 @@ export default function Profile() {
                 <Text style={styles.bioCount}>
                   {bioDraft.length}/{BIO_MAX}
                 </Text>
-                <Pressable onPress={() => setBioDraft(null)} disabled={isBioBusy}>
-                  <Text style={styles.bioCancel}>やめる</Text>
-                </Pressable>
-                <Pressable style={styles.bioSave} onPress={saveBio} disabled={isBioBusy}>
-                  <Text style={styles.bioSaveText}>保存</Text>
-                </Pressable>
+                <Button label="やめる" variant="subtle" size="small" onPress={() => setBioDraft(null)} disabled={isBioBusy} />
+                <Button label="保存" size="small" onPress={saveBio} loading={isBioBusy} />
               </View>
             </View>
           )
@@ -192,22 +188,8 @@ const styles = StyleSheet.create({
     gap: 16,
     padding: 20,
   },
-  kitchenLink: {
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  kitchenLinkText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.roastedBean,
-  },
   bioEdit: {
     alignSelf: "flex-start",
-  },
-  bioEditText: {
-    fontSize: 12,
-    color: colors.dustyRose,
   },
   bioForm: {
     gap: 6,
@@ -231,25 +213,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 11,
     color: colors.onSurfaceVariant,
-  },
-  bioCancel: {
-    fontSize: 13,
-    color: colors.onSurfaceVariant,
-  },
-  bioSave: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 16,
-    backgroundColor: colors.roastedBean,
-  },
-  bioSaveText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.linenCream,
-  },
-  signOut: {
-    fontSize: 12,
-    color: colors.error,
   },
   error: {
     fontSize: 12,

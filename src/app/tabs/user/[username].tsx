@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../context/AuthContext";
@@ -8,6 +8,7 @@ import { errorStatus } from "../../../lib/api";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../../components/ProfileHeader";
 import { ProfileStatList } from "../../../components/ProfileStatList";
+import { Button } from "../../../components/Button";
 import { colors } from "../../../theme";
 
 export default function UserPage() {
@@ -85,13 +86,13 @@ export default function UserPage() {
         onSelect={setStat}
         action={
           isSelf ? null : (
-            <Pressable
-              style={[styles.followButton, following && styles.followingButton]}
+            <Button
+              label={following ? "フォロー中" : "フォローする"}
+              variant={following ? "secondary" : "primary"}
+              size="small"
               onPress={toggleFollow}
               disabled={isFollowBusy}
-            >
-              <Text style={[styles.followText, following && styles.followingText]}>{following ? "フォロー中" : "フォローする"}</Text>
-            </Pressable>
+            />
           )
         }
       />
@@ -117,24 +118,5 @@ const styles = StyleSheet.create({
   },
   error: {
     color: colors.error,
-  },
-  followButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.roastedBean,
-  },
-  followingButton: {
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: colors.roastedBean,
-  },
-  followText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.linenCream,
-  },
-  followingText: {
-    color: colors.roastedBean,
   },
 });

@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
 import { colors } from "../theme";
 import { countFilters, HEAT_PRESETS, TOOL_PRESETS, type SearchFilters } from "../lib/api-recipe";
+import { Button } from "./Button";
 import { FilterGroup } from "./FilterGroup";
 import { ServingsFilter } from "./ServingsFilter";
 import { TagInput } from "./TagInput";
@@ -19,9 +20,7 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
       <View style={styles.header}>
         <Text style={styles.title}>{kitchenName ? `「${kitchenName}」の条件` : "絞り込み"}</Text>
         {countFilters(filters) > 0 ? (
-          <Pressable onPress={onClear}>
-            <Text style={styles.clear}>すべて解除</Text>
-          </Pressable>
+          <Button label="すべて解除" variant="text" onPress={onClear} />
         ) : null}
       </View>
 
@@ -70,9 +69,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: colors.roastedBean,
-  },
-  clear: {
-    fontSize: 12,
-    color: colors.dustyRose,
   },
 });

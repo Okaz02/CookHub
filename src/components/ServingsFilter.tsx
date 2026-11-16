@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
 import { clampServings } from "../lib/api-recipe";
 import { Chip } from "./Chip";
+import { IconButton } from "./IconButton";
 
 const DEFAULT_SERVINGS = 2;
 
@@ -18,16 +18,10 @@ export function ServingsFilter({ value, onChange }: Props) {
   }
   return (
     <View style={styles.stepper}>
-      <Pressable style={styles.button} onPress={() => onChange(value > 1 ? clampServings(value - 1) : null)}>
-        <MaterialIcons name="remove" size={14} color={colors.roastedBean} />
-      </Pressable>
+      <IconButton icon="remove" label="1人減らす" onPress={() => onChange(value > 1 ? clampServings(value - 1) : null)} />
       <Text style={styles.value}>{value}人分</Text>
-      <Pressable style={styles.button} onPress={() => onChange(clampServings(value + 1))}>
-        <MaterialIcons name="add" size={14} color={colors.roastedBean} />
-      </Pressable>
-      <Pressable onPress={() => onChange(null)} hitSlop={6} accessibilityLabel="人数の指定をやめる">
-        <MaterialIcons name="close" size={16} color={colors.outline} />
-      </Pressable>
+      <IconButton icon="add" label="1人増やす" onPress={() => onChange(clampServings(value + 1))} />
+      <IconButton icon="close" label="人数の指定をやめる" variant="plain" color={colors.outline} onPress={() => onChange(null)} />
     </View>
   );
 }
@@ -37,15 +31,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-  },
-  button: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    alignItems: "center",
-    justifyContent: "center",
   },
   value: {
     fontSize: 14,

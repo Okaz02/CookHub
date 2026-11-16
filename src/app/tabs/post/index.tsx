@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
@@ -7,6 +7,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
 import { RecipeList } from "../../../components/RecipeList";
 import { Section } from "../../../components/Section";
+import { Button } from "../../../components/Button";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
 export default function PostList() {
@@ -31,10 +32,7 @@ export default function PostList() {
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <Pressable style={styles.newButton} onPress={() => router.push("/tabs/post/write")}>
-          <MaterialIcons name="add" size={20} color={colors.linenCream} />
-          <Text style={styles.newButtonText}>新しいレシピを書く</Text>
-        </Pressable>
+        <Button label="新しいレシピを書く" icon="add" size="large" onPress={() => router.push("/tabs/post/write")} />
 
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
@@ -71,20 +69,6 @@ const styles = StyleSheet.create({
   content: {
     gap: 24,
     padding: 20,
-  },
-  newButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.roastedBean,
-  },
-  newButtonText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.linenCream,
   },
   empty: {
     fontSize: 12,

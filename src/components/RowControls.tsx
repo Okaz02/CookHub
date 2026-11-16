@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { StyleSheet, View } from "react-native";
 import { colors } from "../theme";
+import { IconButton } from "./IconButton";
 
 type Props = {
   index: number;
@@ -11,19 +11,18 @@ type Props = {
 
 // Up / down / remove buttons for one row of an editable list.
 export function RowControls({ index, count, onMove, onRemove }: Props) {
-  const isFirst = index === 0;
-  const isLast = index === count - 1;
   return (
     <View style={styles.controls}>
-      <Pressable style={styles.button} onPress={() => onMove(-1)} disabled={isFirst}>
-        <MaterialIcons name="arrow-upward" size={18} color={isFirst ? colors.outlineVariant : colors.outline} />
-      </Pressable>
-      <Pressable style={styles.button} onPress={() => onMove(1)} disabled={isLast}>
-        <MaterialIcons name="arrow-downward" size={18} color={isLast ? colors.outlineVariant : colors.outline} />
-      </Pressable>
-      <Pressable style={styles.button} onPress={onRemove}>
-        <MaterialIcons name="close" size={18} color={colors.outline} />
-      </Pressable>
+      <IconButton icon="arrow-upward" label="上へ" variant="plain" color={colors.outline} onPress={() => onMove(-1)} disabled={index === 0} />
+      <IconButton
+        icon="arrow-downward"
+        label="下へ"
+        variant="plain"
+        color={colors.outline}
+        onPress={() => onMove(1)}
+        disabled={index === count - 1}
+      />
+      <IconButton icon="close" label="削除" variant="plain" color={colors.outline} onPress={onRemove} />
     </View>
   );
 }
@@ -31,8 +30,5 @@ export function RowControls({ index, count, onMove, onRemove }: Props) {
 const styles = StyleSheet.create({
   controls: {
     flexDirection: "row",
-  },
-  button: {
-    padding: 2,
   },
 });

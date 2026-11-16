@@ -36,6 +36,7 @@ import { ListRow } from "../../../../components/ListRow";
 import { RemoteImage } from "../../../../components/RemoteImage";
 import { Chip, ChipRow } from "../../../../components/Chip";
 import { IconAction } from "../../../../components/IconAction";
+import { Button } from "../../../../components/Button";
 import { Section } from "../../../../components/Section";
 import { Avatar } from "../../../../components/Avatar";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
@@ -225,13 +226,17 @@ export default function RecipeDetailScreen() {
           </Pressable>
           <RecipeBadges recipe={recipe} />
           {recipe.is_fork ? (
-            <Pressable disabled={!recipe.parent} onPress={() => recipe.parent && router.push(`/tabs/recipe/${recipe.parent.id}`)}>
-              <Text style={styles.parentLink}>
-                {recipe.parent
-                  ? `${recipe.parent.owner.username}さんの「${recipe.parent.title}」の${VARIANT_LABEL[recipe.variant]}`
-                  : "元のレシピは非公開か削除されています"}
-              </Text>
-            </Pressable>
+            recipe.parent ? (
+              <Button
+                label={`${recipe.parent.owner.username}さんの「${recipe.parent.title}」の${VARIANT_LABEL[recipe.variant]}`}
+                icon="fork-right"
+                variant="text"
+                style={styles.parentLink}
+                onPress={() => router.push(`/tabs/recipe/${recipe.parent!.id}`)}
+              />
+            ) : (
+              <Text style={styles.meta}>元のレシピは非公開か削除されています</Text>
+            )
           ) : null}
           {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
         </View>
@@ -321,9 +326,7 @@ export default function RecipeDetailScreen() {
                 title="材料"
                 action={
                   Object.keys(shownUnits).length > 0 ? (
-                    <Pressable onPress={() => setShownUnits({})}>
-                      <Text style={styles.link}>元の単位に戻す</Text>
-                    </Pressable>
+                    <Button label="元の単位に戻す" variant="text" onPress={() => setShownUnits({})} />
                   ) : hasConvertible ? (
                     <Text style={styles.hint}>分量をタップで単位を切り替え</Text>
                   ) : null
@@ -382,9 +385,7 @@ export default function RecipeDetailScreen() {
             count={data.commits.length}
             action={
               data.commits.length > HISTORY_PREVIEW ? (
-                <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)}>
-                  <Text style={styles.link}>すべて見る</Text>
-                </Pressable>
+                <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
               ) : null
             }
           >
@@ -415,13 +416,7 @@ export default function RecipeDetailScreen() {
                   placeholder="なぜ変えましたか？（任意）"
                   multiline
                 />
-                <Pressable style={styles.smallButton} onPress={handlePropose} disabled={isProposing}>
-                  {isProposing ? (
-                    <ActivityIndicator size="small" color={colors.linenCream} />
-                  ) : (
-                    <Text style={styles.smallButtonText}>提案を送る</Text>
-                  )}
-                </Pressable>
+                <Button label="提案を送る" onPress={handlePropose} loading={isProposing} style={styles.proposeButton} />
                 {proposeResult ? <Text style={styles.hint}>{proposeResult}</Text> : null}
               </Section>
             ) : null}
@@ -556,9 +551,7 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
   },
   parentLink: {
-    fontSize: 12,
-    color: colors.mutedForest,
-    textDecorationLine: "underline",
+    alignSelf: "flex-start",
   },
   description: {
     fontSize: 14,
@@ -594,10 +587,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: colors.onSurface,
-  },
-  link: {
-    fontSize: 12,
-    color: colors.dustyRose,
   },
   hint: {
     fontSize: 12,
@@ -677,15 +666,7 @@ const styles = StyleSheet.create({
     minHeight: 72,
     textAlignVertical: "top",
   },
-  smallButton: {
+  proposeButton: {
     alignSelf: "flex-start",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: colors.roastedBean,
-  },
-  smallButtonText: {
-    fontWeight: "700",
-    color: colors.linenCream,
   },
 });

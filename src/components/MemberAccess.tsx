@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
 import { Avatar } from "./Avatar";
 import { UserSearch } from "./UserSearch";
 import { PillToggle } from "./PillToggle";
+import { Button } from "./Button";
+import { IconButton } from "./IconButton";
 import type { CollaboratorRole, Owner, Visibility } from "../lib/api-recipe";
 import type { UserSummary } from "../lib/api-user";
 
@@ -79,13 +80,18 @@ export function MemberAccess({ owner, members, visibility, currentUserId, canMan
                   <Text style={styles.roleLabel}>{ROLE_LABELS[member.role]}</Text>
                 )}
                 {canManage || isMe ? (
-                  <Pressable style={styles.remove} onPress={() => onRemove(member)} disabled={disabled} hitSlop={6}>
-                    {isMe && !canManage ? (
-                      <Text style={styles.leaveText}>抜ける</Text>
-                    ) : (
-                      <MaterialIcons name="close" size={18} color={colors.outline} />
-                    )}
-                  </Pressable>
+                  isMe && !canManage ? (
+                    <Button label="抜ける" variant="danger" onPress={() => onRemove(member)} disabled={disabled} />
+                  ) : (
+                    <IconButton
+                      icon="close"
+                      label={`${member.username}さんを外す`}
+                      variant="plain"
+                      color={colors.outline}
+                      onPress={() => onRemove(member)}
+                      disabled={disabled}
+                    />
+                  )
                 ) : null}
               </View>
               {idle ? <Text style={styles.idleNote}>公開中はだれでも見られます</Text> : null}
@@ -137,13 +143,6 @@ const styles = StyleSheet.create({
   roleLabel: {
     fontSize: 12,
     color: colors.mutedForest,
-  },
-  remove: {
-    paddingHorizontal: 2,
-  },
-  leaveText: {
-    fontSize: 12,
-    color: colors.error,
   },
   idleNote: {
     marginLeft: 36,

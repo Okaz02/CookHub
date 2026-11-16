@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../context/AuthContext";
 import { colors } from "../theme";
+import { Button } from "./Button";
 
 export function AuthGate({ signedIn, signedOut }: { signedIn: ReactNode; signedOut: ReactNode }) {
   const { status, retry } = useAuth();
@@ -18,9 +19,7 @@ export function AuthGate({ signedIn, signedOut }: { signedIn: ReactNode; signedO
     return (
       <View style={styles.center}>
         <Text style={styles.message}>サーバーに接続できませんでした。</Text>
-        <Pressable style={styles.button} onPress={retry}>
-          <Text style={styles.buttonText}>再試行</Text>
-        </Pressable>
+        <Button label="再試行" onPress={retry} />
       </View>
     );
   }
@@ -41,16 +40,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.onSurface,
     textAlign: "center",
-  },
-  button: {
-    paddingHorizontal: 24,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: "center",
-    backgroundColor: colors.roastedBean,
-  },
-  buttonText: {
-    color: colors.linenCream,
-    fontWeight: "700",
   },
 });

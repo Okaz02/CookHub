@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../../../theme";
@@ -8,6 +8,7 @@ import { formatCommitDate, getRecipe, getRecipeCommit, restoreRecipe } from "../
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { confirmAction } from "../../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../../components/RecipeChangesView";
+import { Button } from "../../../../../components/Button";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
@@ -79,13 +80,7 @@ export default function CommitDetailScreen() {
         {commit.snapshot && recipe?.permissions.push ? (
           <View style={styles.section}>
             {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
-            <Pressable style={styles.restoreButton} onPress={handleRestore} disabled={isRestoring}>
-              {isRestoring ? (
-                <ActivityIndicator size="small" color={colors.linenCream} />
-              ) : (
-                <Text style={styles.restoreButtonText}>この時点の作り方に戻す</Text>
-              )}
-            </Pressable>
+            <Button label="この時点の作り方に戻す" size="large" onPress={handleRestore} loading={isRestoring} />
           </View>
         ) : null}
       </ScrollView>
@@ -127,17 +122,5 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
-  },
-  restoreButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.roastedBean,
-  },
-  restoreButtonText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.linenCream,
   },
 });

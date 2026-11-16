@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack } from "expo-router/stack";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useAuth } from "../../context/AuthContext";
 import { clampServings, HEAT_PRESETS, TOOL_PRESETS } from "../../lib/api-recipe";
 import { deleteKitchen, getKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
@@ -10,6 +9,8 @@ import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { AddKitchenCard, KitchenCard } from "../../components/KitchenCard";
 import { TagInput } from "../../components/TagInput";
+import { Button } from "../../components/Button";
+import { IconButton } from "../../components/IconButton";
 import { colors } from "../../theme";
 
 const MAX_KITCHENS = 5;
@@ -109,19 +110,19 @@ export default function Kitchens() {
 
           <Text style={styles.label}>ふだん作る人数</Text>
           <View style={styles.stepper}>
-            <Pressable
-              style={styles.stepperButton}
+            <IconButton
+              icon="remove"
+              label="1人減らす"
+              size={32}
               onPress={() => setDraft((prev) => ({ ...prev, servings: clampServings((prev.servings ?? 2) - 1) }))}
-            >
-              <MaterialIcons name="remove" size={16} color={colors.roastedBean} />
-            </Pressable>
+            />
             <Text style={styles.stepperText}>{draft.servings ?? "-"}人分</Text>
-            <Pressable
-              style={styles.stepperButton}
+            <IconButton
+              icon="add"
+              label="1人増やす"
+              size={32}
               onPress={() => setDraft((prev) => ({ ...prev, servings: clampServings((prev.servings ?? 1) + 1) }))}
-            >
-              <MaterialIcons name="add" size={16} color={colors.roastedBean} />
-            </Pressable>
+            />
           </View>
 
           <Text style={styles.label}>使える熱源</Text>
@@ -146,16 +147,10 @@ export default function Kitchens() {
 
           <View style={styles.buttons}>
             {typeof editingId === "number" ? (
-              <Pressable style={styles.deleteButton} onPress={remove}>
-                <Text style={styles.deleteText}>削除</Text>
-              </Pressable>
+              <Button label="削除" variant="danger" onPress={remove} style={styles.deleteButton} />
             ) : null}
-            <Pressable style={styles.cancelButton} onPress={() => setEditingId(null)}>
-              <Text style={styles.cancelText}>やめる</Text>
-            </Pressable>
-            <Pressable style={styles.saveButton} onPress={save} disabled={isSaving}>
-              {isSaving ? <ActivityIndicator size="small" color={colors.linenCream} /> : <Text style={styles.saveText}>保存</Text>}
-            </Pressable>
+            <Button label="やめる" variant="subtle" onPress={() => setEditingId(null)} />
+            <Button label="保存" onPress={save} loading={isSaving} />
           </View>
         </View>
       ) : null}
@@ -213,15 +208,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  stepperButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   stepperText: {
     fontSize: 14,
     color: colors.onSurface,
@@ -238,32 +224,5 @@ const styles = StyleSheet.create({
   },
   deleteButton: {
     marginRight: "auto",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  deleteText: {
-    color: colors.error,
-  },
-  cancelButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-  },
-  cancelText: {
-    color: colors.onSurface,
-  },
-  saveButton: {
-    minWidth: 80,
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: colors.roastedBean,
-  },
-  saveText: {
-    fontWeight: "700",
-    color: colors.linenCream,
   },
 });

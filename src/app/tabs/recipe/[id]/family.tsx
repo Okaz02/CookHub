@@ -8,6 +8,7 @@ import { useAuth } from "../../../../context/AuthContext";
 import { getRecipeFamily, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { LegendItem } from "../../../../components/LegendItem";
+import { IconButton } from "../../../../components/IconButton";
 import type { IconName } from "../../../../components/icons";
 
 const CARD_WIDTH = 148;
@@ -89,18 +90,15 @@ export default function RecipeFamily() {
               <LegendItem icon="swap-horiz" label={VARIANT_LABEL.port} />
             </View>
             <View style={styles.zoomControls}>
-              <Pressable style={styles.zoomButton} onPress={() => setZoom(clampScale(scale / ZOOM_STEP))}>
-                <MaterialIcons name="zoom-out" size={18} color={colors.roastedBean} />
-              </Pressable>
-              <Pressable
-                style={[styles.zoomButton, zoom === "fit" && styles.zoomButtonActive]}
+              <IconButton icon="zoom-out" label="縮小" size={34} onPress={() => setZoom(clampScale(scale / ZOOM_STEP))} />
+              <IconButton
+                icon="fit-screen"
+                label="全体を表示"
+                size={34}
+                variant={zoom === "fit" ? "filled" : "outlined"}
                 onPress={() => setZoom("fit")}
-              >
-                <MaterialIcons name="fit-screen" size={18} color={zoom === "fit" ? colors.linenCream : colors.roastedBean} />
-              </Pressable>
-              <Pressable style={styles.zoomButton} onPress={() => setZoom(clampScale(scale * ZOOM_STEP))}>
-                <MaterialIcons name="zoom-in" size={18} color={colors.roastedBean} />
-              </Pressable>
+              />
+              <IconButton icon="zoom-in" label="拡大" size={34} onPress={() => setZoom(clampScale(scale * ZOOM_STEP))} />
             </View>
           </View>
         </View>
@@ -222,19 +220,6 @@ const styles = StyleSheet.create({
   zoomControls: {
     flexDirection: "row",
     gap: 6,
-  },
-  zoomButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  zoomButtonActive: {
-    backgroundColor: colors.roastedBean,
-    borderColor: colors.roastedBean,
   },
   viewport: {
     flex: 1,

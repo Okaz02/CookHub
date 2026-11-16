@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "../components/icons";
+import { Button } from "../components/Button";
 import { colors } from "../theme";
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
@@ -34,12 +35,8 @@ export default function Welcome() {
       </View>
 
       <View style={styles.actions}>
-        <Pressable style={styles.primaryButton} onPress={() => router.push("/sign-in")}>
-          <Text style={styles.primaryButtonText}>はじめる</Text>
-        </Pressable>
-        <Pressable style={styles.secondaryButton} onPress={() => router.push("/login")}>
-          <Text style={styles.secondaryButtonText}>ログイン</Text>
-        </Pressable>
+        <Button label="はじめる" size="large" onPress={() => router.push("/sign-in")} />
+        <Button label="ログイン" size="large" variant="secondary" onPress={() => router.push("/login")} />
       </View>
     </ScrollView>
   );
@@ -100,28 +97,5 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: 12,
-  },
-  primaryButton: {
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.roastedBean,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryButtonText: {
-    color: colors.linenCream,
-    fontWeight: "700",
-  },
-  secondaryButton: {
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.roastedBean,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryButtonText: {
-    color: colors.roastedBean,
-    fontWeight: "700",
   },
 });

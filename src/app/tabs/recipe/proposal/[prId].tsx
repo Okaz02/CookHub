@@ -1,8 +1,7 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { ApiError, errorStatus } from "../../../../lib/api";
@@ -13,6 +12,7 @@ import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/RecipeChangesView";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
 import { Badge } from "../../../../components/Chip";
+import { Button } from "../../../../components/Button";
 
 function loadErrorMessage(error: unknown) {
   switch (errorStatus(error)) {
@@ -106,14 +106,20 @@ export default function ProposalDetail() {
         <ProposerSummary proposer={pullRequest.proposer} />
 
         <View style={styles.linkRow}>
-          <Pressable style={styles.link} onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
-            <MaterialIcons name="restaurant" size={14} color={colors.mutedForest} />
-            <Text style={styles.linkText}>元のレシピ「{pullRequest.target_title ?? "非公開のレシピ"}」</Text>
-          </Pressable>
-          <Pressable style={styles.link} onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
-            <MaterialIcons name="fork-right" size={14} color={colors.mutedForest} />
-            <Text style={styles.linkText}>アレンジ「{pullRequest.source_title ?? "非公開のアレンジ"}」</Text>
-          </Pressable>
+          <Button
+            label={`元のレシピ「${pullRequest.target_title ?? "非公開のレシピ"}」`}
+            icon="restaurant"
+            variant="text"
+            style={styles.link}
+            onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}
+          />
+          <Button
+            label={`アレンジ「${pullRequest.source_title ?? "非公開のアレンジ"}」`}
+            icon="fork-right"
+            variant="text"
+            style={styles.link}
+            onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}
+          />
         </View>
 
         {pullRequest.changes ? (
@@ -128,18 +134,10 @@ export default function ProposalDetail() {
         {pullRequest.permissions.merge || pullRequest.permissions.close ? (
           <View style={styles.buttonRow}>
             {pullRequest.permissions.close ? (
-              <Pressable style={styles.secondaryButton} onPress={handleClose} disabled={isSubmitting}>
-                <Text style={styles.secondaryButtonText}>見送る</Text>
-              </Pressable>
+              <Button label="見送る" variant="subtle" size="large" onPress={handleClose} disabled={isSubmitting} style={styles.closeButton} />
             ) : null}
             {pullRequest.permissions.merge ? (
-              <Pressable style={styles.primaryButton} onPress={handleMerge} disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <ActivityIndicator size="small" color={colors.linenCream} />
-                ) : (
-                  <Text style={styles.primaryButtonText}>取り込む</Text>
-                )}
-              </Pressable>
+              <Button label="取り込む" size="large" onPress={handleMerge} loading={isSubmitting} style={styles.mergeButton} />
             ) : null}
           </View>
         ) : null}
@@ -186,14 +184,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   link: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  linkText: {
-    fontSize: 12,
-    color: colors.mutedForest,
-    textDecorationLine: "underline",
+    alignSelf: "flex-start",
   },
   section: {
     gap: 8,
@@ -215,32 +206,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
   },
-  secondaryButton: {
+  closeButton: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
   },
-  secondaryButtonText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.roastedBean,
-  },
-  primaryButton: {
+  mergeButton: {
     flex: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.roastedBean,
-  },
-  primaryButtonText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.linenCream,
   },
 });

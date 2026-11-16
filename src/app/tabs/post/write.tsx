@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
@@ -26,6 +26,8 @@ import { ImageField } from "../../../components/ImageField";
 import { TagInput } from "../../../components/TagInput";
 import { Chip, ChipRow } from "../../../components/Chip";
 import { RowControls } from "../../../components/RowControls";
+import { Button } from "../../../components/Button";
+import { IconButton } from "../../../components/IconButton";
 import { MemberAccess, type Member } from "../../../components/MemberAccess";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
@@ -214,9 +216,9 @@ export default function Write() {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Pressable style={styles.headerSide} onPress={() => router.back()}>
-          <MaterialIcons name="close" size={22} color={colors.onSurfaceVariant} />
-        </Pressable>
+        <View style={styles.headerSide}>
+          <IconButton icon="close" label="閉じる" variant="plain" color={colors.onSurfaceVariant} onPress={() => router.back()} />
+        </View>
         <Text style={styles.headerTitle}>{editingRecipeId ? "レシピを編集" : "レシピを書く"}</Text>
         <View style={styles.headerSide} />
       </View>
@@ -250,9 +252,12 @@ export default function Write() {
           <Text style={styles.sectionTitle}>作る環境</Text>
           <Text style={styles.label}>何人分</Text>
           <View style={styles.stepper}>
-            <Pressable style={styles.stepperButton} onPress={() => setServings((prev) => String(clampServings((Number(prev) || 1) - 1)))}>
-              <MaterialIcons name="remove" size={18} color={colors.roastedBean} />
-            </Pressable>
+            <IconButton
+              icon="remove"
+              label="1人減らす"
+              size={36}
+              onPress={() => setServings((prev) => String(clampServings((Number(prev) || 1) - 1)))}
+            />
             <TextInput
               style={styles.stepperInput}
               value={servings}
@@ -260,9 +265,12 @@ export default function Write() {
               keyboardType="number-pad"
             />
             <Text style={styles.stepperUnit}>人分</Text>
-            <Pressable style={styles.stepperButton} onPress={() => setServings((prev) => String(clampServings((Number(prev) || 0) + 1)))}>
-              <MaterialIcons name="add" size={18} color={colors.roastedBean} />
-            </Pressable>
+            <IconButton
+              icon="add"
+              label="1人増やす"
+              size={36}
+              onPress={() => setServings((prev) => String(clampServings((Number(prev) || 0) + 1)))}
+            />
           </View>
           <Text style={styles.label}>作れる熱源（当てはまるものすべて）</Text>
           <TagInput kind="heat" presets={HEAT_PRESETS} selected={heatSources} onChange={setHeatSources} placeholder="熱源を入力" />
@@ -319,10 +327,7 @@ export default function Write() {
               ) : null}
             </View>
           ))}
-          <Pressable style={styles.addButton} onPress={() => setIngredients((prev) => [...prev, emptyIngredient()])}>
-            <MaterialIcons name="add" size={18} color={colors.roastedBean} />
-            <Text style={styles.addButtonText}>材料を追加</Text>
-          </Pressable>
+          <Button label="材料を追加" icon="add" variant="dashed" onPress={() => setIngredients((prev) => [...prev, emptyIngredient()])} />
         </View>
 
         <View style={styles.field}>
@@ -358,10 +363,7 @@ export default function Write() {
               </View>
             </View>
           ))}
-          <Pressable style={styles.addButton} onPress={() => setSteps((prev) => [...prev, emptyStep()])}>
-            <MaterialIcons name="add" size={18} color={colors.roastedBean} />
-            <Text style={styles.addButtonText}>手順を追加</Text>
-          </Pressable>
+          <Button label="手順を追加" icon="add" variant="dashed" onPress={() => setSteps((prev) => [...prev, emptyStep()])} />
         </View>
 
         <View style={styles.field}>
@@ -403,13 +405,7 @@ export default function Write() {
       </ScrollView>
 
       <View style={styles.bottomBar}>
-        <Pressable style={styles.saveButton} onPress={handleSubmit} disabled={isSubmitting}>
-          {isSubmitting ? (
-            <ActivityIndicator size="small" color={colors.linenCream} />
-          ) : (
-            <Text style={styles.saveButtonText}>保存する</Text>
-          )}
-        </Pressable>
+        <Button label="保存する" size="large" onPress={handleSubmit} loading={isSubmitting} />
       </View>
     </View>
   );
@@ -500,15 +496,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  stepperButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   stepperInput: {
     width: 52,
     height: 36,
@@ -550,21 +537,6 @@ const styles = StyleSheet.create({
   ingredientUnit: {
     flex: 1.3,
     width: 0,
-  },
-  addButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.outlineVariant,
-  },
-  addButtonText: {
-    fontSize: 13,
-    color: colors.roastedBean,
   },
   stepCard: {
     gap: 8,
@@ -618,16 +590,5 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
     backgroundColor: colors.surface,
-  },
-  saveButton: {
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.roastedBean,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  saveButtonText: {
-    fontWeight: "700",
-    color: colors.linenCream,
   },
 });

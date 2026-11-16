@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { View, Text, TextInput, Pressable, ActivityIndicator, StyleSheet } from "react-native";
+import { View, Text, TextInput, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { colors } from "../theme";
+import { Button } from "../components/Button";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../lib/api";
 
@@ -82,17 +83,9 @@ export default function SignIn() {
 
       {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
-      <Pressable style={styles.submitButton} onPress={handleSignIn} disabled={isSubmitting}>
-        {isSubmitting ? (
-          <ActivityIndicator color={colors.linenCream} />
-        ) : (
-          <Text style={styles.submitButtonText}>登録する</Text>
-        )}
-      </Pressable>
+      <Button label="登録する" size="large" onPress={handleSignIn} loading={isSubmitting} />
 
-      <Pressable onPress={() => router.push("/login")}>
-        <Text style={styles.linkText}>すでにアカウントをお持ちの方はこちら</Text>
-      </Pressable>
+      <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.push("/login")} />
     </View>
   );
 }
@@ -125,21 +118,6 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: colors.error,
-    textAlign: "center",
-  },
-  submitButton: {
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.roastedBean,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  submitButtonText: {
-    color: colors.linenCream,
-    fontWeight: "700",
-  },
-  linkText: {
-    color: colors.dustyRose,
     textAlign: "center",
   },
 });

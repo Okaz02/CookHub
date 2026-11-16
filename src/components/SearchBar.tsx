@@ -6,6 +6,7 @@ import { colors } from "../theme";
 import { formatSetup } from "../lib/api-recipe";
 import type { Kitchen } from "../lib/api-user";
 import { KITCHEN_COLORS } from "./KitchenCard";
+import { IconButton } from "./IconButton";
 
 // Lets a tap on a kitchen chip land before the blur hides the row.
 const BLUR_DELAY_MS = 200;
@@ -71,15 +72,13 @@ export function SearchBar({
             returnKeyType="search"
           />
           {query ? (
-            <Pressable onPress={() => onChangeQuery("")} hitSlop={8}>
-              <MaterialIcons name="cancel" size={18} color={colors.outline} />
-            </Pressable>
+            <IconButton icon="cancel" label="入力を消す" variant="plain" color={colors.outline} onPress={() => onChangeQuery("")} />
           ) : null}
         </View>
-        <Pressable style={[styles.filterButton, filtersOpen && styles.filterButtonActive]} onPress={onPressFilters}>
-          <MaterialIcons name="tune" size={20} color={filtersOpen ? colors.linenCream : colors.roastedBean} />
+        <View>
+          <IconButton icon="tune" label="絞り込み" size={44} variant={filtersOpen ? "filled" : "outlined"} onPress={onPressFilters} />
           {filterCount > 0 ? <Text style={styles.filterCount}>{filterCount}</Text> : null}
-        </Pressable>
+        </View>
       </View>
 
       {showKitchens ? (
@@ -135,19 +134,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: "100%",
     color: colors.onSurface,
-  },
-  filterButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  filterButtonActive: {
-    backgroundColor: colors.roastedBean,
-    borderColor: colors.roastedBean,
   },
   filterCount: {
     position: "absolute",
