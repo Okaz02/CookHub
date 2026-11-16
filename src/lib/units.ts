@@ -71,7 +71,7 @@ export function parseAmountText(text: string): AmountParts {
 }
 
 // Metric units read as decimals; spoons, cups and counts as fractions when they are exact.
-function formatAmountValue(value: number, unit: string | null): string {
+export function formatAmountValue(value: number, unit: string | null): string {
   const metric = unit !== null && unitByName.get(unit)?.factor !== undefined && !isLeadingUnit(unit);
   const whole = Math.floor(value);
   const rest = value - whole;
@@ -86,18 +86,6 @@ export function formatAmountText({ amount, unit }: AmountParts): string {
   const quantity = formatAmountValue(amount, unit);
   if (!unit) return quantity;
   return isLeadingUnit(unit) ? `${unit}${quantity}` : `${quantity}${unit}`;
-}
-
-// Puts `unit` on whatever quantity has been typed so far.
-export function withUnit(text: string, unit: string): string {
-  const { amount } = parseAmountText(text);
-  return formatAmountText({ amount, unit });
-}
-
-export function unitSuggestions(text: string): string[] {
-  const { amount, unit } = parseAmountText(text);
-  const typed = amount === null ? text.trim() : (unit ?? "");
-  return UNITS.map((item) => item.name).filter((name) => name !== typed && name.includes(typed));
 }
 
 export function convertibleUnits(unit: string | null | undefined): string[] {

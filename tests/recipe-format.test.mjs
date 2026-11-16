@@ -24,11 +24,10 @@ import {
   convertAmount,
   convertibleUnits,
   formatAmountText,
+  formatAmountValue,
   nextUnit,
   parseAmountText,
   parseQuantity,
-  unitSuggestions,
-  withUnit,
 } from "../src/lib/units.ts";
 
 test("分量の欄は数と単位に分けて読み取り、読めないものはそのまま残す", () => {
@@ -50,12 +49,11 @@ test("分量の欄は保存した値から元の書き方に戻せる", () => {
   assert.equal(formatAmountText({ amount: 0.33, unit: "カップ" }), "カップ1/3");
 });
 
-test("単位の候補は打った数に付けられ、打った単位で絞られる", () => {
-  assert.equal(withUnit("200", "g"), "200g");
-  assert.equal(withUnit("1", "大さじ"), "大さじ1");
-  assert.equal(withUnit("", "少々"), "少々");
-  assert.deepEqual(unitSuggestions("200g"), ["kg"]);
-  assert.ok(unitSuggestions("200").includes("大さじ"));
+test("分量の数は単位に合わせて、大さじや個は分数、gは小数で書く", () => {
+  assert.equal(formatAmountValue(1.5, "大さじ"), "1と1/2");
+  assert.equal(formatAmountValue(0.5, "個"), "1/2");
+  assert.equal(formatAmountValue(0.5, "g"), "0.5");
+  assert.equal(formatAmountValue(200, "g"), "200");
 });
 
 function node(id, treeParentId) {
