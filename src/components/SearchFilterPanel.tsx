@@ -26,7 +26,7 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
 
       <FilterGroup
         title="人数"
-        hint="合う人数を先に表示"
+        hint="その人数のレシピだけ"
         trailing={<ServingsFilter value={filters.servings} onChange={(servings) => onChange({ servings })} />}
       />
 
