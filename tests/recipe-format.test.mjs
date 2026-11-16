@@ -25,7 +25,6 @@ import {
   convertibleUnits,
   formatAmountText,
   formatAmountValue,
-  nextUnit,
   parseAmountText,
   parseQuantity,
 } from "../src/lib/units.ts";
@@ -152,15 +151,17 @@ test("分量は1つの数量だけを読み取り、幅や言葉はそのまま"
   assert.equal(parseQuantity("少々"), null);
 });
 
-test("同じ種類の単位どうしだけ換算する", () => {
-  assert.equal(convertAmount(1, "大さじ", "ml"), "15");
-  assert.equal(convertAmount("1と1/2", "大さじ", "小さじ"), "4と1/2");
-  assert.equal(convertAmount(300, "g", "kg"), "0.3");
-  assert.equal(convertAmount(1, "大さじ", "g"), null);
+test("重さと体積は互いに換算し、材料の重さの目安を使う", () => {
+  const text = (...args) => convertAmount(...args)?.text ?? null;
+  assert.equal(text(1, "大さじ", "ml"), "15");
+  assert.equal(text("1と1/2", "大さじ", "小さじ"), "4と1/2");
+  assert.equal(text(300, "g", "kg"), "0.3");
+  assert.deepEqual(convertAmount(1, "大さじ", "g", "砂糖"), { text: "9", approximate: false });
+  assert.deepEqual(convertAmount(18, "g", "大さじ", "濃口醤油"), { text: "1", approximate: false });
+  assert.deepEqual(convertAmount(200, "g", "カップ", "鶏もも肉"), { text: "1", approximate: true });
   assert.equal(convertAmount("少々", "大さじ", "ml"), null);
   assert.deepEqual(convertibleUnits("個"), []);
-  assert.equal(nextUnit("大さじ", "大さじ"), "小さじ");
-  assert.equal(nextUnit("大さじ", "L"), "大さじ");
+  assert.ok(convertibleUnits("g").includes("大さじ"));
 });
 
 test("検索条件はURLのパラメータと行き来できる", () => {

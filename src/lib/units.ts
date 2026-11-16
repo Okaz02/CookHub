@@ -88,21 +88,43 @@ export function formatAmountText({ amount, unit }: AmountParts): string {
   return isLeadingUnit(unit) ? `${unit}${quantity}` : `${quantity}${unit}`;
 }
 
+const DENSITIES: { names: string[]; gramsPerMl: number }[] = unitConfig.densities;
+
+// Grams per ml for an ingredient; unknown ones are taken as water, so the result is only a guide.
+export function densityOf(ingredient: string): { gramsPerMl: number; known: boolean } {
+  const match = DENSITIES.find((entry) => entry.names.some((name) => ingredient.includes(name)));
+  return match ? { gramsPerMl: match.gramsPerMl, known: true } : { gramsPerMl: 1, known: false };
+}
+
+const MEASURED = new Set(["weight", "volume"]);
+
+// Weights and volumes convert into each other; counts like "個" do not convert.
 export function convertibleUnits(unit: string | null | undefined): string[] {
   const group = unit ? unitByName.get(unit)?.group : undefined;
-  if (!group) return [];
-  return UNITS.filter((item) => item.group === group).map((item) => item.name);
+  if (!group || !MEASURED.has(group)) return [];
+  return UNITS.filter((item) => item.group && MEASURED.has(item.group)).map((item) => item.name);
 }
 
-export function convertAmount(amount: number | string | null | undefined, from: string, to: string): string | null {
+export type Converted = { text: string; approximate: boolean };
+
+export function convertAmount(
+  amount: number | string | null | undefined,
+  from: string,
+  to: string,
+  ingredient = ""
+): Converted | null {
   const value = parseQuantity(amount);
-  const fromFactor = unitByName.get(from)?.factor;
-  const toFactor = unitByName.get(to)?.factor;
-  if (value === null || !fromFactor || !toFactor || unitByName.get(from)?.group !== unitByName.get(to)?.group) return null;
-  return formatQuantity((value * fromFactor) / toFactor, isLeadingUnit(to));
-}
+  const source = unitByName.get(from);
+  const target = unitByName.get(to);
+  if (value === null || !source?.factor || !target?.factor || !source.group || !target.group) return null;
+  if (!MEASURED.has(source.group) || !MEASURED.has(target.group)) return null;
 
-export function nextUnit(original: string, current: string): string {
-  const units = convertibleUnits(original);
-  return units[(units.indexOf(current) + 1) % units.length] ?? original;
+  let base = value * source.factor;
+  let approximate = false;
+  if (source.group !== target.group) {
+    const density = densityOf(ingredient);
+    base = source.group === "volume" ? base * density.gramsPerMl : base / density.gramsPerMl;
+    approximate = !density.known;
+  }
+  return { text: formatQuantity(base / target.factor, isLeadingUnit(to)), approximate };
 }

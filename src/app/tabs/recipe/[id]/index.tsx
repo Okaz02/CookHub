@@ -17,7 +17,6 @@ import {
   getRecipe,
   getRecipeCommits,
   getRecipeFamily,
-  nextUnit,
   parseQuantity,
   setRecipeStar,
   VARIANT_LABEL,
@@ -108,6 +107,7 @@ export default function RecipeDetailScreen() {
   const [isStarring, setIsStarring] = useState(false);
   const [panel, setPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
+  const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
   const [proposeTitle, setProposeTitle] = useState("");
   const [proposeContent, setProposeContent] = useState("");
   const [isProposing, setIsProposing] = useState(false);
@@ -328,7 +328,7 @@ export default function RecipeDetailScreen() {
                   Object.keys(shownUnits).length > 0 ? (
                     <Button label="元の単位に戻す" variant="text" onPress={() => setShownUnits({})} />
                   ) : hasConvertible ? (
-                    <Text style={styles.hint}>分量をタップで単位を切り替え</Text>
+                    <Text style={styles.hint}>分量をタップで単位を選べます</Text>
                   ) : null
                 }
               >
@@ -336,24 +336,39 @@ export default function RecipeDetailScreen() {
                   {recipe.ingredients.map((item, index) => {
                     const key = item.id ?? String(index);
                     const unit = shownUnits[key] ?? item.unit;
-                    const amount =
-                      unit && unit !== item.unit
-                        ? formatIngredientAmount({ amount: convertAmount(item.amount, item.unit!, unit), unit })
-                        : formatIngredientAmount(item);
+                    const converted = unit && unit !== item.unit ? convertAmount(item.amount, item.unit!, unit, item.name) : null;
+                    const amount = converted
+                      ? `${formatIngredientAmount({ amount: converted.text, unit })}${converted.approximate ? "（目安）" : ""}`
+                      : formatIngredientAmount(item);
+                    const menuOpen = unitMenuKey === key;
                     return (
-                      <View key={key} style={styles.ingredientRow}>
-                        <Text style={styles.ingredientName}>{item.name}</Text>
-                        {convertible(item) ? (
-                          <Pressable
-                            style={styles.amountButton}
-                            onPress={() => setShownUnits((prev) => ({ ...prev, [key]: nextUnit(item.unit!, unit!) }))}
-                          >
-                            <Text style={[styles.ingredientAmount, styles.amountInline, unit !== item.unit && styles.convertedAmount]}>{amount}</Text>
-                            <MaterialIcons name="swap-horiz" size={14} color={colors.outline} />
-                          </Pressable>
-                        ) : (
-                          <Text style={styles.ingredientAmount}>{amount || "適量"}</Text>
-                        )}
+                      <View key={key} style={styles.ingredientItem}>
+                        <View style={styles.ingredientRow}>
+                          <Text style={styles.ingredientName}>{item.name}</Text>
+                          {convertible(item) ? (
+                            <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(menuOpen ? null : key)}>
+                              <Text style={[styles.ingredientAmount, styles.amountInline, converted && styles.convertedAmount]}>{amount}</Text>
+                              <MaterialIcons name={menuOpen ? "expand-less" : "expand-more"} size={16} color={colors.outline} />
+                            </Pressable>
+                          ) : (
+                            <Text style={styles.ingredientAmount}>{amount || "適量"}</Text>
+                          )}
+                        </View>
+                        {menuOpen ? (
+                          <ChipRow>
+                            {convertibleUnits(item.unit).map((choice) => (
+                              <Chip
+                                key={choice}
+                                label={choice}
+                                selected={choice === unit}
+                                onPress={() => {
+                                  setShownUnits((prev) => ({ ...prev, [key]: choice }));
+                                  setUnitMenuKey(null);
+                                }}
+                              />
+                            ))}
+                          </ChipRow>
+                        ) : null}
                       </View>
                     );
                   })}
@@ -596,12 +611,15 @@ const styles = StyleSheet.create({
   ingredientTable: {
     maxWidth: 480,
   },
-  ingredientRow: {
-    flexDirection: "row",
-    gap: 12,
+  ingredientItem: {
+    gap: 8,
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceContainerHigh,
+  },
+  ingredientRow: {
+    flexDirection: "row",
+    gap: 12,
   },
   ingredientName: {
     flexBasis: "55%",
