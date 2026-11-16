@@ -1,30 +1,17 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  EMPTY_FILTERS,
-  feedHeadline,
-  filtersFromSetup,
-  filtersToParams,
-  formatRelativeTime,
-  getActiveRecipes,
-  getFeed,
-  getPopularRecipes,
-  type FeedEvent,
-  type SearchFilters,
-} from "../../lib/api-recipe";
+import { feedHeadline, formatRelativeTime, getActiveRecipes, getFeed, getPopularRecipes, type FeedEvent } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeCarousel } from "../../components/RecipeCarousel";
 import { Avatar } from "../../components/Avatar";
 import { SearchBar } from "../../components/SearchBar";
-import { getKitchens, type Kitchen } from "../../lib/api-user";
 import { colors, textStyles } from "../../theme";
 
 export default function Home() {
   const router = useRouter();
   const { token } = useAuth();
-  const [query, setQuery] = useState("");
 
   const fetchHome = useCallback(
     () =>
@@ -32,28 +19,14 @@ export default function Home() {
         token ? getFeed(token).then((res) => res.data) : Promise.resolve<FeedEvent[]>([]),
         getActiveRecipes(token).then((res) => res.data),
         getPopularRecipes(token).then((res) => res.data),
-        token ? getKitchens(token).then((res) => res.data) : Promise.resolve<Kitchen[]>([]),
-      ]).then(([feed, active, popular, kitchens]) => ({ feed, active, popular, kitchens })),
+      ]).then(([feed, active, popular]) => ({ feed, active, popular })),
     [token]
   );
   const { data, isLoading } = useFocusedRequest(fetchHome);
 
-  function openSearch(filters: SearchFilters, extra: { filters?: string } = {}) {
-    router.push({ pathname: "/tabs/search", params: { ...filtersToParams(filters), ...extra } });
-  }
-
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <SearchBar
-        query={query}
-        onChangeQuery={setQuery}
-        onSubmit={() => query.trim() && openSearch({ ...EMPTY_FILTERS, q: query })}
-        kitchens={token ? data?.kitchens : null}
-        activeKitchenId={null}
-        onSelectKitchen={(kitchen) => openSearch(filtersFromSetup(kitchen, query.trim()))}
-        filterCount={0}
-        onPressFilters={() => openSearch({ ...EMPTY_FILTERS, q: query }, { filters: "1" })}
-      />
+      <SearchBar onPressInput={() => router.push("/tabs/search")} />
 
       {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
