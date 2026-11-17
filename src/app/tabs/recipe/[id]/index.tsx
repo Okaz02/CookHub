@@ -34,6 +34,7 @@ import { RecipeMembers } from "../../../../components/RecipeMembers";
 import { ListRow } from "../../../../components/ListRow";
 import { RemoteImage } from "../../../../components/RemoteImage";
 import { Chip, ChipRow } from "../../../../components/Chip";
+import { OriginMark } from "../../../../components/IngredientInput";
 import { IconAction } from "../../../../components/IconAction";
 import { Button } from "../../../../components/Button";
 import { Section } from "../../../../components/Section";
@@ -66,6 +67,12 @@ function proposeErrorMessage(error: unknown) {
     default:
       return "送信に失敗しました。";
   }
+}
+
+function densityBasis(item: Ingredient): string {
+  return item.grams_per_ml != null
+    ? `重さと体積はUSDAの「${item.matched_food}」（${item.grams_per_ml} g/ml）で換算します。`
+    : "重さの分からない材料なので、水（1 g/ml）として目安で換算します。";
 }
 
 function convertible(item: Ingredient): boolean {
@@ -344,7 +351,10 @@ export default function RecipeDetailScreen() {
                     return (
                       <View key={key} style={styles.ingredientItem}>
                         <View style={styles.ingredientRow}>
-                          <Text style={styles.ingredientName}>{item.name}</Text>
+                          <View style={styles.ingredientNameCell}>
+                            <Text style={styles.ingredientName}>{item.name}</Text>
+                            {convertible(item) ? <OriginMark registered={item.grams_per_ml != null} /> : null}
+                          </View>
                           {convertible(item) ? (
                             <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(menuOpen ? null : key)}>
                               <Text style={[styles.ingredientAmount, styles.amountInline, converted && styles.convertedAmount]}>{amount}</Text>
@@ -369,6 +379,7 @@ export default function RecipeDetailScreen() {
                             ))}
                           </ChipRow>
                         ) : null}
+                        {menuOpen ? <Text style={styles.hint}>{densityBasis(item)}</Text> : null}
                       </View>
                     );
                   })}
@@ -621,8 +632,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
   },
-  ingredientName: {
+  ingredientNameCell: {
     flexBasis: "55%",
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  ingredientName: {
     flexShrink: 1,
     fontSize: 15,
     color: colors.onSurface,

@@ -48,6 +48,7 @@ export type Ingredient = {
     amount: number | string | null;
     unit: string | null;
     grams_per_ml?: number | null;
+    matched_food?: string | null;
 };
 
 export type Step = {
