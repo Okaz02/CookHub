@@ -9,6 +9,7 @@ import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { confirmAction } from "../../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../../components/RecipeChangesView";
 import { Button } from "../../../../../components/Button";
+import { NutritionSummary } from "../../../../../components/NutritionSummary";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
@@ -77,6 +78,13 @@ export default function CommitDetailScreen() {
 
         <RecipeChangesView changes={commit.changes} />
 
+        {commit.nutrition && commit.nutrition.counted.length > 0 ? (
+          <View style={styles.nutrition}>
+            <Text style={styles.nutritionTitle}>この版の塩分・糖質</Text>
+            <NutritionSummary nutrition={commit.nutrition} />
+          </View>
+        ) : null}
+
         {commit.snapshot && recipe?.permissions.push ? (
           <View style={styles.section}>
             {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
@@ -122,5 +130,13 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
+  },
+  nutrition: {
+    gap: 8,
+  },
+  nutritionTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.roastedBean,
   },
 });
