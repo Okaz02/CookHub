@@ -46,6 +46,22 @@ export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "
   return formatAmountText({ amount: parseQuantity(ingredient.amount), unit: ingredient.unit || null });
 }
 
+export function formatGrams(value: number): string {
+  return `${Math.round(value * 10) / 10}g`;
+}
+
+// "−0.8g" / "+0.4g" / "±0g", the way a change reads in a proposal.
+export function formatGramsDelta(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  if (rounded === 0) return "±0g";
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}g`;
+}
+
+export const TASTE_LABEL = {
+  saltiness: { light: "薄い", right: "ちょうどいい", strong: "しょっぱい" },
+  sweetness: { light: "甘さ控えめ", right: "ちょうどいい", strong: "甘い" },
+} as const;
+
 export type SearchFilters = {
   q: string;
   heat: string[];

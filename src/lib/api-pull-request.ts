@@ -1,5 +1,5 @@
 import { request, authHeaders } from "./api";
-import type { RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
+import type { Commit, Issue, Nutrition, Owner, RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
 import type { UserStats } from "./api-user";
 
 export type PullRequestStatus = "open" | "merged" | "closed";
@@ -36,15 +36,19 @@ export type PullRequest = {
 export type PullRequestDetail = PullRequest & {
     before: RecipeContent;
     changes: RecipeChanges | null;
+    nutrition: { before: Nutrition; after: Nutrition; delta: { salt: number; sugar: number } } | null;
+    issues: Issue[];
     source_head: string | null;
-    permissions: { merge: boolean; close: boolean };
+    permissions: { merge: boolean; close: boolean; comment: boolean };
 };
+
+export type Comment = { id: number; body: string; created_at: string; author: Owner };
 
 type Ok<T> = { ok: boolean; commit?: string | null; data: T };
 
 export type MergeConflict = { table: string; count: number };
 
-export function createPullRequest(forkRecipeId: RecipeId, input: { title: string; content?: string }, token: string) {
+export function createPullRequest(forkRecipeId: RecipeId, input: { title: string; content?: string; issue_ids?: number[] }, token: string) {
     return request<Ok<PullRequest>>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
         method: "POST",
         headers: authHeaders(token),
@@ -83,5 +87,21 @@ export function closePullRequest(pullRequestId: number, token: string) {
     return request<Ok<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/close`, {
         method: "POST",
         headers: authHeaders(token),
+    });
+}
+
+// Comments, and the proposer's edits to the arrangement since the proposal was sent.
+export function getComments(pullRequestId: number, token?: string | null) {
+    return request<Ok<{ comments: Comment[]; updates: Commit[] }>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
+        method: "GET",
+        headers: authHeaders(token),
+    });
+}
+
+export function createComment(pullRequestId: number, body: string, token: string) {
+    return request<Ok<Comment>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify({ body }),
     });
 }

@@ -15,8 +15,7 @@ import {
   removeCollaborator,
   setCollaboratorRole,
   formatAmountValue,
-  isLeadingUnit,
-  parseAmountText,
+  isKnownUnit,
   parseQuantity,
   updateRecipe,
   type RecipeId,
@@ -54,10 +53,16 @@ function amountText(item: { amount: number | string | null; unit: string | null 
   return value === null ? "" : formatAmountValue(value, item.unit);
 }
 
-// What was typed and picked becomes the stored amount and unit; text that is not one number stays readable.
 function ingredientAmount({ amount, unit }: IngredientDraft) {
-  const typed = amount.trim();
-  return parseAmountText(unit && isLeadingUnit(unit) ? `${unit}${typed}` : `${typed}${unit}`);
+  return { amount: parseQuantity(amount.normalize("NFKC").trim()), unit: unit || null };
+}
+
+// Amounts are single numbers and units come from the list, so every version can be compared in grams.
+function amountProblem(item: IngredientDraft): string | null {
+  const typed = item.amount.normalize("NFKC").trim();
+  if (item.unit && !isKnownUnit(item.unit)) return `「${item.name}」の単位「${item.unit}」を一覧から選び直してください。`;
+  if (typed && parseQuantity(typed) === null) return `「${item.name}」の分量は「1と1/2」や「200」のように1つの数で書いてください。`;
+  return null;
 }
 
 
@@ -119,7 +124,7 @@ export default function Write() {
               })
               .catch(() => {});
           }
-          setKnownNames(new Set(recipe.ingredients.filter((item) => item.grams_per_ml != null).map((item) => item.name)));
+          setKnownNames(new Set(recipe.ingredients.filter((item) => item.food?.exact).map((item) => item.name)));
           setIngredients(
             recipe.ingredients.length > 0
               ? recipe.ingredients.map((item) => ({
@@ -188,6 +193,11 @@ export default function Write() {
     }
     if (!title.trim()) {
       setErrorMessage("レシピのタイトルを入力してください。");
+      return;
+    }
+    const problem = ingredients.filter((item) => item.name.trim()).map(amountProblem).find(Boolean);
+    if (problem) {
+      setErrorMessage(problem);
       return;
     }
 
@@ -296,7 +306,9 @@ export default function Write() {
 
         <View style={styles.field}>
           <Text style={styles.sectionTitle}>材料</Text>
-          <Text style={styles.hint}>候補から選んだ材料と単位は、レシピでgと大さじを換算できます。「独自」は水として目安で換算します。</Text>
+          <Text style={styles.hint}>
+            印の付いた材料は食品成分表とつながり、gと大さじの換算や塩分・糖質の計算に使われます。「独自」の材料は換算しません。
+          </Text>
           {ingredients.map((item, index) => (
             <View key={item.key} style={styles.ingredient}>
               <View style={styles.ingredientRow}>
@@ -339,8 +351,6 @@ export default function Write() {
               {picker?.key === item.key && picker.field === "unit" ? (
                 <UnitPicker
                   selected={item.unit}
-                  onFocus={() => openPicker(item.key, "unit")}
-                  onBlur={closePicker}
                   onSelect={(unit) => {
                     updateIngredient(item.key, { unit });
                     setPicker(null);

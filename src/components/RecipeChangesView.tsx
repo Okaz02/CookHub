@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
 import { RemoteImage } from "./RemoteImage";
 import { Badge, type BadgeTone } from "./Chip";
-import type { DiffRow, RecipeChanges } from "../lib/api-recipe";
+import { formatGramsDelta, formatIngredientAmount, type DiffRow, type RecipeChanges } from "../lib/api-recipe";
 
 const DIFF_LABEL: Record<DiffRow["diff_type"], string> = {
   added: "追加",
@@ -36,7 +36,8 @@ const FIELD_LABEL: Record<string, string> = {
   sort_order: "順番",
 };
 
-const HIDDEN_FIELDS = new Set(["line_id", "kind"]);
+// unit and grams read as part of the amount.
+const HIDDEN_FIELDS = new Set(["line_id", "kind", "unit", "grams"]);
 const KIND_LABEL: Record<string, string> = { heat: "熱源", tool: "調理器具" };
 
 function fieldLabel(row: DiffRow, field: string) {
@@ -52,6 +53,26 @@ function formatValue(field: string, value: unknown) {
   if (field === "sort_order" && typeof value === "number") return `${value + 1}番目`;
   if (field === "servings") return `${value}人分`;
   return String(value);
+}
+
+type Side = "from" | "to";
+
+// An amount reads with its unit and, when that is not already g, its weight: "大さじ1（18g）".
+function sideText(row: DiffRow, field: string, side: Side) {
+  const value = row[`${side}_${field}`];
+  if (field !== "amount") return formatValue(field, value);
+  const unit = (row[`${side}_unit`] as string | null) ?? null;
+  const text = formatIngredientAmount({ amount: value as number | string | null, unit });
+  const grams = row[`${side}_grams`];
+  return typeof grams === "number" && unit !== "g" ? `${text}（${grams}g）` : text;
+}
+
+// "量は同じ" for 大さじ1 → 15g, "−30g" for 150g → 120g.
+function gramsNote(row: DiffRow) {
+  const from = row.from_grams;
+  const to = row.to_grams;
+  if (typeof from !== "number" || typeof to !== "number") return null;
+  return Math.abs(to - from) < 0.5 ? "量は同じ" : formatGramsDelta(to - from);
 }
 
 function Value({ field, value, style }: { field: string; value: string; style?: object }) {
@@ -76,8 +97,8 @@ function DiffRowView({ row, section }: { row: DiffRow; section: keyof RecipeChan
     .map((key) => key.slice(3))
     .filter((field) => !HIDDEN_FIELDS.has(field))
     .filter((field) => {
-      const from = formatValue(field, row[`from_${field}`]);
-      const to = formatValue(field, row[`to_${field}`]);
+      const from = sideText(row, field, "from");
+      const to = sideText(row, field, "to");
       if (row.diff_type === "modified") return from !== to;
       return field !== "sort_order" && (row.diff_type === "removed" ? from : to) !== "";
     });
@@ -88,8 +109,9 @@ function DiffRowView({ row, section }: { row: DiffRow; section: keyof RecipeChan
       <View style={styles.fields}>
         {subject ? <Text style={styles.subject}>{subject}</Text> : null}
         {fields.map((field) => {
-          const from = formatValue(field, row[`from_${field}`]);
-          const to = formatValue(field, row[`to_${field}`]);
+          const from = sideText(row, field, "from");
+          const to = sideText(row, field, "to");
+          const note = field === "amount" && row.diff_type === "modified" ? gramsNote(row) : null;
           return (
             <View key={field} style={styles.field}>
               <Text style={styles.fieldLabel}>{fieldLabel(row, field)}</Text>
@@ -98,6 +120,7 @@ function DiffRowView({ row, section }: { row: DiffRow; section: keyof RecipeChan
                   <Value field={field} value={from} style={styles.from} />
                   <Text style={styles.fieldValue}>→</Text>
                   <Value field={field} value={to} style={styles.to} />
+                  {note ? <Text style={styles.note}>{note}</Text> : null}
                 </View>
               ) : (
                 <Value field={field} value={row.diff_type === "removed" ? from : to} />
@@ -192,6 +215,11 @@ const styles = StyleSheet.create({
   },
   to: {
     fontWeight: "700",
+  },
+  note: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.mutedForest,
   },
   image: {
     width: 72,

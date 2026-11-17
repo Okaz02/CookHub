@@ -4,6 +4,8 @@ import {
   clampServings,
   flattenFamilyTree,
   formatIngredientAmount,
+  formatGrams,
+  formatGramsDelta,
   formatRelativeTime,
   formatRecipeForSharing,
   formatSetup,
@@ -151,17 +153,22 @@ test("分量は1つの数量だけを読み取り、幅や言葉はそのまま"
   assert.equal(parseQuantity("少々"), null);
 });
 
-test("重さと体積は互いに換算し、重さの分からない材料は水として目安にする", () => {
-  const text = (...args) => convertAmount(...args)?.text ?? null;
-  assert.equal(text(1, "大さじ", "ml"), "15");
-  assert.equal(text("1と1/2", "大さじ", "小さじ"), "4と1/2");
-  assert.equal(text(300, "g", "kg"), "0.3");
-  assert.deepEqual(convertAmount(1, "大さじ", "g", 0.6), { text: "9", approximate: false });
-  assert.deepEqual(convertAmount(18, "g", "大さじ", 1.2), { text: "1", approximate: false });
-  assert.deepEqual(convertAmount(200, "g", "カップ"), { text: "1", approximate: true });
-  assert.equal(convertAmount("少々", "大さじ", "ml"), null);
+test("重さと体積は材料の重さが分かるときだけ互いに換算し、分からなければ推測しない", () => {
+  assert.equal(convertAmount(1, "大さじ", "mL"), "15");
+  assert.equal(convertAmount("1と1/2", "大さじ", "小さじ"), "4と1/2");
+  assert.equal(convertAmount(300, "g", "kg"), "0.3");
+  assert.equal(convertAmount(1, "カップ", "mL"), "200");
+  assert.equal(convertAmount(1, "大さじ", "g", { gramsPerMl: 1.2 }), "18");
+  assert.equal(convertAmount(18, "g", "大さじ", { gramsPerMl: 1.2 }), "1");
+  assert.equal(convertAmount(200, "g", "カップ"), null);
+  assert.equal(convertAmount(2, "個", "g", { gramsPerPiece: 50 }), "100");
+  assert.equal(convertAmount("少々", "大さじ", "mL"), null);
+
   assert.deepEqual(convertibleUnits("個"), []);
-  assert.ok(convertibleUnits("g").includes("大さじ"));
+  assert.deepEqual(convertibleUnits("個", { gramsPerPiece: 50 }).slice(0, 3), ["個", "g", "kg"]);
+  assert.ok(!convertibleUnits("g").includes("大さじ"));
+  assert.ok(convertibleUnits("g", { gramsPerMl: 0.6 }).includes("大さじ"));
+  assert.ok(convertibleUnits("大さじ").includes("小さじ"));
 });
 
 test("検索条件はURLのパラメータと行き来できる", () => {
@@ -245,4 +252,12 @@ test("家系図の図では葉を1列ずつ並べ、親を子の真ん中に置�
 test("家系図は循環していても止まる", () => {
   const rows = flattenFamilyTree([node(1, null), node(2, 3), node(3, 2)]);
   assert.deepEqual(rows.map((row) => row.node.id), [1]);
+});
+
+test("塩分・糖質の量と差は小数1桁のgで、減ったら −、増えたら + を付ける", () => {
+  assert.equal(formatGrams(2.6), "2.6g");
+  assert.equal(formatGrams(3), "3g");
+  assert.equal(formatGramsDelta(-0.8), "−0.8g");
+  assert.equal(formatGramsDelta(0.44), "+0.4g");
+  assert.equal(formatGramsDelta(0.01), "±0g");
 });

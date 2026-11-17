@@ -92,36 +92,43 @@ export function formatAmountText({ amount, unit }: AmountParts): string {
   return isLeadingUnit(unit) ? `${unit}${quantity}` : `${quantity}${unit}`;
 }
 
-const MEASURED = new Set(["weight", "volume"]);
+// The ingredient's weights from the API's food table; null when the food is not known.
+export type Weights = { gramsPerMl?: number | null; gramsPerPiece?: number | null };
 
-// Weights and volumes convert into each other; counts like "個" do not convert.
-export function convertibleUnits(unit: string | null | undefined): string[] {
+const namesOf = (group: string) => UNITS.filter((item) => item.group === group).map((item) => item.name);
+
+// Units an amount can be shown in. Weight and volume cross only when the ingredient's weight is known;
+// nothing is guessed.
+export function convertibleUnits(unit: string | null | undefined, { gramsPerMl = null, gramsPerPiece = null }: Weights = {}): string[] {
   const group = unit ? unitByName.get(unit)?.group : undefined;
-  if (!group || !MEASURED.has(group)) return [];
-  return UNITS.filter((item) => item.group && MEASURED.has(item.group)).map((item) => item.name);
+  const weight = namesOf("weight");
+  const volume = gramsPerMl ? namesOf("volume") : [];
+  if (group === "weight") return [...weight, ...volume];
+  if (group === "volume") return gramsPerMl ? [...weight, ...volume] : namesOf("volume");
+  if (group === "count" && gramsPerPiece) return [unit!, ...weight, ...volume];
+  return [];
 }
-
-export type Converted = { text: string; approximate: boolean };
 
 export function convertAmount(
   amount: number | string | null | undefined,
   from: string,
   to: string,
-  gramsPerMl: number | null = null
-): Converted | null {
+  { gramsPerMl = null, gramsPerPiece = null }: Weights = {}
+): string | null {
   const value = parseQuantity(amount);
   const source = unitByName.get(from);
   const target = unitByName.get(to);
-  if (value === null || !source?.factor || !target?.factor || !source.group || !target.group) return null;
-  if (!MEASURED.has(source.group) || !MEASURED.has(target.group)) return null;
+  if (value === null || !source || !target) return null;
+  if (from === to) return formatQuantity(value, isLeadingUnit(to));
 
-  let base = value * source.factor;
-  let approximate = false;
-  // An ingredient without a known weight per volume is taken as water, so the result is only a guide.
-  if (source.group !== target.group) {
-    const density = gramsPerMl ?? 1;
-    base = source.group === "volume" ? base * density : base / density;
-    approximate = gramsPerMl === null;
-  }
-  return { text: formatQuantity(base / target.factor, isLeadingUnit(to)), approximate };
+  let ml: number | null = null;
+  let grams: number | null = null;
+  if (source.group === "volume") ml = value * source.factor!;
+  if (source.group === "weight") grams = value * source.factor!;
+  if (source.group === "count" && gramsPerPiece) grams = value * gramsPerPiece;
+  if (grams === null && ml !== null && gramsPerMl) grams = ml * gramsPerMl;
+  if (ml === null && grams !== null && gramsPerMl) ml = grams / gramsPerMl;
+
+  const base = target.group === "weight" ? grams : target.group === "volume" ? ml : null;
+  return base === null ? null : formatQuantity(base / target.factor!, isLeadingUnit(to));
 }

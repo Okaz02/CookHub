@@ -8,7 +8,7 @@ import { Chip, ChipRow } from "./Chip";
 
 const SUGGESTION_LIMIT = 8;
 
-// Registered names and units convert between grams and spoons; the author's own convert only as a guide.
+// Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do not.
 export function OriginMark({ registered, inverse = false }: { registered: boolean; inverse?: boolean }) {
   return registered ? (
     <MaterialIcons name="verified" size={14} color={inverse ? colors.linenCream : colors.roastedBean} accessibilityLabel="登録済み" />
@@ -55,7 +55,7 @@ type SuggestionProps = {
   onLoad: (registered: string[]) => void;
 };
 
-// Names other recipes have used; registered ones convert by weight, the rest are someone's own.
+// Names from the food table and from other recipes; names in the table are marked.
 export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }: SuggestionProps) {
   const typed = name.trim();
   const suggestions = useSuggestions("ingredient", typed, (q) =>

@@ -47,8 +47,22 @@ export type Ingredient = {
     name: string;
     amount: number | string | null;
     unit: string | null;
+    // Read-only, from the API's 日本食品標準成分表 dictionary.
+    grams?: number | null;
     grams_per_ml?: number | null;
-    matched_food?: string | null;
+    grams_per_piece?: number | null;
+    food?: { code: string; name: string; exact: boolean } | null;
+};
+
+// Salt (食塩相当量) and 糖質 in g, per serving when per_serving is true.
+export type Nutrition = {
+    per_serving: boolean;
+    salt: number;
+    sugar: number;
+    counted: string[];
+    unknown: string[];
+    unmeasured: string[];
+    guessed: { name: string; food: string }[];
 };
 
 export type Step = {
@@ -90,9 +104,11 @@ export type RecipeContent = {
 export type CommitDetail = Commit & {
     changes: RecipeChanges;
     snapshot: RecipeContent | null;
+    nutrition: Nutrition | null;
 };
 
 export type RecipeDetail = Recipe & RecipeContent & {
+    nutrition: Nutrition;
     variant: Variant;
     parent: { id: RecipeId; title: string; owner: Owner } | null;
     latest_commit: Commit | null;
@@ -149,7 +165,7 @@ export const getSetupTags = (kind: SetupTagKind, q: string) =>
     get<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ kind, q }).toString()}`);
 
 export const getIngredientSuggestions = (q: string) =>
-    get<{ name: string; registered: boolean; grams_per_ml: number | null; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q }).toString()}`);
+    get<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q }).toString()}`);
 
 export const getActiveRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/active", token);
 
@@ -192,7 +208,57 @@ export const updateRecipe = (id: RecipeId, input: RecipeInput, token: string) =>
 
 export const deleteRecipe = (id: RecipeId, token: string) => send<{ id: RecipeId }>("DELETE", `/api/recipes/${id}`, token);
 
-export const forkRecipe = (id: RecipeId, token: string) => send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, {});
+export type PortOptions = { servings?: number | null; grams?: boolean };
+
+export const forkRecipe = (id: RecipeId, token: string, port: PortOptions = {}) =>
+    send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, port);
+
+export type PortPreview = { servings: number | null; ratio: number; ingredients: Ingredient[]; nutrition: Nutrition };
+
+// What forkRecipe with the same options would make, without making it.
+export function getPortPreview(id: RecipeId, { servings, grams }: PortOptions, token?: string | null) {
+    const params = new URLSearchParams();
+    if (servings) params.set("servings", String(servings));
+    if (grams) params.set("grams", "true");
+    return get<PortPreview>(`/api/recipes/${id}/port?${params.toString()}`, token);
+}
+
+export type Taste = "light" | "right" | "strong";
+
+// A 「作ってみた」report: which version was cooked and how it tasted.
+export type Issue = {
+    id: number;
+    recipe_id: RecipeId;
+    author: Owner;
+    commit: { sha: string; message: string | null; date: string | null } | null;
+    is_latest: boolean;
+    servings: number | null;
+    saltiness: Taste | null;
+    sweetness: Taste | null;
+    content: string | null;
+    status: "open" | "closed";
+    created_at: string;
+    closed_at: string | null;
+};
+
+export type TasteCount = Record<Taste, number>;
+
+export type IssueSummary = { commit: string | null; count: number; saltiness: TasteCount; sweetness: TasteCount };
+
+export type IssueInput = {
+    saltiness?: Taste | null;
+    sweetness?: Taste | null;
+    content?: string;
+    servings?: number | null;
+};
+
+export const getIssues = (id: RecipeId, token?: string | null) =>
+    get<{ issues: Issue[]; summary: IssueSummary }>(`/api/recipes/${id}/issues`, token);
+
+export const createIssue = (id: RecipeId, input: IssueInput, token: string) => send<Issue>("POST", `/api/recipes/${id}/issues`, token, input);
+
+export const closeIssue = (id: RecipeId, issueId: number, token: string) =>
+    send<Issue>("POST", `/api/recipes/${id}/issues/${issueId}/close`, token);
 
 export const getCollaborators = (id: RecipeId, token: string) =>
     get<{ owner: Owner; collaborators: Collaborator[] }>(`/api/recipes/${id}/collaborators`, token);
