@@ -149,7 +149,7 @@ export const getSetupTags = (kind: SetupTagKind, q: string) =>
     get<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ kind, q }).toString()}`);
 
 export const getIngredientSuggestions = (q: string) =>
-    get<{ name: string; grams_per_ml: number; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q }).toString()}`);
+    get<{ name: string; registered: boolean; grams_per_ml: number | null; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q }).toString()}`);
 
 export const getActiveRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/active", token);
 

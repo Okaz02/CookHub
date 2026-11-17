@@ -328,6 +328,7 @@ export default function Write() {
               {picker?.key === item.key && picker.field === "name" ? (
                 <IngredientSuggestions
                   name={item.name}
+                  registeredNames={knownNames}
                   onLoad={rememberKnownNames}
                   onPick={(name) => {
                     updateIngredient(item.key, { name });

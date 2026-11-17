@@ -9,11 +9,11 @@ import { Chip, ChipRow } from "./Chip";
 const SUGGESTION_LIMIT = 8;
 
 // Registered names and units convert between grams and spoons; the author's own convert only as a guide.
-export function OriginMark({ registered }: { registered: boolean }) {
+export function OriginMark({ registered, inverse = false }: { registered: boolean; inverse?: boolean }) {
   return registered ? (
-    <MaterialIcons name="verified" size={14} color={colors.roastedBean} accessibilityLabel="登録済み" />
+    <MaterialIcons name="verified" size={14} color={inverse ? colors.linenCream : colors.roastedBean} accessibilityLabel="登録済み" />
   ) : (
-    <Text style={styles.own}>独自</Text>
+    <Text style={[styles.own, inverse && styles.ownInverse]}>独自</Text>
   );
 }
 
@@ -50,17 +50,18 @@ export const IngredientNameInput = forwardRef<TextInput, NameProps>(function Ing
 
 type SuggestionProps = {
   name: string;
+  registeredNames: Set<string>;
   onPick: (name: string) => void;
-  onLoad: (names: string[]) => void;
+  onLoad: (registered: string[]) => void;
 };
 
-export function IngredientSuggestions({ name, onPick, onLoad }: SuggestionProps) {
+// Names other recipes have used; registered ones convert by weight, the rest are someone's own.
+export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }: SuggestionProps) {
   const typed = name.trim();
   const suggestions = useSuggestions("ingredient", typed, (q) =>
     getIngredientSuggestions(q).then((res) => {
-      const names = res.data.map((item) => item.name);
-      onLoad(names);
-      return names;
+      onLoad(res.data.filter((item) => item.registered).map((item) => item.name));
+      return res.data.map((item) => item.name);
     })
   );
   if (suggestions.length === 0) return null;
@@ -71,7 +72,7 @@ export function IngredientSuggestions({ name, onPick, onLoad }: SuggestionProps)
           key={suggestion}
           label={suggestion}
           selected={suggestion === typed}
-          leading={<MaterialIcons name="verified" size={14} color={suggestion === typed ? colors.linenCream : colors.roastedBean} />}
+          leading={<OriginMark registered={registeredNames.has(suggestion)} inverse={suggestion === typed} />}
           onPress={() => onPick(suggestion)}
         />
       ))}
@@ -109,5 +110,9 @@ const styles = StyleSheet.create({
     borderColor: colors.outline,
     fontSize: 10,
     color: colors.onSurfaceVariant,
+  },
+  ownInverse: {
+    borderColor: colors.linenCream,
+    color: colors.linenCream,
   },
 });
