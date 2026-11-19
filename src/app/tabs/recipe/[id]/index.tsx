@@ -23,7 +23,6 @@ import {
   type Commit,
   type FamilyNode,
   type Ingredient,
-  type PortOptions,
   type RecipeId,
 } from "../../../../lib/api-recipe";
 import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
@@ -44,7 +43,6 @@ import { ProposerSummary } from "../../../../components/ProposerSummary";
 import { SegmentedTabs } from "../../../../components/SegmentedTabs";
 import { SharePanel } from "../../../../components/SharePanel";
 import { NutritionSummary } from "../../../../components/NutritionSummary";
-import { PortPanel } from "../../../../components/PortPanel";
 import { CookReports } from "../../../../components/CookReports";
 import { ProposeForm } from "../../../../components/ProposeForm";
 
@@ -118,7 +116,6 @@ export default function RecipeDetailScreen() {
   const [panel, setPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
-  const [showPort, setShowPort] = useState(false);
 
   async function handleDelete() {
     if (!token || !recipe) return;
@@ -131,7 +128,7 @@ export default function RecipeDetailScreen() {
     }
   }
 
-  async function handleFork(port: PortOptions = {}) {
+  async function handleFork() {
     if (!token || !recipe) {
       router.push("/login");
       return;
@@ -139,7 +136,7 @@ export default function RecipeDetailScreen() {
     setIsForking(true);
     setActionMessage("");
     try {
-      const res = await forkRecipe(recipe.id, token, port);
+      const res = await forkRecipe(recipe.id, token);
       router.push({ pathname: "/tabs/post/write", params: { id: String(res.data.id) } });
     } catch {
       setActionMessage("アレンジを作れませんでした。");
@@ -248,7 +245,7 @@ export default function RecipeDetailScreen() {
               onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
             />
           ) : (
-            <IconAction icon="fork-right" label={isForking ? "作成中" : "アレンジ"} onPress={() => handleFork()} disabled={isForking} />
+            <IconAction icon="fork-right" label={isForking ? "作成中" : "アレンジ"} onPress={handleFork} disabled={isForking} />
           )}
           <IconAction icon="account-tree" label="家系図" onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)} />
           <IconAction icon="ios-share" label="共有" onPress={() => togglePanel("share")} />
@@ -280,13 +277,6 @@ export default function RecipeDetailScreen() {
                   <View style={styles.envRow}>
                     <Text style={styles.envLabel}>人数</Text>
                     <Text style={styles.envValue}>{recipe.servings}人分</Text>
-                    <Chip
-                      label="人数を変えて作る"
-                      icon={showPort ? "expand-less" : "expand-more"}
-                      iconAtEnd
-                      selected={showPort}
-                      onPress={() => setShowPort((open) => !open)}
-                    />
                   </View>
                 ) : null}
                 {servingVariants.length > 0 ? (
@@ -318,10 +308,6 @@ export default function RecipeDetailScreen() {
                   </View>
                 ) : null}
               </View>
-            ) : null}
-
-            {showPort ? (
-              <PortPanel recipeId={recipe.id} servings={recipe.servings} token={token} forking={isForking} onFork={handleFork} />
             ) : null}
 
             {recipe.ingredients.length > 0 ? (

@@ -208,20 +208,7 @@ export const updateRecipe = (id: RecipeId, input: RecipeInput, token: string) =>
 
 export const deleteRecipe = (id: RecipeId, token: string) => send<{ id: RecipeId }>("DELETE", `/api/recipes/${id}`, token);
 
-export type PortOptions = { servings?: number | null; grams?: boolean };
-
-export const forkRecipe = (id: RecipeId, token: string, port: PortOptions = {}) =>
-    send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, port);
-
-export type PortPreview = { servings: number | null; ratio: number; ingredients: Ingredient[]; nutrition: Nutrition };
-
-// What forkRecipe with the same options would make, without making it.
-export function getPortPreview(id: RecipeId, { servings, grams }: PortOptions, token?: string | null) {
-    const params = new URLSearchParams();
-    if (servings) params.set("servings", String(servings));
-    if (grams) params.set("grams", "true");
-    return get<PortPreview>(`/api/recipes/${id}/port?${params.toString()}`, token);
-}
+export const forkRecipe = (id: RecipeId, token: string) => send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, {});
 
 export type Taste = "light" | "right" | "strong";
 
