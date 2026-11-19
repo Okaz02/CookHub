@@ -1,5 +1,5 @@
 import { request, authHeaders } from "./api";
-import type { Commit, Issue, Nutrition, Owner, RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
+import type { Commit, Nutrition, Owner, RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
 import type { UserStats } from "./api-user";
 
 export type PullRequestStatus = "open" | "merged" | "closed";
@@ -37,7 +37,6 @@ export type PullRequestDetail = PullRequest & {
     before: RecipeContent;
     changes: RecipeChanges | null;
     nutrition: { before: Nutrition; after: Nutrition; delta: { salt: number; sugar: number } } | null;
-    issues: Issue[];
     source_head: string | null;
     permissions: { merge: boolean; close: boolean; comment: boolean };
 };
@@ -48,7 +47,7 @@ type Ok<T> = { ok: boolean; commit?: string | null; data: T };
 
 export type MergeConflict = { table: string; count: number };
 
-export function createPullRequest(forkRecipeId: RecipeId, input: { title: string; content?: string; issue_ids?: number[] }, token: string) {
+export function createPullRequest(forkRecipeId: RecipeId, input: { title: string; content?: string }, token: string) {
     return request<Ok<PullRequest>>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
         method: "POST",
         headers: authHeaders(token),

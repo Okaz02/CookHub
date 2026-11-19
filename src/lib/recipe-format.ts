@@ -57,11 +57,6 @@ export function formatGramsDelta(value: number): string {
   return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}g`;
 }
 
-export const TASTE_LABEL = {
-  saltiness: { light: "薄い", right: "ちょうどいい", strong: "しょっぱい" },
-  sweetness: { light: "甘さ控えめ", right: "ちょうどいい", strong: "甘い" },
-} as const;
-
 export type SearchFilters = {
   q: string;
   heat: string[];

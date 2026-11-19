@@ -43,10 +43,9 @@ import { ProposerSummary } from "../../../../components/ProposerSummary";
 import { SegmentedTabs } from "../../../../components/SegmentedTabs";
 import { SharePanel } from "../../../../components/SharePanel";
 import { NutritionSummary } from "../../../../components/NutritionSummary";
-import { CookReports } from "../../../../components/CookReports";
 import { ProposeForm } from "../../../../components/ProposeForm";
 
-type TabKey = "recipe" | "reports" | "history" | "proposals" | "arrangements";
+type TabKey = "recipe" | "history" | "proposals" | "arrangements";
 
 const HISTORY_PREVIEW = 5;
 
@@ -192,7 +191,6 @@ export default function RecipeDetailScreen() {
   const togglePanel = (next: "share" | "members") => setPanel((current) => (current === next ? null : next));
   const tabs: { key: TabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
-    { key: "reports", label: "作ってみた" },
     { key: "history", label: `歩み ${data.commits.length}` },
     { key: "proposals", label: openCount > 0 ? `提案 ${openCount}` : "提案" },
     { key: "arrangements", label: `アレンジ ${arrangements.length + otherSetups.length}` },
@@ -389,17 +387,6 @@ export default function RecipeDetailScreen() {
               </Section>
             ) : null}
           </>
-        ) : null}
-
-        {tab === "reports" ? (
-          <CookReports
-            recipeId={recipe.id}
-            servings={recipe.servings}
-            token={token}
-            currentUserId={account?.user_id ?? null}
-            canEdit={canEdit}
-            onSignIn={() => router.push("/login")}
-          />
         ) : null}
 
         {tab === "history" ? (

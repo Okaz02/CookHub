@@ -6,7 +6,7 @@ import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { ApiError, errorStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { formatCommitDate, TASTE_LABEL } from "../../../../lib/api-recipe";
+import { formatCommitDate } from "../../../../lib/api-recipe";
 import { closePullRequest, getPullRequest, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/RecipeChangesView";
@@ -123,25 +123,6 @@ export default function ProposalDetail() {
             onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}
           />
         </View>
-
-        {pullRequest.issues.length > 0 ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>この提案が応える「作ってみた」</Text>
-            {pullRequest.issues.map((issue) => (
-              <Text key={issue.id} style={styles.body}>
-                {issue.author.username}さん:{" "}
-                {[
-                  issue.saltiness ? `塩気 ${TASTE_LABEL.saltiness[issue.saltiness]}` : null,
-                  issue.sweetness ? `甘さ ${TASTE_LABEL.sweetness[issue.sweetness]}` : null,
-                  issue.content,
-                ]
-                  .filter(Boolean)
-                  .join("・")}
-                {issue.status === "closed" ? "（対応済み）" : ""}
-              </Text>
-            ))}
-          </View>
-        ) : null}
 
         {pullRequest.nutrition ? (
           <View style={styles.section}>

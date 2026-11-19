@@ -210,43 +210,6 @@ export const deleteRecipe = (id: RecipeId, token: string) => send<{ id: RecipeId
 
 export const forkRecipe = (id: RecipeId, token: string) => send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, {});
 
-export type Taste = "light" | "right" | "strong";
-
-// A 「作ってみた」report: which version was cooked and how it tasted.
-export type Issue = {
-    id: number;
-    recipe_id: RecipeId;
-    author: Owner;
-    commit: { sha: string; message: string | null; date: string | null } | null;
-    is_latest: boolean;
-    servings: number | null;
-    saltiness: Taste | null;
-    sweetness: Taste | null;
-    content: string | null;
-    status: "open" | "closed";
-    created_at: string;
-    closed_at: string | null;
-};
-
-export type TasteCount = Record<Taste, number>;
-
-export type IssueSummary = { commit: string | null; count: number; saltiness: TasteCount; sweetness: TasteCount };
-
-export type IssueInput = {
-    saltiness?: Taste | null;
-    sweetness?: Taste | null;
-    content?: string;
-    servings?: number | null;
-};
-
-export const getIssues = (id: RecipeId, token?: string | null) =>
-    get<{ issues: Issue[]; summary: IssueSummary }>(`/api/recipes/${id}/issues`, token);
-
-export const createIssue = (id: RecipeId, input: IssueInput, token: string) => send<Issue>("POST", `/api/recipes/${id}/issues`, token, input);
-
-export const closeIssue = (id: RecipeId, issueId: number, token: string) =>
-    send<Issue>("POST", `/api/recipes/${id}/issues/${issueId}/close`, token);
-
 export const getCollaborators = (id: RecipeId, token: string) =>
     get<{ owner: Owner; collaborators: Collaborator[] }>(`/api/recipes/${id}/collaborators`, token);
 
