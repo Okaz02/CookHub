@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   clampServings,
+  feedAction,
+  feedMessage,
   flattenFamilyTree,
   formatIngredientAmount,
   formatGrams,
@@ -270,4 +272,15 @@ test("塩分・糖質の量と差は小数1桁のgで、減ったら −、増�
   assert.equal(formatGramsDelta(-0.8), "−0.8g");
   assert.equal(formatGramsDelta(0.44), "+0.4g");
   assert.equal(formatGramsDelta(0.01), "±0g");
+});
+
+test("フィードは何をしたかを短く言い、タイトルを繰り返すだけの自動メッセージは出さない", () => {
+  assert.equal(feedAction("create"), "レシピを作りました");
+  assert.equal(feedAction("arrange"), "アレンジを作りました");
+  assert.equal(feedAction("unknown"), "レシピを更新しました");
+  assert.equal(feedMessage("レシピを作成: 肉じゃが"), null);
+  assert.equal(feedMessage("レシピを更新: 肉じゃが"), null);
+  assert.equal(feedMessage("以前の作り方に戻す: 肉じゃが（abc1234）"), null);
+  assert.equal(feedMessage("提案を取り込み: 塩を減らす（aさん）"), "塩を減らす（aさん）");
+  assert.equal(feedMessage("砂糖を半分にした"), "砂糖を半分にした");
 });

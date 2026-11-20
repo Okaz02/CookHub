@@ -1,12 +1,21 @@
 import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { feedHeadline, formatRelativeTime, getActiveRecipes, getFeed, getPopularRecipes, type FeedEvent } from "../../lib/api-recipe";
+import {
+  feedAction,
+  feedMessage,
+  formatRelativeTime,
+  getActiveRecipes,
+  getFeed,
+  getPopularRecipes,
+  type FeedEvent,
+} from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeCarousel } from "../../components/RecipeCarousel";
 import { Avatar } from "../../components/Avatar";
 import { SearchBar } from "../../components/SearchBar";
+import { EmptyState } from "../../components/EmptyState";
 import { colors, textStyles } from "../../theme";
 
 export default function Home() {
@@ -33,33 +42,37 @@ export default function Home() {
       {data ? (
         <>
           <View style={styles.section}>
-            <Text style={textStyles.h2Text}>フォロー中の動き</Text>
-            {data.feed.map((event) => (
-              <Pressable key={event.id} style={styles.event} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}>
-                <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)}>
-                  <Avatar user={event.actor} size={36} />
+            <Text style={textStyles.heading}>フォロー中の動き</Text>
+            {data.feed.map((event) => {
+              const message = feedMessage(event.message);
+              return (
+                <Pressable key={event.id} style={styles.event} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}>
+                  <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)}>
+                    <Avatar user={event.actor} size={36} />
+                  </Pressable>
+                  <View style={styles.eventText}>
+                    <Text style={textStyles.meta}>
+                      {event.actor.username}さんが{feedAction(event.kind)} ・ {formatRelativeTime(event.created_at)}
+                    </Text>
+                    <Text style={textStyles.itemTitle} numberOfLines={2}>
+                      {event.recipe.title}
+                    </Text>
+                    {message ? (
+                      <Text style={styles.eventMessage} numberOfLines={2}>
+                        {message}
+                      </Text>
+                    ) : null}
+                  </View>
                 </Pressable>
-                <View style={styles.eventText}>
-                  <Text style={styles.eventHeadline}>{feedHeadline(event)}</Text>
-                  <Text style={styles.eventMessage}>{event.message}</Text>
-                  <Text style={styles.eventTime}>{formatRelativeTime(event.created_at)}</Text>
-                </View>
-              </Pressable>
-            ))}
+              );
+            })}
             {data.feed.length === 0 ? (
-              <Text style={styles.empty}>
-                フォローしている人の変更がここに流れます。気になる作者のプロフィールからフォローしてください。
-              </Text>
+              <EmptyState icon="group" title="まだ動きはありません" body="気になる作者をフォローすると、ここに更新が届きます" />
             ) : null}
           </View>
 
-          <RecipeCarousel
-            title="いま改良が進んでいるレシピ"
-            hint="この30日の変更とアレンジが多い順"
-            recipes={data.active}
-            empty="まだ改良中のレシピがありません。"
-          />
-          <RecipeCarousel title="人気のレシピ" hint="いいねが多い順" recipes={data.popular} empty="まだ公開されたレシピがありません。" />
+          <RecipeCarousel title="いま改良が進んでいるレシピ" recipes={data.active} empty="まだ改良中のレシピがありません" />
+          <RecipeCarousel title="人気のレシピ" recipes={data.popular} empty="まだ公開されたレシピがありません" />
         </>
       ) : null}
     </ScrollView>
@@ -87,25 +100,10 @@ const styles = StyleSheet.create({
   },
   eventText: {
     flex: 1,
-    gap: 3,
-  },
-  eventHeadline: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "700",
-    color: colors.onSurface,
+    gap: 4,
   },
   eventMessage: {
     fontSize: 13,
-    color: colors.onSurfaceVariant,
-  },
-  eventTime: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  empty: {
-    fontSize: 12,
-    lineHeight: 18,
     color: colors.onSurfaceVariant,
   },
 });

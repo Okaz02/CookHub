@@ -18,21 +18,23 @@ export const VARIANT_LABEL: Record<Variant, string> = {
   port: "人数・器具違い",
 };
 
-export function feedHeadline(event: { kind: string; actor: { username: string }; recipe: { title: string } }): string {
-  const who = `${event.actor.username}さん`;
-  const title = `「${event.recipe.title}」`;
-  switch (event.kind) {
-    case "create":
-      return `${who}が${title}を作りました`;
-    case "arrange":
-      return `${who}がアレンジ${title}を作りました`;
-    case "merge":
-      return `${who}が${title}に提案を取り込みました`;
-    case "restore":
-      return `${who}が${title}を以前の作り方に戻しました`;
-    default:
-      return `${who}が${title}を更新しました`;
-  }
+const FEED_ACTION: Record<string, string> = {
+  create: "レシピを作りました",
+  arrange: "アレンジを作りました",
+  merge: "提案を取り込みました",
+  restore: "以前の作り方に戻しました",
+};
+
+export function feedAction(kind: string): string {
+  return FEED_ACTION[kind] ?? "レシピを更新しました";
+}
+
+// The API fills in "<action>: <title>" when no message was written; that only repeats the card.
+const AUTO_MESSAGE = /^(レシピを作成|レシピを更新|以前の作り方に戻す): /;
+
+export function feedMessage(message: string): string | null {
+  if (AUTO_MESSAGE.test(message)) return null;
+  return message.replace(/^提案を取り込み: /, "");
 }
 
 export const SERVING_MAX = 99;
