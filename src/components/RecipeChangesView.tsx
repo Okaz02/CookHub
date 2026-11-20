@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
-import { RemoteImage } from "./RemoteImage";
+import { PLACEHOLDER, RemoteImage } from "./RemoteImage";
 import { Badge, type BadgeTone } from "./Chip";
 import { formatGramsDelta, formatIngredientAmount, type DiffRow, type RecipeChanges } from "../lib/api-recipe";
 
@@ -77,8 +77,8 @@ function gramsNote(row: DiffRow) {
 
 function Value({ field, value, style }: { field: string; value: string; style?: object }) {
   if (IMAGE_FIELDS.has(field)) {
-    const missing = value ? "表示できない写真" : "なし";
-    return <RemoteImage uri={value} style={styles.image} fallback={<Text style={[styles.fieldValue, style]}>{missing}</Text>} />;
+    if (!value) return <Text style={[styles.fieldValue, style]}>なし</Text>;
+    return <RemoteImage uri={value} style={styles.image} placeholder={PLACEHOLDER.recipe} />;
   }
   return <Text style={[styles.fieldValue, style]}>{value}</Text>;
 }
