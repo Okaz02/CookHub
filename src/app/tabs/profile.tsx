@@ -13,6 +13,7 @@ import { ProposalRow } from "../../components/ProposalRow";
 import { Section } from "../../components/Section";
 import { PillToggle } from "../../components/PillToggle";
 import { Button } from "../../components/Button";
+import { MenuList } from "../../components/MenuList";
 import { colors } from "../../theme";
 
 type ProposalDirection = "received" | "sent";
@@ -101,8 +102,6 @@ export default function Profile() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Button label="マイキッチンを管理" icon="kitchen" variant="subtle" onPress={() => router.push("/tabs/kitchens")} />
-
       <ProfileHeader
         profile={bioDraft === null ? profile : { ...profile, bio: null }}
         onPressAvatar={changeAvatar}
@@ -110,18 +109,8 @@ export default function Profile() {
         active={selected}
         onSelect={setSelected}
         extraStats={[{ key: "proposals" as const, label: "提案", value: received.length + sent.length }]}
-        action={
-          <Button label="ログアウト" variant="danger" onPress={handleSignOut} />
-        }
         bioFooter={
-          bioDraft === null ? (
-            <Button
-              label={profile.bio ? "自己紹介を編集" : "自己紹介を書く"}
-              variant="text"
-              style={styles.bioEdit}
-              onPress={() => setBioDraft(profile.bio ?? "")}
-            />
-          ) : (
+          bioDraft === null ? null : (
             <View style={styles.bioForm}>
               <TextInput
                 style={styles.bioInput}
@@ -145,6 +134,14 @@ export default function Profile() {
         }
       />
       {message ? <Text style={styles.error}>{message}</Text> : null}
+
+      <MenuList
+        items={[
+          { key: "kitchens", label: "マイキッチン", icon: "kitchen", onPress: () => router.push("/tabs/kitchens") },
+          { key: "bio", label: profile.bio ? "自己紹介を編集" : "自己紹介を書く", icon: "edit", onPress: () => setBioDraft(profile.bio ?? "") },
+          { key: "signOut", label: "ログアウト", icon: "logout", onPress: handleSignOut, danger: true },
+        ]}
+      />
 
       {isLoading && !data ? <ActivityIndicator color={colors.primary} /> : null}
       {data && selected === "proposals" ? (
@@ -187,9 +184,6 @@ const styles = StyleSheet.create({
   content: {
     gap: 16,
     padding: 20,
-  },
-  bioEdit: {
-    alignSelf: "flex-start",
   },
   bioForm: {
     gap: 6,
