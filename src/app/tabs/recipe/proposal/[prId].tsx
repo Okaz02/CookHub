@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { ApiError, errorStatus } from "../../../../lib/api";
@@ -13,6 +14,7 @@ import { RecipeChangesView } from "../../../../components/RecipeChangesView";
 import { ProposerSummary } from "../../../../components/ProposerSummary";
 import { Badge } from "../../../../components/Chip";
 import { Button } from "../../../../components/Button";
+import { LinkedRecipe } from "../../../../components/LinkedRecipe";
 import { NutritionChange } from "../../../../components/NutritionSummary";
 import { ProposalThread } from "../../../../components/ProposalThread";
 
@@ -108,19 +110,16 @@ export default function ProposalDetail() {
         <ProposerSummary proposer={pullRequest.proposer} />
 
         <View style={styles.linkRow}>
-          <Button
-            label={`元のレシピ「${pullRequest.target_title ?? "非公開のレシピ"}」`}
-            icon="restaurant"
-            variant="text"
-            style={styles.link}
-            onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}
-          />
-          <Button
-            label={`アレンジ「${pullRequest.source_title ?? "非公開のアレンジ"}」`}
-            icon="fork-right"
-            variant="text"
-            style={styles.link}
+          <LinkedRecipe
+            label="提案のもとになったアレンジ"
+            title={pullRequest.source_title ?? "非公開のアレンジ"}
             onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}
+          />
+          <MaterialIcons name="arrow-downward" size={18} color={colors.outline} style={styles.linkArrow} />
+          <LinkedRecipe
+            label="取り込み先のレシピ"
+            title={pullRequest.target_title ?? "非公開のレシピ"}
+            onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}
           />
         </View>
 
@@ -196,8 +195,8 @@ const styles = StyleSheet.create({
   linkRow: {
     gap: 6,
   },
-  link: {
-    alignSelf: "flex-start",
+  linkArrow: {
+    alignSelf: "center",
   },
   section: {
     gap: 8,

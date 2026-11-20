@@ -29,6 +29,7 @@ import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from ".
 import { errorStatus } from "../../../../lib/api";
 import { confirmAction } from "../../../../lib/confirm";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { LinkedRecipe } from "../../../../components/LinkedRecipe";
 import { RecipeBadges } from "../../../../components/RecipeBadges";
 import { RecipeMembers } from "../../../../components/RecipeMembers";
 import { ListRow } from "../../../../components/ListRow";
@@ -187,7 +188,6 @@ export default function RecipeDetailScreen() {
   );
   const servingVariants = otherServings(data.familyNodes, recipe);
   const openCount = data.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
-  const hasConvertible = recipe.ingredients.some(convertible);
   const togglePanel = (next: "share" | "members") => setPanel((current) => (current === next ? null : next));
   const tabs: { key: TabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
@@ -214,11 +214,9 @@ export default function RecipeDetailScreen() {
           <RecipeBadges recipe={recipe} />
           {recipe.is_fork ? (
             recipe.parent ? (
-              <Button
-                label={`${recipe.parent.owner.username}さんの「${recipe.parent.title}」の${VARIANT_LABEL[recipe.variant]}`}
-                icon="fork-right"
-                variant="text"
-                style={styles.parentLink}
+              <LinkedRecipe
+                label={`${recipe.parent.owner.username}さんのレシピの${VARIANT_LABEL[recipe.variant]}`}
+                title={recipe.parent.title}
                 onPress={() => router.push(`/tabs/recipe/${recipe.parent!.id}`)}
               />
             ) : (
@@ -536,9 +534,6 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 12,
     color: colors.onSurfaceVariant,
-  },
-  parentLink: {
-    alignSelf: "flex-start",
   },
   description: {
     fontSize: 14,
