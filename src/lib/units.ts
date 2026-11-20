@@ -27,17 +27,21 @@ const FRACTIONS: [number, string][] = [
   [3 / 4, "3/4"],
 ];
 
+// Two significant digits, so a small amount never rounds down to 0.
+const significant = (value: number) => String(Number(value.toPrecision(2)));
+
 // Spoons and cups read as fractions ("1/2"); metric units as decimals ("0.3").
 export function formatQuantity(value: number, fractions = true): string {
   if (value >= 10) return String(Math.round(value));
-  if (!fractions) return String(Math.round(value * 10) / 10);
+  if (!fractions) return significant(value);
   const whole = Math.floor(value);
   const rest = value - whole;
-  if (rest < 0.05) return whole > 0 ? String(whole) : String(Math.round(value * 100) / 100);
+  if (whole === 0 && rest < 0.05) return significant(value);
+  if (rest < 0.05) return String(whole);
   if (rest > 0.95) return String(whole + 1);
   const fraction = FRACTIONS.find(([v]) => Math.abs(rest - v) < 0.05);
   if (fraction) return whole > 0 ? `${whole}と${fraction[1]}` : fraction[1];
-  return String(Math.round(value * 10) / 10);
+  return significant(value);
 }
 
 // Ranges ("1〜2") and words ("少々") are not single quantities and stay as written.

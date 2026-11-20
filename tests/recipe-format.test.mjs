@@ -171,6 +171,16 @@ test("重さと体積は材料の重さが分かるときだけ互いに換算�
   assert.ok(convertibleUnits("大さじ").includes("小さじ"));
 });
 
+test("小さな量は換算しても0にならず、2桁の有効数字で残る", () => {
+  assert.equal(convertAmount(1, "g", "kg"), "0.001");
+  assert.equal(convertAmount(4, "g", "kg"), "0.004");
+  assert.equal(convertAmount(15, "g", "kg"), "0.015");
+  assert.equal(convertAmount(1, "mL", "L"), "0.001");
+  assert.equal(convertAmount(1, "mL", "大さじ"), "0.067");
+  assert.equal(convertAmount(1, "mL", "カップ"), "0.005");
+  assert.equal(convertAmount(2, "mL", "小さじ"), "0.4");
+});
+
 test("検索条件はURLのパラメータと行き来できる", () => {
   const filters = { q: "肉じゃが", heat: ["IH"], tools: ["鍋", "フライパン"], servings: 4 };
   assert.deepEqual(filtersFromParams(filtersToParams(filters)), filters);
