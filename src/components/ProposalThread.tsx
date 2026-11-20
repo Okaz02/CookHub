@@ -55,7 +55,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
   }
 
   return (
-    <Section title="やり取り" empty="まだやり取りはありません。">
+    <Section title="やり取り" empty="まだやり取りはありません">
       {entries.map((entry) =>
         entry.kind === "comment" ? (
           <View key={`c${entry.comment.id}`} style={styles.comment}>

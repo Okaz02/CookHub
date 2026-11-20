@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../theme";
+import { colors, textStyles } from "../theme";
 import { RemoteImage } from "./RemoteImage";
 
 type Props = {
@@ -53,17 +53,10 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    gap: 3,
+    gap: 4,
   },
-  title: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  meta: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  },
+  title: textStyles.itemTitle,
+  meta: textStyles.meta,
   thumbnail: {
     width: 64,
     height: 64,

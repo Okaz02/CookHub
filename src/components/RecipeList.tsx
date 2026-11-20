@@ -1,6 +1,6 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors } from "../theme";
+import { ScrollView, StyleSheet, View } from "react-native";
 import type { Recipe } from "../lib/api-recipe";
+import { EmptyState } from "./EmptyState";
 import { RecipeCard } from "./RecipeCard";
 import { RecipeRow, type RecipeRowOptions } from "./RecipeRow";
 
@@ -20,7 +20,7 @@ type Props = {
 
 export function RecipeList({ recipes, horizontal = false, compact = false, empty, rowOptions }: Props) {
   if (recipes.length === 0) {
-    return empty ? <Text style={styles.empty}>{empty}</Text> : null;
+    return empty ? <EmptyState icon="restaurant" title={empty} /> : null;
   }
 
   const items = recipes.map((recipe) =>
@@ -52,12 +52,5 @@ const styles = StyleSheet.create({
   },
   compact: {
     gap: 10,
-  },
-  empty: {
-    paddingVertical: 12,
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: "center",
-    color: colors.onSurfaceVariant,
   },
 });

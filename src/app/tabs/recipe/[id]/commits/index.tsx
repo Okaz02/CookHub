@@ -8,6 +8,7 @@ import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, getRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { ListRow } from "../../../../../components/ListRow";
+import { EmptyState } from "../../../../../components/EmptyState";
 
 export default function RecipeCommits() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
@@ -35,7 +36,7 @@ export default function RecipeCommits() {
         contentContainerStyle={styles.list}
         data={commits}
         keyExtractor={(item) => item.sha}
-        ListEmptyComponent={<Text style={styles.emptyText}>まだ変更履歴がありません。</Text>}
+        ListEmptyComponent={<EmptyState icon="history" title="まだ変更履歴がありません" />}
         renderItem={({ item }) => (
           <ListRow
             title={item.message}
@@ -79,11 +80,6 @@ const styles = StyleSheet.create({
     color: colors.error,
     textAlign: "center",
     padding: 12,
-  },
-  emptyText: {
-    textAlign: "center",
-    color: colors.onSurfaceVariant,
-    padding: 24,
   },
   list: {
     padding: 20,

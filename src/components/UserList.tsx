@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors } from "../theme";
 import type { UserSummary } from "../lib/api-user";
 import { Avatar } from "./Avatar";
+import { EmptyState } from "./EmptyState";
 import { ListRow } from "./ListRow";
 
 type Props = {
@@ -26,7 +26,7 @@ export function UserList({ users, empty, trailing }: Props) {
           onPress={() => router.push(`/tabs/user/${user.username}`)}
         />
       ))}
-      {users.length === 0 && empty ? <Text style={styles.empty}>{empty}</Text> : null}
+      {users.length === 0 && empty ? <EmptyState icon="group" title={empty} /> : null}
     </View>
   );
 }
@@ -34,11 +34,5 @@ export function UserList({ users, empty, trailing }: Props) {
 const styles = StyleSheet.create({
   list: {
     gap: 10,
-  },
-  empty: {
-    padding: 16,
-    fontSize: 12,
-    textAlign: "center",
-    color: colors.onSurfaceVariant,
   },
 });

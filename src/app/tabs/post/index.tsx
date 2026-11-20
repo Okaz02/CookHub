@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
@@ -8,6 +8,7 @@ import { formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, typ
 import { RecipeList } from "../../../components/RecipeList";
 import { Section } from "../../../components/Section";
 import { Button } from "../../../components/Button";
+import { EmptyState } from "../../../components/EmptyState";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
 export default function PostList() {
@@ -51,7 +52,7 @@ export default function PostList() {
         ))}
 
         {data && groups.length === 0 ? (
-          <Text style={styles.empty}>まだレシピがありません。</Text>
+          <EmptyState icon="edit-note" title="まだレシピがありません" body="最初のレシピを書いてみましょう" />
         ) : null}
       </ScrollView>
     </View>
@@ -69,10 +70,5 @@ const styles = StyleSheet.create({
   content: {
     gap: 24,
     padding: 20,
-  },
-  empty: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-    textAlign: "center",
   },
 });

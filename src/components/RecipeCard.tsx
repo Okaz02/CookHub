@@ -25,7 +25,7 @@ export function RecipeCard({ recipe, width }: Props) {
         </View>
       </View>
       <View style={styles.body}>
-        <Text style={textStyles.h3Text} numberOfLines={1}>
+        <Text style={textStyles.itemTitle} numberOfLines={1}>
           {recipe.title}
         </Text>
         <View style={styles.change}>
@@ -61,7 +61,7 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
 function Count({ icon, value, label }: { icon: IconName; value: number; label: string }) {
   return (
     <View style={styles.count} accessibilityLabel={`${label} ${value}`}>
-      <MaterialIcons name={icon} size={14} color={colors.onSurfaceVariant} />
+      <MaterialIcons name={icon} size={14} color={colors.muted} />
       <Text style={styles.countText}>{value}</Text>
     </View>
   );
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   changeText: {
     flex: 1,
     fontSize: 13,
-    color: colors.onSurface,
+    color: colors.onSurfaceVariant,
   },
   footer: {
     flexDirection: "row",
@@ -117,17 +117,13 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   ownerText: {
+    ...textStyles.meta,
     flexShrink: 1,
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
   count: {
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
   },
-  countText: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  },
+  countText: textStyles.meta,
 });

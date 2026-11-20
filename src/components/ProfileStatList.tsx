@@ -14,11 +14,11 @@ const TITLES: Record<ProfileStat, string> = {
 };
 
 const EMPTY: Record<ProfileStat, string> = {
-  recipes: "まだレシピがありません。",
-  arrangements: "まだアレンジがありません。",
-  stars: "まだレシピがありません。",
-  followers: "まだフォロワーはいません。",
-  following: "まだだれもフォローしていません。",
+  recipes: "まだレシピがありません",
+  arrangements: "まだアレンジがありません",
+  stars: "まだレシピがありません",
+  followers: "まだフォロワーはいません",
+  following: "まだだれもフォローしていません",
 };
 
 type Props = {

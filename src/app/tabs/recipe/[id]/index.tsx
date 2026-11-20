@@ -309,16 +309,7 @@ export default function RecipeDetailScreen() {
             ) : null}
 
             {recipe.ingredients.length > 0 ? (
-              <Section
-                title="材料"
-                action={
-                  Object.keys(shownUnits).length > 0 ? (
-                    <Button label="元の単位に戻す" variant="text" onPress={() => setShownUnits({})} />
-                  ) : hasConvertible ? (
-                    <Text style={styles.hint}>分量をタップで単位を選べます</Text>
-                  ) : null
-                }
-              >
+              <Section title="材料">
                 <View style={styles.ingredientTable}>
                   {recipe.ingredients.map((item, index) => {
                     const key = item.id ?? String(index);
@@ -421,7 +412,7 @@ export default function RecipeDetailScreen() {
               title={isOwner ? "届いた改良提案" : "改良提案"}
               count={data.pullRequests.length}
               action={openCount > 0 ? <Text style={styles.hint}>返事待ち {openCount}</Text> : null}
-              empty="まだ提案はありません。"
+              empty="まだ提案はありません"
             >
               {data.pullRequests.map((pullRequest) => (
                 <ListRow
@@ -439,7 +430,7 @@ export default function RecipeDetailScreen() {
 
         {tab === "arrangements" ? (
           <View style={styles.history}>
-            <Section title="このレシピからのアレンジ" count={arrangements.length} empty="まだアレンジはありません。">
+            <Section title="このレシピからのアレンジ" count={arrangements.length} empty="まだアレンジはありません">
               {arrangements.map((node) => (
                 <ListRow
                   key={node.id}

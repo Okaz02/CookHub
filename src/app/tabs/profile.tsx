@@ -101,7 +101,7 @@ export default function Profile() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Button label="マイキッチン（自分の調理環境）を管理" icon="kitchen" variant="subtle" onPress={() => router.push("/tabs/kitchens")} />
+      <Button label="マイキッチンを管理" icon="kitchen" variant="subtle" onPress={() => router.push("/tabs/kitchens")} />
 
       <ProfileHeader
         profile={bioDraft === null ? profile : { ...profile, bio: null }}
@@ -160,7 +160,7 @@ export default function Profile() {
               onChange={setDirection}
             />
           }
-          empty={direction === "received" ? "まだ届いた提案はありません。" : "まだ送った提案はありません。"}
+          empty={direction === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}
         >
           {proposals.map((pr) => (
             <ProposalRow key={pr.id} pullRequest={pr} showProposer={direction === "received"} />

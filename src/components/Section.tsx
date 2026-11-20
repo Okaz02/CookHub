@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../theme";
+import { colors, textStyles } from "../theme";
+import { EmptyState } from "./EmptyState";
 
 type Props = {
   title: string;
@@ -23,7 +24,7 @@ export function Section({ title, count, action, empty, children }: Props) {
         {action}
       </View>
       {children}
-      {!hasContent && empty ? <Text style={styles.empty}>{empty}</Text> : null}
+      {!hasContent && empty ? <EmptyState title={empty} /> : null}
     </View>
   );
 }
@@ -39,19 +40,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    ...textStyles.heading,
     flexShrink: 1,
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
   },
   count: {
     fontWeight: "400",
-    color: colors.onSurfaceVariant,
-  },
-  empty: {
-    paddingVertical: 12,
-    fontSize: 12,
-    textAlign: "center",
-    color: colors.onSurfaceVariant,
+    color: colors.muted,
   },
 });
