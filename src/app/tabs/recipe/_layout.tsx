@@ -1,14 +1,6 @@
 import { Stack } from "expo-router/stack";
-import { colors } from "../../../theme";
+import { headerOptions } from "../../../theme";
 
 export default function RecipeLayout() {
-  return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.primary,
-        headerShadowVisible: false,
-      }}
-    />
-  );
+  return <Stack screenOptions={headerOptions} />;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
@@ -231,9 +232,22 @@ export default function Write() {
     }
   }
 
+  const header = (
+    <Stack.Screen
+      options={{
+        title: editingRecipeId ? "レシピを編集" : "レシピを書く",
+        headerBackVisible: false,
+        headerLeft: () => (
+          <IconButton icon="close" label="閉じる" variant="plain" color={colors.roastedBean} onPress={() => router.back()} />
+        ),
+      }}
+    />
+  );
+
   if (isLoading || !token) {
     return (
       <View style={styles.centered}>
+        {header}
         <ActivityIndicator color={colors.roastedBean} />
       </View>
     );
@@ -241,13 +255,7 @@ export default function Write() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <View style={styles.headerSide}>
-          <IconButton icon="close" label="閉じる" variant="plain" color={colors.onSurfaceVariant} onPress={() => router.back()} />
-        </View>
-        <Text style={styles.headerTitle}>{editingRecipeId ? "レシピを編集" : "レシピを書く"}</Text>
-        <View style={styles.headerSide} />
-      </View>
+      {header}
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
@@ -399,7 +407,7 @@ export default function Write() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>変更メモ（変更履歴に表示されます）</Text>
+          <Text style={styles.label}>変更メモ</Text>
           <TextInput
             style={styles.input}
             value={commitMessage}
@@ -453,23 +461,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.surface,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
-  },
-  headerSide: {
-    width: 40,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.primary,
   },
   scroll: {
     flex: 1,
