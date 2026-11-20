@@ -38,7 +38,7 @@ export default function SignIn() {
       if (error instanceof ApiError && error.status === 409) {
         setErrorMessage("そのユーザー名またはメールアドレスは既に使われています。");
       } else if (error instanceof ApiError && error.status === 400) {
-        setErrorMessage("入力内容を確認してください。メールアドレスの形式やパスワードの長さ（8〜72文字）が正しくない可能性があります。");
+        setErrorMessage("メールアドレスの形式か、パスワードの長さが正しくありません。パスワードは8〜72文字です。");
       } else if (error instanceof ApiError && error.status === 429) {
         setErrorMessage("登録の試行回数が多すぎます。しばらく待ってから再度お試しください。");
       } else {
@@ -73,7 +73,7 @@ export default function SignIn() {
         />
         <TextInput
           style={styles.input}
-          placeholder="パスワード（8文字以上）"
+          placeholder="パスワード・8文字以上"
           placeholderTextColor={colors.outline}
           secureTextEntry
           value={password}

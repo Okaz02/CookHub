@@ -72,7 +72,7 @@ function weightBasis(item: Ingredient): string {
     item.grams_per_piece && item.unit ? `1${item.unit} = ${item.grams_per_piece}g` : null,
   ].filter(Boolean);
   if (parts.length === 0) return "重さの分からない材料なので、gとの換算はしません。";
-  return `${food}として ${parts.join("、")} で換算します（大さじ15mL・カップ200mL）。`;
+  return `${food}として ${parts.join("、")} で換算します。`;
 }
 
 function convertible(item: Ingredient): boolean {
@@ -449,7 +449,7 @@ export default function RecipeDetailScreen() {
                     key={node.id}
                     title={formatSetup(node) || "指定なし"}
                     leading={<MaterialIcons name="swap-horiz" size={20} color={colors.mutedForest} />}
-                    meta={`${node.title}（${node.owner.username}）`}
+                    meta={`${node.owner.username}さんの「${node.title}」`}
                     onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                   />
                 ))}

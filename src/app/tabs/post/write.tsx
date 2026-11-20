@@ -306,16 +306,16 @@ export default function Write() {
               onPress={() => setServings((prev) => String(clampServings((Number(prev) || 0) + 1)))}
             />
           </View>
-          <Text style={styles.label}>作れる熱源（当てはまるものすべて）</Text>
+          <Text style={styles.label}>熱源</Text>
           <TagInput kind="heat" selected={heatSources} onChange={setHeatSources} placeholder="熱源を入力" />
-          <Text style={styles.label}>必要な調理器具</Text>
+          <Text style={styles.label}>調理器具</Text>
           <TagInput kind="tool" selected={tools} onChange={setTools} placeholder="調理器具を入力" />
         </View>
 
         <View style={styles.field}>
           <Text style={styles.sectionTitle}>材料</Text>
           <Text style={styles.hint}>
-            印の付いた材料は食品成分表とつながり、gと大さじの換算や塩分・糖質の計算に使われます。「独自」の材料は換算しません。
+            印の付いた材料は、gと大さじの換算や塩分・糖質の計算に使われます。
           </Text>
           {ingredients.map((item, index) => (
             <View key={item.key} style={styles.ingredient}>

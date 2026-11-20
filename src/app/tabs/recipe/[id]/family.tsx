@@ -80,7 +80,7 @@ export default function RecipeFamily() {
       {layout.nodes.length > 0 ? (
         <View style={styles.header}>
           <Text style={styles.summary}>
-            このレシピの一族: {layout.nodes.length} 件（派生 {Math.max(layout.nodes.length - 1, 0)} 件）
+            {layout.nodes.length}件のレシピ
             {data?.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
           </Text>
           <View style={styles.toolbar}>

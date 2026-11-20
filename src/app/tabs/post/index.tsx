@@ -44,7 +44,7 @@ export default function PostList() {
               compact
               rowOptions={(recipe) => ({
                 trailing: <MaterialIcons name="edit" size={18} color={colors.outline} />,
-                meta: `${group.shared ? `${recipe.owner.username}さんのレシピ ・ ` : ""}更新: ${formatRelativeTime(recipe.updated_at)}`,
+                meta: `${group.shared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`,
                 onPress: () => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } }),
               })}
             />

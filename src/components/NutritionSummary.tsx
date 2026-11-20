@@ -2,10 +2,10 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../theme";
 import { formatGrams, formatGramsDelta, type Nutrition } from "../lib/api-recipe";
 
-const SOURCE = "日本食品標準成分表（八訂）増補2023 の食塩相当量と利用可能炭水化物から計算した目安です。";
+const SOURCE = "日本食品標準成分表2023から計算した目安です。";
 
 function scopeLabel(nutrition: Nutrition) {
-  return nutrition.per_serving ? "1人分あたり" : "レシピ全体（人数の記載なし）";
+  return nutrition.per_serving ? "1人分あたり" : "レシピ全体";
 }
 
 // What the totals leave out, so a low number is never read as complete.

@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { useRouter } from "expo-router";
-import { formatRelativeTime, type Recipe } from "../lib/api-recipe";
+import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../lib/api-recipe";
 import { ListRow, ListThumbnail } from "./ListRow";
-import { RecipeBadges } from "./RecipeBadges";
 
 export type RecipeRowOptions = {
   meta?: string;
@@ -12,6 +11,18 @@ export type RecipeRowOptions = {
 
 type Props = RecipeRowOptions & { recipe: Recipe };
 
+// The title carries the row; everything else shares one quiet line.
+function recipeMeta(recipe: Recipe): string {
+  return [
+    recipe.visibility === "private" ? "非公開" : null,
+    recipe.is_fork ? VARIANT_LABEL.arrange : null,
+    `♥ ${recipe.stars_count}`,
+    formatRelativeTime(recipe.updated_at),
+  ]
+    .filter(Boolean)
+    .join(" ・ ");
+}
+
 // Compact recipe row; opens the recipe unless onPress says otherwise.
 export function RecipeRow({ recipe, meta, trailing, onPress }: Props) {
   const router = useRouter();
@@ -19,11 +30,9 @@ export function RecipeRow({ recipe, meta, trailing, onPress }: Props) {
     <ListRow
       title={recipe.title}
       leading={<ListThumbnail uri={recipe.thumbnail} />}
-      meta={meta ?? `♥ ${recipe.stars_count} ・ 更新: ${formatRelativeTime(recipe.updated_at)}`}
+      meta={meta ?? recipeMeta(recipe)}
       trailing={trailing}
       onPress={onPress ?? (() => router.push(`/tabs/recipe/${recipe.id}`))}
-    >
-      <RecipeBadges recipe={recipe} />
-    </ListRow>
+    />
   );
 }
