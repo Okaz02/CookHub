@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
 import { getSetupTags, type SetupTagKind } from "../lib/api-recipe";
 import { useSuggestions } from "../hooks/useSuggestions";
@@ -31,27 +30,25 @@ export function TagInput({ kind, selected, onChange, placeholder }: Props) {
 
   return (
     <View style={styles.container}>
-      {selected.length > 0 ? (
-        <ChipRow>
-          {selected.map((tag) => (
-            <Chip key={tag} label={tag} selected icon="close" iconAtEnd onPress={() => onChange(selected.filter((item) => item !== tag))} />
-          ))}
-        </ChipRow>
-      ) : null}
-      <View style={styles.inputRow}>
-        <MaterialIcons name="sell" size={16} color={colors.outline} />
+      <View style={styles.box}>
+        {selected.map((tag) => (
+          <Chip key={tag} label={tag} selected icon="close" iconAtEnd onPress={() => onChange(selected.filter((item) => item !== tag))} />
+        ))}
         <TextInput
           style={styles.input}
           value={text}
           onChangeText={setText}
           onSubmitEditing={() => add(text)}
-          placeholder={placeholder}
+          onKeyPress={({ nativeEvent }) => {
+            if (nativeEvent.key === "Backspace" && text === "" && selected.length > 0) onChange(selected.slice(0, -1));
+          }}
+          placeholder={selected.length > 0 ? "" : placeholder}
           placeholderTextColor={colors.outline}
           returnKeyType="done"
           submitBehavior="submit"
         />
         {typed ? (
-          <Pressable onPress={() => add(text)}>
+          <Pressable onPress={() => add(text)} hitSlop={8}>
             <Text style={styles.addText}>追加</Text>
           </Pressable>
         ) : null}
@@ -71,24 +68,30 @@ const styles = StyleSheet.create({
   container: {
     gap: 8,
   },
-  inputRow: {
+  box: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 6,
-    height: 36,
-    paddingHorizontal: 10,
+    minHeight: 42,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
   },
   input: {
-    flex: 1,
-    height: "100%",
-    fontSize: 13,
+    flexGrow: 1,
+    minWidth: 80,
+    height: 28,
+    paddingHorizontal: 4,
+    paddingVertical: 0,
+    fontSize: 14,
     color: colors.onSurface,
   },
   addText: {
+    paddingHorizontal: 4,
     fontSize: 13,
     fontWeight: "700",
     color: colors.roastedBean,

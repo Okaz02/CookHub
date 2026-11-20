@@ -3,9 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../theme";
-import { formatSetup } from "../lib/api-recipe";
 import type { Kitchen } from "../lib/api-user";
-import { KITCHEN_COLORS } from "./KitchenCard";
+import { Chip } from "./Chip";
 import { IconButton } from "./IconButton";
 
 // Lets a tap on a kitchen chip land before the blur hides the row.
@@ -94,27 +93,23 @@ export function SearchBar({
 
       {showKitchens ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.kitchens}>
-          {kitchens.map((kitchen, index) => {
+          {kitchens.map((kitchen) => {
             const active = kitchen.id === activeKitchenId;
-            const color = KITCHEN_COLORS[index % KITCHEN_COLORS.length];
             return (
-              <Pressable
+              <Chip
                 key={kitchen.id}
-                style={[styles.kitchen, { borderColor: color }, active && { backgroundColor: color }]}
+                label={kitchen.name}
+                icon={active ? "check" : "kitchen"}
+                selected={active}
                 onPress={() => onSelectKitchen?.(kitchen)}
-              >
-                <MaterialIcons name={active ? "check" : "kitchen"} size={14} color={active ? colors.linenCream : color} />
-                <Text style={[styles.kitchenName, active && styles.kitchenTextActive]}>{kitchen.name}</Text>
-                <Text style={[styles.kitchenSetup, active && styles.kitchenTextActive]} numberOfLines={1}>
-                  {formatSetup(kitchen)}
-                </Text>
-              </Pressable>
+              />
             );
           })}
-          <Pressable style={[styles.kitchen, styles.manage]} onPress={() => router.push("/tabs/kitchens")}>
-            <MaterialIcons name={kitchens.length > 0 ? "edit" : "add"} size={14} color={colors.onSurfaceVariant} />
-            <Text style={styles.kitchenSetup}>{kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}</Text>
-          </Pressable>
+          <Chip
+            label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
+            icon={kitchens.length > 0 ? "edit" : "add"}
+            onPress={() => router.push("/tabs/kitchens")}
+          />
         </ScrollView>
       ) : null}
     </View>
@@ -165,34 +160,5 @@ const styles = StyleSheet.create({
   },
   kitchens: {
     gap: 6,
-  },
-  kitchen: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    maxWidth: 220,
-    height: 30,
-    paddingHorizontal: 10,
-    borderRadius: 15,
-    borderWidth: 1.5,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  kitchenName: {
-    flexShrink: 0,
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  kitchenSetup: {
-    flexShrink: 1,
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  kitchenTextActive: {
-    color: colors.linenCream,
-  },
-  manage: {
-    borderStyle: "dashed",
-    borderColor: colors.outlineVariant,
   },
 });

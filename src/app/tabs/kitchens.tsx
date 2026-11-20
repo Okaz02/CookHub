@@ -76,23 +76,14 @@ export default function Kitchens() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: "マイキッチン" }} />
-      <Text style={styles.lead}>
-        自分の家の調理環境をカードにしておくと、検索でカードを押すだけで、その環境で作れるレシピが出ます。
-      </Text>
+      <Text style={styles.lead}>登録した環境を検索で選ぶと、その環境で作れるレシピだけが出ます。</Text>
 
       {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
       <View style={styles.cards}>
-        {kitchens.map((kitchen, index) => (
-          <KitchenCard
-            key={kitchen.id}
-            kitchen={kitchen}
-            index={index}
-            selected={editingId === kitchen.id}
-            onPress={() => startEdit(kitchen)}
-            width={260}
-          />
+        {kitchens.map((kitchen) => (
+          <KitchenCard key={kitchen.id} kitchen={kitchen} selected={editingId === kitchen.id} onPress={() => startEdit(kitchen)} />
         ))}
-        {kitchens.length < MAX_KITCHENS ? <AddKitchenCard onPress={() => startEdit(null)} width={260} /> : null}
+        {kitchens.length < MAX_KITCHENS ? <AddKitchenCard onPress={() => startEdit(null)} /> : null}
       </View>
 
       {editingId !== null ? (
@@ -171,9 +162,7 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
   },
   cards: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
+    gap: 10,
   },
   form: {
     gap: 10,
