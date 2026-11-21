@@ -238,7 +238,14 @@ export default function Write() {
         title: editingRecipeId ? "レシピを編集" : "レシピを書く",
         headerBackVisible: false,
         headerLeft: () => (
-          <IconButton icon="close" label="閉じる" variant="plain" color={colors.roastedBean} onPress={() => router.back()} />
+          <IconButton
+              icon="close"
+              label="閉じる"
+              variant="plain"
+              color={colors.roastedBean}
+              style={styles.closeButton}
+              onPress={() => router.back()}
+            />
         ),
       }}
     />
@@ -461,6 +468,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.surface,
+  },
+  closeButton: {
+    marginHorizontal: 12,
   },
   scroll: {
     flex: 1,
