@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
   name: {
     ...textStyles.itemTitle,
     flex: 1,
+    minWidth: 0,
   },
   add: {
     flexDirection: "row",

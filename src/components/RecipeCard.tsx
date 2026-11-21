@@ -34,13 +34,13 @@ export function RecipeCard({ recipe, width }: Props) {
             {recipe.last_change ?? "まだ変更はありません"}
           </Text>
         </View>
+        <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
+          <Avatar user={recipe.owner} size={20} />
+          <Text style={styles.ownerText} numberOfLines={1}>
+            {recipe.owner.username} ・ {formatRelativeTime(recipe.updated_at)}
+          </Text>
+        </Pressable>
         <View style={styles.footer}>
-          <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
-            <Avatar user={recipe.owner} size={20} />
-            <Text style={styles.ownerText} numberOfLines={1}>
-              {recipe.owner.username} ・ {formatRelativeTime(recipe.updated_at)}
-            </Text>
-          </Pressable>
           <Count icon="favorite-border" value={recipe.stars_count} label="いいね" />
           <Count icon="history" value={recipe.changes_count} label="改良" />
           <Count icon="fork-right" value={recipe.arrangements_count} label="アレンジ" />
@@ -102,16 +102,18 @@ const styles = StyleSheet.create({
   },
   changeText: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13,
     color: colors.onSurfaceVariant,
   },
   footer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
   },
   owner: {
-    flex: 1,
+    alignSelf: "flex-start",
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,

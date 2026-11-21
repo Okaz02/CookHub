@@ -1,5 +1,5 @@
 import { Redirect, Tabs } from "expo-router";
-import { StyleSheet, View, type ColorValue } from "react-native";
+import { StyleSheet, type ColorValue } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, headerOptions } from "../../theme";
 import type { IconName } from "../../components/icons";
@@ -10,12 +10,8 @@ export default function TabsLayout() {
 }
 
 function tabIcon(name: IconName) {
-  return function TabIcon({ focused, color }: { focused: boolean; color: ColorValue }) {
-    return (
-      <View style={[styles.icon, focused && styles.iconActive]}>
-        <MaterialIcons name={name} size={22} color={color} />
-      </View>
-    );
+  return function TabIcon({ color }: { color: ColorValue }) {
+    return <MaterialIcons name={name} size={24} color={color} />;
   };
 }
 
@@ -25,7 +21,9 @@ function SignedInTabs() {
       screenOptions={{
         ...headerOptions,
         tabBarActiveTintColor: colors.roastedBean,
-        tabBarInactiveTintColor: colors.outlineVariant,
+        tabBarInactiveTintColor: colors.outline,
+        tabBarActiveBackgroundColor: colors.secondaryContainer,
+        tabBarItemStyle: styles.item,
         tabBarLabelStyle: styles.label,
         tabBarStyle: styles.bar,
       }}
@@ -46,15 +44,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopColor: colors.surfaceContainerHigh,
   },
-  icon: {
-    alignItems: "center",
-    justifyContent: "center",
-    width: 56,
-    height: 30,
-    borderRadius: 15,
-  },
-  iconActive: {
-    backgroundColor: colors.secondaryContainer,
+  item: {
+    marginHorizontal: 6,
+    marginVertical: 4,
+    borderRadius: 14,
   },
   label: {
     fontSize: 11,

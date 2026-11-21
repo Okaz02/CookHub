@@ -83,6 +83,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flexGrow: 1,
+    flexBasis: 80,
     minWidth: 80,
     height: 28,
     paddingHorizontal: 4,

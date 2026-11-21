@@ -21,7 +21,9 @@ export function Chip({ label, onPress, selected = false, leading, icon, iconAtEn
     <Pressable style={[styles.chip, leading ? styles.withLeading : null, selected && styles.selected]} onPress={onPress} disabled={!onPress}>
       {leading}
       {iconAtEnd ? null : iconNode}
-      <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
+      <Text style={[styles.label, selected && styles.selectedLabel]} numberOfLines={1}>
+        {label}
+      </Text>
       {iconAtEnd ? iconNode : null}
     </Pressable>
   );
@@ -48,6 +50,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chip: {
+    maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
@@ -67,6 +70,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.roastedBean,
   },
   label: {
+    flexShrink: 1,
     fontSize: 12,
     color: colors.onSurface,
   },

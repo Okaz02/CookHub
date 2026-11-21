@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+    minWidth: 0,
     gap: 4,
   },
   title: textStyles.itemTitle,
