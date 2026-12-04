@@ -1,5 +1,4 @@
 import * as v from "valibot";
-import { isReadableAmount } from "./units";
 
 // The first problem's message, in the order the fields are declared; null when the input is fine.
 export function formProblem(schema: v.GenericSchema, input: unknown): string | null {
@@ -25,23 +24,8 @@ export const signUpForm = v.object({
   password: v.pipe(filled(SIGN_UP_REQUIRED), v.minLength(8, "パスワードは8文字以上にしてください。")),
 });
 
-type IngredientFields = { name: string; amount: string };
-
-// The amount is typed as one text ("200g", "大さじ1", "少々"). It must be one quantity with a unit
-// from the list, so every version can be compared in grams.
-const ingredientForm = v.pipe(
-  v.object({ name: v.string(), amount: v.string() }),
-  v.check(
-    (item: IngredientFields) => isReadableAmount(item.amount),
-    (issue) => {
-      const item = issue.input as IngredientFields;
-      return `「${item.name}」の分量「${item.amount}」が読めません。「200g」「大さじ1」「少々」のように書いてください。`;
-    }
-  )
-);
-
-// Only rows with a name are checked; empty rows are dropped on save.
+// Amounts are saved as typed; ones that are not a number with a listed unit ("1〜2個") are
+// kept as text and just left out of conversions and 塩分・糖質.
 export const recipeForm = v.object({
   title: filled("レシピのタイトルを入力してください。"),
-  ingredients: v.array(ingredientForm),
 });

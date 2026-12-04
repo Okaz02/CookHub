@@ -148,7 +148,7 @@ export default function Write() {
       router.push("/login");
       return;
     }
-    const problem = formProblem(recipeForm, { title, ingredients: ingredients.filter((item) => item.name.trim()) });
+    const problem = formProblem(recipeForm, { title });
     if (problem) {
       setErrorMessage(problem);
       if (!title.trim()) {

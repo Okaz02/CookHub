@@ -15,6 +15,26 @@ export function isKnownUnit(unit: string): boolean {
   return unitByName.has(unit);
 }
 
+// Other spellings of units in the list, the same as the API's: "ml" and "cc" read as "mL".
+const UNIT_ALIASES: Record<string, string> = {
+  ml: "mL",
+  cc: "mL",
+  l: "L",
+  グラム: "g",
+  キロ: "kg",
+  大匙: "大さじ",
+  小匙: "小さじ",
+  cup: "カップ",
+  ケ: "個",
+  コ: "個",
+};
+
+// The unit as listed, or the text unchanged when it is not a known spelling.
+function canonicalUnit(unit: string): string {
+  if (unitByName.has(unit)) return unit;
+  return UNIT_ALIASES[unit] ?? UNIT_ALIASES[unit.toLowerCase()] ?? unit;
+}
+
 export function isLeadingUnit(unit: string): boolean {
   return unitByName.get(unit)?.prefix === true;
 }
@@ -68,14 +88,15 @@ export function parseAmountText(text: string): AmountParts {
   const value = text.normalize("NFKC").trim();
   if (!value) return { amount: null, unit: null };
   const leading = LEADING.exec(value);
-  if (leading && isLeadingUnit(leading[1].trim())) {
-    return { amount: parseQuantity(leading[2]), unit: leading[1].trim() };
+  if (leading && isLeadingUnit(canonicalUnit(leading[1].trim()))) {
+    return { amount: parseQuantity(leading[2]), unit: canonicalUnit(leading[1].trim()) };
   }
   const trailing = TRAILING.exec(value);
   if (trailing) {
-    return { amount: parseQuantity(trailing[1]), unit: trailing[2].trim() || null };
+    const unit = trailing[2].trim();
+    return { amount: parseQuantity(trailing[1]), unit: unit ? canonicalUnit(unit) : null };
   }
-  return { amount: null, unit: value };
+  return { amount: null, unit: canonicalUnit(value) };
 }
 
 // Metric units read as decimals; spoons, cups and counts as fractions when they are exact.
@@ -102,12 +123,6 @@ export function withUnit(text: string, unit: string): string {
   const { amount } = parseAmountText(text);
   const word = unitByName.get(unit)?.group === "word";
   return formatAmountText({ amount: word ? null : amount, unit: unit || null });
-}
-
-// The text is one quantity with a unit from the list (or no unit), so it can be saved.
-export function isReadableAmount(text: string): boolean {
-  const { unit } = parseAmountText(text);
-  return unit === null || isKnownUnit(unit);
 }
 
 // The ingredient's weights from the API's food table; null when the food is not known.

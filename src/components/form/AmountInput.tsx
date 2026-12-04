@@ -1,7 +1,7 @@
 import { forwardRef, useState } from "react";
 import { StyleSheet, TextInput, type StyleProp, type TextStyle } from "react-native";
 import { colors } from "../../theme";
-import { isKnownUnit, isReadableAmount, parseAmountText, UNITS, withUnit } from "../../lib/units";
+import { isKnownUnit, parseAmountText, UNITS, withUnit } from "../../lib/units";
 import { Chip, ChipRow } from "../ui/Chip";
 
 type Props = {
@@ -18,11 +18,10 @@ export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
   { value, onChangeText, onFocus, onBlur, active = false, style },
   ref
 ) {
-  const unreadable = !active && value.trim() !== "" && !isReadableAmount(value);
   return (
     <TextInput
       ref={ref}
-      style={[styles.input, active && styles.active, unreadable && styles.unreadable, style]}
+      style={[styles.input, active && styles.active, style]}
       value={value}
       onChangeText={onChangeText}
       onFocus={onFocus}
@@ -96,8 +95,5 @@ const styles = StyleSheet.create({
   },
   active: {
     borderColor: colors.dustyRose,
-  },
-  unreadable: {
-    borderColor: colors.error,
   },
 });
