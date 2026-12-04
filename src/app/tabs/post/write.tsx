@@ -14,6 +14,7 @@ import {
   getRecipe,
   syncCollaborators,
   updateRecipe,
+  type RecipeContent,
   type RecipeInput,
   type Visibility,
 } from "../../../lib/api-recipe";
@@ -24,6 +25,7 @@ import { IconButton } from "../../../components/ui/IconButton";
 import type { Member } from "../../../components/recipe/MemberAccess";
 import { VisibilityPanel } from "../../../components/recipe-form/VisibilityPanel";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
+import { VersionPicker } from "../../../components/recipe-form/VersionPicker";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { IngredientEditor } from "../../../components/recipe-form/IngredientEditor";
 import { parseAmountText } from "../../../lib/units";
@@ -69,6 +71,21 @@ export default function Write() {
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
 
+  // Fills the form from a saved version: the latest when the editor opens, or an earlier one picked below.
+  const applyContent = useCallback((content: RecipeContent) => {
+    setTitle(content.title);
+    setDescription(content.description ?? "");
+    setThumbnail(content.thumbnail);
+    setServings(content.servings || null);
+    setTools(content.tools);
+    const lines = {
+      ingredients: content.ingredients.map((item) => ({ key: nextKey(), id: item.id ?? null, name: item.name, amount: amountText(item) })),
+      steps: content.steps.map((item) => ({ key: nextKey(), id: item.id ?? null, body: item.body, image_url: item.image_url })),
+    };
+    setIngredients(lines.ingredients.length > 0 ? lines.ingredients : [emptyIngredient()]);
+    setSteps(lines.steps.length > 0 ? lines.steps : [emptyStep()]);
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       if (!editingRecipeId) return;
@@ -77,11 +94,7 @@ export default function Write() {
       getRecipe(editingRecipeId, token)
         .then(({ data: recipe }) => {
           if (cancelled) return;
-          setTitle(recipe.title);
-          setDescription(recipe.description ?? "");
-          setThumbnail(recipe.thumbnail);
-          setServings(recipe.servings || null);
-          setTools(recipe.tools);
+          applyContent(recipe);
           setVisibility(recipe.visibility);
           setIsOwner(recipe.permissions.admin);
           if (recipe.permissions.admin) {
@@ -94,27 +107,13 @@ export default function Write() {
               .catch(() => {});
           }
           setKnownNames(new Set(recipe.ingredients.filter((item) => item.food?.exact).map((item) => item.name)));
-          const loadedIngredients = recipe.ingredients.map((item) => ({
-            key: nextKey(),
-            id: item.id ?? null,
-            name: item.name,
-            amount: amountText(item),
-          }));
-          const loadedSteps = recipe.steps.map((item) => ({
-            key: nextKey(),
-            id: item.id ?? null,
-            body: item.body,
-            image_url: item.image_url,
-          }));
-          setIngredients(loadedIngredients.length > 0 ? loadedIngredients : [emptyIngredient()]);
-          setSteps(loadedSteps.length > 0 ? loadedSteps : [emptyStep()]);
         })
         .catch(() => !cancelled && setErrorMessage("レシピの読み込みに失敗しました。"))
         .finally(() => !cancelled && setIsLoading(false));
       return () => {
         cancelled = true;
       };
-    }, [editingRecipeId, token])
+    }, [editingRecipeId, token, applyContent])
   );
 
   function rememberKnownNames(names: string[]) {
@@ -258,6 +257,17 @@ export default function Write() {
         />
 
         <StepEditor steps={steps} onChange={setSteps} ingredientNames={ingredientNames} token={token} />
+
+        {editingRecipeId ? (
+          <VersionPicker
+            recipeId={editingRecipeId}
+            token={token}
+            onLoad={(content, commit) => {
+              applyContent(content);
+              setCommitMessage((prev) => prev || `「${commit.message}」の版から直す`);
+            }}
+          />
+        ) : null}
 
         <View style={styles.field}>
           <Text style={styles.label}>変更メモ</Text>
