@@ -43,6 +43,7 @@ import { Avatar } from "../../../../components/ui/Avatar";
 import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
 import { SegmentedTabs } from "../../../../components/ui/SegmentedTabs";
 import { SharePanel } from "../../../../components/recipe/SharePanel";
+import { Sheet } from "../../../../components/ui/Sheet";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
 import { ProposeForm } from "../../../../components/proposal/ProposeForm";
 
@@ -172,7 +173,7 @@ export default function RecipeDetailScreen() {
   );
   const servingVariants = otherServings(data.familyNodes, recipe);
   const openCount = data.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
-  const togglePanel = (next: "share" | "members") => setPanel((current) => (current === next ? null : next));
+  const togglePanel = (next: "share" | "members") => setPanel(next);
   const tabs: { key: TabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
     { key: "history", label: `歩み ${data.commits.length}` },
@@ -242,20 +243,6 @@ export default function RecipeDetailScreen() {
           <Button label="アレンジして作る" icon="fork-right" onPress={handleFork} loading={isForking} />
         )}
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
-        {panel === "share" ? <SharePanel recipe={recipe} onClose={() => setPanel(null)} /> : null}
-        {panel === "members" && token ? (
-          <View style={styles.panel}>
-            <RecipeMembers
-              recipeId={recipe.id}
-              token={token}
-              visibility={recipe.visibility}
-              currentUserId={account?.user_id ?? null}
-              isOwner={isOwner}
-              onLeft={() => router.replace("/tabs/post")}
-            />
-          </View>
-        ) : null}
-
         <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} />
 
         {tab === "recipe" ? (
@@ -449,6 +436,22 @@ export default function RecipeDetailScreen() {
           </View>
         ) : null}
       </ScrollView>
+
+      <Sheet visible={panel === "share"} title="共有" onClose={() => setPanel(null)}>
+        <SharePanel recipe={recipe} />
+      </Sheet>
+      {token ? (
+        <Sheet visible={panel === "members"} title="メンバー" onClose={() => setPanel(null)}>
+          <RecipeMembers
+            recipeId={recipe.id}
+            token={token}
+            visibility={recipe.visibility}
+            currentUserId={account?.user_id ?? null}
+            isOwner={isOwner}
+            onLeft={() => router.replace("/tabs/post")}
+          />
+        </Sheet>
+      ) : null}
     </View>
   );
 }
@@ -482,11 +485,7 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 16,
   },
-  panel: {
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.surfaceContainerLow,
-  },
+
   history: {
     gap: 28,
   },

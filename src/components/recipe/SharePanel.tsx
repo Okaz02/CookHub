@@ -5,14 +5,13 @@ import * as Linking from "expo-linking";
 import { colors } from "../../theme";
 import { formatRecipeForSharing, type RecipeDetail } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
-import { IconButton } from "../ui/IconButton";
 
 type Props = {
   recipe: RecipeDetail;
-  onClose: () => void;
 };
 
-export function SharePanel({ recipe, onClose }: Props) {
+// The recipe as text laid out for other recipe sites, to copy or send. Shown inside a Sheet.
+export function SharePanel({ recipe }: Props) {
   const [copied, setCopied] = useState(false);
   const url = Linking.createURL(`/tabs/recipe/${recipe.id}`);
   const text = formatRecipeForSharing(recipe, { url, changesCount: recipe.changes_count });
@@ -32,10 +31,6 @@ export function SharePanel({ recipe, onClose }: Props) {
 
   return (
     <View style={styles.panel}>
-      <View style={styles.header}>
-        <Text style={styles.title}>ほかのサイトに投稿する</Text>
-        <IconButton icon="close" label="閉じる" variant="plain" color={colors.outline} onPress={onClose} />
-      </View>
       <Text style={styles.hint}>
         投稿サイトの入力欄に合わせた形で書き出しました。コピーして貼り付けるか、共有メニューから送れます。写真はレシピの写真をそのまま使ってください。
       </Text>
@@ -61,21 +56,6 @@ export function SharePanel({ recipe, onClose }: Props) {
 const styles = StyleSheet.create({
   panel: {
     gap: 10,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  title: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.onSurface,
   },
   hint: {
     fontSize: 12,
