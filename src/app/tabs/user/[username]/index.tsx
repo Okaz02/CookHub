@@ -2,14 +2,14 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { useAuth } from "../../../context/AuthContext";
-import { getFollowers, getFollowing, getUserProfile, getUserRecipes, setFollowing } from "../../../lib/api-user";
-import { apiErrorMessage } from "../../../lib/api";
-import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
-import { ProfileHeader, type ProfileStat } from "../../../components/user/ProfileHeader";
-import { ProfileStatList } from "../../../components/user/ProfileStatList";
-import { Button } from "../../../components/ui/Button";
-import { colors } from "../../../theme";
+import { useAuth } from "../../../../context/AuthContext";
+import { getUserProfile, getUserRecipes, setFollowing } from "../../../../lib/api-user";
+import { apiErrorMessage } from "../../../../lib/api";
+import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
+import { ProfileStatList } from "../../../../components/user/ProfileStatList";
+import { Button } from "../../../../components/ui/Button";
+import { colors } from "../../../../theme";
 
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
@@ -23,16 +23,14 @@ export default function UserPage() {
       Promise.all([
         getUserProfile(username, token).then((res) => res.data),
         getUserRecipes(username, token).then((res) => res.data),
-        getFollowers(username).then((res) => res.data),
-        getFollowing(username).then((res) => res.data),
-      ]).then(([profile, recipes, followers, following]) => ({ profile, recipes, followers, following })),
+      ]).then(([profile, recipes]) => ({ profile, recipes })),
     [username, token]
   );
   const { data, error, isLoading, setData } = useFocusedRequest(fetchUser);
   const isSelf = account?.username === username;
 
   async function toggleFollow() {
-    if (!token || !data || !account) {
+    if (!token || !data) {
       router.push("/login");
       return;
     }
@@ -49,9 +47,6 @@ export default function UserPage() {
               followed_by_viewer: following,
               followers_count: prev.profile.followers_count + (following ? 1 : -1),
             },
-            followers: following
-              ? [account, ...prev.followers]
-              : prev.followers.filter((user) => user.user_id !== account.user_id),
           }
       );
     } finally {
@@ -96,7 +91,7 @@ export default function UserPage() {
           )
         }
       />
-      <ProfileStatList stat={stat} recipes={data.recipes} followers={data.followers} following={data.following} />
+      <ProfileStatList stat={stat} recipes={data.recipes} />
     </ScrollView>
   );
 }

@@ -4,7 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { getMyRecipes } from "../../lib/api-recipe";
 import { getMyPullRequests, getReceivedPullRequests } from "../../lib/api-pull-request";
-import { getFollowers, getFollowing, getUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
+import { getUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
 import { ProfileStatList } from "../../components/user/ProfileStatList";
@@ -36,15 +36,11 @@ export default function Profile() {
               getMyRecipes(token).then((res) => res.data),
               getReceivedPullRequests(token).then((res) => res.data),
               getMyPullRequests(token).then((res) => res.data),
-              getFollowers(account.username).then((res) => res.data),
-              getFollowing(account.username).then((res) => res.data),
-            ]).then(([profile, recipes, received, sent, followers, following]) => ({
+            ]).then(([profile, recipes, received, sent]) => ({
               profile,
               recipes,
               received,
               sent,
-              followers,
-              following,
             }))
         : null,
     [token, account]
@@ -160,12 +156,7 @@ export default function Profile() {
         </Section>
       ) : null}
       {data && selected !== "proposals" ? (
-        <ProfileStatList
-          stat={selected}
-          recipes={data.recipes}
-          followers={data.followers}
-          following={data.following}
-        />
+        <ProfileStatList stat={selected} recipes={data.recipes} />
       ) : null}
     </ScrollView>
   );

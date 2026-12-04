@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 
-export type ProfileStat = "recipes" | "arrangements" | "stars" | "followers" | "following";
+// What this user made, switched below the header. Likes and follows open pages of their own.
+export type ProfileStat = "recipes" | "arrangements";
 
 export type ExtraStat<K extends string> = { key: K; label: string; value: number };
 
@@ -20,7 +22,7 @@ type Props<K extends string> = {
   extraStats?: ExtraStat<K>[];
 };
 
-// The stats double as the switch for the list shown below the header.
+// The counts of what the user made double as the switch for the list below the header.
 export function ProfileHeader<K extends string = never>({
   profile,
   onPressAvatar,
@@ -31,13 +33,17 @@ export function ProfileHeader<K extends string = never>({
   onSelect,
   extraStats = [],
 }: Props<K>) {
+  const router = useRouter();
   const stats: { key: ProfileStat | K; label: string; value: number | undefined }[] = [
     { key: "recipes", label: "レシピ", value: profile.recipes_count },
     { key: "arrangements", label: "アレンジ", value: profile.arrangements_count },
-    { key: "stars", label: "いいね", value: profile.stars_received },
-    { key: "followers", label: "フォロワー", value: profile.followers_count },
-    { key: "following", label: "フォロー中", value: profile.following_count },
     ...extraStats,
+  ];
+  const base = `/tabs/user/${profile.username}`;
+  const social: { label: string; value: number | undefined; href: Href }[] = [
+    { label: "いいね", value: profile.stars_received, href: `${base}/stars` as Href },
+    { label: "フォロワー", value: profile.followers_count, href: `${base}/followers` as Href },
+    { label: "フォロー中", value: profile.following_count, href: `${base}/following` as Href },
   ];
 
   return (
@@ -55,7 +61,18 @@ export function ProfileHeader<K extends string = never>({
             </View>
           ) : null}
         </Pressable>
-        <Text style={styles.name}>{profile.username}</Text>
+        <View style={styles.identity}>
+          <Text style={styles.name}>{profile.username}</Text>
+          <View style={styles.social}>
+            {social.map((item) => (
+              <Pressable key={item.label} onPress={() => router.push(item.href)} hitSlop={4} accessibilityRole="link">
+                <Text style={styles.socialText}>
+                  <Text style={styles.socialValue}>{item.value ?? "-"}</Text> {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
         {action}
       </View>
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
@@ -101,8 +118,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  name: {
+  identity: {
     flex: 1,
+    gap: 4,
+  },
+  social: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 12,
+  },
+  socialText: {
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+  },
+  socialValue: {
+    fontWeight: "700",
+    color: colors.onSurface,
+  },
+  name: {
     fontSize: 20,
     fontWeight: "700",
     color: colors.onSurface,
@@ -114,8 +147,6 @@ const styles = StyleSheet.create({
   },
   stats: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginHorizontal: -12,
   },
   stat: {
     flex: 1,
@@ -129,7 +160,7 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   statLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
   selectedText: {

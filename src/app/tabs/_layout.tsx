@@ -37,7 +37,7 @@ function SignedInTabs() {
       <Tabs.Screen name="profile" options={{ href: null, title: "プロフィール" }} />
       <Tabs.Screen name="recipe" options={{ href: null, headerShown: false }} />
       <Tabs.Screen name="kitchens" options={{ href: null, title: "マイキッチン" }} />
-      <Tabs.Screen name="user/[username]" options={{ href: null, title: "ユーザー" }} />
+      <Tabs.Screen name="user/[username]" options={{ href: null, headerShown: false }} />
     </Tabs>
   );
 }
