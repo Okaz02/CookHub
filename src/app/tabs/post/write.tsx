@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -56,6 +56,9 @@ export default function Write() {
   const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  // Set once saving was tried without a title, so the empty field is marked.
+  const [titleMissing, setTitleMissing] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -166,6 +169,10 @@ export default function Write() {
     const problem = formProblem(recipeForm, { title, ingredients: ingredients.filter((item) => item.name.trim()) });
     if (problem) {
       setErrorMessage(problem);
+      if (!title.trim()) {
+        setTitleMissing(true);
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+      }
       return;
     }
 
@@ -231,9 +238,7 @@ export default function Write() {
     <View style={styles.screen}>
       {header}
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-
+      <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.thumbnailRow}>
           <ImageField value={thumbnail} onChange={setThumbnail} token={token} label="写真を追加" width={112} />
           <View style={styles.thumbnailFields}>
@@ -241,7 +246,13 @@ export default function Write() {
               <Text style={styles.label}>
                 タイトル <Text style={styles.required}>*</Text>
               </Text>
-              <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="例: 我が家の煮込みハンバーグ" />
+              <TextInput
+                style={[styles.input, titleMissing && !title.trim() && styles.inputError]}
+                value={title}
+                onChangeText={setTitle}
+                placeholder="例: 我が家の煮込みハンバーグ"
+              />
+              {titleMissing && !title.trim() ? <Text style={styles.fieldError}>タイトルを入力してください。</Text> : null}
             </View>
             <View style={styles.field}>
               <Text style={styles.label}>説明</Text>
@@ -329,7 +340,9 @@ export default function Write() {
         ) : null}
       </ScrollView>
 
+      {/* Next to the button, where the eye is when saving fails. */}
       <View style={styles.bottomBar}>
+        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
         <Button label="保存する" size="large" onPress={handleSubmit} loading={isSubmitting} />
       </View>
     </View>
@@ -361,6 +374,13 @@ const styles = StyleSheet.create({
   errorText: {
     color: colors.error,
     textAlign: "center",
+  },
+  inputError: {
+    borderColor: colors.error,
+  },
+  fieldError: {
+    fontSize: 12,
+    color: colors.error,
   },
   field: {
     gap: 8,
@@ -430,6 +450,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   bottomBar: {
+    gap: 8,
     padding: 12,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
