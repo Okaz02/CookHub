@@ -221,3 +221,20 @@ export const setCollaboratorRole = (id: RecipeId, userId: number, role: Collabor
 
 export const removeCollaborator = (id: RecipeId, userId: number, token: string) =>
     send<{ user_id: number }>("DELETE", `/api/recipes/${id}/collaborators/${userId}`, token);
+
+
+type MemberLike = { user_id: number; username: string; role: CollaboratorRole };
+
+// Sends what changed between the saved members and the edited ones: added, re-roled, removed.
+export async function syncCollaborators(id: RecipeId, saved: MemberLike[], edited: MemberLike[], token: string) {
+    const find = (list: MemberLike[], member: MemberLike) => list.find((item) => item.user_id === member.user_id);
+    await Promise.allSettled([
+        ...edited.map((member) => {
+            const before = find(saved, member);
+            if (!before) return addCollaborator(id, member.username, member.role, token);
+            if (before.role !== member.role) return setCollaboratorRole(id, member.user_id, member.role, token);
+            return null;
+        }),
+        ...saved.filter((member) => !find(edited, member)).map((member) => removeCollaborator(id, member.user_id, token)),
+    ]);
+}
