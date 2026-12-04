@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { getMyRecipes } from "../../lib/api-recipe";
@@ -13,7 +12,6 @@ import { ProposalRow } from "../../components/proposal/ProposalRow";
 import { Section } from "../../components/ui/Section";
 import { PillToggle } from "../../components/ui/PillToggle";
 import { Button } from "../../components/ui/Button";
-import { MenuList } from "../../components/ui/MenuList";
 import { colors } from "../../theme";
 
 type ProposalDirection = "received" | "sent";
@@ -21,8 +19,7 @@ type ProposalDirection = "received" | "sent";
 const BIO_MAX = 300;
 
 export default function Profile() {
-  const router = useRouter();
-  const { account, token, signOut, replaceAccount } = useAuth();
+  const { account, token, replaceAccount } = useAuth();
   const [selected, setSelected] = useState<ProfileStat | "proposals">("recipes");
   const [direction, setDirection] = useState<ProposalDirection>("received");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
@@ -88,11 +85,6 @@ export default function Profile() {
     }
   }
 
-  async function handleSignOut() {
-    await signOut();
-    router.replace("/welcome");
-  }
-
   if (!account) return null;
 
   const profile = data?.profile ?? account;
@@ -108,6 +100,17 @@ export default function Profile() {
         isAvatarBusy={isAvatarBusy}
         active={selected}
         onSelect={setSelected}
+        action={
+          bioDraft === null ? (
+            <Button
+              label={profile.bio ? "自己紹介を編集" : "自己紹介を書く"}
+              icon="edit"
+              variant="text"
+              size="small"
+              onPress={() => setBioDraft(profile.bio ?? "")}
+            />
+          ) : null
+        }
         extraStats={[{ key: "proposals" as const, label: "提案", value: received.length + sent.length }]}
         bioFooter={
           bioDraft === null ? null : (
@@ -134,14 +137,6 @@ export default function Profile() {
         }
       />
       {message ? <Text style={styles.error}>{message}</Text> : null}
-
-      <MenuList
-        items={[
-          { key: "kitchens", label: "マイキッチン", icon: "kitchen", onPress: () => router.push("/tabs/kitchens") },
-          { key: "bio", label: profile.bio ? "自己紹介を編集" : "自己紹介を書く", icon: "edit", onPress: () => setBioDraft(profile.bio ?? "") },
-          { key: "signOut", label: "ログアウト", icon: "logout", onPress: handleSignOut, danger: true },
-        ]}
-      />
 
       {isLoading && !data ? <ActivityIndicator color={colors.primary} /> : null}
       {data && selected === "proposals" ? (

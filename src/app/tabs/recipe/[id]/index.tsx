@@ -36,6 +36,7 @@ import { Chip, ChipRow } from "../../../../components/ui/Chip";
 import { OriginMark } from "../../../../components/form/IngredientInput";
 import { IconAction } from "../../../../components/ui/IconAction";
 import { IconButton } from "../../../../components/ui/IconButton";
+import { AccountButton } from "../../../../components/user/AccountButton";
 import { Button } from "../../../../components/ui/Button";
 import { Section } from "../../../../components/ui/Section";
 import { Avatar } from "../../../../components/ui/Avatar";
@@ -190,6 +191,7 @@ export default function RecipeDetailScreen() {
                 <IconButton icon="group" label="メンバー" variant="plain" color={colors.roastedBean} onPress={() => togglePanel("members")} />
               ) : null}
               <IconButton icon="ios-share" label="共有" variant="plain" color={colors.roastedBean} onPress={() => togglePanel("share")} />
+              <AccountButton />
             </View>
           ),
         }}
@@ -542,7 +544,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
-    marginRight: 12,
   },
   titleRow: {
     flexDirection: "row",
