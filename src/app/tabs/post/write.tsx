@@ -32,8 +32,9 @@ import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
 import { MemberAccess, type Member } from "../../../components/recipe/MemberAccess";
 import { Chip } from "../../../components/ui/Chip";
-import { checkRecipe, countChangedLines, issuesFor, type CheckIssue } from "../../../lib/recipe-check";
-
+import { checkRecipe, countChangedLines, issuesFor } from "../../../lib/recipe-check";
+import { IssueNotes } from "../../../components/form/IssueNotes";
+import { useDelayedBlur } from "../../../hooks/useDelayedBlur";
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
 type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
 
@@ -46,28 +47,11 @@ function nextKey() {
 const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
 const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
 
-// Lets a tap on a suggestion land before the blur hides the list.
-const PICKER_BLUR_DELAY_MS = 200;
-
 type Picker = { key: string; field: "name" | "unit" };
 
 const sameIngredient = (a: IngredientDraft, b: IngredientDraft) =>
   a.name.trim() === b.name.trim() && a.amount.trim() === b.amount.trim() && a.unit === b.unit;
 const sameStep = (a: StepDraft, b: StepDraft) => a.body.trim() === b.body.trim() && a.image_url === b.image_url;
-
-function IssueNotes({ issues }: { issues: CheckIssue[] }) {
-  if (issues.length === 0) return null;
-  return (
-    <View style={styles.issueNotes}>
-      {issues.map((issue) => (
-        <View key={issue.kind} style={styles.issueRow}>
-          <MaterialIcons name="error-outline" size={14} color={colors.onSurfaceVariant} />
-          <Text style={styles.issueText}>{issue.message}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
 
 function amountText(item: { amount: number | string | null; unit: string | null }): string {
   const value = parseQuantity(item.amount);
@@ -107,16 +91,14 @@ export default function Write() {
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
-  const [picker, setPicker] = useState<Picker | null>(null);
-  const pickerBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const picker = useDelayedBlur<Picker>();
   const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
   // The version as loaded, to tell how many lines this edit changes.
   const [loaded, setLoaded] = useState<{ ingredients: IngredientDraft[]; steps: StepDraft[] } | null>(null);
-  const [focusedStep, setFocusedStep] = useState<string | null>(null);
+  const focusedStep = useDelayedBlur<string>();
   const stepSelection = useRef<Record<string, number>>({});
-  const stepBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -173,15 +155,6 @@ export default function Write() {
     setIngredients((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
-  function openPicker(key: string, field: Picker["field"]) {
-    if (pickerBlurTimer.current) clearTimeout(pickerBlurTimer.current);
-    setPicker({ key, field });
-  }
-
-  function closePicker() {
-    pickerBlurTimer.current = setTimeout(() => setPicker(null), PICKER_BLUR_DELAY_MS);
-  }
-
   function rememberKnownNames(names: string[]) {
     setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
   }
@@ -190,18 +163,8 @@ export default function Write() {
     setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
-  function focusStep(key: string) {
-    if (stepBlurTimer.current) clearTimeout(stepBlurTimer.current);
-    setFocusedStep(key);
-  }
-
-  // Same delay as the pickers, so a tap on an ingredient chip lands before the chips hide.
-  function blurStep() {
-    stepBlurTimer.current = setTimeout(() => setFocusedStep(null), PICKER_BLUR_DELAY_MS);
-  }
-
   function insertIngredientName(step: StepDraft, name: string) {
-    if (stepBlurTimer.current) clearTimeout(stepBlurTimer.current);
+    focusedStep.keep();
     const at = Math.min(stepSelection.current[step.key] ?? step.body.length, step.body.length);
     stepSelection.current[step.key] = at + name.length;
     updateStep(step.key, { body: step.body.slice(0, at) + name + step.body.slice(at) });
@@ -377,19 +340,19 @@ export default function Write() {
                   style={styles.ingredientName}
                   value={item.name}
                   registered={knownNames.has(item.name.trim())}
-                  active={picker?.key === item.key && picker.field === "name"}
+                  active={picker.focused?.key === item.key && picker.focused.field === "name"}
                   onChangeText={(text) => updateIngredient(item.key, { name: text })}
-                  onFocus={() => openPicker(item.key, "name")}
-                  onBlur={closePicker}
+                  onFocus={() => picker.focus({ key: item.key, field: "name" })}
+                  onBlur={picker.blur}
                 />
                 <AmountInput
                   style={styles.ingredientAmount}
                   amount={item.amount}
                   unit={item.unit}
-                  active={picker?.key === item.key && picker.field === "unit"}
+                  active={picker.focused?.key === item.key && picker.focused.field === "unit"}
                   onChangeAmount={(amount) => updateIngredient(item.key, { amount })}
-                  onFocus={() => openPicker(item.key, "unit")}
-                  onBlur={closePicker}
+                  onFocus={() => picker.focus({ key: item.key, field: "unit" })}
+                  onBlur={picker.blur}
                 />
                 <RowControls
                   index={index}
@@ -399,23 +362,23 @@ export default function Write() {
                 />
               </View>
               <IssueNotes issues={issuesFor(issues, "ingredients", index)} />
-              {picker?.key === item.key && picker.field === "name" ? (
+              {picker.focused?.key === item.key && picker.focused.field === "name" ? (
                 <IngredientSuggestions
                   name={item.name}
                   registeredNames={knownNames}
                   onLoad={rememberKnownNames}
                   onPick={(name) => {
                     updateIngredient(item.key, { name });
-                    setPicker(null);
+                    picker.close();
                   }}
                 />
               ) : null}
-              {picker?.key === item.key && picker.field === "unit" ? (
+              {picker.focused?.key === item.key && picker.focused.field === "unit" ? (
                 <UnitPicker
                   selected={item.unit}
                   onSelect={(unit) => {
                     updateIngredient(item.key, { unit });
-                    setPicker(null);
+                    picker.close();
                   }}
                 />
               ) : null}
@@ -445,8 +408,8 @@ export default function Write() {
                   multiline
                   value={step.body}
                   onChangeText={(text) => updateStep(step.key, { body: text })}
-                  onFocus={() => focusStep(step.key)}
-                  onBlur={blurStep}
+                  onFocus={() => focusedStep.focus(step.key)}
+                  onBlur={focusedStep.blur}
                   onSelectionChange={(event) => {
                     stepSelection.current[step.key] = event.nativeEvent.selection.end;
                   }}
@@ -460,7 +423,7 @@ export default function Write() {
                   width={88}
                 />
               </View>
-              {focusedStep === step.key && ingredientNames.length > 0 ? (
+              {focusedStep.focused === step.key && ingredientNames.length > 0 ? (
                 <View style={styles.ingredientChips}>
                   {ingredientNames.map((name) => (
                     <Chip key={name} label={name} onPress={() => insertIngredientName(step, name)} />
@@ -569,20 +532,6 @@ const styles = StyleSheet.create({
   },
   required: {
     color: colors.error,
-  },
-  issueNotes: {
-    gap: 2,
-    marginTop: 4,
-  },
-  issueRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 4,
-  },
-  issueText: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
   },
   ingredientChips: {
     flexDirection: "row",
