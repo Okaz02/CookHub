@@ -14,10 +14,6 @@ export function nextKey() {
 export const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "" });
 export const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
 
-export const sameIngredient = (a: IngredientDraft, b: IngredientDraft) =>
-  a.name.trim() === b.name.trim() && a.amount.trim() === b.amount.trim();
-export const sameStep = (a: StepDraft, b: StepDraft) => a.body.trim() === b.body.trim() && a.image_url === b.image_url;
-
 // A saved amount as the editor shows it: { 200, "g" } → "200g".
 export function amountText(item: { amount: number | string | null; unit: string | null | undefined }): string {
   return formatAmountText({ amount: parseQuantity(item.amount), unit: item.unit || null });

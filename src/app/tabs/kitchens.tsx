@@ -12,7 +12,6 @@ import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { colors } from "../../theme";
 
-const MAX_KITCHENS = 5;
 const EMPTY: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
@@ -82,7 +81,7 @@ export default function Kitchens() {
         {kitchens.map((kitchen) => (
           <KitchenCard key={kitchen.id} kitchen={kitchen} selected={editingId === kitchen.id} onPress={() => startEdit(kitchen)} />
         ))}
-        {kitchens.length < MAX_KITCHENS ? <AddKitchenCard onPress={() => startEdit(null)} /> : null}
+        <AddKitchenCard onPress={() => startEdit(null)} />
       </View>
 
       {editingId !== null ? (

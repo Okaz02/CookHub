@@ -23,19 +23,15 @@ import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
 import type { Member } from "../../../components/recipe/MemberAccess";
 import { VisibilityPanel } from "../../../components/recipe-form/VisibilityPanel";
-import { checkRecipe, countChangedLines } from "../../../lib/recipe-check";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { IngredientEditor } from "../../../components/recipe-form/IngredientEditor";
-import { IssueNotes } from "../../../components/form/IssueNotes";
 import { parseAmountText } from "../../../lib/units";
 import {
   amountText,
   emptyIngredient,
   emptyStep,
   nextKey,
-  sameIngredient,
-  sameStep,
   type IngredientDraft,
   type StepDraft,
 } from "../../../lib/recipe-draft";
@@ -72,8 +68,6 @@ export default function Write() {
   const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
-  // The version as loaded, to tell how many lines this edit changes.
-  const [loaded, setLoaded] = useState<{ ingredients: IngredientDraft[]; steps: StepDraft[] } | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -112,7 +106,6 @@ export default function Write() {
             body: item.body,
             image_url: item.image_url,
           }));
-          setLoaded({ ingredients: loadedIngredients, steps: loadedSteps });
           setIngredients(loadedIngredients.length > 0 ? loadedIngredients : [emptyIngredient()]);
           setSteps(loadedSteps.length > 0 ? loadedSteps : [emptyStep()]);
         })
@@ -127,16 +120,6 @@ export default function Write() {
   function rememberKnownNames(names: string[]) {
     setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
   }
-
-  const issues = useMemo(() => checkRecipe({ servings: servings === null ? "" : String(servings), ingredients, steps }), [servings, ingredients, steps]);
-
-  const changedLines = useMemo(() => {
-    if (!loaded) return 0;
-    return (
-      countChangedLines(loaded.ingredients, ingredients.filter((item) => item.name.trim()), sameIngredient) +
-      countChangedLines(loaded.steps, steps.filter((item) => item.body.trim()), sameStep)
-    );
-  }, [loaded, ingredients, steps]);
 
   const ingredientNames = useMemo(
     () => [...new Set(ingredients.map((item) => item.name.trim()).filter(Boolean))],
@@ -270,20 +253,11 @@ export default function Write() {
         <IngredientEditor
           ingredients={ingredients}
           onChange={setIngredients}
-          issues={issues}
           knownNames={knownNames}
           onKnownNames={rememberKnownNames}
         />
 
-        <StepEditor steps={steps} onChange={setSteps} ingredientNames={ingredientNames} issues={issues} token={token} />
-
-        {issues.length > 0 ? (
-          <View style={styles.checkSummary}>
-            <Text style={styles.label}>読み直しチェック（{issues.length}件）</Text>
-            <Text style={styles.hint}>作る人が迷いそうな箇所です。直さずに保存することもできます。</Text>
-            <IssueNotes issues={issues.filter((issue) => issue.target === null)} />
-          </View>
-        ) : null}
+        <StepEditor steps={steps} onChange={setSteps} ingredientNames={ingredientNames} token={token} />
 
         <View style={styles.field}>
           <Text style={styles.label}>変更メモ</Text>
@@ -293,13 +267,6 @@ export default function Write() {
             onChangeText={setCommitMessage}
             placeholder={editingRecipeId ? "例: 砂糖を減らした → 甘さがちょうどよくなった" : "例: はじめて投稿"}
           />
-          {editingRecipeId ? (
-            <Text style={styles.hint}>
-              {changedLines >= 2
-                ? `${changedLines}か所が同時に変わっています。試作なら1か所ずつ変えると、どれが効いたか分かります。`
-                : "何を変えて、作ってみてどうだったかを書いておくと、次の試作で役立ちます。"}
-            </Text>
-          ) : null}
         </View>
 
         {isOwner ? (
@@ -368,13 +335,6 @@ const styles = StyleSheet.create({
   },
   required: {
     color: colors.error,
-  },
-  checkSummary: {
-    gap: 4,
-  },
-  hint: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
   },
   sectionTitle: {
     fontSize: 16,

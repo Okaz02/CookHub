@@ -2,11 +2,9 @@ import { useRef, type Dispatch, type SetStateAction } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "../../theme";
 import { moveItem } from "../../lib/api-recipe";
-import { issuesFor, type CheckIssue } from "../../lib/recipe-check";
 import { emptyStep, removeLine, updateLine, type StepDraft } from "../../lib/recipe-draft";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { ImageField } from "../form/ImageField";
-import { IssueNotes } from "../form/IssueNotes";
 import { RowControls } from "../ui/RowControls";
 import { Button } from "../ui/Button";
 import { Chip, ChipRow } from "../ui/Chip";
@@ -17,11 +15,10 @@ type Props = {
   onChange: Dispatch<SetStateAction<StepDraft[]>>;
   // Offered as chips while a step is being written, so names match the ingredient list.
   ingredientNames: string[];
-  issues: CheckIssue[];
   token: string;
 };
 
-export function StepEditor({ steps, onChange, ingredientNames, issues, token }: Props) {
+export function StepEditor({ steps, onChange, ingredientNames, token }: Props) {
   const focused = useDelayedBlur<string>();
   const selection = useRef<Record<string, number>>({});
 
@@ -72,7 +69,6 @@ export function StepEditor({ steps, onChange, ingredientNames, issues, token }: 
               ))}
             </ChipRow>
           ) : null}
-          <IssueNotes issues={issuesFor(issues, "steps", index)} />
         </View>
       ))}
       <Button label="手順を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, emptyStep()])} />
