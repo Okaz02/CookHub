@@ -13,11 +13,8 @@ import {
   createRecipe,
   getCollaborators,
   getRecipe,
-  moveItem,
   removeCollaborator,
   setCollaboratorRole,
-  formatAmountValue,
-  parseQuantity,
   updateRecipe,
   type RecipeId,
   type RecipeInput,
@@ -25,39 +22,24 @@ import {
 } from "../../../lib/api-recipe";
 import { ImageField } from "../../../components/form/ImageField";
 import { TagInput } from "../../../components/form/TagInput";
-import { AmountInput, UnitPicker } from "../../../components/form/AmountInput";
-import { IngredientNameInput, IngredientSuggestions } from "../../../components/form/IngredientInput";
-import { RowControls } from "../../../components/ui/RowControls";
 import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
 import { MemberAccess, type Member } from "../../../components/recipe/MemberAccess";
-import { checkRecipe, countChangedLines, issuesFor } from "../../../lib/recipe-check";
-import { IssueNotes } from "../../../components/form/IssueNotes";
-import { useDelayedBlur } from "../../../hooks/useDelayedBlur";
+import { checkRecipe, countChangedLines } from "../../../lib/recipe-check";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
+import { IngredientEditor } from "../../../components/recipe-form/IngredientEditor";
+import { IssueNotes } from "../../../components/form/IssueNotes";
+import { parseAmountText } from "../../../lib/units";
 import {
+  amountText,
   emptyIngredient,
   emptyStep,
   nextKey,
-  removeLine,
   sameIngredient,
   sameStep,
   type IngredientDraft,
   type StepDraft,
 } from "../../../lib/recipe-draft";
-
-type Picker = { key: string; field: "name" | "unit" };
-
-function amountText(item: { amount: number | string | null; unit: string | null }): string {
-  const value = parseQuantity(item.amount);
-  return value === null ? "" : formatAmountValue(value, item.unit);
-}
-
-function ingredientAmount({ amount, unit }: IngredientDraft) {
-  return { amount: parseQuantity(amount.normalize("NFKC").trim()), unit: unit || null };
-}
-
-
 
 const SAVE_ERRORS: ErrorMessages = {
   403: "このレシピを編集する権限がありません。",
@@ -86,7 +68,6 @@ export default function Write() {
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
-  const picker = useDelayedBlur<Picker>();
   const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
@@ -123,8 +104,7 @@ export default function Write() {
             key: nextKey(),
             id: item.id ?? null,
             name: item.name,
-            amount: amountText({ amount: item.amount, unit: item.unit ?? null }),
-            unit: item.unit ?? "",
+            amount: amountText(item),
           }));
           const loadedSteps = recipe.steps.map((item) => ({
             key: nextKey(),
@@ -143,10 +123,6 @@ export default function Write() {
       };
     }, [editingRecipeId, token])
   );
-
-  function updateIngredient(key: string, patch: Partial<IngredientDraft>) {
-    setIngredients((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
-  }
 
   function rememberKnownNames(names: string[]) {
     setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
@@ -202,7 +178,7 @@ export default function Write() {
       tools,
       ingredients: ingredients
         .filter((item) => item.name.trim())
-        .map((item) => ({ id: item.id, name: item.name.trim(), ...ingredientAmount(item) })),
+        .map((item) => ({ id: item.id, name: item.name.trim(), ...parseAmountText(item.amount) })),
       steps: steps
         .filter((item) => item.body.trim())
         .map(({ id, body, image_url }) => ({ id, body, image_url })),
@@ -310,64 +286,13 @@ export default function Write() {
           <TagInput kind="tool" selected={tools} onChange={setTools} placeholder="調理器具を入力" />
         </View>
 
-        <View style={styles.field}>
-          <Text style={styles.sectionTitle}>材料</Text>
-          <Text style={styles.hint}>
-            印の付いた材料は、gと大さじの換算や塩分・糖質の計算に使われます。
-          </Text>
-          {ingredients.map((item, index) => (
-            <View key={item.key} style={styles.ingredient}>
-              <View style={styles.ingredientRow}>
-                <IngredientNameInput
-                  style={styles.ingredientName}
-                  value={item.name}
-                  registered={knownNames.has(item.name.trim())}
-                  active={picker.focused?.key === item.key && picker.focused.field === "name"}
-                  onChangeText={(text) => updateIngredient(item.key, { name: text })}
-                  onFocus={() => picker.focus({ key: item.key, field: "name" })}
-                  onBlur={picker.blur}
-                />
-                <AmountInput
-                  style={styles.ingredientAmount}
-                  amount={item.amount}
-                  unit={item.unit}
-                  active={picker.focused?.key === item.key && picker.focused.field === "unit"}
-                  onChangeAmount={(amount) => updateIngredient(item.key, { amount })}
-                  onFocus={() => picker.focus({ key: item.key, field: "unit" })}
-                  onBlur={picker.blur}
-                />
-                <RowControls
-                  index={index}
-                  count={ingredients.length}
-                  onMove={(offset) => setIngredients((prev) => moveItem(prev, index, offset))}
-                  onRemove={() => setIngredients((prev) => removeLine(prev, item.key, emptyIngredient))}
-                />
-              </View>
-              <IssueNotes issues={issuesFor(issues, "ingredients", index)} />
-              {picker.focused?.key === item.key && picker.focused.field === "name" ? (
-                <IngredientSuggestions
-                  name={item.name}
-                  registeredNames={knownNames}
-                  onLoad={rememberKnownNames}
-                  onPick={(name) => {
-                    updateIngredient(item.key, { name });
-                    picker.close();
-                  }}
-                />
-              ) : null}
-              {picker.focused?.key === item.key && picker.focused.field === "unit" ? (
-                <UnitPicker
-                  selected={item.unit}
-                  onSelect={(unit) => {
-                    updateIngredient(item.key, { unit });
-                    picker.close();
-                  }}
-                />
-              ) : null}
-            </View>
-          ))}
-          <Button label="材料を追加" icon="add" variant="dashed" onPress={() => setIngredients((prev) => [...prev, emptyIngredient()])} />
-        </View>
+        <IngredientEditor
+          ingredients={ingredients}
+          onChange={setIngredients}
+          issues={issues}
+          knownNames={knownNames}
+          onKnownNames={rememberKnownNames}
+        />
 
         <StepEditor steps={steps} onChange={setSteps} ingredientNames={ingredientNames} issues={issues} token={token} />
 
@@ -526,22 +451,6 @@ const styles = StyleSheet.create({
   thumbnailFields: {
     flex: 1,
     gap: 12,
-  },
-  ingredient: {
-    gap: 6,
-  },
-  ingredientRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  ingredientName: {
-    flex: 3,
-    width: 0,
-  },
-  ingredientAmount: {
-    flex: 2,
-    width: 0,
   },
   visibility: {
     gap: 12,

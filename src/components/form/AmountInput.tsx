@@ -1,103 +1,101 @@
-import { forwardRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
+import { forwardRef, useState } from "react";
+import { StyleSheet, TextInput, type StyleProp, type TextStyle } from "react-native";
 import { colors } from "../../theme";
-import { isKnownUnit, isLeadingUnit, UNITS } from "../../lib/api-recipe";
+import { isKnownUnit, isReadableAmount, parseAmountText, UNITS, withUnit } from "../../lib/units";
 import { Chip, ChipRow } from "../ui/Chip";
 
 type Props = {
-  amount: string;
-  unit: string;
-  onChangeAmount: (amount: string) => void;
+  value: string;
+  onChangeText: (text: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
   active?: boolean;
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<TextStyle>;
 };
 
-// The number is typed; the unit is shown where it is read ("大さじ1", "200g") and picked with UnitPicker.
+// Number and unit are typed together, the way they are read: "200g", "大さじ1", "少々".
 export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
-  { amount, unit, onChangeAmount, onFocus, onBlur, active = false, style },
+  { value, onChangeText, onFocus, onBlur, active = false, style },
   ref
 ) {
-  const unitLabel = unit ? <Text style={[styles.unit, !isKnownUnit(unit) && styles.unknownUnit]}>{unit}</Text> : null;
-  const leading = unit !== "" && isLeadingUnit(unit);
+  const unreadable = !active && value.trim() !== "" && !isReadableAmount(value);
   return (
-    <Pressable
-      style={[styles.box, active && styles.boxActive, style]}
-      onPress={() => (ref && "current" in ref ? ref.current?.focus() : undefined)}
-    >
-      {leading ? unitLabel : null}
-      <TextInput
-        ref={ref}
-        style={styles.input}
-        value={amount}
-        onChangeText={onChangeAmount}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        placeholder={unit ? "" : "分量"}
-        placeholderTextColor={colors.outline}
-        keyboardType="numbers-and-punctuation"
-      />
-      {leading ? null : unitLabel}
-    </Pressable>
+    <TextInput
+      ref={ref}
+      style={[styles.input, active && styles.active, unreadable && styles.unreadable, style]}
+      value={value}
+      onChangeText={onChangeText}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      placeholder="200g、大さじ1"
+      placeholderTextColor={colors.outline}
+      autoCapitalize="none"
+      autoCorrect={false}
+    />
   );
 });
 
-type PickerProps = {
-  selected: string;
-  onSelect: (unit: string) => void;
+const COMMON_UNITS = ["g", "大さじ", "小さじ", "個", "mL", "少々", "適量"];
+
+// Units starting with what is typed after the number ("200k" → kg); otherwise the common ones.
+function typedMatches(unit: string | null): string[] {
+  if (!unit || isKnownUnit(unit)) return [];
+  const typed = unit.toLowerCase();
+  return UNITS.map((item) => item.name).filter((name) => name.toLowerCase().startsWith(typed));
+}
+
+function commonUnits(unit: string | null): string[] {
+  return unit && isKnownUnit(unit) && !COMMON_UNITS.includes(unit) ? [...COMMON_UNITS, unit] : COMMON_UNITS;
+}
+
+type ChipsProps = {
+  text: string;
+  onChange: (text: string) => void;
+  // Called when the list is expanded, so the caller can keep it open after the field blurs.
+  onExpand?: () => void;
 };
 
-// Units come only from the list, so amounts can be compared and converted. Tapping the selected unit again clears it.
-export function UnitPicker({ selected, onSelect }: PickerProps) {
+// A shortcut for typing the unit; tapping the unit in use again leaves just the number.
+export function UnitChips({ text, onChange, onExpand }: ChipsProps) {
+  const [showAll, setShowAll] = useState(false);
+  const { unit } = parseAmountText(text);
+  const matches = typedMatches(unit);
+  const choices = matches.length > 0 ? matches : showAll ? UNITS.map((item) => item.name) : commonUnits(unit);
   return (
-    <View style={styles.picker}>
-      <ChipRow>
-        {UNITS.map((item) => (
-          <Chip
-            key={item.name}
-            label={item.name}
-            selected={item.name === selected}
-            onPress={() => onSelect(item.name === selected ? "" : item.name)}
-          />
-        ))}
-      </ChipRow>
-    </View>
+    <ChipRow>
+      {choices.map((name) => (
+        <Chip key={name} label={name} selected={name === unit} onPress={() => onChange(withUnit(text, name === unit ? "" : name))} />
+      ))}
+      {matches.length === 0 ? (
+        <Chip
+          label={showAll ? "閉じる" : "ほかの単位"}
+          icon={showAll ? "expand-less" : "expand-more"}
+          iconAtEnd
+          onPress={() => {
+            onExpand?.();
+            setShowAll((prev) => !prev);
+          }}
+        />
+      ) : null}
+    </ChipRow>
   );
 }
 
 const styles = StyleSheet.create({
-  box: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
+  input: {
     minHeight: 42,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
-  },
-  boxActive: {
-    borderColor: colors.dustyRose,
-  },
-  input: {
-    flex: 1,
-    minWidth: 24,
-    height: "100%",
     fontSize: 14,
     color: colors.onSurface,
   },
-  picker: {
-    gap: 8,
+  active: {
+    borderColor: colors.dustyRose,
   },
-  unit: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.roastedBean,
-  },
-  unknownUnit: {
-    color: colors.error,
-    textDecorationLine: "line-through",
+  unreadable: {
+    borderColor: colors.error,
   },
 });

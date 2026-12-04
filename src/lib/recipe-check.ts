@@ -1,7 +1,10 @@
+import { parseAmountText } from "./units";
+
 // On-device read-through of a draft: points at lines a cook may trip over. It never blocks saving;
 // the author decides what to fix.
 
-export type CheckIngredient = { name: string; amount: string; unit: string };
+// The amount as typed, number and unit together ("200g").
+export type CheckIngredient = { name: string; amount: string };
 export type CheckStep = { body: string };
 export type CheckDraft = { servings: string; ingredients: CheckIngredient[]; steps: CheckStep[] };
 
@@ -69,9 +72,10 @@ export function checkRecipe(draft: CheckDraft): CheckIssue[] {
     if (steps.length > 0 && !mentions(allSteps, name)) {
       issues.push({ kind: "unused", target, message: `「${name}」が作り方に出てきません。` });
     }
-    if (WORD_UNITS.has(item.unit)) {
-      issues.push({ kind: "vague", target, message: `「${name}」が「${item.unit}」です。目安の量を添えると迷いません。` });
-    } else if (!item.amount.trim() && !item.unit) {
+    const amount = parseAmountText(item.amount);
+    if (amount.unit && WORD_UNITS.has(amount.unit)) {
+      issues.push({ kind: "vague", target, message: `「${name}」が「${amount.unit}」です。目安の量を添えると迷いません。` });
+    } else if (amount.amount === null && !amount.unit) {
       issues.push({ kind: "vague", target, message: `「${name}」の分量がありません。` });
     }
   });

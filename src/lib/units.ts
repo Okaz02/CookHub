@@ -96,6 +96,20 @@ export function formatAmountText({ amount, unit }: AmountParts): string {
   return isLeadingUnit(unit) ? `${unit}${quantity}` : `${quantity}${unit}`;
 }
 
+// Picking a unit keeps the number already typed: "200" → "200g", "200g" → "大さじ200".
+// Words like "少々" drop the number; an empty unit leaves just the number.
+export function withUnit(text: string, unit: string): string {
+  const { amount } = parseAmountText(text);
+  const word = unitByName.get(unit)?.group === "word";
+  return formatAmountText({ amount: word ? null : amount, unit: unit || null });
+}
+
+// The text is one quantity with a unit from the list (or no unit), so it can be saved.
+export function isReadableAmount(text: string): boolean {
+  const { unit } = parseAmountText(text);
+  return unit === null || isKnownUnit(unit);
+}
+
 // The ingredient's weights from the API's food table; null when the food is not known.
 export type Weights = { gramsPerMl?: number | null; gramsPerPiece?: number | null };
 
