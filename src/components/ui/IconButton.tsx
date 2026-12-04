@@ -7,8 +7,9 @@ type Props = {
   icon: IconName;
   onPress: () => void;
   label: string;
-  // outlined: round with a thin ring. filled: round and dark. plain: just the icon.
-  variant?: "outlined" | "filled" | "plain";
+  // outlined: round with a thin ring. filled: round and dark. tonal: round and grey, a quiet but
+  // clearly separate target inside a tappable row. plain: just the icon.
+  variant?: "outlined" | "filled" | "tonal" | "plain";
   size?: number;
   color?: string;
   disabled?: boolean;
@@ -47,6 +48,9 @@ const styles = StyleSheet.create({
   },
   filled: {
     backgroundColor: colors.roastedBean,
+  },
+  tonal: {
+    backgroundColor: colors.surfaceContainerHigh,
   },
   plain: {
     padding: 2,

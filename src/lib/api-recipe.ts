@@ -222,7 +222,6 @@ export const setCollaboratorRole = (id: RecipeId, userId: number, role: Collabor
 export const removeCollaborator = (id: RecipeId, userId: number, token: string) =>
     send<{ user_id: number }>("DELETE", `/api/recipes/${id}/collaborators/${userId}`, token);
 
-
 type MemberLike = { user_id: number; username: string; role: CollaboratorRole };
 
 // Sends what changed between the saved members and the edited ones: added, re-roled, removed.

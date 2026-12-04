@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
 import { RecipeList } from "../../../components/recipe/RecipeList";
 import { Section } from "../../../components/ui/Section";
 import { Button } from "../../../components/ui/Button";
+import { IconButton } from "../../../components/ui/IconButton";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
@@ -43,9 +43,17 @@ export default function PostList() {
               recipes={group.recipes}
               compact
               rowOptions={(recipe) => ({
-                trailing: <MaterialIcons name="edit" size={18} color={colors.outline} />,
+                // The row opens the recipe; only the pen opens the editor.
+                trailing: (
+                  <IconButton
+                    icon="edit"
+                    label="編集"
+                    variant="tonal"
+                    size={36}
+                    onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
+                  />
+                ),
                 meta: `${group.shared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`,
-                onPress: () => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } }),
               })}
             />
           </Section>
