@@ -5,11 +5,9 @@ import { Stack } from "expo-router/stack";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { apiErrorMessage, type ErrorMessages } from "../../../lib/api";
-import { confirmAction } from "../../../lib/confirm";
 import { formProblem, recipeForm } from "../../../lib/forms";
 import {
   createRecipe,
-  deleteRecipe,
   getCollaborators,
   getRecipe,
   syncCollaborators,
@@ -169,17 +167,6 @@ export default function Write() {
     }
   }
 
-  async function handleDelete() {
-    if (!token || !editingRecipeId) return;
-    if (!(await confirmAction("レシピを削除しますか？", "この操作は取り消せません。", "削除する"))) return;
-    try {
-      await deleteRecipe(editingRecipeId, token);
-      router.replace("/tabs/post");
-    } catch {
-      setErrorMessage("削除に失敗しました。");
-    }
-  }
-
   const header = (
     <Stack.Screen
       options={{
@@ -289,8 +276,6 @@ export default function Write() {
           />
         ) : null}
 
-        {/* Out of the way at the end of the form, where it is not pressed by accident. */}
-        {isOwner && editingRecipeId ? <Button label="このレシピを削除" variant="danger" onPress={handleDelete} /> : null}
       </ScrollView>
 
       {/* Next to the button, where the eye is when saving fails. */}

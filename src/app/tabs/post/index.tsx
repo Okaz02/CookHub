@@ -1,9 +1,10 @@
-import { useMemo } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { useMemo, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
+import { deleteRecipe, formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
+import { confirmAction } from "../../../lib/confirm";
 import { RecipeList } from "../../../components/recipe/RecipeList";
 import { Section } from "../../../components/ui/Section";
 import { Button } from "../../../components/ui/Button";
@@ -27,7 +28,20 @@ export default function PostList() {
         : null,
     [token]
   );
-  const { data, isLoading } = useFocusedRequest(fetchRecipes);
+  const { data, isLoading, setData } = useFocusedRequest(fetchRecipes);
+  const [message, setMessage] = useState("");
+
+  async function handleDelete(recipe: Recipe) {
+    if (!token) return;
+    if (!(await confirmAction(`「${recipe.title}」を削除しますか？`, "この操作は取り消せません。", "削除する"))) return;
+    setMessage("");
+    try {
+      await deleteRecipe(recipe.id, token);
+      setData((prev) => prev && { ...prev, own: prev.own.filter((item) => item.id !== recipe.id) });
+    } catch {
+      setMessage("削除に失敗しました。");
+    }
+  }
   const groups = groupMyRecipes(data?.own ?? [], data?.shared ?? []);
 
   return (
@@ -35,6 +49,7 @@ export default function PostList() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Button label="新しいレシピを書く" icon="add" size="large" onPress={() => router.push("/tabs/post/write")} />
 
+        {message ? <Text style={styles.error}>{message}</Text> : null}
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
         {groups.map((group) => (
@@ -45,13 +60,26 @@ export default function PostList() {
               rowOptions={(recipe) => ({
                 // The row opens the recipe; only the pen opens the editor.
                 trailing: (
-                  <IconButton
-                    icon="edit"
-                    label="編集"
-                    variant="tonal"
-                    size={36}
-                    onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
-                  />
+                  <View style={styles.actions}>
+                    <IconButton
+                      icon="edit"
+                      label="編集"
+                      variant="tonal"
+                      size={36}
+                      onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
+                    />
+                    {/* Only the owner can delete; shared recipes only get the pen. */}
+                    {group.shared ? null : (
+                      <IconButton
+                        icon="delete-outline"
+                        label="削除"
+                        variant="tonal"
+                        size={36}
+                        color={colors.error}
+                        onPress={() => handleDelete(recipe)}
+                      />
+                    )}
+                  </View>
                 ),
                 meta: `${group.shared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`,
               })}
@@ -78,5 +106,13 @@ const styles = StyleSheet.create({
   content: {
     gap: 24,
     padding: 20,
+  },
+  actions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  error: {
+    color: colors.error,
+    textAlign: "center",
   },
 });
