@@ -18,7 +18,7 @@ export function RecipeCard({ recipe, width }: Props) {
   return (
     <Pressable style={[styles.card, width !== undefined && { width }]} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
       <View style={styles.image}>
-        <RemoteImage uri={recipe.thumbnail} style={StyleSheet.absoluteFill} placeholder={PLACEHOLDER.recipe} />
+        <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER.recipe} />
         <View style={styles.marks}>
           {recipe.is_fork ? <Mark icon="fork-right" label="アレンジ" /> : null}
           {recipe.visibility === "private" ? <Mark icon="lock" label="非公開" /> : null}
@@ -73,8 +73,18 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
+  // The photo stays inside its frame, whatever size the file is, so it never covers the title.
   image: {
+    width: "100%",
     height: 150,
+    overflow: "hidden",
+  },
+  photo: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
   },
   marks: {
     position: "absolute",
