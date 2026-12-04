@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { colors, textStyles } from "../../theme";
+import { EmptyState } from "./EmptyState";
+
+type Props = {
+  title: string;
+  count?: number;
+  action?: ReactNode;
+  empty?: string;
+  children?: ReactNode;
+};
+
+// A titled block; `empty` is shown when it has no children.
+export function Section({ title, count, action, empty, children }: Props) {
+  const hasContent = Array.isArray(children) ? children.flat().some(Boolean) : Boolean(children);
+  return (
+    <View style={styles.section}>
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {title}
+          {count === undefined ? "" : <Text style={styles.count}> {count}</Text>}
+        </Text>
+        {action}
+      </View>
+      {children}
+      {!hasContent && empty ? <EmptyState title={empty} /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: {
+    gap: 10,
+  },
+  header: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  title: {
+    ...textStyles.heading,
+    flexShrink: 1,
+  },
+  count: {
+    fontWeight: "400",
+    color: colors.muted,
+  },
+});

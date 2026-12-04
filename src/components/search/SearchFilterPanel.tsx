@@ -1,0 +1,61 @@
+import { StyleSheet, Text, View } from "react-native";
+import { colors } from "../../theme";
+import { countFilters, type SearchFilters } from "../../lib/api-recipe";
+import { Button } from "../ui/Button";
+import { FilterGroup } from "./FilterGroup";
+import { ServingsFilter } from "./ServingsFilter";
+import { TagInput } from "../form/TagInput";
+
+type Props = {
+  filters: SearchFilters;
+  onChange: (patch: Partial<SearchFilters>) => void;
+  onClear: () => void;
+  // Shown instead of the default title when the conditions match a kitchen.
+  kitchenName?: string | null;
+};
+
+export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: Props) {
+  return (
+    <View style={styles.panel}>
+      <View style={styles.header}>
+        <Text style={styles.title}>{kitchenName ? `「${kitchenName}」の条件` : "絞り込み"}</Text>
+        {countFilters(filters) > 0 ? (
+          <Button label="すべて解除" variant="text" onPress={onClear} />
+        ) : null}
+      </View>
+
+      <FilterGroup
+        title="人数"
+        hint="その人数のレシピだけ"
+        trailing={<ServingsFilter value={filters.servings} onChange={(servings) => onChange({ servings })} />}
+      />
+
+      <FilterGroup title="熱源" hint="選んだどれかで作れるレシピ">
+        <TagInput kind="heat" selected={filters.heat} onChange={(heat) => onChange({ heat })} placeholder="熱源を入力" />
+      </FilterGroup>
+
+      <FilterGroup title="調理器具" hint="選んだ器具だけで作れるレシピ">
+        <TagInput kind="tool" selected={filters.tools} onChange={(tools) => onChange({ tools })} placeholder="持っている器具を入力" />
+      </FilterGroup>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panel: {
+    gap: 14,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  title: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: colors.roastedBean,
+  },
+});
