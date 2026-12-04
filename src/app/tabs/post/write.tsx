@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -31,27 +31,22 @@ import { RowControls } from "../../../components/ui/RowControls";
 import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
 import { MemberAccess, type Member } from "../../../components/recipe/MemberAccess";
-import { Chip } from "../../../components/ui/Chip";
 import { checkRecipe, countChangedLines, issuesFor } from "../../../lib/recipe-check";
 import { IssueNotes } from "../../../components/form/IssueNotes";
 import { useDelayedBlur } from "../../../hooks/useDelayedBlur";
-type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
-type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
-
-let draftKeySeed = 0;
-function nextKey() {
-  draftKeySeed += 1;
-  return `draft-${draftKeySeed}`;
-}
-
-const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "", unit: "" });
-const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
+import { StepEditor } from "../../../components/recipe-form/StepEditor";
+import {
+  emptyIngredient,
+  emptyStep,
+  nextKey,
+  removeLine,
+  sameIngredient,
+  sameStep,
+  type IngredientDraft,
+  type StepDraft,
+} from "../../../lib/recipe-draft";
 
 type Picker = { key: string; field: "name" | "unit" };
-
-const sameIngredient = (a: IngredientDraft, b: IngredientDraft) =>
-  a.name.trim() === b.name.trim() && a.amount.trim() === b.amount.trim() && a.unit === b.unit;
-const sameStep = (a: StepDraft, b: StepDraft) => a.body.trim() === b.body.trim() && a.image_url === b.image_url;
 
 function amountText(item: { amount: number | string | null; unit: string | null }): string {
   const value = parseQuantity(item.amount);
@@ -97,8 +92,6 @@ export default function Write() {
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
   // The version as loaded, to tell how many lines this edit changes.
   const [loaded, setLoaded] = useState<{ ingredients: IngredientDraft[]; steps: StepDraft[] } | null>(null);
-  const focusedStep = useDelayedBlur<string>();
-  const stepSelection = useRef<Record<string, number>>({});
 
   useFocusEffect(
     useCallback(() => {
@@ -157,17 +150,6 @@ export default function Write() {
 
   function rememberKnownNames(names: string[]) {
     setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
-  }
-
-  function updateStep(key: string, patch: Partial<StepDraft>) {
-    setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
-  }
-
-  function insertIngredientName(step: StepDraft, name: string) {
-    focusedStep.keep();
-    const at = Math.min(stepSelection.current[step.key] ?? step.body.length, step.body.length);
-    stepSelection.current[step.key] = at + name.length;
-    updateStep(step.key, { body: step.body.slice(0, at) + name + step.body.slice(at) });
   }
 
   const issues = useMemo(() => checkRecipe({ servings, ingredients, steps }), [servings, ingredients, steps]);
@@ -358,7 +340,7 @@ export default function Write() {
                   index={index}
                   count={ingredients.length}
                   onMove={(offset) => setIngredients((prev) => moveItem(prev, index, offset))}
-                  onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
+                  onRemove={() => setIngredients((prev) => removeLine(prev, item.key, emptyIngredient))}
                 />
               </View>
               <IssueNotes issues={issuesFor(issues, "ingredients", index)} />
@@ -387,54 +369,7 @@ export default function Write() {
           <Button label="材料を追加" icon="add" variant="dashed" onPress={() => setIngredients((prev) => [...prev, emptyIngredient()])} />
         </View>
 
-        <View style={styles.field}>
-          <Text style={styles.sectionTitle}>作り方</Text>
-          {steps.map((step, index) => (
-            <View key={step.key} style={styles.stepCard}>
-              <View style={styles.stepHeader}>
-                <View style={styles.stepNumber}>
-                  <Text style={styles.stepNumberText}>{index + 1}</Text>
-                </View>
-                <RowControls
-                  index={index}
-                  count={steps.length}
-                  onMove={(offset) => setSteps((prev) => moveItem(prev, index, offset))}
-                  onRemove={() => setSteps((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== step.key) : [emptyStep()]))}
-                />
-              </View>
-              <View style={styles.stepBody}>
-                <TextInput
-                  style={[styles.input, styles.multiline, styles.stepText]}
-                  multiline
-                  value={step.body}
-                  onChangeText={(text) => updateStep(step.key, { body: text })}
-                  onFocus={() => focusedStep.focus(step.key)}
-                  onBlur={focusedStep.blur}
-                  onSelectionChange={(event) => {
-                    stepSelection.current[step.key] = event.nativeEvent.selection.end;
-                  }}
-                  placeholder="手順を入力"
-                />
-                <ImageField
-                  value={step.image_url}
-                  onChange={(url) => updateStep(step.key, { image_url: url })}
-                  token={token}
-                  label="写真"
-                  width={88}
-                />
-              </View>
-              {focusedStep.focused === step.key && ingredientNames.length > 0 ? (
-                <View style={styles.ingredientChips}>
-                  {ingredientNames.map((name) => (
-                    <Chip key={name} label={name} onPress={() => insertIngredientName(step, name)} />
-                  ))}
-                </View>
-              ) : null}
-              <IssueNotes issues={issuesFor(issues, "steps", index)} />
-            </View>
-          ))}
-          <Button label="手順を追加" icon="add" variant="dashed" onPress={() => setSteps((prev) => [...prev, emptyStep()])} />
-        </View>
+        <StepEditor steps={steps} onChange={setSteps} ingredientNames={ingredientNames} issues={issues} token={token} />
 
         {issues.length > 0 ? (
           <View style={styles.checkSummary}>
@@ -533,12 +468,6 @@ const styles = StyleSheet.create({
   required: {
     color: colors.error,
   },
-  ingredientChips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 8,
-  },
   checkSummary: {
     gap: 4,
   },
@@ -613,38 +542,6 @@ const styles = StyleSheet.create({
   ingredientAmount: {
     flex: 2,
     width: 0,
-  },
-  stepCard: {
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  stepBody: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-  },
-  stepText: {
-    flex: 1,
-  },
-  stepHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  stepNumber: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.roastedBean,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepNumberText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.linenCream,
   },
   visibility: {
     gap: 12,
