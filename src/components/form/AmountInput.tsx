@@ -58,7 +58,9 @@ type ChipsProps = {
 // A shortcut for typing the unit; tapping the unit in use again leaves just the number.
 export function UnitChips({ text, onChange, onExpand }: ChipsProps) {
   const [showAll, setShowAll] = useState(false);
-  const { unit } = parseAmountText(text);
+  const { amount, unit } = parseAmountText(text);
+  // Nothing to put a unit on yet: the chips wait until a number or the start of a unit is typed.
+  if (amount === null && unit === null) return null;
   const matches = typedMatches(unit);
   const choices = matches.length > 0 ? matches : showAll ? UNITS.map((item) => item.name) : commonUnits(unit);
   return (
