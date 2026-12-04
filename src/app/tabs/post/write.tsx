@@ -19,7 +19,6 @@ import {
 import { ImageField } from "../../../components/form/ImageField";
 import { TagInput } from "../../../components/form/TagInput";
 import { Button } from "../../../components/ui/Button";
-import { IconButton } from "../../../components/ui/IconButton";
 import type { Member } from "../../../components/recipe/MemberAccess";
 import { VisibilityPanel } from "../../../components/recipe-form/VisibilityPanel";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
@@ -171,17 +170,6 @@ export default function Write() {
     <Stack.Screen
       options={{
         title: editingRecipeId ? "レシピを編集" : "レシピを書く",
-        headerBackVisible: false,
-        headerLeft: () => (
-          <IconButton
-              icon="close"
-              label="閉じる"
-              variant="plain"
-              color={colors.roastedBean}
-              style={styles.closeButton}
-              onPress={() => router.back()}
-            />
-        ),
       }}
     />
   );
@@ -297,9 +285,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: colors.surface,
-  },
-  closeButton: {
-    marginHorizontal: 12,
   },
   scroll: {
     flex: 1,
