@@ -22,7 +22,6 @@ import { Button } from "../../../components/ui/Button";
 import type { Member } from "../../../components/recipe/MemberAccess";
 import { VisibilityPanel } from "../../../components/recipe-form/VisibilityPanel";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
-import { VersionPicker } from "../../../components/recipe-form/VersionPicker";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { IngredientEditor } from "../../../components/recipe-form/IngredientEditor";
 import { parseAmountText } from "../../../lib/units";
@@ -68,7 +67,7 @@ export default function Write() {
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
 
-  // Fills the form from a saved version: the latest when the editor opens, or an earlier one picked below.
+  // Fills the form from the saved recipe when the editor opens.
   const applyContent = useCallback((content: RecipeContent) => {
     setTitle(content.title);
     setDescription(content.description ?? "");
@@ -232,17 +231,6 @@ export default function Write() {
         />
 
         <StepEditor steps={steps} onChange={setSteps} ingredientNames={ingredientNames} token={token} />
-
-        {editingRecipeId ? (
-          <VersionPicker
-            recipeId={editingRecipeId}
-            token={token}
-            onLoad={(content, commit) => {
-              applyContent(content);
-              setCommitMessage((prev) => prev || `「${commit.message}」の版から直す`);
-            }}
-          />
-        ) : null}
 
         <View style={styles.field}>
           <Text style={styles.label}>変更メモ</Text>
