@@ -3,7 +3,7 @@ import { colors } from "../../theme";
 import { countFilters, type SearchFilters } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
 import { FilterGroup } from "./FilterGroup";
-import { ServingsFilter } from "./ServingsFilter";
+import { ServingsStepper } from "../form/ServingsStepper";
 import { TagInput } from "../form/TagInput";
 
 type Props = {
@@ -27,7 +27,7 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
       <FilterGroup
         title="人数"
         hint="その人数のレシピだけ"
-        trailing={<ServingsFilter value={filters.servings} onChange={(servings) => onChange({ servings })} />}
+        trailing={<ServingsStepper value={filters.servings} onChange={(servings) => onChange({ servings })} clearable />}
       />
 
       <FilterGroup title="熱源" hint="選んだどれかで作れるレシピ">

@@ -9,7 +9,6 @@ import { apiErrorMessage, type ErrorMessages } from "../../../lib/api";
 import { formProblem, recipeForm } from "../../../lib/forms";
 import {
   addCollaborator,
-  clampServings,
   createRecipe,
   getCollaborators,
   getRecipe,
@@ -27,6 +26,7 @@ import { IconButton } from "../../../components/ui/IconButton";
 import { MemberAccess, type Member } from "../../../components/recipe/MemberAccess";
 import { checkRecipe, countChangedLines } from "../../../lib/recipe-check";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
+import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { IngredientEditor } from "../../../components/recipe-form/IngredientEditor";
 import { IssueNotes } from "../../../components/form/IssueNotes";
 import { parseAmountText } from "../../../lib/units";
@@ -60,7 +60,7 @@ export default function Write() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [thumbnail, setThumbnail] = useState<string | null>(null);
-  const [servings, setServings] = useState("2");
+  const [servings, setServings] = useState<number | null>(2);
   const [heatSources, setHeatSources] = useState<string[]>([]);
   const [tools, setTools] = useState<string[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([emptyIngredient()]);
@@ -85,7 +85,7 @@ export default function Write() {
           setTitle(recipe.title);
           setDescription(recipe.description ?? "");
           setThumbnail(recipe.thumbnail);
-          setServings(recipe.servings ? String(recipe.servings) : "");
+          setServings(recipe.servings || null);
           setHeatSources(recipe.heat_sources);
           setTools(recipe.tools);
           setVisibility(recipe.visibility);
@@ -128,7 +128,7 @@ export default function Write() {
     setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
   }
 
-  const issues = useMemo(() => checkRecipe({ servings, ingredients, steps }), [servings, ingredients, steps]);
+  const issues = useMemo(() => checkRecipe({ servings: servings === null ? "" : String(servings), ingredients, steps }), [servings, ingredients, steps]);
 
   const changedLines = useMemo(() => {
     if (!loaded) return 0;
@@ -173,7 +173,7 @@ export default function Write() {
       title,
       description,
       thumbnail,
-      servings: servings ? clampServings(Number(servings)) : null,
+      servings,
       heat_sources: heatSources,
       tools,
       ingredients: ingredients
@@ -259,27 +259,7 @@ export default function Write() {
         <View style={styles.environment}>
           <Text style={styles.sectionTitle}>作る環境</Text>
           <Text style={styles.label}>何人分</Text>
-          <View style={styles.stepper}>
-            <IconButton
-              icon="remove"
-              label="1人減らす"
-              size={36}
-              onPress={() => setServings((prev) => String(clampServings((Number(prev) || 1) - 1)))}
-            />
-            <TextInput
-              style={styles.stepperInput}
-              value={servings}
-              onChangeText={(text) => setServings(text.replace(/[^0-9]/g, "").slice(0, 2))}
-              keyboardType="number-pad"
-            />
-            <Text style={styles.stepperUnit}>人分</Text>
-            <IconButton
-              icon="add"
-              label="1人増やす"
-              size={36}
-              onPress={() => setServings((prev) => String(clampServings((Number(prev) || 0) + 1)))}
-            />
-          </View>
+          <ServingsStepper value={servings} onChange={setServings} editable size={36} />
           <Text style={styles.label}>熱源</Text>
           <TagInput kind="heat" selected={heatSources} onChange={setHeatSources} placeholder="熱源を入力" />
           <Text style={styles.label}>調理器具</Text>
@@ -424,24 +404,6 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
-  },
-  stepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  stepperInput: {
-    width: 52,
-    height: 36,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    textAlign: "center",
-    color: colors.onSurface,
-  },
-  stepperUnit: {
-    fontSize: 13,
-    color: colors.onSurface,
   },
   thumbnailRow: {
     flexDirection: "row",

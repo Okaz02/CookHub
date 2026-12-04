@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
-import { clampServings } from "../../lib/api-recipe";
 import { deleteKitchen, getKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
 import { ApiError } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
@@ -10,7 +9,7 @@ import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { AddKitchenCard, KitchenCard } from "../../components/user/KitchenCard";
 import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
-import { IconButton } from "../../components/ui/IconButton";
+import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { colors } from "../../theme";
 
 const MAX_KITCHENS = 5;
@@ -100,21 +99,7 @@ export default function Kitchens() {
           />
 
           <Text style={styles.label}>ふだん作る人数</Text>
-          <View style={styles.stepper}>
-            <IconButton
-              icon="remove"
-              label="1人減らす"
-              size={32}
-              onPress={() => setDraft((prev) => ({ ...prev, servings: clampServings((prev.servings ?? 2) - 1) }))}
-            />
-            <Text style={styles.stepperText}>{draft.servings ?? "-"}人分</Text>
-            <IconButton
-              icon="add"
-              label="1人増やす"
-              size={32}
-              onPress={() => setDraft((prev) => ({ ...prev, servings: clampServings((prev.servings ?? 1) + 1) }))}
-            />
-          </View>
+          <ServingsStepper value={draft.servings} onChange={(servings) => setDraft((prev) => ({ ...prev, servings }))} />
 
           <Text style={styles.label}>使える熱源</Text>
           <TagInput
@@ -188,15 +173,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
-  },
-  stepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  stepperText: {
-    fontSize: 14,
     color: colors.onSurface,
   },
   error: {
