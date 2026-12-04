@@ -1,11 +1,12 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { ApiError } from "../../../lib/api";
+import { apiErrorMessage, type ErrorMessages } from "../../../lib/api";
+import { formProblem, recipeForm } from "../../../lib/forms";
 import {
   addCollaborator,
   clampServings,
@@ -16,21 +17,22 @@ import {
   removeCollaborator,
   setCollaboratorRole,
   formatAmountValue,
-  isKnownUnit,
   parseQuantity,
   updateRecipe,
   type RecipeId,
   type RecipeInput,
   type Visibility,
 } from "../../../lib/api-recipe";
-import { ImageField } from "../../../components/ImageField";
-import { TagInput } from "../../../components/TagInput";
-import { AmountInput, UnitPicker } from "../../../components/AmountInput";
-import { IngredientNameInput, IngredientSuggestions } from "../../../components/IngredientInput";
-import { RowControls } from "../../../components/RowControls";
-import { Button } from "../../../components/Button";
-import { IconButton } from "../../../components/IconButton";
-import { MemberAccess, type Member } from "../../../components/MemberAccess";
+import { ImageField } from "../../../components/form/ImageField";
+import { TagInput } from "../../../components/form/TagInput";
+import { AmountInput, UnitPicker } from "../../../components/form/AmountInput";
+import { IngredientNameInput, IngredientSuggestions } from "../../../components/form/IngredientInput";
+import { RowControls } from "../../../components/ui/RowControls";
+import { Button } from "../../../components/ui/Button";
+import { IconButton } from "../../../components/ui/IconButton";
+import { MemberAccess, type Member } from "../../../components/recipe/MemberAccess";
+import { Chip } from "../../../components/ui/Chip";
+import { checkRecipe, countChangedLines, issuesFor, type CheckIssue } from "../../../lib/recipe-check";
 
 type IngredientDraft = { key: string; id: string | null; name: string; amount: string; unit: string };
 type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
@@ -49,6 +51,24 @@ const PICKER_BLUR_DELAY_MS = 200;
 
 type Picker = { key: string; field: "name" | "unit" };
 
+const sameIngredient = (a: IngredientDraft, b: IngredientDraft) =>
+  a.name.trim() === b.name.trim() && a.amount.trim() === b.amount.trim() && a.unit === b.unit;
+const sameStep = (a: StepDraft, b: StepDraft) => a.body.trim() === b.body.trim() && a.image_url === b.image_url;
+
+function IssueNotes({ issues }: { issues: CheckIssue[] }) {
+  if (issues.length === 0) return null;
+  return (
+    <View style={styles.issueNotes}>
+      {issues.map((issue) => (
+        <View key={issue.kind} style={styles.issueRow}>
+          <MaterialIcons name="error-outline" size={14} color={colors.onSurfaceVariant} />
+          <Text style={styles.issueText}>{issue.message}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function amountText(item: { amount: number | string | null; unit: string | null }): string {
   const value = parseQuantity(item.amount);
   return value === null ? "" : formatAmountValue(value, item.unit);
@@ -58,20 +78,13 @@ function ingredientAmount({ amount, unit }: IngredientDraft) {
   return { amount: parseQuantity(amount.normalize("NFKC").trim()), unit: unit || null };
 }
 
-// Amounts are single numbers and units come from the list, so every version can be compared in grams.
-function amountProblem(item: IngredientDraft): string | null {
-  const typed = item.amount.normalize("NFKC").trim();
-  if (item.unit && !isKnownUnit(item.unit)) return `「${item.name}」の単位「${item.unit}」を一覧から選び直してください。`;
-  if (typed && parseQuantity(typed) === null) return `「${item.name}」の分量は「1と1/2」や「200」のように1つの数で書いてください。`;
-  return null;
-}
 
 
-function saveErrorMessage(error: unknown) {
-  if (error instanceof ApiError && error.status === 403) return "このレシピを編集する権限がありません。";
-  if (error instanceof ApiError && error.status === 400) return `入力内容を確認してください。（${error.message}）`;
-  return "保存に失敗しました。";
-}
+const SAVE_ERRORS: ErrorMessages = {
+  403: "このレシピを編集する権限がありません。",
+  400: (error) => `入力内容を確認してください。（${error.message}）`,
+  default: "保存に失敗しました。",
+};
 
 export default function Write() {
   const router = useRouter();
@@ -99,6 +112,11 @@ export default function Write() {
   const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
   const [members, setMembers] = useState<Member[]>([]);
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
+  // The version as loaded, to tell how many lines this edit changes.
+  const [loaded, setLoaded] = useState<{ ingredients: IngredientDraft[]; steps: StepDraft[] } | null>(null);
+  const [focusedStep, setFocusedStep] = useState<string | null>(null);
+  const stepSelection = useRef<Record<string, number>>({});
+  const stepBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -126,22 +144,22 @@ export default function Write() {
               .catch(() => {});
           }
           setKnownNames(new Set(recipe.ingredients.filter((item) => item.food?.exact).map((item) => item.name)));
-          setIngredients(
-            recipe.ingredients.length > 0
-              ? recipe.ingredients.map((item) => ({
-                  key: nextKey(),
-                  id: item.id ?? null,
-                  name: item.name,
-                  amount: amountText({ amount: item.amount, unit: item.unit ?? null }),
-                  unit: item.unit ?? "",
-                }))
-              : [emptyIngredient()]
-          );
-          setSteps(
-            recipe.steps.length > 0
-              ? recipe.steps.map((item) => ({ key: nextKey(), id: item.id ?? null, body: item.body, image_url: item.image_url }))
-              : [emptyStep()]
-          );
+          const loadedIngredients = recipe.ingredients.map((item) => ({
+            key: nextKey(),
+            id: item.id ?? null,
+            name: item.name,
+            amount: amountText({ amount: item.amount, unit: item.unit ?? null }),
+            unit: item.unit ?? "",
+          }));
+          const loadedSteps = recipe.steps.map((item) => ({
+            key: nextKey(),
+            id: item.id ?? null,
+            body: item.body,
+            image_url: item.image_url,
+          }));
+          setLoaded({ ingredients: loadedIngredients, steps: loadedSteps });
+          setIngredients(loadedIngredients.length > 0 ? loadedIngredients : [emptyIngredient()]);
+          setSteps(loadedSteps.length > 0 ? loadedSteps : [emptyStep()]);
         })
         .catch(() => !cancelled && setErrorMessage("レシピの読み込みに失敗しました。"))
         .finally(() => !cancelled && setIsLoading(false));
@@ -172,6 +190,38 @@ export default function Write() {
     setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
   }
 
+  function focusStep(key: string) {
+    if (stepBlurTimer.current) clearTimeout(stepBlurTimer.current);
+    setFocusedStep(key);
+  }
+
+  // Same delay as the pickers, so a tap on an ingredient chip lands before the chips hide.
+  function blurStep() {
+    stepBlurTimer.current = setTimeout(() => setFocusedStep(null), PICKER_BLUR_DELAY_MS);
+  }
+
+  function insertIngredientName(step: StepDraft, name: string) {
+    if (stepBlurTimer.current) clearTimeout(stepBlurTimer.current);
+    const at = Math.min(stepSelection.current[step.key] ?? step.body.length, step.body.length);
+    stepSelection.current[step.key] = at + name.length;
+    updateStep(step.key, { body: step.body.slice(0, at) + name + step.body.slice(at) });
+  }
+
+  const issues = useMemo(() => checkRecipe({ servings, ingredients, steps }), [servings, ingredients, steps]);
+
+  const changedLines = useMemo(() => {
+    if (!loaded) return 0;
+    return (
+      countChangedLines(loaded.ingredients, ingredients.filter((item) => item.name.trim()), sameIngredient) +
+      countChangedLines(loaded.steps, steps.filter((item) => item.body.trim()), sameStep)
+    );
+  }, [loaded, ingredients, steps]);
+
+  const ingredientNames = useMemo(
+    () => [...new Set(ingredients.map((item) => item.name.trim()).filter(Boolean))],
+    [ingredients]
+  );
+
   async function syncMembers(recipeId: RecipeId, authToken: string) {
     const find = (list: Member[], member: Member) => list.find((item) => item.user_id === member.user_id);
     await Promise.allSettled([
@@ -192,11 +242,7 @@ export default function Write() {
       router.push("/login");
       return;
     }
-    if (!title.trim()) {
-      setErrorMessage("レシピのタイトルを入力してください。");
-      return;
-    }
-    const problem = ingredients.filter((item) => item.name.trim()).map(amountProblem).find(Boolean);
+    const problem = formProblem(recipeForm, { title, ingredients: ingredients.filter((item) => item.name.trim()) });
     if (problem) {
       setErrorMessage(problem);
       return;
@@ -226,7 +272,7 @@ export default function Write() {
       if (isOwner) await syncMembers(res.data.id, token);
       router.replace(`/tabs/recipe/${res.data.id}`);
     } catch (error) {
-      setErrorMessage(saveErrorMessage(error));
+      setErrorMessage(apiErrorMessage(error, SAVE_ERRORS));
     } finally {
       setIsSubmitting(false);
     }
@@ -352,6 +398,7 @@ export default function Write() {
                   onRemove={() => setIngredients((prev) => (prev.length > 1 ? prev.filter((row) => row.key !== item.key) : [emptyIngredient()]))}
                 />
               </View>
+              <IssueNotes issues={issuesFor(issues, "ingredients", index)} />
               {picker?.key === item.key && picker.field === "name" ? (
                 <IngredientSuggestions
                   name={item.name}
@@ -398,6 +445,11 @@ export default function Write() {
                   multiline
                   value={step.body}
                   onChangeText={(text) => updateStep(step.key, { body: text })}
+                  onFocus={() => focusStep(step.key)}
+                  onBlur={blurStep}
+                  onSelectionChange={(event) => {
+                    stepSelection.current[step.key] = event.nativeEvent.selection.end;
+                  }}
                   placeholder="手順を入力"
                 />
                 <ImageField
@@ -408,10 +460,26 @@ export default function Write() {
                   width={88}
                 />
               </View>
+              {focusedStep === step.key && ingredientNames.length > 0 ? (
+                <View style={styles.ingredientChips}>
+                  {ingredientNames.map((name) => (
+                    <Chip key={name} label={name} onPress={() => insertIngredientName(step, name)} />
+                  ))}
+                </View>
+              ) : null}
+              <IssueNotes issues={issuesFor(issues, "steps", index)} />
             </View>
           ))}
           <Button label="手順を追加" icon="add" variant="dashed" onPress={() => setSteps((prev) => [...prev, emptyStep()])} />
         </View>
+
+        {issues.length > 0 ? (
+          <View style={styles.checkSummary}>
+            <Text style={styles.label}>読み直しチェック（{issues.length}件）</Text>
+            <Text style={styles.hint}>作る人が迷いそうな箇所です。直さずに保存することもできます。</Text>
+            <IssueNotes issues={issues.filter((issue) => issue.target === null)} />
+          </View>
+        ) : null}
 
         <View style={styles.field}>
           <Text style={styles.label}>変更メモ</Text>
@@ -419,8 +487,15 @@ export default function Write() {
             style={styles.input}
             value={commitMessage}
             onChangeText={setCommitMessage}
-            placeholder={editingRecipeId ? "例: 砂糖を減らして甘さ控えめにした" : "例: はじめて投稿"}
+            placeholder={editingRecipeId ? "例: 砂糖を減らした → 甘さがちょうどよくなった" : "例: はじめて投稿"}
           />
+          {editingRecipeId ? (
+            <Text style={styles.hint}>
+              {changedLines >= 2
+                ? `${changedLines}か所が同時に変わっています。試作なら1か所ずつ変えると、どれが効いたか分かります。`
+                : "何を変えて、作ってみてどうだったかを書いておくと、次の試作で役立ちます。"}
+            </Text>
+          ) : null}
         </View>
 
         {isOwner ? (
@@ -494,6 +569,29 @@ const styles = StyleSheet.create({
   },
   required: {
     color: colors.error,
+  },
+  issueNotes: {
+    gap: 2,
+    marginTop: 4,
+  },
+  issueRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 4,
+  },
+  issueText: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.onSurfaceVariant,
+  },
+  ingredientChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 8,
+  },
+  checkSummary: {
+    gap: 4,
   },
   hint: {
     fontSize: 12,

@@ -5,29 +5,24 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
-import { ApiError, errorStatus } from "../../../../lib/api";
+import { apiErrorMessage, errorStatus, type ErrorMessages } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { formatCommitDate } from "../../../../lib/api-recipe";
 import { closePullRequest, getPullRequest, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { confirmAction } from "../../../../lib/confirm";
-import { RecipeChangesView } from "../../../../components/RecipeChangesView";
-import { ProposerSummary } from "../../../../components/ProposerSummary";
-import { Badge } from "../../../../components/Chip";
-import { Button } from "../../../../components/Button";
-import { LinkedRecipe } from "../../../../components/LinkedRecipe";
-import { NutritionChange } from "../../../../components/NutritionSummary";
-import { ProposalThread } from "../../../../components/ProposalThread";
+import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesView";
+import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
+import { Badge } from "../../../../components/ui/Chip";
+import { Button } from "../../../../components/ui/Button";
+import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
+import { NutritionChange } from "../../../../components/recipe/NutritionSummary";
+import { ProposalThread } from "../../../../components/proposal/ProposalThread";
 
-function loadErrorMessage(error: unknown) {
-  switch (errorStatus(error)) {
-    case 403:
-      return "この提案は閲覧できません。";
-    case 404:
-      return "提案が見つかりませんでした。";
-    default:
-      return "提案の取得に失敗しました。";
-  }
-}
+const LOAD_ERRORS: ErrorMessages = {
+  403: "この提案は閲覧できません。",
+  404: "提案が見つかりませんでした。",
+  default: "提案の取得に失敗しました。",
+};
 
 export default function ProposalDetail() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
@@ -59,7 +54,7 @@ export default function ProposalDetail() {
       setActionMessage("取り込みました。");
       reload();
     } catch (mergeError) {
-      setActionMessage(mergeError instanceof ApiError && mergeError.status === 409 ? mergeError.message : "取り込みに失敗しました。");
+      setActionMessage(apiErrorMessage(mergeError, { 409: (error) => error.message, default: "取り込みに失敗しました。" }));
       if (errorStatus(mergeError) === 409) reload();
     } finally {
       setIsSubmitting(false);
@@ -76,7 +71,7 @@ export default function ProposalDetail() {
       setActionMessage("見送りました。");
       reload();
     } catch (closeError) {
-      setActionMessage(errorStatus(closeError) === 409 ? "この提案は既に対応済みです。" : "見送りに失敗しました。");
+      setActionMessage(apiErrorMessage(closeError, { 409: "この提案は既に対応済みです。", default: "見送りに失敗しました。" }));
     } finally {
       setIsSubmitting(false);
     }
@@ -93,7 +88,7 @@ export default function ProposalDetail() {
   if (error || !pullRequest) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>{loadErrorMessage(error)}</Text>
+        <Text style={styles.errorText}>{apiErrorMessage(error, LOAD_ERRORS)}</Text>
       </View>
     );
   }

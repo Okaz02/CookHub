@@ -7,9 +7,9 @@ import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, getRecipe, getRecipeCommit, restoreRecipe } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { confirmAction } from "../../../../../lib/confirm";
-import { RecipeChangesView } from "../../../../../components/RecipeChangesView";
-import { Button } from "../../../../../components/Button";
-import { NutritionSummary } from "../../../../../components/NutritionSummary";
+import { RecipeChangesView } from "../../../../../components/recipe/RecipeChangesView";
+import { Button } from "../../../../../components/ui/Button";
+import { NutritionSummary } from "../../../../../components/recipe/NutritionSummary";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();

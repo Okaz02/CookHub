@@ -7,8 +7,8 @@ import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, getRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
-import { ListRow } from "../../../../../components/ListRow";
-import { EmptyState } from "../../../../../components/EmptyState";
+import { ListRow } from "../../../../../components/ui/ListRow";
+import { EmptyState } from "../../../../../components/ui/EmptyState";
 
 export default function RecipeCommits() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();

@@ -26,40 +26,35 @@ import {
   type RecipeId,
 } from "../../../../lib/api-recipe";
 import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
-import { errorStatus } from "../../../../lib/api";
+import { apiErrorMessage, type ErrorMessages } from "../../../../lib/api";
 import { confirmAction } from "../../../../lib/confirm";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { LinkedRecipe } from "../../../../components/LinkedRecipe";
-import { RecipeBadges } from "../../../../components/RecipeBadges";
-import { RecipeMembers } from "../../../../components/RecipeMembers";
-import { ListRow } from "../../../../components/ListRow";
-import { RemoteImage } from "../../../../components/RemoteImage";
-import { Chip, ChipRow } from "../../../../components/Chip";
-import { OriginMark } from "../../../../components/IngredientInput";
-import { IconAction } from "../../../../components/IconAction";
-import { Button } from "../../../../components/Button";
-import { Section } from "../../../../components/Section";
-import { Avatar } from "../../../../components/Avatar";
-import { ProposerSummary } from "../../../../components/ProposerSummary";
-import { SegmentedTabs } from "../../../../components/SegmentedTabs";
-import { SharePanel } from "../../../../components/SharePanel";
-import { NutritionSummary } from "../../../../components/NutritionSummary";
-import { ProposeForm } from "../../../../components/ProposeForm";
+import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
+import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
+import { RecipeMembers } from "../../../../components/recipe/RecipeMembers";
+import { ListRow } from "../../../../components/ui/ListRow";
+import { RemoteImage } from "../../../../components/ui/RemoteImage";
+import { Chip, ChipRow } from "../../../../components/ui/Chip";
+import { OriginMark } from "../../../../components/form/IngredientInput";
+import { IconAction } from "../../../../components/ui/IconAction";
+import { Button } from "../../../../components/ui/Button";
+import { Section } from "../../../../components/ui/Section";
+import { Avatar } from "../../../../components/ui/Avatar";
+import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
+import { SegmentedTabs } from "../../../../components/ui/SegmentedTabs";
+import { SharePanel } from "../../../../components/recipe/SharePanel";
+import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
+import { ProposeForm } from "../../../../components/proposal/ProposeForm";
 
 type TabKey = "recipe" | "history" | "proposals" | "arrangements";
 
 const HISTORY_PREVIEW = 5;
 
-function loadErrorMessage(error: unknown) {
-  switch (errorStatus(error)) {
-    case 403:
-      return "このレシピは非公開です。";
-    case 404:
-      return "レシピが見つかりませんでした。";
-    default:
-      return "レシピの取得に失敗しました。";
-  }
-}
+const LOAD_ERRORS: ErrorMessages = {
+  403: "このレシピは非公開です。",
+  404: "レシピが見つかりませんでした。",
+  default: "レシピの取得に失敗しました。",
+};
 
 function weightsOf(item: Ingredient) {
   return { gramsPerMl: item.grams_per_ml ?? null, gramsPerPiece: item.grams_per_piece ?? null };
@@ -172,7 +167,7 @@ export default function RecipeDetailScreen() {
   if (error || !recipe || !data) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>{loadErrorMessage(error)}</Text>
+        <Text style={styles.errorText}>{apiErrorMessage(error, LOAD_ERRORS)}</Text>
       </View>
     );
   }

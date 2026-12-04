@@ -14,9 +14,9 @@ import { getKitchens, type Kitchen } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { useRecipeSearch } from "../../hooks/useRecipeSearch";
-import { SearchBar } from "../../components/SearchBar";
-import { SearchFilterPanel } from "../../components/SearchFilterPanel";
-import { SearchResults } from "../../components/SearchResults";
+import { SearchBar } from "../../components/search/SearchBar";
+import { SearchFilterPanel } from "../../components/search/SearchFilterPanel";
+import { SearchResults } from "../../components/search/SearchResults";
 import { colors } from "../../theme";
 
 export default function Search() {

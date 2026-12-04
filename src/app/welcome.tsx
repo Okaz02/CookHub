@@ -1,8 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import type { IconName } from "../components/icons";
-import { Button } from "../components/Button";
+import type { IconName } from "../components/ui/icons";
+import { Button } from "../components/ui/Button";
 import { colors } from "../theme";
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [

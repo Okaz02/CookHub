@@ -2,9 +2,17 @@ import { useState } from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { colors } from "../theme";
-import { Button } from "../components/Button";
+import { Button } from "../components/ui/Button";
 import { useAuth } from "../context/AuthContext";
-import { ApiError } from "../lib/api";
+import { apiErrorMessage, type ErrorMessages } from "../lib/api";
+import { formProblem, signUpForm } from "../lib/forms";
+
+const SIGN_UP_ERRORS: ErrorMessages = {
+  409: "そのユーザー名またはメールアドレスは既に使われています。",
+  400: "メールアドレスの形式か、パスワードの長さが正しくありません。パスワードは8〜72文字です。",
+  429: "登録の試行回数が多すぎます。しばらく待ってから再度お試しください。",
+  default: "登録に失敗しました。時間をおいて再度お試しください。",
+};
 
 export default function SignIn() {
   const router = useRouter();
@@ -16,16 +24,9 @@ export default function SignIn() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSignIn() {
-    if (!username || !email || !password) {
-      setErrorMessage("ユーザー名・メールアドレス・パスワードを入力してください。");
-      return;
-    }
-    if (password.length < 8) {
-      setErrorMessage("パスワードは8文字以上にしてください。");
-      return;
-    }
-    if (/[<>]/.test(username)) {
-      setErrorMessage("ユーザー名に「<」「>」は使えません。");
+    const problem = formProblem(signUpForm, { username, email, password });
+    if (problem) {
+      setErrorMessage(problem);
       return;
     }
 
@@ -35,15 +36,7 @@ export default function SignIn() {
       await signUp(username, email, password);
       router.replace("/tabs");
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setErrorMessage("そのユーザー名またはメールアドレスは既に使われています。");
-      } else if (error instanceof ApiError && error.status === 400) {
-        setErrorMessage("メールアドレスの形式か、パスワードの長さが正しくありません。パスワードは8〜72文字です。");
-      } else if (error instanceof ApiError && error.status === 429) {
-        setErrorMessage("登録の試行回数が多すぎます。しばらく待ってから再度お試しください。");
-      } else {
-        setErrorMessage("登録に失敗しました。時間をおいて再度お試しください。");
-      }
+      setErrorMessage(apiErrorMessage(error, SIGN_UP_ERRORS));
     } finally {
       setIsSubmitting(false);
     }

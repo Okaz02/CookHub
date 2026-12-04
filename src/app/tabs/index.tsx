@@ -12,10 +12,10 @@ import {
 } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { RecipeCarousel } from "../../components/RecipeCarousel";
-import { Avatar } from "../../components/Avatar";
-import { SearchBar } from "../../components/SearchBar";
-import { EmptyState } from "../../components/EmptyState";
+import { RecipeCarousel } from "../../components/recipe/RecipeCarousel";
+import { Avatar } from "../../components/ui/Avatar";
+import { SearchBar } from "../../components/search/SearchBar";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { colors, textStyles } from "../../theme";
 
 export default function Home() {

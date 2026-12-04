@@ -2,8 +2,8 @@ import { Redirect, Tabs } from "expo-router";
 import { StyleSheet, type ColorValue } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, headerOptions } from "../../theme";
-import type { IconName } from "../../components/icons";
-import { AuthGate } from "../../components/AuthGate";
+import type { IconName } from "../../components/ui/icons";
+import { AuthGate } from "../../components/user/AuthGate";
 
 export default function TabsLayout() {
   return <AuthGate signedIn={<SignedInTabs />} signedOut={<Redirect href="/welcome" />} />;

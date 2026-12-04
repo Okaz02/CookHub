@@ -7,10 +7,10 @@ import { deleteKitchen, getKitchens, saveKitchen, type Kitchen, type KitchenInpu
 import { ApiError } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { AddKitchenCard, KitchenCard } from "../../components/KitchenCard";
-import { TagInput } from "../../components/TagInput";
-import { Button } from "../../components/Button";
-import { IconButton } from "../../components/IconButton";
+import { AddKitchenCard, KitchenCard } from "../../components/user/KitchenCard";
+import { TagInput } from "../../components/form/TagInput";
+import { Button } from "../../components/ui/Button";
+import { IconButton } from "../../components/ui/IconButton";
 import { colors } from "../../theme";
 
 const MAX_KITCHENS = 5;

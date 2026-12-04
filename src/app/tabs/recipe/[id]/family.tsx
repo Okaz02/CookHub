@@ -7,9 +7,9 @@ import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { getRecipeFamily, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { LegendItem } from "../../../../components/LegendItem";
-import { IconButton } from "../../../../components/IconButton";
-import type { IconName } from "../../../../components/icons";
+import { LegendItem } from "../../../../components/ui/LegendItem";
+import { IconButton } from "../../../../components/ui/IconButton";
+import type { IconName } from "../../../../components/ui/icons";
 
 const CARD_WIDTH = 148;
 const CARD_HEIGHT = 96;

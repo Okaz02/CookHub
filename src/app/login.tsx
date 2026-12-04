@@ -2,9 +2,16 @@ import { useState } from "react";
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { colors } from "../theme";
-import { Button } from "../components/Button";
+import { Button } from "../components/ui/Button";
 import { useAuth } from "../context/AuthContext";
-import { ApiError } from "../lib/api";
+import { apiErrorMessage, type ErrorMessages } from "../lib/api";
+import { formProblem, loginForm } from "../lib/forms";
+
+const LOGIN_ERRORS: ErrorMessages = {
+  401: "ユーザー名またはパスワードが違います。",
+  429: "ログインの試行回数が多すぎます。しばらく待ってから再度お試しください。",
+  default: "ログインに失敗しました。時間をおいて再度お試しください。",
+};
 
 export default function Login() {
   const router = useRouter();
@@ -15,8 +22,9 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleLogin() {
-    if (!username || !password) {
-      setErrorMessage("ユーザー名とパスワードを入力してください。");
+    const problem = formProblem(loginForm, { username, password });
+    if (problem) {
+      setErrorMessage(problem);
       return;
     }
 
@@ -26,13 +34,7 @@ export default function Login() {
       await signIn(username, password);
       router.replace("/tabs");
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        setErrorMessage("ユーザー名またはパスワードが違います。");
-      } else if (error instanceof ApiError && error.status === 429) {
-        setErrorMessage("ログインの試行回数が多すぎます。しばらく待ってから再度お試しください。");
-      } else {
-        setErrorMessage("ログインに失敗しました。時間をおいて再度お試しください。");
-      }
+      setErrorMessage(apiErrorMessage(error, LOGIN_ERRORS));
     } finally {
       setIsSubmitting(false);
     }

@@ -4,11 +4,11 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../context/AuthContext";
 import { getFollowers, getFollowing, getUserProfile, getUserRecipes, setFollowing } from "../../../lib/api-user";
-import { errorStatus } from "../../../lib/api";
+import { apiErrorMessage } from "../../../lib/api";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
-import { ProfileHeader, type ProfileStat } from "../../../components/ProfileHeader";
-import { ProfileStatList } from "../../../components/ProfileStatList";
-import { Button } from "../../../components/Button";
+import { ProfileHeader, type ProfileStat } from "../../../components/user/ProfileHeader";
+import { ProfileStatList } from "../../../components/user/ProfileStatList";
+import { Button } from "../../../components/ui/Button";
 import { colors } from "../../../theme";
 
 export default function UserPage() {
@@ -70,7 +70,7 @@ export default function UserPage() {
   if (error || !data) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.error}>{errorStatus(error) === 404 ? "ユーザーが見つかりません。" : "読み込みに失敗しました。"}</Text>
+        <Text style={styles.error}>{apiErrorMessage(error, { 404: "ユーザーが見つかりません。", default: "読み込みに失敗しました。" })}</Text>
       </View>
     );
   }

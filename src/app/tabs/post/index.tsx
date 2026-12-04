@@ -5,10 +5,10 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
-import { RecipeList } from "../../../components/RecipeList";
-import { Section } from "../../../components/Section";
-import { Button } from "../../../components/Button";
-import { EmptyState } from "../../../components/EmptyState";
+import { RecipeList } from "../../../components/recipe/RecipeList";
+import { Section } from "../../../components/ui/Section";
+import { Button } from "../../../components/ui/Button";
+import { EmptyState } from "../../../components/ui/EmptyState";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
 export default function PostList() {
