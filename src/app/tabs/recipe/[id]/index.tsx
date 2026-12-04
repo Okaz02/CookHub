@@ -8,7 +8,6 @@ import { useAuth } from "../../../../context/AuthContext";
 import {
   convertAmount,
   convertibleUnits,
-  deleteRecipe,
   forkRecipe,
   formatCommitDate,
   formatIngredientAmount,
@@ -27,7 +26,6 @@ import {
 } from "../../../../lib/api-recipe";
 import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
 import { apiErrorMessage, type ErrorMessages } from "../../../../lib/api";
-import { confirmAction } from "../../../../lib/confirm";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
 import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
@@ -37,6 +35,7 @@ import { RemoteImage } from "../../../../components/ui/RemoteImage";
 import { Chip, ChipRow } from "../../../../components/ui/Chip";
 import { OriginMark } from "../../../../components/form/IngredientInput";
 import { IconAction } from "../../../../components/ui/IconAction";
+import { IconButton } from "../../../../components/ui/IconButton";
 import { Button } from "../../../../components/ui/Button";
 import { Section } from "../../../../components/ui/Section";
 import { Avatar } from "../../../../components/ui/Avatar";
@@ -112,17 +111,6 @@ export default function RecipeDetailScreen() {
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
 
-  async function handleDelete() {
-    if (!token || !recipe) return;
-    if (!(await confirmAction("レシピを削除しますか？", "この操作は取り消せません。", "削除する"))) return;
-    try {
-      await deleteRecipe(recipe.id, token);
-      router.replace("/tabs/post");
-    } catch {
-      setActionMessage("削除に失敗しました。");
-    }
-  }
-
   async function handleFork() {
     if (!token || !recipe) {
       router.push("/login");
@@ -193,12 +181,33 @@ export default function RecipeDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: recipe.title }} />
+      <Stack.Screen
+        options={{
+          title: recipe.title,
+          headerRight: () => (
+            <View style={styles.headerActions}>
+              {isMember ? (
+                <IconButton icon="group" label="メンバー" variant="plain" color={colors.roastedBean} onPress={() => togglePanel("members")} />
+              ) : null}
+              <IconButton icon="ios-share" label="共有" variant="plain" color={colors.roastedBean} onPress={() => togglePanel("share")} />
+            </View>
+          ),
+        }}
+      />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <RemoteImage uri={recipe.thumbnail} style={styles.thumbnail} />
 
         <View style={styles.headerBlock}>
-          <Text style={styles.title}>{recipe.title}</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>{recipe.title}</Text>
+            <IconAction
+              icon={recipe.starred ? "favorite" : "favorite-border"}
+              label={String(recipe.stars_count)}
+              onPress={handleToggleStar}
+              active={recipe.starred}
+              disabled={isStarring}
+            />
+          </View>
           <Pressable style={styles.ownerRow} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
             <Avatar user={recipe.owner} size={24} />
             <Text style={styles.ownerName}>{recipe.owner.username}</Text>
@@ -221,28 +230,15 @@ export default function RecipeDetailScreen() {
           {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
         </View>
 
-        <View style={styles.actionBar}>
-          <IconAction
-            icon={recipe.starred ? "favorite" : "favorite-border"}
-            label={String(recipe.stars_count)}
-            onPress={handleToggleStar}
-            active={recipe.starred}
-            disabled={isStarring}
+        {canEdit ? (
+          <Button
+            label="編集する"
+            icon="edit"
+            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
           />
-          {canEdit ? (
-            <IconAction
-              icon="edit"
-              label="編集"
-              onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-            />
-          ) : (
-            <IconAction icon="fork-right" label={isForking ? "作成中" : "アレンジ"} onPress={handleFork} disabled={isForking} />
-          )}
-          <IconAction icon="account-tree" label="家系図" onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)} />
-          <IconAction icon="ios-share" label="共有" onPress={() => togglePanel("share")} />
-          {isMember ? <IconAction icon="group" label="メンバー" onPress={() => togglePanel("members")} /> : null}
-          {isOwner ? <IconAction icon="delete-outline" label="削除" onPress={handleDelete} /> : null}
-        </View>
+        ) : (
+          <Button label="アレンジして作る" icon="fork-right" onPress={handleFork} loading={isForking} />
+        )}
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
         {panel === "share" ? <SharePanel recipe={recipe} onClose={() => setPanel(null)} /> : null}
         {panel === "members" && token ? (
@@ -349,12 +345,6 @@ export default function RecipeDetailScreen() {
               </Section>
             ) : null}
 
-            {recipe.ingredients.length > 0 ? (
-              <Section title="塩分・糖質">
-                <NutritionSummary nutrition={recipe.nutrition} />
-              </Section>
-            ) : null}
-
             {recipe.steps.length > 0 ? (
               <Section title="作り方">
                 {recipe.steps.map((step, index) => (
@@ -369,6 +359,12 @@ export default function RecipeDetailScreen() {
                   </View>
                 ))}
               </Section>
+            ) : null}
+            {recipe.ingredients.length > 0 ? (
+              <View style={styles.nutrition}>
+                <Text style={styles.nutritionTitle}>塩分・糖質の目安</Text>
+                <NutritionSummary nutrition={recipe.nutrition} />
+              </View>
             ) : null}
           </>
         ) : null}
@@ -423,6 +419,12 @@ export default function RecipeDetailScreen() {
 
         {tab === "arrangements" ? (
           <View style={styles.history}>
+            <Button
+              label="家系図で見る"
+              icon="account-tree"
+              variant="secondary"
+              onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
+            />
             <Section title="このレシピからのアレンジ" count={arrangements.length} empty="まだアレンジはありません">
               {arrangements.map((node) => (
                 <ListRow
@@ -512,6 +514,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    flex: 1,
     fontSize: 24,
     fontWeight: "700",
     color: colors.onSurface,
@@ -535,13 +538,16 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.onSurface,
   },
-  actionBar: {
+  headerActions: {
     flexDirection: "row",
-    justifyContent: "space-around",
-    paddingVertical: 4,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.surfaceContainerHigh,
+    alignItems: "center",
+    gap: 16,
+    marginRight: 12,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
   },
   environment: {
     gap: 8,
@@ -564,6 +570,17 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: colors.onSurface,
+  },
+  nutrition: {
+    gap: 6,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  nutritionTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.onSurfaceVariant,
   },
   hint: {
     fontSize: 12,
