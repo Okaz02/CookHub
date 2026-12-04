@@ -260,7 +260,7 @@ export default function RecipeDetailScreen() {
 
         {tab === "recipe" ? (
           <>
-            {recipe.servings || recipe.heat_sources.length > 0 || recipe.tools.length > 0 ? (
+            {recipe.servings || recipe.tools.length > 0 ? (
               <View style={styles.environment}>
                 {recipe.servings ? (
                   <View style={styles.envRow}>
@@ -282,12 +282,6 @@ export default function RecipeDetailScreen() {
                         />
                       ))}
                     </ChipRow>
-                  </View>
-                ) : null}
-                {recipe.heat_sources.length > 0 ? (
-                  <View style={styles.envRow}>
-                    <Text style={styles.envLabel}>熱源</Text>
-                    <Text style={styles.envValue}>{recipe.heat_sources.join("・")}</Text>
                   </View>
                 ) : null}
                 {recipe.tools.length > 0 ? (

@@ -11,7 +11,6 @@ type Props = {
 };
 
 export function KitchenCard({ kitchen, selected = false, onPress }: Props) {
-  const setup = [...kitchen.heat_sources, ...kitchen.tools];
   return (
     <Pressable style={[styles.card, selected && styles.selected]} onPress={onPress}>
       <View style={styles.header}>
@@ -22,14 +21,14 @@ export function KitchenCard({ kitchen, selected = false, onPress }: Props) {
         {kitchen.servings ? <Text style={textStyles.meta}>{kitchen.servings}人分</Text> : null}
         <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
       </View>
-      {setup.length > 0 ? (
+      {kitchen.tools.length > 0 ? (
         <ChipRow>
-          {setup.map((tag) => (
+          {kitchen.tools.map((tag) => (
             <Chip key={tag} label={tag} />
           ))}
         </ChipRow>
       ) : (
-        <Text style={textStyles.meta}>熱源と調理器具を登録してください</Text>
+        <Text style={textStyles.meta}>持っている器具を登録してください</Text>
       )}
     </Pressable>
   );

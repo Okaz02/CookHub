@@ -13,7 +13,7 @@ import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { colors } from "../../theme";
 
 const MAX_KITCHENS = 5;
-const EMPTY: KitchenInput = { name: "", servings: 2, heat_sources: [], tools: [] };
+const EMPTY: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
   const { token } = useAuth();
@@ -101,20 +101,11 @@ export default function Kitchens() {
           <Text style={styles.label}>ふだん作る人数</Text>
           <ServingsStepper value={draft.servings} onChange={(servings) => setDraft((prev) => ({ ...prev, servings }))} />
 
-          <Text style={styles.label}>使える熱源</Text>
+          <Text style={styles.label}>持っている器具</Text>
           <TagInput
-            kind="heat"
-            selected={draft.heat_sources}
-            onChange={(heat_sources) => setDraft((prev) => ({ ...prev, heat_sources }))}
-            placeholder="熱源を入力"
-          />
-
-          <Text style={styles.label}>持っている調理器具</Text>
-          <TagInput
-            kind="tool"
             selected={draft.tools}
             onChange={(tools) => setDraft((prev) => ({ ...prev, tools }))}
-            placeholder="調理器具を入力"
+            placeholder="IH、フライパン、電子レンジ など"
           />
 
           {message ? <Text style={styles.error}>{message}</Text> : null}

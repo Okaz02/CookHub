@@ -1,24 +1,23 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "../../theme";
-import { getSetupTags, type SetupTagKind } from "../../lib/api-recipe";
+import { getSetupTags } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip, ChipRow } from "../ui/Chip";
 
 const SUGGESTION_LIMIT = 10;
 
 type Props = {
-  kind: SetupTagKind;
   selected: string[];
   onChange: (selected: string[]) => void;
   placeholder: string;
 };
 
 // Suggestions come from the setup_tags table; typing a new name adds it as a tag.
-export function TagInput({ kind, selected, onChange, placeholder }: Props) {
+export function TagInput({ selected, onChange, placeholder }: Props) {
   const [text, setText] = useState("");
   const typed = text.trim();
-  const known = useSuggestions(kind, typed, (q) => getSetupTags(kind, q).then((res) => res.data.map((tag) => tag.name)));
+  const known = useSuggestions("tool", typed, (q) => getSetupTags(q).then((res) => res.data.map((tag) => tag.name)));
 
   const suggestions = known.filter((tag) => !selected.includes(tag)).slice(0, SUGGESTION_LIMIT);
 

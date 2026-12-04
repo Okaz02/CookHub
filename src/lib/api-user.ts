@@ -93,7 +93,6 @@ export type Kitchen = {
     id: number;
     name: string;
     servings: number | null;
-    heat_sources: string[];
     tools: string[];
 };
 

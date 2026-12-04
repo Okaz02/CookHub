@@ -61,40 +61,38 @@ export function formatGramsDelta(value: number): string {
 
 export type SearchFilters = {
   q: string;
-  heat: string[];
   // Recipes that list tools, all of them in here; empty means no tool filter.
   tools: string[];
   servings: number | null;
 };
 
-export type SearchParams = { q?: string; heat?: string; tools?: string; servings?: string };
+export type SearchParams = { q?: string; tools?: string; servings?: string };
 
-export const EMPTY_FILTERS: SearchFilters = { q: "", heat: [], tools: [], servings: null };
+export const EMPTY_FILTERS: SearchFilters = { q: "", tools: [], servings: null };
 
-export function hasSearchCriteria({ q, heat, tools, servings }: SearchFilters): boolean {
-  return q.trim() !== "" || heat.length > 0 || tools.length > 0 || servings !== null;
+export function hasSearchCriteria({ q, tools, servings }: SearchFilters): boolean {
+  return q.trim() !== "" || tools.length > 0 || servings !== null;
 }
 
-export function countFilters({ heat, tools, servings }: SearchFilters): number {
-  return heat.length + tools.length + (servings !== null ? 1 : 0);
+export function countFilters({ tools, servings }: SearchFilters): number {
+  return tools.length + (servings !== null ? 1 : 0);
 }
 
 export function filtersFromSetup(
-  setup: { servings: number | null; heat_sources: string[]; tools: string[] },
+  setup: { servings: number | null; tools: string[] },
   q = ""
 ): SearchFilters {
-  return { q, heat: [...setup.heat_sources], tools: [...setup.tools], servings: setup.servings };
+  return { q, tools: [...setup.tools], servings: setup.servings };
 }
 
 export function hasSameSetup(a: SearchFilters, b: SearchFilters): boolean {
   const same = (x: string[], y: string[]) => x.length === y.length && x.every((item) => y.includes(item));
-  return a.servings === b.servings && same(a.heat, b.heat) && same(a.tools, b.tools);
+  return a.servings === b.servings && same(a.tools, b.tools);
 }
 
-export function filtersToParams({ q, heat, tools, servings }: SearchFilters): SearchParams {
+export function filtersToParams({ q, tools, servings }: SearchFilters): SearchParams {
   const params: SearchParams = {};
   if (q.trim()) params.q = q.trim();
-  if (heat.length > 0) params.heat = heat.join(",");
   if (tools.length > 0) params.tools = tools.join(",");
   if (servings !== null) params.servings = String(servings);
   return params;
@@ -105,14 +103,13 @@ export function filtersFromParams(params: SearchParams): SearchFilters {
   const servings = Number(params.servings);
   return {
     q: params.q ?? "",
-    heat: list(params.heat),
     tools: list(params.tools),
     servings: Number.isInteger(servings) && servings > 0 ? clampServings(servings) : null,
   };
 }
 
-export function formatSetup(recipe: { servings: number | null; heat_sources: string[]; tools: string[] }): string {
-  return [recipe.servings ? `${recipe.servings}人分` : null, ...recipe.heat_sources, ...recipe.tools]
+export function formatSetup(recipe: { servings: number | null; tools: string[] }): string {
+  return [recipe.servings ? `${recipe.servings}人分` : null, ...recipe.tools]
     .filter(Boolean)
     .join(" ・ ");
 }
@@ -138,15 +135,15 @@ export function recipesForProfile<T extends { is_fork: boolean; stars_count: num
 
 // Plain text laid out like a typical recipe posting form, for pasting into other sites.
 export function formatRecipeForSharing(
-  recipe: Pick<RecipeContent, "title" | "description" | "servings" | "heat_sources" | "tools" | "ingredients" | "steps">,
+  recipe: Pick<RecipeContent, "title" | "description" | "servings" | "tools" | "ingredients" | "steps">,
   options: { url?: string; changesCount?: number } = {}
 ): string {
   const lines = [recipe.title];
   if (recipe.description) lines.push("", recipe.description);
   lines.push("", recipe.servings ? `【材料（${recipe.servings}人分）】` : "【材料】");
   recipe.ingredients.forEach((item) => lines.push(`・${item.name}　${formatIngredientAmount(item) || "適量"}`));
-  if (recipe.heat_sources.length > 0 || recipe.tools.length > 0) {
-    lines.push("", "【使うもの】", [...recipe.heat_sources, ...recipe.tools].join("、"));
+  if (recipe.tools.length > 0) {
+    lines.push("", "【使うもの】", recipe.tools.join("、"));
   }
   lines.push("", "【作り方】");
   recipe.steps.forEach((step, index) => lines.push(`${index + 1}. ${step.body}`));

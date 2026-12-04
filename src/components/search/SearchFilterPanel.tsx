@@ -30,12 +30,8 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
         trailing={<ServingsStepper value={filters.servings} onChange={(servings) => onChange({ servings })} clearable />}
       />
 
-      <FilterGroup title="熱源" hint="選んだどれかで作れるレシピ">
-        <TagInput kind="heat" selected={filters.heat} onChange={(heat) => onChange({ heat })} placeholder="熱源を入力" />
-      </FilterGroup>
-
-      <FilterGroup title="調理器具" hint="選んだ器具だけで作れるレシピ">
-        <TagInput kind="tool" selected={filters.tools} onChange={(tools) => onChange({ tools })} placeholder="持っている器具を入力" />
+      <FilterGroup title="器具" hint="選んだ器具だけで作れるレシピ">
+        <TagInput selected={filters.tools} onChange={(tools) => onChange({ tools })} placeholder="持っている器具を入力" />
       </FilterGroup>
     </View>
   );

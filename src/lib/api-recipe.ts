@@ -95,7 +95,7 @@ export type RecipeContent = {
     description: string | null;
     thumbnail: string | null;
     servings: number | null;
-    heat_sources: string[];
+    // The equipment (器具) the recipe needs; heat sources such as IH or ガス are listed here too.
     tools: string[];
     ingredients: Ingredient[];
     steps: Step[];
@@ -116,7 +116,6 @@ export type RecipeDetail = Recipe & RecipeContent & {
 };
 
 export type FamilyNode = Recipe & {
-    heat_sources: string[];
     tools: string[];
     variant: Variant;
     tree_parent_id: RecipeId | null;
@@ -150,19 +149,17 @@ function send<T>(method: string, path: string, token: string, body?: unknown) {
 
 export const getPopularRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/popular", token);
 
-export function searchRecipes({ q, heat, tools, servings }: SearchFilters, token?: string | null) {
+export function searchRecipes({ q, tools, servings }: SearchFilters, token?: string | null) {
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
-    if (heat.length > 0) params.set("heat", heat.join(","));
     if (tools.length > 0) params.set("tools", tools.join(","));
     if (servings !== null) params.set("servings", String(servings));
     return get<Recipe[]>(`/api/recipes/search?${params.toString()}`, token);
 }
 
-export type SetupTagKind = "heat" | "tool";
-
-export const getSetupTags = (kind: SetupTagKind, q: string) =>
-    get<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ kind, q }).toString()}`);
+// Equipment names anyone has used, most used first.
+export const getSetupTags = (q: string) =>
+    get<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ q }).toString()}`);
 
 export const getIngredientSuggestions = (q: string) =>
     get<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q }).toString()}`);

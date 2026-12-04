@@ -38,11 +38,10 @@ const FIELD_LABEL: Record<string, string> = {
 
 // unit and grams read as part of the amount.
 const HIDDEN_FIELDS = new Set(["line_id", "kind", "unit", "grams"]);
-const KIND_LABEL: Record<string, string> = { heat: "熱源", tool: "調理器具" };
 
 function fieldLabel(row: DiffRow, field: string) {
-  const kind = row.to_kind ?? row.from_kind;
-  if (field === "name" && typeof kind === "string") return KIND_LABEL[kind] ?? field;
+  // Every recipe_tools row is equipment now; older 'heat' rows read the same way.
+  if (field === "name" && (row.to_kind ?? row.from_kind) !== undefined) return "器具";
   return FIELD_LABEL[field] ?? field;
 }
 

@@ -63,7 +63,6 @@ export default function Write() {
   const [description, setDescription] = useState("");
   const [thumbnail, setThumbnail] = useState<string | null>(null);
   const [servings, setServings] = useState<number | null>(2);
-  const [heatSources, setHeatSources] = useState<string[]>([]);
   const [tools, setTools] = useState<string[]>([]);
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([emptyIngredient()]);
   const [steps, setSteps] = useState<StepDraft[]>([emptyStep()]);
@@ -88,7 +87,6 @@ export default function Write() {
           setDescription(recipe.description ?? "");
           setThumbnail(recipe.thumbnail);
           setServings(recipe.servings || null);
-          setHeatSources(recipe.heat_sources);
           setTools(recipe.tools);
           setVisibility(recipe.visibility);
           setIsOwner(recipe.permissions.admin);
@@ -165,7 +163,6 @@ export default function Write() {
       description,
       thumbnail,
       servings,
-      heat_sources: heatSources,
       tools,
       ingredients: ingredients
         .filter((item) => item.name.trim())
@@ -266,10 +263,8 @@ export default function Write() {
           <Text style={styles.sectionTitle}>作る環境</Text>
           <Text style={styles.label}>何人分</Text>
           <ServingsStepper value={servings} onChange={setServings} editable size={36} />
-          <Text style={styles.label}>熱源</Text>
-          <TagInput kind="heat" selected={heatSources} onChange={setHeatSources} placeholder="熱源を入力" />
-          <Text style={styles.label}>調理器具</Text>
-          <TagInput kind="tool" selected={tools} onChange={setTools} placeholder="調理器具を入力" />
+          <Text style={styles.label}>器具</Text>
+          <TagInput selected={tools} onChange={setTools} placeholder="IH、フライパン、電子レンジ など" />
         </View>
 
         <IngredientEditor
