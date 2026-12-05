@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { TextField } from "../components/template/TextField";
+import { TextField } from "../components/ui/TextField";
 import { useRouter } from "expo-router";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";

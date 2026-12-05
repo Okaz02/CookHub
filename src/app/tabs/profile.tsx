@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { TextField } from "../../components/template/TextField";
+import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { getMyRecipes } from "../../lib/api-recipe";

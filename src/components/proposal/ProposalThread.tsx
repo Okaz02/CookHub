@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { TextField } from "../template/TextField";
+import { TextField } from "../ui/TextField";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";

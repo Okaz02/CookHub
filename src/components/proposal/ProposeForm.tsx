@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
-import { TextField } from "../template/TextField";
+import { TextField } from "../ui/TextField";
 import { colors } from "../../theme";
 import { apiErrorMessage, type ErrorMessages } from "../../lib/api";
 import type { RecipeId } from "../../lib/api-recipe";

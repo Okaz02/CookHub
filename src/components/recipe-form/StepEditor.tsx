@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { TextField } from "../template/TextField";
+import { TextField } from "../ui/TextField";
 import { colors } from "../../theme";
 import { moveItem } from "../../lib/api-recipe";
 import { emptyStep, removeLine, updateLine, type StepDraft } from "../../lib/recipe-draft";
