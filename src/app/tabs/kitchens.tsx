@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextField } from "../../components/template/TextField";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
 import { deleteKitchen, getKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
@@ -89,8 +90,7 @@ export default function Kitchens() {
           <Text style={styles.formTitle}>{editingId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
           <Text style={styles.label}>名前</Text>
-          <TextInput
-            style={styles.input}
+          <TextField
             value={draft.name}
             onChangeText={(name) => setDraft((prev) => ({ ...prev, name }))}
             placeholder="例: 自宅、実家、キャンプ"
@@ -154,15 +154,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 13,
     fontWeight: "600",
-    color: colors.onSurface,
-  },
-  input: {
-    height: 42,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
     color: colors.onSurface,
   },
   error: {

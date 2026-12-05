@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { View, Text, TextInput, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
+import { TextField } from "../components/template/TextField";
 import { useRouter } from "expo-router";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
@@ -45,18 +46,16 @@ export default function Login() {
       <Text style={styles.title}>ログイン</Text>
 
       <View style={styles.form}>
-        <TextInput
+        <TextField
           style={styles.input}
           placeholder="ユーザー名"
-          placeholderTextColor={colors.outline}
           autoCapitalize="none"
           value={username}
           onChangeText={setUsername}
         />
-        <TextInput
+        <TextField
           style={styles.input}
           placeholder="パスワード"
-          placeholderTextColor={colors.outline}
           secureTextEntry
           value={password}
           onChangeText={setPassword}
@@ -89,14 +88,11 @@ const styles = StyleSheet.create({
   form: {
     gap: 12,
   },
+  // A little larger than the default field, as the only thing on the screen.
   input: {
     height: 48,
     paddingHorizontal: 16,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
   },
   errorText: {
     color: colors.error,

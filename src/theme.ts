@@ -21,6 +21,27 @@ export const colors = {
   error: "#ba1a1a",
 };
 
+// Shared looks of form parts; TextField applies them, so screens rarely need these directly.
+export const componentStyles = {
+  input: {
+    minHeight: 42,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
+    color: colors.onSurface,
+  },
+  multiline: {
+    minHeight: 72,
+    textAlignVertical: "top",
+  },
+  inputError: {
+    borderColor: colors.error,
+  },
+} satisfies Record<string, TextStyle>;
+
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
   title: { fontSize: 22, fontWeight: "700", color: colors.onSurface },

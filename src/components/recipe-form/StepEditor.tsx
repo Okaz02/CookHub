@@ -1,35 +1,23 @@
-import { useRef, type Dispatch, type SetStateAction } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import type { Dispatch, SetStateAction } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { TextField } from "../template/TextField";
 import { colors } from "../../theme";
 import { moveItem } from "../../lib/api-recipe";
 import { emptyStep, removeLine, updateLine, type StepDraft } from "../../lib/recipe-draft";
-import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { ImageField } from "../form/ImageField";
 import { RowControls } from "../ui/RowControls";
 import { Button } from "../ui/Button";
-import { Chip, ChipRow } from "../ui/Chip";
 import { formStyles } from "./formStyles";
 
 type Props = {
   steps: StepDraft[];
   onChange: Dispatch<SetStateAction<StepDraft[]>>;
-  // Offered as chips while a step is being written, so names match the ingredient list.
-  ingredientNames: string[];
   token: string;
 };
 
-export function StepEditor({ steps, onChange, ingredientNames, token }: Props) {
-  const focused = useDelayedBlur<string>();
-  const selection = useRef<Record<string, number>>({});
+export function StepEditor({ steps, onChange, token }: Props) {
 
   const update = (key: string, patch: Partial<StepDraft>) => onChange((prev) => updateLine(prev, key, patch));
-
-  function insertName(step: StepDraft, name: string) {
-    focused.keep();
-    const at = Math.min(selection.current[step.key] ?? step.body.length, step.body.length);
-    selection.current[step.key] = at + name.length;
-    update(step.key, { body: step.body.slice(0, at) + name + step.body.slice(at) });
-  }
 
   return (
     <View style={formStyles.field}>
@@ -48,27 +36,15 @@ export function StepEditor({ steps, onChange, ingredientNames, token }: Props) {
             />
           </View>
           <View style={styles.body}>
-            <TextInput
-              style={[formStyles.input, formStyles.multiline, styles.text]}
+            <TextField
+              style={styles.text}
               multiline
               value={step.body}
               onChangeText={(text) => update(step.key, { body: text })}
-              onFocus={() => focused.focus(step.key)}
-              onBlur={focused.blur}
-              onSelectionChange={(event) => {
-                selection.current[step.key] = event.nativeEvent.selection.end;
-              }}
               placeholder="手順を入力"
             />
             <ImageField value={step.image_url} onChange={(url) => update(step.key, { image_url: url })} token={token} label="写真" width={88} />
           </View>
-          {focused.focused === step.key && ingredientNames.length > 0 ? (
-            <ChipRow style={styles.chips}>
-              {ingredientNames.map((name) => (
-                <Chip key={name} label={name} onPress={() => insertName(step, name)} />
-              ))}
-            </ChipRow>
-          ) : null}
         </View>
       ))}
       <Button label="手順を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, emptyStep()])} />
@@ -108,8 +84,5 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
-  },
-  chips: {
-    marginTop: 8,
   },
 });

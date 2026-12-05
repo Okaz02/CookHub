@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { StyleSheet, Text, TextInput } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import { TextField } from "../template/TextField";
 import { colors } from "../../theme";
 import { apiErrorMessage, type ErrorMessages } from "../../lib/api";
 import type { RecipeId } from "../../lib/api-recipe";
@@ -47,9 +48,8 @@ export function ProposeForm({ recipeId, parent, token }: Props) {
       <Text style={styles.hint}>
         このアレンジで変えたところを{parent.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
       </Text>
-      <TextInput style={styles.input} value={title} onChangeText={setTitle} placeholder="何を変えましたか？" />
-      <TextInput
-        style={[styles.input, styles.multiline]}
+      <TextField value={title} onChangeText={setTitle} placeholder="何を変えましたか？" />
+      <TextField
         value={content}
         onChangeText={setContent}
         placeholder="なぜ変えましたか？（任意）"
@@ -66,20 +66,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: colors.onSurfaceVariant,
-  },
-  input: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
-  },
-  multiline: {
-    minHeight: 72,
-    textAlignVertical: "top",
   },
   button: {
     alignSelf: "flex-start",

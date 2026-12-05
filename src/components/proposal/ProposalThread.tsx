@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { TextField } from "../template/TextField";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
@@ -78,12 +79,10 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
       )}
       {canComment ? (
         <>
-          <TextInput
-            style={[styles.input, styles.multiline]}
+          <TextField
             value={body}
             onChangeText={setBody}
             placeholder="例）砂糖はそのままにしてくれたら取り込みます"
-            placeholderTextColor={colors.outline}
             multiline
           />
           <Button label="コメントする" onPress={handleSend} loading={isSending} disabled={!body.trim()} style={styles.button} />
@@ -133,20 +132,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 13,
     color: colors.mutedForest,
-  },
-  input: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
-  },
-  multiline: {
-    minHeight: 64,
-    textAlignVertical: "top",
   },
   button: {
     alignSelf: "flex-start",

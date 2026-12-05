@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextField } from "../../../components/template/TextField";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../theme";
@@ -25,6 +26,7 @@ import { StepEditor } from "../../../components/recipe-form/StepEditor";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { IngredientEditor } from "../../../components/recipe-form/IngredientEditor";
 import { parseAmountText } from "../../../lib/units";
+
 import {
   amountText,
   emptyIngredient,
@@ -116,10 +118,6 @@ export default function Write() {
     setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
   }
 
-  const ingredientNames = useMemo(
-    () => [...new Set(ingredients.map((item) => item.name.trim()).filter(Boolean))],
-    [ingredients]
-  );
 
   async function handleSubmit() {
     if (!token) {
@@ -194,8 +192,8 @@ export default function Write() {
               <Text style={styles.label}>
                 タイトル <Text style={styles.required}>*</Text>
               </Text>
-              <TextInput
-                style={[styles.input, titleMissing && !title.trim() && styles.inputError]}
+              <TextField
+                error={titleMissing && !title.trim()}
                 value={title}
                 onChangeText={setTitle}
                 placeholder="例: 我が家の煮込みハンバーグ"
@@ -204,8 +202,7 @@ export default function Write() {
             </View>
             <View style={styles.field}>
               <Text style={styles.label}>説明</Text>
-              <TextInput
-                style={[styles.input, styles.multiline]}
+              <TextField
                 multiline
                 value={description}
                 onChangeText={setDescription}
@@ -230,15 +227,14 @@ export default function Write() {
           onKnownNames={rememberKnownNames}
         />
 
-        <StepEditor steps={steps} onChange={setSteps} ingredientNames={ingredientNames} token={token} />
+        <StepEditor steps={steps} onChange={setSteps} token={token} />
 
         <View style={styles.field}>
           <Text style={styles.label}>変更メモ</Text>
-          <TextInput
-            style={styles.input}
+          <TextField
             value={commitMessage}
             onChangeText={setCommitMessage}
-            placeholder={editingRecipeId ? "例: 砂糖を減らした → 甘さがちょうどよくなった" : "例: はじめて投稿"}
+            placeholder="手順を修正"
           />
         </View>
 
@@ -286,9 +282,6 @@ const styles = StyleSheet.create({
     color: colors.error,
     textAlign: "center",
   },
-  inputError: {
-    borderColor: colors.error,
-  },
   fieldError: {
     fontSize: 12,
     color: colors.error,
@@ -308,20 +301,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
     color: colors.roastedBean,
-  },
-  input: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
-  },
-  multiline: {
-    minHeight: 72,
-    textAlignVertical: "top",
   },
   environment: {
     gap: 10,

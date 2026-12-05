@@ -20,20 +20,6 @@ export const formStyles = StyleSheet.create({
     fontWeight: "700",
     color: colors.roastedBean,
   },
-  input: {
-    minHeight: 42,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
-  },
-  multiline: {
-    minHeight: 72,
-    textAlignVertical: "top",
-  },
   panel: {
     gap: 10,
     padding: 14,
