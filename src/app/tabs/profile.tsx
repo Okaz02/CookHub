@@ -4,8 +4,8 @@ import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { getMyRecipes } from "../../lib/api-recipe";
-import { getMyPullRequests, getReceivedPullRequests } from "../../lib/api-pull-request";
-import { getUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
+import { fetchMyPullRequests, fetchReceivedPullRequests } from "../../lib/api-pull-request";
+import { fetchUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
 import { ProfileStatList } from "../../components/user/ProfileStatList";
@@ -33,10 +33,10 @@ export default function Profile() {
       token && account
         ? () =>
             Promise.all([
-              getUserProfile(account.username, token).then((res) => res.data),
+              fetchUserProfile(account.username, token).then((res) => res.data),
               getMyRecipes(token).then((res) => res.data),
-              getReceivedPullRequests(token).then((res) => res.data),
-              getMyPullRequests(token).then((res) => res.data),
+              fetchReceivedPullRequests(token).then((res) => res.data),
+              fetchMyPullRequests(token).then((res) => res.data),
             ]).then(([profile, recipes, received, sent]) => ({
               profile,
               recipes,

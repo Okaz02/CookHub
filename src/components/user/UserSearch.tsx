@@ -5,7 +5,7 @@ import { colors } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { Chip, ChipRow } from "../ui/Chip";
 import { useAuth } from "../../context/AuthContext";
-import { getFollowing, searchUsers, type UserSummary } from "../../lib/api-user";
+import { fetchFollowedUsers, searchUsers, type UserSummary } from "../../lib/api-user";
 
 const SUGGESTION_LIMIT = 8;
 const DEBOUNCE_MS = 250;
@@ -27,7 +27,7 @@ export function UserSearch({ excludeIds, onPick, placeholder }: Props) {
   useEffect(() => {
     if (!account) return;
     let cancelled = false;
-    getFollowing(account.username)
+    fetchFollowedUsers(account.username)
       .then((res) => !cancelled && setFollowing(res.data))
       .catch(() => {});
     return () => {

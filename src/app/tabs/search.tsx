@@ -10,7 +10,7 @@ import {
   type SearchFilters,
   type SearchParams,
 } from "../../lib/api-recipe";
-import { getKitchens, type Kitchen } from "../../lib/api-user";
+import { fetchMyKitchens, type Kitchen } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { useRecipeSearch } from "../../hooks/useRecipeSearch";
@@ -30,7 +30,7 @@ function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFi
   const [showFilters, setShowFilters] = useState(openFilters || countFilters(initial) > 0);
   const search = useRecipeSearch(filters, token);
 
-  const fetchKitchens = useMemo(() => (token ? () => getKitchens(token).then((res) => res.data) : null), [token]);
+  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((res) => res.data) : null), [token]);
   const { data: kitchens } = useFocusedRequest(fetchKitchens);
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
 

@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../../context/AuthContext";
-import { getUserProfile, getUserRecipes, setFollowing } from "../../../../lib/api-user";
+import { fetchUserProfile, fetchUserRecipes, followOrUnfollowUser } from "../../../../lib/api-user";
 import { apiErrorMessage } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
@@ -21,8 +21,8 @@ export default function UserPage() {
   const fetchUser = useCallback(
     () =>
       Promise.all([
-        getUserProfile(username, token).then((res) => res.data),
-        getUserRecipes(username, token).then((res) => res.data),
+        fetchUserProfile(username, token).then((res) => res.data),
+        fetchUserRecipes(username, token).then((res) => res.data),
       ]).then(([profile, recipes]) => ({ profile, recipes })),
     [username, token]
   );
@@ -37,7 +37,7 @@ export default function UserPage() {
     const following = !data.profile.followed_by_viewer;
     setIsFollowBusy(true);
     try {
-      await setFollowing(username, following, token);
+      await followOrUnfollowUser(username, following, token);
       setData(
         (prev) =>
           prev && {

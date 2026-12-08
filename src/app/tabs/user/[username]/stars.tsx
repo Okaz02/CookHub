@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../../../context/AuthContext";
 import { getMyRecipes, recipesForProfile } from "../../../../lib/api-recipe";
-import { getUserRecipes } from "../../../../lib/api-user";
+import { fetchUserRecipes } from "../../../../lib/api-user";
 import { ListScreen } from "../../../../components/user/ListScreen";
 import { RecipeList } from "../../../../components/recipe/RecipeList";
 
@@ -12,7 +12,7 @@ export default function Stars() {
   const { token, account } = useAuth();
   const isSelf = !!token && account?.username === username;
   const fetcher = useCallback(
-    () => (isSelf ? getMyRecipes(token!) : getUserRecipes(username, token)).then((res) => res.data),
+    () => (isSelf ? getMyRecipes(token!) : fetchUserRecipes(username, token)).then((res) => res.data),
     [isSelf, username, token]
   );
   return (

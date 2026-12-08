@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { TextField } from "../../components/ui/TextField";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
-import { deleteKitchen, getKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
+import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
 import { ApiError } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
@@ -17,7 +17,7 @@ const EMPTY: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
   const { token } = useAuth();
-  const fetchKitchens = useMemo(() => (token ? () => getKitchens(token).then((res) => res.data) : null), [token]);
+  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((res) => res.data) : null), [token]);
   const { data, isLoading, setData } = useFocusedRequest(fetchKitchens);
   const kitchens = data ?? [];
 

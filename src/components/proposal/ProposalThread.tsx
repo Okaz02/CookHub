@@ -4,16 +4,16 @@ import { TextField } from "../ui/TextField";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
-import { createComment, getComments, type Comment } from "../../lib/api-pull-request";
+import { postPullRequestComment, fetchPullRequestComments, type PullRequestComment } from "../../lib/api-pull-request";
 import type { Commit } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
 
-type Entry = { kind: "comment"; at: string; comment: Comment } | { kind: "update"; at: string; commit: Commit };
+type Entry = { kind: "comment"; at: string; comment: PullRequestComment } | { kind: "update"; at: string; commit: Commit };
 
 // Comments and the proposer's later edits in time order, so "change this part" and the change read together.
-function timeline(comments: Comment[], updates: Commit[]): Entry[] {
+function timeline(comments: PullRequestComment[], updates: Commit[]): Entry[] {
   return [
     ...comments.map((comment): Entry => ({ kind: "comment", at: comment.created_at, comment })),
     ...updates.map((commit): Entry => ({ kind: "update", at: commit.date, commit })),
@@ -33,7 +33,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
   const [message, setMessage] = useState("");
 
   const load = useCallback(() => {
-    getComments(pullRequestId, token)
+    fetchPullRequestComments(pullRequestId, token)
       .then((res) => setEntries(timeline(res.data.comments, res.data.updates)))
       .catch(() => setMessage("やり取りを読み込めませんでした。"));
   }, [pullRequestId, token]);
@@ -45,7 +45,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
     setIsSending(true);
     setMessage("");
     try {
-      await createComment(pullRequestId, body.trim(), token);
+      await postPullRequestComment(pullRequestId, body.trim(), token);
       setBody("");
       load();
     } catch {

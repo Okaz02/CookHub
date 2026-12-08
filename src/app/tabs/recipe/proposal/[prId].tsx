@@ -8,7 +8,7 @@ import { useAuth } from "../../../../context/AuthContext";
 import { apiErrorMessage, httpStatusOfError, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { formatCommitDate } from "../../../../lib/api-recipe";
-import { closePullRequest, getPullRequest, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
+import { closePullRequest, fetchPullRequestDetail, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesView";
 import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
@@ -31,7 +31,7 @@ export default function ProposalDetail() {
   const { token } = useAuth();
 
   const fetchPullRequest = useCallback(
-    () => getPullRequest(pullRequestId, token).then((res) => res.data),
+    () => fetchPullRequestDetail(pullRequestId, token).then((res) => res.data),
     [pullRequestId, token]
   );
   const { data: pullRequest, error, isLoading, reload } = useFocusedRequest(fetchPullRequest);

@@ -23,70 +23,70 @@ export type UserSummary = {
 
 export type UserProfile = UserStats & UserSummary & { bio: string | null };
 
-type Ok<T> = { ok: boolean; data: T };
+type ApiOkResponse<T> = { ok: boolean; data: T };
 
-const userPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
+const userApiPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
 
-export function getUserProfile(username: string, token?: string | null) {
-    return sendApiRequest<Ok<UserProfile>>(userPath(username), { method: "GET", headers: bearerAuthHeaders(token) });
+export function fetchUserProfile(username: string, token?: string | null) {
+    return sendApiRequest<ApiOkResponse<UserProfile>>(userApiPath(username), { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function searchUsers(query: string) {
-    return sendApiRequest<Ok<UserSummary[]>>(
+    return sendApiRequest<ApiOkResponse<UserSummary[]>>(
         `/api/users?q=${encodeURIComponent(query)}`,
         { method: "GET" }
     );
 }
 
-export function getUserRecipes(username: string, token?: string | null) {
-    return sendApiRequest<Ok<Recipe[]>>(`${userPath(username)}/recipes`, { method: "GET", headers: bearerAuthHeaders(token) });
+export function fetchUserRecipes(username: string, token?: string | null) {
+    return sendApiRequest<ApiOkResponse<Recipe[]>>(`${userApiPath(username)}/recipes`, { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
-export function setFollowing(username: string, following: boolean, token: string) {
-    return sendApiRequest<Ok<{ following: boolean }>>(`${userPath(username)}/follow`, {
-        method: following ? "POST" : "DELETE",
+export function followOrUnfollowUser(username: string, shouldFollow: boolean, token: string) {
+    return sendApiRequest<ApiOkResponse<{ following: boolean }>>(`${userApiPath(username)}/follow`, {
+        method: shouldFollow ? "POST" : "DELETE",
         headers: bearerAuthHeaders(token),
     });
 }
 
-export function getFollowers(username: string) {
-    return sendApiRequest<Ok<UserSummary[]>>(`${userPath(username)}/followers`, { method: "GET" });
+export function fetchFollowers(username: string) {
+    return sendApiRequest<ApiOkResponse<UserSummary[]>>(`${userApiPath(username)}/followers`, { method: "GET" });
 }
 
-export function getFollowing(username: string) {
-    return sendApiRequest<Ok<UserSummary[]>>(`${userPath(username)}/following`, { method: "GET" });
+export function fetchFollowedUsers(username: string) {
+    return sendApiRequest<ApiOkResponse<UserSummary[]>>(`${userApiPath(username)}/following`, { method: "GET" });
 }
 
-export function updateProfile(fields: { avatar_url?: string | null; bio?: string | null }, token: string) {
-    return sendApiRequest<Ok<Account>>("/api/users/me", {
+export function updateProfile(profileChanges: { avatar_url?: string | null; bio?: string | null }, token: string) {
+    return sendApiRequest<ApiOkResponse<Account>>("/api/users/me", {
         method: "PATCH",
         headers: bearerAuthHeaders(token),
-        body: JSON.stringify(fields),
+        body: JSON.stringify(profileChanges),
     });
 }
 
-export async function uploadImage(uri: string, token: string): Promise<string> {
-    const image = await (await fetch(uri)).blob();
+export async function uploadImage(localImageUri: string, token: string): Promise<string> {
+    const imageBlob = await (await fetch(localImageUri)).blob();
     let response: Response;
     try {
         response = await fetch(`${API_BASE_URL}/api/uploads/images`, {
             method: "POST",
             credentials: usesCookieSession ? "include" : "omit",
             headers: {
-                "Content-Type": image.type || "application/octet-stream",
+                "Content-Type": imageBlob.type || "application/octet-stream",
                 ...(usesCookieSession ? { "X-CookHub-Client": "web" } : {}),
                 ...bearerAuthHeaders(token),
             },
-            body: image,
+            body: imageBlob,
         });
     } catch {
         throw new ApiError(0, "サーバーに接続できませんでした。");
     }
-    const body = await response.json().catch(() => null);
+    const parsedResponseBody = await response.json().catch(() => null);
     if (!response.ok) {
-        throw new ApiError(response.status, body?.error ?? "画像のアップロードに失敗しました。");
+        throw new ApiError(response.status, parsedResponseBody?.error ?? "画像のアップロードに失敗しました。");
     }
-    return body.data.url;
+    return parsedResponseBody.data.url;
 }
 
 export type Kitchen = {
@@ -98,19 +98,19 @@ export type Kitchen = {
 
 export type KitchenInput = Omit<Kitchen, "id">;
 
-export function getKitchens(token: string) {
-    return sendApiRequest<Ok<Kitchen[]>>("/api/users/me/kitchens", { method: "GET", headers: bearerAuthHeaders(token) });
+export function fetchMyKitchens(token: string) {
+    return sendApiRequest<ApiOkResponse<Kitchen[]>>("/api/users/me/kitchens", { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function saveKitchen(kitchen: KitchenInput & { id?: number }, token: string) {
-    const { id, ...body } = kitchen;
-    return sendApiRequest<Ok<Kitchen>>(id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", {
+    const { id, ...kitchenFields } = kitchen;
+    return sendApiRequest<ApiOkResponse<Kitchen>>(id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", {
         method: id ? "PUT" : "POST",
         headers: bearerAuthHeaders(token),
-        body: JSON.stringify(body),
+        body: JSON.stringify(kitchenFields),
     });
 }
 
-export function deleteKitchen(id: number, token: string) {
-    return sendApiRequest<Ok<{ id: number }>>(`/api/users/me/kitchens/${id}`, { method: "DELETE", headers: bearerAuthHeaders(token) });
+export function deleteKitchen(kitchenId: number, token: string) {
+    return sendApiRequest<ApiOkResponse<{ id: number }>>(`/api/users/me/kitchens/${kitchenId}`, { method: "DELETE", headers: bearerAuthHeaders(token) });
 }
