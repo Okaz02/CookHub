@@ -11,13 +11,13 @@ import { formStyles } from "./formStyles";
 
 type Props = {
   steps: StepDraft[];
-  onChange: Dispatch<SetStateAction<StepDraft[]>>;
+  onChangeSteps: Dispatch<SetStateAction<StepDraft[]>>;
   token: string;
 };
 
-export function StepEditor({ steps, onChange, token }: Props) {
+export function StepEditor({ steps, onChangeSteps, token }: Props) {
 
-  const update = (key: string, patch: Partial<StepDraft>) => onChange((prev) => updateLine(prev, key, patch));
+  const updateStep = (key: string, changes: Partial<StepDraft>) => onChangeSteps((previousSteps) => updateLine(previousSteps, key, changes));
 
   return (
     <View style={formStyles.field}>
@@ -31,8 +31,8 @@ export function StepEditor({ steps, onChange, token }: Props) {
             <RowControls
               rowIndex={index}
               rowCount={steps.length}
-              onMove={(offset) => onChange((prev) => moveItem(prev, index, offset))}
-              onRemove={() => onChange((prev) => removeLine(prev, step.key, createEmptyStepDraft))}
+              onMove={(offset) => onChangeSteps((previousSteps) => moveItem(previousSteps, index, offset))}
+              onRemove={() => onChangeSteps((previousSteps) => removeLine(previousSteps, step.key, createEmptyStepDraft))}
             />
           </View>
           <View style={styles.body}>
@@ -40,14 +40,14 @@ export function StepEditor({ steps, onChange, token }: Props) {
               style={styles.text}
               multiline
               value={step.body}
-              onChangeText={(text) => update(step.key, { body: text })}
+              onChangeText={(stepBody) => updateStep(step.key, { body: stepBody })}
               placeholder="手順を入力"
             />
-            <ImageField imageUrl={step.image_url} onChangeImageUrl={(url) => update(step.key, { image_url: url })} token={token} label="写真" width={88} />
+            <ImageField imageUrl={step.image_url} onChangeImageUrl={(imageUrl) => updateStep(step.key, { image_url: imageUrl })} token={token} label="写真" width={88} />
           </View>
         </View>
       ))}
-      <Button label="手順を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, createEmptyStepDraft()])} />
+      <Button label="手順を追加" icon="add" variant="dashed" onPress={() => onChangeSteps((previousSteps) => [...previousSteps, createEmptyStepDraft()])} />
     </View>
   );
 }

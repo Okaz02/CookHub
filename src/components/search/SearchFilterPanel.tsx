@@ -8,13 +8,13 @@ import { TagInput } from "../form/TagInput";
 
 type Props = {
   filters: SearchFilters;
-  onChange: (patch: Partial<SearchFilters>) => void;
+  onChangeFilters: (filterChanges: Partial<SearchFilters>) => void;
   onClear: () => void;
   // Shown instead of the default title when the conditions match a kitchen.
   kitchenName?: string | null;
 };
 
-export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: Props) {
+export function SearchFilterPanel({ filters, onChangeFilters, onClear, kitchenName }: Props) {
   return (
     <View style={styles.panel}>
       <View style={styles.header}>
@@ -27,11 +27,11 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
       <FilterGroup
         title="人数"
         hint="その人数のレシピだけ"
-        trailing={<ServingsStepper servings={filters.servings} onChangeServings={(servings) => onChange({ servings })} isClearable />}
+        trailing={<ServingsStepper servings={filters.servings} onChangeServings={(servings) => onChangeFilters({ servings })} isClearable />}
       />
 
       <FilterGroup title="器具" hint="選んだ器具だけで作れるレシピ">
-        <TagInput selectedTags={filters.tools} onChangeTags={(tools) => onChange({ tools })} placeholder="持っている器具を入力" />
+        <TagInput selectedTags={filters.tools} onChangeTags={(tools) => onChangeFilters({ tools })} placeholder="持っている器具を入力" />
       </FilterGroup>
     </View>
   );

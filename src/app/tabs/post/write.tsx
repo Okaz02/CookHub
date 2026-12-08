@@ -222,12 +222,12 @@ export default function Write() {
 
         <IngredientEditor
           ingredients={ingredients}
-          onChange={setIngredients}
+          onChangeIngredients={setIngredients}
           knownNames={knownNames}
-          onKnownNames={rememberKnownNames}
+          onFindKnownNames={rememberKnownNames}
         />
 
-        <StepEditor steps={steps} onChange={setSteps} token={token} />
+        <StepEditor steps={steps} onChangeSteps={setSteps} token={token} />
 
         <View style={styles.field}>
           <Text style={styles.label}>変更メモ</Text>

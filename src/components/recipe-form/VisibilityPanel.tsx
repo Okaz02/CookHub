@@ -26,7 +26,7 @@ export function VisibilityPanel({ owner, visibility, onChangeVisibility, members
           <Text style={formStyles.label}>{isPublic ? "公開" : "非公開"}</Text>
           <Text style={formStyles.hint}>{isPublic ? "だれでも見られます。" : "自分と、ここにいる人だけが見られます。"}</Text>
         </View>
-        <Switch value={isPublic} onValueChange={(on) => onChangeVisibility(on ? "public" : "private")} />
+        <Switch value={isPublic} onValueChange={(shouldBePublic) => onChangeVisibility(shouldBePublic ? "public" : "private")} />
       </View>
       <MemberAccess
         owner={owner}
@@ -34,11 +34,11 @@ export function VisibilityPanel({ owner, visibility, onChangeVisibility, members
         visibility={visibility}
         currentUserId={owner?.user_id ?? null}
         canManage
-        onAdd={(user, role) => onChangeMembers((prev) => [...prev, { ...user, avatar_url: user.avatar_url ?? null, role }])}
+        onAdd={(user, role) => onChangeMembers((previousMembers) => [...previousMembers, { ...user, avatar_url: user.avatar_url ?? null, role }])}
         onChangeRole={(member, role) =>
-          onChangeMembers((prev) => prev.map((item) => (item.user_id === member.user_id ? { ...item, role } : item)))
+          onChangeMembers((previousMembers) => previousMembers.map((existingMember) => (existingMember.user_id === member.user_id ? { ...existingMember, role } : existingMember)))
         }
-        onRemove={(member) => onChangeMembers((prev) => prev.filter((item) => item.user_id !== member.user_id))}
+        onRemove={(member) => onChangeMembers((previousMembers) => previousMembers.filter((existingMember) => existingMember.user_id !== member.user_id))}
       />
     </View>
   );

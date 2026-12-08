@@ -9,65 +9,65 @@ import { RowControls } from "../ui/RowControls";
 import { Button } from "../ui/Button";
 import { formStyles } from "./formStyles";
 
-type Field = { key: string; field: "name" | "amount" };
+type FocusedIngredientField = { key: string; field: "name" | "amount" };
 
 type Props = {
   ingredients: IngredientDraft[];
-  onChange: Dispatch<SetStateAction<IngredientDraft[]>>;
+  onChangeIngredients: Dispatch<SetStateAction<IngredientDraft[]>>;
   // Names found in the food table, marked in the list and the suggestions.
   knownNames: Set<string>;
-  onKnownNames: (names: string[]) => void;
+  onFindKnownNames: (names: string[]) => void;
 };
 
-export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNames }: Props) {
-  const focused = useDelayedBlur<Field>();
-  const update = (key: string, patch: Partial<IngredientDraft>) => onChange((prev) => updateLine(prev, key, patch));
-  const isOpen = (key: string, field: Field["field"]) => focused.focusedField?.key === key && focused.focusedField.field === field;
+export function IngredientEditor({ ingredients, onChangeIngredients, knownNames, onFindKnownNames }: Props) {
+  const ingredientFocus = useDelayedBlur<FocusedIngredientField>();
+  const updateIngredient = (key: string, changes: Partial<IngredientDraft>) => onChangeIngredients((previousIngredients) => updateLine(previousIngredients, key, changes));
+  const isFieldFocused = (key: string, field: FocusedIngredientField["field"]) => ingredientFocus.focusedField?.key === key && ingredientFocus.focusedField.field === field;
 
   return (
     <View style={formStyles.field}>
       <Text style={formStyles.sectionTitle}>材料</Text>
       <Text style={formStyles.hint}>印の付いた材料は、gと大さじの換算や塩分・糖質の計算に使われます。</Text>
-      {ingredients.map((item, index) => (
-        <View key={item.key} style={styles.ingredient}>
+      {ingredients.map((ingredient, index) => (
+        <View key={ingredient.key} style={styles.ingredient}>
           <View style={styles.row}>
             {/* Each field keeps its suggestions under it, within its own width. */}
             <View style={styles.nameColumn}>
               <IngredientNameInput
-                value={item.name}
-                isRegistered={knownNames.has(item.name.trim())}
-                isActive={isOpen(item.key, "name")}
-                onChangeText={(name) => update(item.key, { name })}
-                onFocus={() => focused.focusField({ key: item.key, field: "name" })}
-                onBlur={focused.blurAfterDelay}
+                value={ingredient.name}
+                isRegistered={knownNames.has(ingredient.name.trim())}
+                isActive={isFieldFocused(ingredient.key, "name")}
+                onChangeText={(name) => updateIngredient(ingredient.key, { name })}
+                onFocus={() => ingredientFocus.focusField({ key: ingredient.key, field: "name" })}
+                onBlur={ingredientFocus.blurAfterDelay}
               />
-              {isOpen(item.key, "name") ? (
+              {isFieldFocused(ingredient.key, "name") ? (
                 <IngredientSuggestions
-                  name={item.name}
+                  name={ingredient.name}
                   registeredNames={knownNames}
-                  onLoad={onKnownNames}
+                  onLoad={onFindKnownNames}
                   onPick={(name) => {
-                    update(item.key, { name });
-                    focused.clearFocusNow();
+                    updateIngredient(ingredient.key, { name });
+                    ingredientFocus.clearFocusNow();
                   }}
                 />
               ) : null}
             </View>
             <View style={styles.amountColumn}>
               <AmountInput
-                value={item.amount}
-                isActive={isOpen(item.key, "amount")}
-                onChangeText={(amount) => update(item.key, { amount })}
-                onFocus={() => focused.focusField({ key: item.key, field: "amount" })}
-                onBlur={focused.blurAfterDelay}
+                value={ingredient.amount}
+                isActive={isFieldFocused(ingredient.key, "amount")}
+                onChangeText={(amount) => updateIngredient(ingredient.key, { amount })}
+                onFocus={() => ingredientFocus.focusField({ key: ingredient.key, field: "amount" })}
+                onBlur={ingredientFocus.blurAfterDelay}
               />
-              {isOpen(item.key, "amount") ? (
+              {isFieldFocused(ingredient.key, "amount") ? (
                 <UnitChips
-                  amountText={item.amount}
-                  onExpand={focused.cancelPendingBlur}
+                  amountText={ingredient.amount}
+                  onExpand={ingredientFocus.cancelPendingBlur}
                   onChangeAmountText={(amount) => {
-                    update(item.key, { amount });
-                    focused.clearFocusNow();
+                    updateIngredient(ingredient.key, { amount });
+                    ingredientFocus.clearFocusNow();
                   }}
                 />
               ) : null}
@@ -75,13 +75,13 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
             <RowControls
               rowIndex={index}
               rowCount={ingredients.length}
-              onMove={(offset) => onChange((prev) => moveItem(prev, index, offset))}
-              onRemove={() => onChange((prev) => removeLine(prev, item.key, createEmptyIngredientDraft))}
+              onMove={(offset) => onChangeIngredients((previousIngredients) => moveItem(previousIngredients, index, offset))}
+              onRemove={() => onChangeIngredients((previousIngredients) => removeLine(previousIngredients, ingredient.key, createEmptyIngredientDraft))}
             />
           </View>
         </View>
       ))}
-      <Button label="材料を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, createEmptyIngredientDraft()])} />
+      <Button label="材料を追加" icon="add" variant="dashed" onPress={() => onChangeIngredients((previousIngredients) => [...previousIngredients, createEmptyIngredientDraft()])} />
     </View>
   );
 }

@@ -50,20 +50,20 @@ function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFi
   return (
     <View style={styles.screen}>
       <SearchBar
-        query={filters.searchText}
-        onChangeQuery={(q) => update({ searchText: q })}
+        searchText={filters.searchText}
+        onChangeSearchText={(q) => update({ searchText: q })}
         kitchens={token ? kitchens : null}
         activeKitchenId={activeKitchen?.id ?? null}
         onSelectKitchen={selectKitchen}
-        filterCount={countActiveSetupFilters(filters)}
-        filtersOpen={showFilters}
+        activeFilterCount={countActiveSetupFilters(filters)}
+        isFilterPanelOpen={showFilters}
         onPressFilters={() => setShowFilters((visible) => !visible)}
         autoFocus={!search.isSearchActive}
       />
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
         {showFilters ? (
-          <SearchFilterPanel filters={filters} onChange={update} onClear={clearFilters} kitchenName={activeKitchen?.name} />
+          <SearchFilterPanel filters={filters} onChangeFilters={update} onClear={clearFilters} kitchenName={activeKitchen?.name} />
         ) : null}
         <SearchResults {...search} />
       </ScrollView>
