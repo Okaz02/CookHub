@@ -6,9 +6,9 @@ import { UserList } from "../../../../components/user/UserList";
 
 export default function Following() {
   const { username } = useLocalSearchParams<{ username: string }>();
-  const fetcher = useCallback(() => fetchFollowedUsers(username).then((apiResponse) => apiResponse.data), [username]);
+  const fetchFollowedUserList = useCallback(() => fetchFollowedUsers(username).then((apiResponse) => apiResponse.data), [username]);
   return (
-    <ListScreen title={`${username}さんがフォロー中`} fetchList={fetcher}>
+    <ListScreen title={`${username}さんがフォロー中`} fetchList={fetchFollowedUserList}>
       {(users) => <UserList users={users} emptyMessage="まだだれもフォローしていません" />}
     </ListScreen>
   );

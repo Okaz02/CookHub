@@ -61,7 +61,7 @@ export default function Login() {
 
       <Button label="ログイン" size="large" onPress={handleLogin} isLoading={isSubmitting} />
 
-      <Button label="アカウントをお持ちでない方はこちら" variant="text" onPress={() => router.push("/sign-in")} />
+      <Button label="アカウントをお持ちでない方はこちら" variant="text" onPress={() => router.push("/sign-up")} />
     </View>
   );
 }

@@ -17,7 +17,7 @@ const SIGN_UP_ERRORS: ErrorMessagesByHttpStatus = {
   default: "登録に失敗しました。時間をおいて再度お試しください。",
 };
 
-export default function SignIn() {
+export default function SignUp() {
   const router = useRouter();
   const { signUp } = useAuth();
   const {
@@ -30,7 +30,7 @@ export default function SignIn() {
     defaultValues: { username: "", email: "", password: "" },
   });
 
-  const handleSignIn = handleSubmit(async ({ username, email, password }) => {
+  const handleSignUp = handleSubmit(async ({ username, email, password }) => {
     try {
       await signUp(username, email, password);
       router.replace("/tabs");
@@ -69,7 +69,7 @@ export default function SignIn() {
       </View>
 
 
-      <Button label="登録する" size="large" onPress={handleSignIn} isLoading={isSubmitting} />
+      <Button label="登録する" size="large" onPress={handleSignUp} isLoading={isSubmitting} />
 
       <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.push("/login")} />
     </View>

@@ -22,29 +22,29 @@ export default function Home() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const fetchHome = useCallback(
+  const fetchHomeSections = useCallback(
     () =>
       Promise.all([
         token ? fetchFeedEvents(token).then((apiResponse) => apiResponse.data) : Promise.resolve<FeedEvent[]>([]),
         fetchActiveRecipes(token).then((apiResponse) => apiResponse.data),
         fetchPopularRecipes(token).then((apiResponse) => apiResponse.data),
-      ]).then(([feed, active, popular]) => ({ feed, active, popular })),
+      ]).then(([feedEvents, activeRecipes, popularRecipes]) => ({ feedEvents, activeRecipes, popularRecipes })),
     [token]
   );
-  const { data, isLoading } = useFocusedRequest(fetchHome);
+  const { data: homeSections, isLoading } = useFocusedRequest(fetchHomeSections);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <SearchBar onPressInput={() => router.push("/tabs/search")} />
 
-      {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
+      {isLoading && !homeSections ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
-      {data ? (
+      {homeSections ? (
         <>
           <View style={styles.section}>
             <Text style={textStyles.heading}>フォロー中の動き</Text>
-            {data.feed.map((event) => {
-              const message = userWrittenFeedMessage(event.message);
+            {homeSections.feedEvents.map((event) => {
+              const userMessage = userWrittenFeedMessage(event.message);
               return (
                 <Pressable key={event.id} style={styles.event} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}>
                   <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)}>
@@ -57,22 +57,22 @@ export default function Home() {
                     <Text style={textStyles.itemTitle} numberOfLines={2}>
                       {event.recipe.title}
                     </Text>
-                    {message ? (
+                    {userMessage ? (
                       <Text style={styles.eventMessage} numberOfLines={2}>
-                        {message}
+                        {userMessage}
                       </Text>
                     ) : null}
                   </View>
                 </Pressable>
               );
             })}
-            {data.feed.length === 0 ? (
+            {homeSections.feedEvents.length === 0 ? (
               <EmptyState icon="group" title="まだ動きはありません" body="気になる作者をフォローすると、ここに更新が届きます" />
             ) : null}
           </View>
 
-          <RecipeCarousel title="いま改良が進んでいるレシピ" recipes={data.active} emptyMessage="まだ改良中のレシピがありません" />
-          <RecipeCarousel title="人気のレシピ" recipes={data.popular} emptyMessage="まだ公開されたレシピがありません" />
+          <RecipeCarousel title="いま改良が進んでいるレシピ" recipes={homeSections.activeRecipes} emptyMessage="まだ改良中のレシピがありません" />
+          <RecipeCarousel title="人気のレシピ" recipes={homeSections.popularRecipes} emptyMessage="まだ公開されたレシピがありません" />
         </>
       ) : null}
     </ScrollView>

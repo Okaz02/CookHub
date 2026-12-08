@@ -4,7 +4,7 @@ import { colors } from "../theme";
 
 // Replaces the browser's black focus ring with the theme color, on the input
 // itself or on the bordered box that wraps it.
-const focusStyle = `
+const FOCUS_RING_CSS = `
 input:focus, textarea:focus {
   outline: none;
   border-color: ${colors.dustyRose} !important;
@@ -22,7 +22,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: focusStyle }} />
+        <style dangerouslySetInnerHTML={{ __html: FOCUS_RING_CSS }} />
       </head>
       <body>{children}</body>
     </html>

@@ -10,13 +10,13 @@ import { RecipeList } from "../../../../components/recipe/RecipeList";
 export default function Stars() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const { token, account } = useAuth();
-  const isSelf = !!token && account?.username === username;
-  const fetcher = useCallback(
-    () => (isSelf ? fetchMyRecipes(token!) : fetchUserRecipes(username, token)).then((apiResponse) => apiResponse.data),
-    [isSelf, username, token]
+  const isOwnProfile = !!token && account?.username === username;
+  const fetchUserRecipeList = useCallback(
+    () => (isOwnProfile ? fetchMyRecipes(token!) : fetchUserRecipes(username, token)).then((apiResponse) => apiResponse.data),
+    [isOwnProfile, username, token]
   );
   return (
-    <ListScreen title="いいねが多い順" fetchList={fetcher}>
+    <ListScreen title="いいねが多い順" fetchList={fetchUserRecipeList}>
       {(recipes) => <RecipeList recipes={recipesForProfile("stars", recipes)} isCompact emptyMessage="まだレシピがありません" />}
     </ListScreen>
   );

@@ -20,52 +20,52 @@ import { SearchResults } from "../../components/search/SearchResults";
 import { colors } from "../../theme";
 
 export default function Search() {
-  const params = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
-  return <SearchScreen key={JSON.stringify(params)} initial={filtersFromSearchUrlParams(params)} openFilters={params.filters === "1"} />;
+  const searchUrlParams = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
+  return <SearchScreen key={JSON.stringify(searchUrlParams)} initialFilters={filtersFromSearchUrlParams(searchUrlParams)} shouldOpenFilters={searchUrlParams.filters === "1"} />;
 }
 
-function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFilters: boolean }) {
+function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
   const { token } = useAuth();
-  const [filters, setFilters] = useState(initial);
-  const [showFilters, setShowFilters] = useState(openFilters || countActiveSetupFilters(initial) > 0);
-  const search = useRecipeSearch(filters, token);
+  const [filters, setFilters] = useState(initialFilters);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || countActiveSetupFilters(initialFilters) > 0);
+  const recipeSearch = useRecipeSearch(filters, token);
 
   const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((apiResponse) => apiResponse.data) : null), [token]);
   const { data: kitchens } = useFocusedRequest(fetchKitchens);
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
 
-  function update(patch: Partial<SearchFilters>) {
-    setFilters((prev) => ({ ...prev, ...patch }));
+  function updateFilters(filterChanges: Partial<SearchFilters>) {
+    setFilters((previousFilters) => ({ ...previousFilters, ...filterChanges }));
   }
 
   function clearFilters() {
-    setFilters((prev) => ({ ...EMPTY_SEARCH_FILTERS, searchText: prev.searchText }));
+    setFilters((previousFilters) => ({ ...EMPTY_SEARCH_FILTERS, searchText: previousFilters.searchText }));
   }
 
   function selectKitchen(kitchen: Kitchen) {
-    setFilters((prev) => (kitchen.id === activeKitchen?.id ? { ...EMPTY_SEARCH_FILTERS, searchText: prev.searchText } : filtersFromSetup(kitchen, prev.searchText)));
-    setShowFilters(true);
+    setFilters((previousFilters) => (kitchen.id === activeKitchen?.id ? { ...EMPTY_SEARCH_FILTERS, searchText: previousFilters.searchText } : filtersFromSetup(kitchen, previousFilters.searchText)));
+    setIsFilterPanelOpen(true);
   }
 
   return (
     <View style={styles.screen}>
       <SearchBar
         searchText={filters.searchText}
-        onChangeSearchText={(q) => update({ searchText: q })}
+        onChangeSearchText={(searchText) => updateFilters({ searchText: searchText })}
         kitchens={token ? kitchens : null}
         activeKitchenId={activeKitchen?.id ?? null}
         onSelectKitchen={selectKitchen}
         activeFilterCount={countActiveSetupFilters(filters)}
-        isFilterPanelOpen={showFilters}
-        onPressFilters={() => setShowFilters((visible) => !visible)}
-        autoFocus={!search.isSearchActive}
+        isFilterPanelOpen={isFilterPanelOpen}
+        onPressFilters={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)}
+        autoFocus={!recipeSearch.isSearchActive}
       />
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
-        {showFilters ? (
-          <SearchFilterPanel filters={filters} onChangeFilters={update} onClear={clearFilters} kitchenName={activeKitchen?.name} />
+        {isFilterPanelOpen ? (
+          <SearchFilterPanel filters={filters} onChangeFilters={updateFilters} onClear={clearFilters} kitchenName={activeKitchen?.name} />
         ) : null}
-        <SearchResults {...search} />
+        <SearchResults {...recipeSearch} />
       </ScrollView>
     </View>
   );

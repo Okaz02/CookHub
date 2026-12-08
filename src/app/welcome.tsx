@@ -5,7 +5,7 @@ import type { IconName } from "../components/ui/icons";
 import { Button } from "../components/ui/Button";
 import { colors } from "../theme";
 
-const FEATURES: { icon: IconName; title: string; body: string }[] = [
+const WELCOME_FEATURES: { icon: IconName; title: string; body: string }[] = [
   { icon: "history", title: "変更がすべて残る", body: "レシピを直すたびに履歴が残り、いつでも前の作り方に戻せます。" },
   { icon: "fork-right", title: "自分好みにアレンジ", body: "気に入ったレシピをコピーして、人数や調理器具に合わせて作り変えられます。" },
   { icon: "call-merge", title: "改良を元のレシピへ", body: "アレンジでうまくいった変更を、元のレシピの作者に提案できます。" },
@@ -23,7 +23,7 @@ export default function Welcome() {
       </View>
 
       <View style={styles.features}>
-        {FEATURES.map((feature) => (
+        {WELCOME_FEATURES.map((feature) => (
           <View key={feature.title} style={styles.feature}>
             <MaterialIcons name={feature.icon} size={24} color={colors.mutedForest} />
             <View style={styles.featureText}>
@@ -35,7 +35,7 @@ export default function Welcome() {
       </View>
 
       <View style={styles.actions}>
-        <Button label="はじめる" size="large" onPress={() => router.push("/sign-in")} />
+        <Button label="はじめる" size="large" onPress={() => router.push("/sign-up")} />
         <Button label="ログイン" size="large" variant="secondary" onPress={() => router.push("/login")} />
       </View>
     </ScrollView>
