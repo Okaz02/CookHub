@@ -6,13 +6,13 @@ import { Chip, ChipRow } from "../ui/Chip";
 
 type Props = {
   kitchen: Kitchen;
-  selected?: boolean;
+  isSelected?: boolean;
   onPress: () => void;
 };
 
-export function KitchenCard({ kitchen, selected = false, onPress }: Props) {
+export function KitchenCard({ kitchen, isSelected = false, onPress }: Props) {
   return (
-    <Pressable style={[styles.card, selected && styles.selected]} onPress={onPress}>
+    <Pressable style={[styles.card, isSelected && styles.selected]} onPress={onPress}>
       <View style={styles.header}>
         <MaterialIcons name="kitchen" size={20} color={colors.mutedForest} />
         <Text style={styles.name} numberOfLines={1}>
@@ -23,8 +23,8 @@ export function KitchenCard({ kitchen, selected = false, onPress }: Props) {
       </View>
       {kitchen.tools.length > 0 ? (
         <ChipRow>
-          {kitchen.tools.map((tag) => (
-            <Chip key={tag} label={tag} />
+          {kitchen.tools.map((toolName) => (
+            <Chip key={toolName} label={toolName} />
           ))}
         </ChipRow>
       ) : (

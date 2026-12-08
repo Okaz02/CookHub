@@ -8,8 +8,8 @@ export default function Following() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const fetcher = useCallback(() => fetchFollowedUsers(username).then((apiResponse) => apiResponse.data), [username]);
   return (
-    <ListScreen title={`${username}さんがフォロー中`} fetcher={fetcher}>
-      {(users) => <UserList users={users} empty="まだだれもフォローしていません" />}
+    <ListScreen title={`${username}さんがフォロー中`} fetchList={fetcher}>
+      {(users) => <UserList users={users} emptyMessage="まだだれもフォローしていません" />}
     </ListScreen>
   );
 }

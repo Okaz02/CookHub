@@ -8,8 +8,8 @@ export default function Followers() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const fetcher = useCallback(() => fetchFollowers(username).then((apiResponse) => apiResponse.data), [username]);
   return (
-    <ListScreen title={`${username}さんのフォロワー`} fetcher={fetcher}>
-      {(users) => <UserList users={users} empty="まだフォロワーはいません" />}
+    <ListScreen title={`${username}さんのフォロワー`} fetchList={fetcher}>
+      {(users) => <UserList users={users} emptyMessage="まだフォロワーはいません" />}
     </ListScreen>
   );
 }

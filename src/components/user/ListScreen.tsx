@@ -7,19 +7,19 @@ import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 
 type Props<T> = {
   title: string;
-  fetcher: (() => Promise<T>) | null;
-  children: (data: T) => ReactNode;
+  fetchList: (() => Promise<T>) | null;
+  children: (loadedList: T) => ReactNode;
 };
 
 // A titled screen that loads one list, for the pages opened from a profile's numbers.
-export function ListScreen<T>({ title, fetcher, children }: Props<T>) {
-  const { data, error, isLoading } = useFocusedRequest(fetcher);
+export function ListScreen<T>({ title, fetchList, children }: Props<T>) {
+  const { data: loadedList, error: loadError, isLoading } = useFocusedRequest(fetchList);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title }} />
-      {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
-      {error ? <Text style={styles.error}>{apiErrorMessage(error, { default: "読み込みに失敗しました。" })}</Text> : null}
-      {data ? <View>{children(data)}</View> : null}
+      {isLoading && !loadedList ? <ActivityIndicator color={colors.roastedBean} /> : null}
+      {loadError ? <Text style={styles.error}>{apiErrorMessage(loadError, { default: "読み込みに失敗しました。" })}</Text> : null}
+      {loadedList ? <View>{children(loadedList)}</View> : null}
     </ScrollView>
   );
 }

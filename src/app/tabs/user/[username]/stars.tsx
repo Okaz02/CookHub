@@ -16,7 +16,7 @@ export default function Stars() {
     [isSelf, username, token]
   );
   return (
-    <ListScreen title="いいねが多い順" fetcher={fetcher}>
+    <ListScreen title="いいねが多い順" fetchList={fetcher}>
       {(recipes) => <RecipeList recipes={recipesForProfile("stars", recipes)} isCompact emptyMessage="まだレシピがありません" />}
     </ListScreen>
   );

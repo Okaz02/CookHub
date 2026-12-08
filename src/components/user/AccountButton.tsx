@@ -11,27 +11,27 @@ import { Avatar } from "../ui/Avatar";
 export function AccountButton() {
   const router = useRouter();
   const { account, signOut } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   if (!account) return null;
 
-  function go(href: Href) {
-    setOpen(false);
+  function navigateFromMenu(href: Href) {
+    setIsMenuOpen(false);
     router.push(href);
   }
 
   async function handleSignOut() {
-    setOpen(false);
+    setIsMenuOpen(false);
     await signOut();
     router.replace("/welcome");
   }
 
   return (
     <>
-      <Pressable style={styles.button} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel="アカウント">
+      <Pressable style={styles.button} onPress={() => setIsMenuOpen(true)} accessibilityRole="button" accessibilityLabel="アカウント">
         <Avatar user={account} size={30} />
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
+      <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => setIsMenuOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setIsMenuOpen(false)}>
           {/* Taps inside the menu must not reach the backdrop, which closes it. */}
           <Pressable style={styles.menu} onPress={() => {}}>
             <View style={styles.who}>
@@ -40,8 +40,8 @@ export function AccountButton() {
                 {account.username}
               </Text>
             </View>
-            <MenuItem icon="person" label="プロフィール" onPress={() => go("/tabs/profile")} />
-            <MenuItem icon="kitchen" label="マイキッチン" onPress={() => go("/tabs/kitchens")} />
+            <MenuItem icon="person" label="プロフィール" onPress={() => navigateFromMenu("/tabs/profile")} />
+            <MenuItem icon="kitchen" label="マイキッチン" onPress={() => navigateFromMenu("/tabs/kitchens")} />
             <View style={styles.divider} />
             <MenuItem icon="logout" label="ログアウト" onPress={handleSignOut} danger />
           </Pressable>
@@ -51,12 +51,12 @@ export function AccountButton() {
   );
 }
 
-function MenuItem({ icon, label, onPress, danger = false }: { icon: IconName; label: string; onPress: () => void; danger?: boolean }) {
-  const color = danger ? colors.error : colors.onSurface;
+function MenuItem({ icon, label, onPress, danger: isDanger = false }: { icon: IconName; label: string; onPress: () => void; danger?: boolean }) {
+  const labelColor = isDanger ? colors.error : colors.onSurface;
   return (
     <Pressable style={styles.item} onPress={onPress} accessibilityRole="button">
-      <MaterialIcons name={icon} size={20} color={danger ? colors.error : colors.mutedForest} />
-      <Text style={[styles.label, { color }]}>{label}</Text>
+      <MaterialIcons name={icon} size={20} color={isDanger ? colors.error : colors.mutedForest} />
+      <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
     </Pressable>
   );
 }

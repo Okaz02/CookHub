@@ -37,7 +37,7 @@ export function MemberAccess({ owner, members, visibility, currentUserId, canMan
         <View style={styles.add}>
           <Text style={styles.label}>{isPublic ? "一緒に作る人を追加" : "見られる人・一緒に作る人を追加"}</Text>
           <UserSearch
-            excludeIds={members.map((member) => member.user_id)}
+            excludedUserIds={members.map((member) => member.user_id)}
             onPick={(user) => onAdd(user, isPublic ? "editor" : "viewer")}
             placeholder="ユーザー名で探す"
           />

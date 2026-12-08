@@ -95,7 +95,7 @@ export default function Profile() {
         profile={bioDraft === null ? profile : { ...profile, bio: null }}
         onPressAvatar={changeAvatar}
         isAvatarBusy={isAvatarBusy}
-        active={selected}
+        selectedStat={selected}
         onSelect={setSelected}
         action={
           bioDraft === null ? (
@@ -108,7 +108,7 @@ export default function Profile() {
             />
           ) : null
         }
-        extraStats={[{ key: "proposals" as const, label: "提案", value: received.length + sent.length }]}
+        extraStats={[{ key: "proposals" as const, label: "提案", count: received.length + sent.length }]}
         bioFooter={
           bioDraft === null ? null : (
             <View style={styles.bioForm}>
@@ -155,7 +155,7 @@ export default function Profile() {
         </Section>
       ) : null}
       {data && selected !== "proposals" ? (
-        <ProfileStatList stat={selected} recipes={data.recipes} />
+        <ProfileStatList selectedStat={selected} recipes={data.recipes} />
       ) : null}
     </ScrollView>
   );

@@ -7,53 +7,53 @@ import { Chip, ChipRow } from "../ui/Chip";
 import { useAuth } from "../../context/AuthContext";
 import { fetchFollowedUsers, searchUsers, type UserSummary } from "../../lib/api-user";
 
-const SUGGESTION_LIMIT = 8;
-const DEBOUNCE_MS = 250;
+const MAX_USER_SUGGESTIONS = 8;
+const USER_SEARCH_DEBOUNCE_MS = 250;
 
 type Props = {
-  excludeIds: number[];
+  excludedUserIds: number[];
   onPick: (user: UserSummary) => void;
   placeholder: string;
 };
 
 // Suggests people you follow until a name is typed.
-export function UserSearch({ excludeIds, onPick, placeholder }: Props) {
+export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
   const { account } = useAuth();
-  const [text, setText] = useState("");
-  const [following, setFollowing] = useState<UserSummary[]>([]);
-  const [found, setFound] = useState<UserSummary[]>([]);
-  const typed = text.trim();
+  const [typedText, setText] = useState("");
+  const [followedUsers, setFollowedUsers] = useState<UserSummary[]>([]);
+  const [foundUsers, setFoundUsers] = useState<UserSummary[]>([]);
+  const trimmedTypedText = typedText.trim();
 
   useEffect(() => {
     if (!account) return;
-    let cancelled = false;
+    let isCancelled = false;
     fetchFollowedUsers(account.username)
-      .then((res) => !cancelled && setFollowing(res.data))
+      .then((apiResponse) => !isCancelled && setFollowedUsers(apiResponse.data))
       .catch(() => {});
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
   }, [account]);
 
   useEffect(() => {
-    if (!typed) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      searchUsers(typed)
-        .then((res) => !cancelled && setFound(res.data))
+    if (!trimmedTypedText) return;
+    let isCancelled = false;
+    const debounceTimer = setTimeout(() => {
+      searchUsers(trimmedTypedText)
+        .then((apiResponse) => !isCancelled && setFoundUsers(apiResponse.data))
         .catch(() => {});
-    }, DEBOUNCE_MS);
+    }, USER_SEARCH_DEBOUNCE_MS);
     return () => {
-      cancelled = true;
-      clearTimeout(timer);
+      isCancelled = true;
+      clearTimeout(debounceTimer);
     };
-  }, [typed]);
+  }, [trimmedTypedText]);
 
-  const suggestions = (typed ? found : following)
-    .filter((user) => user.user_id !== account?.user_id && !excludeIds.includes(user.user_id))
-    .slice(0, SUGGESTION_LIMIT);
+  const userSuggestions = (trimmedTypedText ? foundUsers : followedUsers)
+    .filter((user) => user.user_id !== account?.user_id && !excludedUserIds.includes(user.user_id))
+    .slice(0, MAX_USER_SUGGESTIONS);
 
-  function pick(user: UserSummary) {
+  function pickUser(user: UserSummary) {
     onPick(user);
     setText("");
   }
@@ -64,7 +64,7 @@ export function UserSearch({ excludeIds, onPick, placeholder }: Props) {
         <MaterialIcons name="person-add-alt" size={16} color={colors.outline} />
         <TextInput
           style={styles.input}
-          value={text}
+          value={typedText}
           onChangeText={setText}
           placeholder={placeholder}
           placeholderTextColor={colors.outline}
@@ -72,20 +72,20 @@ export function UserSearch({ excludeIds, onPick, placeholder }: Props) {
           autoCorrect={false}
         />
       </View>
-      {suggestions.length > 0 ? (
+      {userSuggestions.length > 0 ? (
         <ChipRow>
-          {suggestions.map((user) => (
+          {userSuggestions.map((user) => (
             <Chip
               key={user.user_id}
               label={user.username}
               leading={<Avatar user={user} size={18} />}
               icon="add"
               iconAtEnd
-              onPress={() => pick(user)}
+              onPress={() => pickUser(user)}
             />
           ))}
         </ChipRow>
-      ) : typed ? (
+      ) : trimmedTypedText ? (
         <Text style={styles.hint}>見つかりませんでした。</Text>
       ) : null}
     </View>

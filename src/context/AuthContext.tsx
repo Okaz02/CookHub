@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         account,
         token,
         isLoading: status === "loading",
-        retrySessionRestore: retrySessionRestore,
+        retrySessionRestore,
         signIn,
         signUp,
         signOut,

@@ -80,7 +80,7 @@ export default function Kitchens() {
       {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
       <View style={styles.cards}>
         {kitchens.map((kitchen) => (
-          <KitchenCard key={kitchen.id} kitchen={kitchen} selected={editingId === kitchen.id} onPress={() => startEdit(kitchen)} />
+          <KitchenCard key={kitchen.id} kitchen={kitchen} isSelected={editingId === kitchen.id} onPress={() => startEdit(kitchen)} />
         ))}
         <AddKitchenCard onPress={() => startEdit(null)} />
       </View>

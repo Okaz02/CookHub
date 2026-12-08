@@ -8,11 +8,11 @@ import { ListRow } from "../ui/ListRow";
 
 type Props = {
   users: UserSummary[];
-  empty?: string;
+  emptyMessage?: string;
   trailing?: (user: UserSummary) => ReactNode;
 };
 
-export function UserList({ users, empty, trailing }: Props) {
+export function UserList({ users, emptyMessage, trailing }: Props) {
   const router = useRouter();
   return (
     <View style={styles.list}>
@@ -26,7 +26,7 @@ export function UserList({ users, empty, trailing }: Props) {
           onPress={() => router.push(`/tabs/user/${user.username}`)}
         />
       ))}
-      {users.length === 0 && empty ? <EmptyState icon="group" title={empty} /> : null}
+      {users.length === 0 && emptyMessage ? <EmptyState icon="group" title={emptyMessage} /> : null}
     </View>
   );
 }

@@ -77,7 +77,7 @@ export default function UserPage() {
       <Stack.Screen options={{ title: username }} />
       <ProfileHeader
         profile={data.profile}
-        active={stat}
+        selectedStat={stat}
         onSelect={setStat}
         action={
           isSelf ? null : (
@@ -91,7 +91,7 @@ export default function UserPage() {
           )
         }
       />
-      <ProfileStatList stat={stat} recipes={data.recipes} />
+      <ProfileStatList selectedStat={stat} recipes={data.recipes} />
     </ScrollView>
   );
 }

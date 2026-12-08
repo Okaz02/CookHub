@@ -3,25 +3,25 @@ import type { ProfileStat } from "./ProfileHeader";
 import { RecipeList } from "../recipe/RecipeList";
 import { Section } from "../ui/Section";
 
-const TITLES: Record<ProfileStat, string> = {
+const PROFILE_STAT_TITLE: Record<ProfileStat, string> = {
   recipes: "レシピ",
   arrangements: "アレンジ",
 };
 
-const EMPTY: Record<ProfileStat, string> = {
+const PROFILE_STAT_EMPTY_MESSAGE: Record<ProfileStat, string> = {
   recipes: "まだレシピがありません",
   arrangements: "まだアレンジがありません",
 };
 
 type Props = {
-  stat: ProfileStat;
+  selectedStat: ProfileStat;
   recipes: Recipe[];
 };
 
-export function ProfileStatList({ stat, recipes }: Props) {
+export function ProfileStatList({ selectedStat, recipes }: Props) {
   return (
-    <Section title={TITLES[stat]}>
-      <RecipeList recipes={recipesForProfile(stat, recipes)} isCompact emptyMessage={EMPTY[stat]} />
+    <Section title={PROFILE_STAT_TITLE[selectedStat]}>
+      <RecipeList recipes={recipesForProfile(selectedStat, recipes)} isCompact emptyMessage={PROFILE_STAT_EMPTY_MESSAGE[selectedStat]} />
     </Section>
   );
 }

@@ -5,7 +5,7 @@ import { colors } from "../../theme";
 import { Button } from "../ui/Button";
 
 export function AuthGate({ signedIn, signedOut }: { signedIn: ReactNode; signedOut: ReactNode }) {
-  const { status, retrySessionRestore: retry } = useAuth();
+  const { status, retrySessionRestore } = useAuth();
 
   if (status === "loading") {
     return (
@@ -19,7 +19,7 @@ export function AuthGate({ signedIn, signedOut }: { signedIn: ReactNode; signedO
     return (
       <View style={styles.center}>
         <Text style={styles.message}>サーバーに接続できませんでした。</Text>
-        <Button label="再試行" onPress={retry} />
+        <Button label="再試行" onPress={retrySessionRestore} />
       </View>
     );
   }

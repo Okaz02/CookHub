@@ -9,7 +9,7 @@ import { Avatar } from "../ui/Avatar";
 // What this user made, switched below the header. Likes and follows open pages of their own.
 export type ProfileStat = "recipes" | "arrangements";
 
-export type ExtraStat<K extends string> = { key: K; label: string; value: number };
+export type ExtraStat<K extends string> = { key: K; label: string; count: number };
 
 type Props<K extends string> = {
   profile: Pick<UserProfile, "username" | "avatar_url"> & Partial<UserProfile>;
@@ -17,7 +17,7 @@ type Props<K extends string> = {
   isAvatarBusy?: boolean;
   action?: ReactNode;
   bioFooter?: ReactNode;
-  active: NoInfer<ProfileStat | K>;
+  selectedStat: NoInfer<ProfileStat | K>;
   onSelect: (key: NoInfer<ProfileStat | K>) => void;
   extraStats?: ExtraStat<K>[];
 };
@@ -29,21 +29,21 @@ export function ProfileHeader<K extends string = never>({
   isAvatarBusy = false,
   action,
   bioFooter,
-  active,
+  selectedStat,
   onSelect,
   extraStats = [],
 }: Props<K>) {
   const router = useRouter();
-  const stats: { key: ProfileStat | K; label: string; value: number | undefined }[] = [
-    { key: "recipes", label: "レシピ", value: profile.recipes_count },
-    { key: "arrangements", label: "アレンジ", value: profile.arrangements_count },
+  const recipeStats: { key: ProfileStat | K; label: string; count: number | undefined }[] = [
+    { key: "recipes", label: "レシピ", count: profile.recipes_count },
+    { key: "arrangements", label: "アレンジ", count: profile.arrangements_count },
     ...extraStats,
   ];
-  const base = `/tabs/user/${profile.username}`;
-  const social: { label: string; value: number | undefined; href: Href }[] = [
-    { label: "いいね", value: profile.stars_received, href: `${base}/stars` as Href },
-    { label: "フォロワー", value: profile.followers_count, href: `${base}/followers` as Href },
-    { label: "フォロー中", value: profile.following_count, href: `${base}/following` as Href },
+  const userPagePath = `/tabs/user/${profile.username}`;
+  const socialLinks: { label: string; count: number | undefined; href: Href }[] = [
+    { label: "いいね", count: profile.stars_received, href: `${userPagePath}/stars` as Href },
+    { label: "フォロワー", count: profile.followers_count, href: `${userPagePath}/followers` as Href },
+    { label: "フォロー中", count: profile.following_count, href: `${userPagePath}/following` as Href },
   ];
 
   return (
@@ -64,10 +64,10 @@ export function ProfileHeader<K extends string = never>({
         <View style={styles.identity}>
           <Text style={styles.name}>{profile.username}</Text>
           <View style={styles.social}>
-            {social.map((item) => (
-              <Pressable key={item.label} onPress={() => router.push(item.href)} hitSlop={4} accessibilityRole="link">
+            {socialLinks.map((socialLink) => (
+              <Pressable key={socialLink.label} onPress={() => router.push(socialLink.href)} hitSlop={4} accessibilityRole="link">
                 <Text style={styles.socialText}>
-                  <Text style={styles.socialValue}>{item.value ?? "-"}</Text> {item.label}
+                  <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
                 </Text>
               </Pressable>
             ))}
@@ -78,15 +78,15 @@ export function ProfileHeader<K extends string = never>({
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
       {bioFooter}
       <View style={styles.stats}>
-        {stats.map((stat) => {
-          const selected = stat.key === active;
+        {recipeStats.map((stat) => {
+          const isSelected = stat.key === selectedStat;
           return (
             <Pressable key={stat.key} style={styles.stat} onPress={() => onSelect(stat.key)}>
-              <Text style={[styles.statValue, selected && styles.selectedText]}>{stat.value ?? "-"}</Text>
-              <Text style={[styles.statLabel, selected && styles.selectedText]} numberOfLines={1}>
+              <Text style={[styles.statValue, isSelected && styles.selectedText]}>{stat.count ?? "-"}</Text>
+              <Text style={[styles.statLabel, isSelected && styles.selectedText]} numberOfLines={1}>
                 {stat.label}
               </Text>
-              <View style={[styles.indicator, selected && styles.indicatorActive]} />
+              <View style={[styles.indicator, isSelected && styles.indicatorActive]} />
             </Pressable>
           );
         })}
