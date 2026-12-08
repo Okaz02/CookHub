@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 import { StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
-import { getIngredientSuggestions } from "../../lib/api-recipe";
+import { fetchIngredientSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip, ChipRow } from "../ui/Chip";
 
@@ -59,7 +59,7 @@ type SuggestionProps = {
 export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }: SuggestionProps) {
   const typed = name.trim();
   const suggestions = useSuggestions("ingredient", typed, (q) =>
-    getIngredientSuggestions(q).then((res) => {
+    fetchIngredientSuggestions(q).then((res) => {
       onLoad(res.data.filter((item) => item.registered).map((item) => item.name));
       return res.data.map((item) => item.name);
     })

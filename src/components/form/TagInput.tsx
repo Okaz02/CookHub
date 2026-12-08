@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "../../theme";
-import { getSetupTags } from "../../lib/api-recipe";
+import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip, ChipRow } from "../ui/Chip";
 
@@ -17,7 +17,7 @@ type Props = {
 export function TagInput({ selected, onChange, placeholder }: Props) {
   const [text, setText] = useState("");
   const typed = text.trim();
-  const known = useSuggestions("tool", typed, (q) => getSetupTags(q).then((res) => res.data.map((tag) => tag.name)));
+  const known = useSuggestions("tool", typed, (q) => fetchSetupTagSuggestions(q).then((res) => res.data.map((tag) => tag.name)));
 
   const suggestions = known.filter((tag) => !selected.includes(tag)).slice(0, SUGGESTION_LIMIT);
 

@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
-import { getMyRecipes } from "../../lib/api-recipe";
+import { fetchMyRecipes } from "../../lib/api-recipe";
 import { fetchMyPullRequests, fetchReceivedPullRequests } from "../../lib/api-pull-request";
 import { fetchUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
@@ -34,7 +34,7 @@ export default function Profile() {
         ? () =>
             Promise.all([
               fetchUserProfile(account.username, token).then((res) => res.data),
-              getMyRecipes(token).then((res) => res.data),
+              fetchMyRecipes(token).then((res) => res.data),
               fetchReceivedPullRequests(token).then((res) => res.data),
               fetchMyPullRequests(token).then((res) => res.data),
             ]).then(([profile, recipes, received, sent]) => ({

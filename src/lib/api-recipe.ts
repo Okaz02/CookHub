@@ -121,7 +121,7 @@ export type FamilyNode = Recipe & {
     tree_parent_id: RecipeId | null;
 };
 
-type Ok<T> = { ok: boolean; commit?: string | null; data: T };
+type ApiOkResponseWithCommit<T> = { ok: boolean; commit?: string | null; data: T };
 
 export type RecipeInput = Partial<RecipeContent> & {
     visibility?: Visibility;
@@ -135,36 +135,36 @@ export type Collaborator = Owner & {
     created_at: string;
 };
 
-function get<T>(path: string, token?: string | null) {
-    return sendApiRequest<Ok<T>>(path, { method: "GET", headers: bearerAuthHeaders(token) });
+function fetchApiData<T>(path: string, token?: string | null) {
+    return sendApiRequest<ApiOkResponseWithCommit<T>>(path, { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
-function send<T>(method: string, path: string, token: string, body?: unknown) {
-    return sendApiRequest<Ok<T>>(path, {
+function sendApiMutation<T>(method: string, path: string, token: string, requestBody?: unknown) {
+    return sendApiRequest<ApiOkResponseWithCommit<T>>(path, {
         method,
         headers: bearerAuthHeaders(token),
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
     });
 }
 
-export const getPopularRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/popular", token);
+export const fetchPopularRecipes = (token?: string | null) => fetchApiData<Recipe[]>("/api/recipes/popular", token);
 
 export function searchRecipes({ q, tools, servings }: SearchFilters, token?: string | null) {
-    const params = new URLSearchParams();
-    if (q.trim()) params.set("q", q.trim());
-    if (tools.length > 0) params.set("tools", tools.join(","));
-    if (servings !== null) params.set("servings", String(servings));
-    return get<Recipe[]>(`/api/recipes/search?${params.toString()}`, token);
+    const searchParams = new URLSearchParams();
+    if (q.trim()) searchParams.set("q", q.trim());
+    if (tools.length > 0) searchParams.set("tools", tools.join(","));
+    if (servings !== null) searchParams.set("servings", String(servings));
+    return fetchApiData<Recipe[]>(`/api/recipes/search?${searchParams.toString()}`, token);
 }
 
 // Equipment names anyone has used, most used first.
-export const getSetupTags = (q: string) =>
-    get<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ q }).toString()}`);
+export const fetchSetupTagSuggestions = (searchText: string) =>
+    fetchApiData<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ q: searchText }).toString()}`);
 
-export const getIngredientSuggestions = (q: string) =>
-    get<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q }).toString()}`);
+export const fetchIngredientSuggestions = (searchText: string) =>
+    fetchApiData<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q: searchText }).toString()}`);
 
-export const getActiveRecipes = (token?: string | null) => get<Recipe[]>("/api/recipes/active", token);
+export const fetchActiveRecipes = (token?: string | null) => fetchApiData<Recipe[]>("/api/recipes/active", token);
 
 export type FeedEvent = {
     id: number;
@@ -176,61 +176,61 @@ export type FeedEvent = {
     recipe: { id: RecipeId; title: string; thumbnail: string | null };
 };
 
-export const getFeed = (token: string) => get<FeedEvent[]>("/api/recipes/feed", token);
+export const fetchFeedEvents = (token: string) => fetchApiData<FeedEvent[]>("/api/recipes/feed", token);
 
-export const getMyRecipes = (token: string) => get<Recipe[]>("/api/recipes/mine", token);
+export const fetchMyRecipes = (token: string) => fetchApiData<Recipe[]>("/api/recipes/mine", token);
 
-export const getSharedRecipes = (token: string) => get<Recipe[]>("/api/recipes/shared", token);
+export const fetchSharedRecipes = (token: string) => fetchApiData<Recipe[]>("/api/recipes/shared", token);
 
-export const getRecipe = (id: RecipeId, token?: string | null) => get<RecipeDetail>(`/api/recipes/${id}`, token);
+export const fetchRecipeDetail = (recipeId: RecipeId, token?: string | null) => fetchApiData<RecipeDetail>(`/api/recipes/${recipeId}`, token);
 
-export const getRecipeCommits = (id: RecipeId, token?: string | null) => get<Commit[]>(`/api/recipes/${id}/commits`, token);
+export const fetchRecipeCommits = (recipeId: RecipeId, token?: string | null) => fetchApiData<Commit[]>(`/api/recipes/${recipeId}/commits`, token);
 
-export const getRecipeCommit = (id: RecipeId, commitId: string, token?: string | null) =>
-    get<CommitDetail>(`/api/recipes/${id}/commits/${commitId}`, token);
+export const fetchRecipeCommitDetail = (recipeId: RecipeId, commitId: string, token?: string | null) =>
+    fetchApiData<CommitDetail>(`/api/recipes/${recipeId}/commits/${commitId}`, token);
 
-export const restoreRecipe = (id: RecipeId, commitId: string, token: string) =>
-    send<RecipeDetail>("POST", `/api/recipes/${id}/commits/${commitId}/restore`, token);
+export const restoreRecipe = (recipeId: RecipeId, commitId: string, token: string) =>
+    sendApiMutation<RecipeDetail>("POST", `/api/recipes/${recipeId}/commits/${commitId}/restore`, token);
 
-export const getRecipeFamily = (id: RecipeId, token?: string | null) =>
-    get<{ current_id: RecipeId; nodes: FamilyNode[]; truncated: boolean }>(`/api/recipes/${id}/family`, token);
+export const fetchRecipeFamilyTree = (recipeId: RecipeId, token?: string | null) =>
+    fetchApiData<{ current_id: RecipeId; nodes: FamilyNode[]; truncated: boolean }>(`/api/recipes/${recipeId}/family`, token);
 
-export const setRecipeStar = (id: RecipeId, starred: boolean, token: string) =>
-    send<{ starred: boolean; stars_count: number }>(starred ? "POST" : "DELETE", `/api/recipes/${id}/star`, token);
+export const starOrUnstarRecipe = (recipeId: RecipeId, shouldStar: boolean, token: string) =>
+    sendApiMutation<{ starred: boolean; stars_count: number }>(shouldStar ? "POST" : "DELETE", `/api/recipes/${recipeId}/star`, token);
 
-export const createRecipe = (input: RecipeInput, token: string) => send<RecipeDetail>("POST", "/api/recipes", token, input);
+export const createRecipe = (recipeInput: RecipeInput, token: string) => sendApiMutation<RecipeDetail>("POST", "/api/recipes", token, recipeInput);
 
-export const updateRecipe = (id: RecipeId, input: RecipeInput, token: string) =>
-    send<RecipeDetail>("PATCH", `/api/recipes/${id}`, token, input);
+export const updateRecipe = (recipeId: RecipeId, recipeInput: RecipeInput, token: string) =>
+    sendApiMutation<RecipeDetail>("PATCH", `/api/recipes/${recipeId}`, token, recipeInput);
 
-export const deleteRecipe = (id: RecipeId, token: string) => send<{ id: RecipeId }>("DELETE", `/api/recipes/${id}`, token);
+export const deleteRecipe = (recipeId: RecipeId, token: string) => sendApiMutation<{ id: RecipeId }>("DELETE", `/api/recipes/${recipeId}`, token);
 
-export const forkRecipe = (id: RecipeId, token: string) => send<RecipeDetail>("POST", `/api/recipes/${id}/fork`, token, {});
+export const forkRecipe = (recipeId: RecipeId, token: string) => sendApiMutation<RecipeDetail>("POST", `/api/recipes/${recipeId}/fork`, token, {});
 
-export const getCollaborators = (id: RecipeId, token: string) =>
-    get<{ owner: Owner; collaborators: Collaborator[] }>(`/api/recipes/${id}/collaborators`, token);
+export const fetchCollaborators = (recipeId: RecipeId, token: string) =>
+    fetchApiData<{ owner: Owner; collaborators: Collaborator[] }>(`/api/recipes/${recipeId}/collaborators`, token);
 
-export const addCollaborator = (id: RecipeId, username: string, role: CollaboratorRole, token: string) =>
-    send<Collaborator>("POST", `/api/recipes/${id}/collaborators`, token, { username, role });
+export const addCollaborator = (recipeId: RecipeId, username: string, role: CollaboratorRole, token: string) =>
+    sendApiMutation<Collaborator>("POST", `/api/recipes/${recipeId}/collaborators`, token, { username, role });
 
-export const setCollaboratorRole = (id: RecipeId, userId: number, role: CollaboratorRole, token: string) =>
-    send<{ user_id: number; role: CollaboratorRole }>("PATCH", `/api/recipes/${id}/collaborators/${userId}`, token, { role });
+export const setCollaboratorRole = (recipeId: RecipeId, userId: number, role: CollaboratorRole, token: string) =>
+    sendApiMutation<{ user_id: number; role: CollaboratorRole }>("PATCH", `/api/recipes/${recipeId}/collaborators/${userId}`, token, { role });
 
-export const removeCollaborator = (id: RecipeId, userId: number, token: string) =>
-    send<{ user_id: number }>("DELETE", `/api/recipes/${id}/collaborators/${userId}`, token);
+export const removeCollaborator = (recipeId: RecipeId, userId: number, token: string) =>
+    sendApiMutation<{ user_id: number }>("DELETE", `/api/recipes/${recipeId}/collaborators/${userId}`, token);
 
-type MemberLike = { user_id: number; username: string; role: CollaboratorRole };
+type MemberWithRole = { user_id: number; username: string; role: CollaboratorRole };
 
 // Sends what changed between the saved members and the edited ones: added, re-roled, removed.
-export async function syncCollaborators(id: RecipeId, saved: MemberLike[], edited: MemberLike[], token: string) {
-    const find = (list: MemberLike[], member: MemberLike) => list.find((item) => item.user_id === member.user_id);
+export async function syncCollaborators(recipeId: RecipeId, savedMembers: MemberWithRole[], editedMembers: MemberWithRole[], token: string) {
+    const findSameUser = (members: MemberWithRole[], member: MemberWithRole) => members.find((candidate) => candidate.user_id === member.user_id);
     await Promise.allSettled([
-        ...edited.map((member) => {
-            const before = find(saved, member);
-            if (!before) return addCollaborator(id, member.username, member.role, token);
-            if (before.role !== member.role) return setCollaboratorRole(id, member.user_id, member.role, token);
+        ...editedMembers.map((member) => {
+            const savedMember = findSameUser(savedMembers, member);
+            if (!savedMember) return addCollaborator(recipeId, member.username, member.role, token);
+            if (savedMember.role !== member.role) return setCollaboratorRole(recipeId, member.user_id, member.role, token);
             return null;
         }),
-        ...saved.filter((member) => !find(edited, member)).map((member) => removeCollaborator(id, member.user_id, token)),
+        ...savedMembers.filter((member) => !findSameUser(editedMembers, member)).map((member) => removeCollaborator(recipeId, member.user_id, token)),
     ]);
 }

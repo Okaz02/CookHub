@@ -13,11 +13,11 @@ import {
   formatIngredientAmount,
   formatRelativeTime,
   formatSetup,
-  getRecipe,
-  getRecipeCommits,
-  getRecipeFamily,
+  fetchRecipeDetail,
+  fetchRecipeCommits,
+  fetchRecipeFamilyTree,
   parseQuantity,
-  setRecipeStar,
+  starOrUnstarRecipe,
   VARIANT_LABEL,
   type Commit,
   type FamilyNode,
@@ -95,10 +95,10 @@ export default function RecipeDetailScreen() {
   const fetchDetail = useCallback(
     () =>
       Promise.all([
-        getRecipe(recipeId, token).then((res) => res.data),
-        getRecipeFamily(recipeId, token).then((res) => res.data.nodes).catch((): FamilyNode[] => []),
+        fetchRecipeDetail(recipeId, token).then((res) => res.data),
+        fetchRecipeFamilyTree(recipeId, token).then((res) => res.data.nodes).catch((): FamilyNode[] => []),
         listPullRequests(recipeId, token).then((res) => res.data).catch((): PullRequest[] => []),
-        getRecipeCommits(recipeId, token).then((res) => res.data).catch((): Commit[] => []),
+        fetchRecipeCommits(recipeId, token).then((res) => res.data).catch((): Commit[] => []),
       ]).then(([recipe, familyNodes, pullRequests, commits]) => ({ recipe, familyNodes, pullRequests, commits })),
     [recipeId, token]
   );
@@ -137,7 +137,7 @@ export default function RecipeDetailScreen() {
     }
     setIsStarring(true);
     try {
-      const res = await setRecipeStar(recipe.id, !recipe.starred, token);
+      const res = await starOrUnstarRecipe(recipe.id, !recipe.starred, token);
       setData((prev) => prev && { ...prev, recipe: { ...prev.recipe, ...res.data } });
     } catch {
       setActionMessage("いいねに失敗しました。");

@@ -8,7 +8,7 @@ import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { MemberAccess, type Member } from "./MemberAccess";
 import {
   addCollaborator,
-  getCollaborators,
+  fetchCollaborators,
   removeCollaborator,
   setCollaboratorRole,
   type Collaborator,
@@ -36,7 +36,7 @@ const ADD_ERRORS: ErrorMessagesByHttpStatus = {
 
 export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOwner, onLeft }: Props) {
   const fetchMembers = useCallback(
-    () => getCollaborators(recipeId, token).then((res) => res.data),
+    () => fetchCollaborators(recipeId, token).then((res) => res.data),
     [recipeId, token]
   );
   const { data, error, isLoading, setData } = useFocusedRequest(fetchMembers);

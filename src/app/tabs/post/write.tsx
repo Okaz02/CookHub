@@ -9,8 +9,8 @@ import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/ap
 import { firstSchemaIssueMessage, recipeSchema } from "../../../lib/form-schemas";
 import {
   createRecipe,
-  getCollaborators,
-  getRecipe,
+  fetchCollaborators,
+  fetchRecipeDetail,
   syncCollaborators,
   updateRecipe,
   type RecipeContent,
@@ -89,14 +89,14 @@ export default function Write() {
       if (!editingRecipeId) return;
       let cancelled = false;
       setIsLoading(true);
-      getRecipe(editingRecipeId, token)
+      fetchRecipeDetail(editingRecipeId, token)
         .then(({ data: recipe }) => {
           if (cancelled) return;
           applyContent(recipe);
           setVisibility(recipe.visibility);
           setIsOwner(recipe.permissions.admin);
           if (recipe.permissions.admin) {
-            getCollaborators(recipe.id, token!)
+            fetchCollaborators(recipe.id, token!)
               .then((res) => {
                 if (cancelled) return;
                 setMembers(res.data.collaborators);

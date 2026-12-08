@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
-import { formatCommitDate, getRecipe, getRecipeCommit, restoreRecipe } from "../../../../../lib/api-recipe";
+import { formatCommitDate, fetchRecipeDetail, fetchRecipeCommitDetail, restoreRecipe } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { confirmAction } from "../../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../../components/recipe/RecipeChangesView";
@@ -19,8 +19,8 @@ export default function CommitDetailScreen() {
   const fetchCommit = useCallback(
     () =>
       Promise.all([
-        getRecipeCommit(recipeId, commitId, token).then((res) => res.data),
-        getRecipe(recipeId, token).then((res) => res.data),
+        fetchRecipeCommitDetail(recipeId, commitId, token).then((res) => res.data),
+        fetchRecipeDetail(recipeId, token).then((res) => res.data),
       ]).then(([commit, recipe]) => ({ commit, recipe })),
     [recipeId, commitId, token]
   );

@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { useRouter } from "expo-router";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { deleteRecipe, formatRelativeTime, getMyRecipes, getSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
+import { deleteRecipe, formatRelativeTime, fetchMyRecipes, fetchSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
 import { confirmAction } from "../../../lib/confirm";
 import { RecipeList } from "../../../components/recipe/RecipeList";
 import { Section } from "../../../components/ui/Section";
@@ -20,8 +20,8 @@ export default function PostList() {
       token
         ? () =>
             Promise.all([
-              getMyRecipes(token).then((res) => res.data),
-              getSharedRecipes(token)
+              fetchMyRecipes(token).then((res) => res.data),
+              fetchSharedRecipes(token)
                 .then((res) => res.data)
                 .catch((): Recipe[] => []),
             ]).then(([own, shared]) => ({ own, shared }))

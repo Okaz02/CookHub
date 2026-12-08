@@ -5,7 +5,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
-import { getRecipeFamily, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
+import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { LegendItem } from "../../../../components/ui/LegendItem";
 import { IconButton } from "../../../../components/ui/IconButton";
@@ -47,7 +47,7 @@ export default function RecipeFamily() {
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState<number | "fit">("fit");
 
-  const fetchFamily = useCallback(() => getRecipeFamily(recipeId, token).then((res) => res.data), [recipeId, token]);
+  const fetchFamily = useCallback(() => fetchRecipeFamilyTree(recipeId, token).then((res) => res.data), [recipeId, token]);
   const { data, error, isLoading } = useFocusedRequest(fetchFamily);
   const currentId = data?.current_id ?? null;
   const layout = useMemo(() => layoutFamilyTree(data?.nodes ?? []), [data]);

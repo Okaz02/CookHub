@@ -5,7 +5,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
-import { formatCommitDate, getRecipeCommits } from "../../../../../lib/api-recipe";
+import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { ListRow } from "../../../../../components/ui/ListRow";
 import { EmptyState } from "../../../../../components/ui/EmptyState";
@@ -15,7 +15,7 @@ export default function RecipeCommits() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const fetchCommits = useCallback(() => getRecipeCommits(recipeId, token).then((res) => res.data), [recipeId, token]);
+  const fetchCommits = useCallback(() => fetchRecipeCommits(recipeId, token).then((res) => res.data), [recipeId, token]);
   const { data, error, isLoading } = useFocusedRequest(fetchCommits);
   const commits = data ?? [];
   const errorMessage = error ? "変更履歴の取得に失敗しました。" : "";

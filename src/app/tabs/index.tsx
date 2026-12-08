@@ -5,9 +5,9 @@ import {
   feedAction,
   feedMessage,
   formatRelativeTime,
-  getActiveRecipes,
-  getFeed,
-  getPopularRecipes,
+  fetchActiveRecipes,
+  fetchFeedEvents,
+  fetchPopularRecipes,
   type FeedEvent,
 } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
@@ -25,9 +25,9 @@ export default function Home() {
   const fetchHome = useCallback(
     () =>
       Promise.all([
-        token ? getFeed(token).then((res) => res.data) : Promise.resolve<FeedEvent[]>([]),
-        getActiveRecipes(token).then((res) => res.data),
-        getPopularRecipes(token).then((res) => res.data),
+        token ? fetchFeedEvents(token).then((res) => res.data) : Promise.resolve<FeedEvent[]>([]),
+        fetchActiveRecipes(token).then((res) => res.data),
+        fetchPopularRecipes(token).then((res) => res.data),
       ]).then(([feed, active, popular]) => ({ feed, active, popular })),
     [token]
   );
