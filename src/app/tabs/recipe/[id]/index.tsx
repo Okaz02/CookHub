@@ -377,7 +377,7 @@ export default function RecipeDetailScreen() {
         {tab === "proposals" ? (
           <View style={styles.history}>
             {isOwner && recipe.is_fork && recipe.parent && token ? (
-              <ProposeForm recipeId={recipe.id} parent={recipe.parent} token={token} />
+              <ProposeForm recipeId={recipe.id} parentRecipe={recipe.parent} token={token} />
             ) : null}
 
             <Section
@@ -393,7 +393,7 @@ export default function RecipeDetailScreen() {
                   meta={`${formatRelativeTime(pullRequest.created_at)} ・ ${PULL_REQUEST_STATUS_LABEL[pullRequest.status]}`}
                   onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
                 >
-                  <ProposerSummary proposer={pullRequest.proposer} compact />
+                  <ProposerSummary proposer={pullRequest.proposer} isCompact />
                 </ListRow>
               ))}
             </Section>

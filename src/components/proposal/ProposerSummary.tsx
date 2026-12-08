@@ -6,26 +6,26 @@ import { Avatar } from "../ui/Avatar";
 
 type Props = {
   proposer: Proposer;
-  compact?: boolean;
+  isCompact?: boolean;
 };
 
-function acceptanceText(merged: number, closed: number) {
-  const decided = merged + closed;
-  if (decided === 0) return "まだ取り込み実績はありません";
-  return `取り込まれた提案 ${merged}/${decided}件`;
+function acceptanceText(mergedCount: number, closedCount: number) {
+  const decidedCount = mergedCount + closedCount;
+  if (decidedCount === 0) return "まだ取り込み実績はありません";
+  return `取り込まれた提案 ${mergedCount}/${decidedCount}件`;
 }
 
-export function ProposerSummary({ proposer, compact = false }: Props) {
+export function ProposerSummary({ proposer, isCompact = false }: Props) {
   const router = useRouter();
-  const stats = proposer.stats;
+  const proposerStats = proposer.stats;
 
-  if (compact) {
+  if (isCompact) {
     return (
       <View style={styles.compact}>
         <Avatar user={proposer} size={18} />
         <Text style={styles.compactText} numberOfLines={1}>
           {proposer.username}
-          {stats ? ` ・ ${acceptanceText(stats.proposals_merged, stats.proposals_closed)}` : ""}
+          {proposerStats ? ` ・ ${acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}` : ""}
         </Text>
       </View>
     );
@@ -37,27 +37,27 @@ export function ProposerSummary({ proposer, compact = false }: Props) {
         <Avatar user={proposer} size={40} />
         <View style={styles.headerText}>
           <Text style={styles.name}>{proposer.username}さんからの提案</Text>
-          {stats ? (
-            <Text style={styles.acceptance}>{acceptanceText(stats.proposals_merged, stats.proposals_closed)}</Text>
+          {proposerStats ? (
+            <Text style={styles.acceptance}>{acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}</Text>
           ) : null}
         </View>
       </View>
-      {stats ? (
+      {proposerStats ? (
         <View style={styles.stats}>
-          <Stat label="公開レシピ" value={stats.recipes_count + stats.arrangements_count} />
-          <Stat label="もらったいいね" value={stats.stars_received} />
-          <Stat label="フォロワー" value={stats.followers_count} />
-          <Stat label="見送られた提案" value={stats.proposals_closed} />
+          <StatTile label="公開レシピ" count={proposerStats.recipes_count + proposerStats.arrangements_count} />
+          <StatTile label="もらったいいね" count={proposerStats.stars_received} />
+          <StatTile label="フォロワー" count={proposerStats.followers_count} />
+          <StatTile label="見送られた提案" count={proposerStats.proposals_closed} />
         </View>
       ) : null}
     </Pressable>
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function StatTile({ label, count }: { label: string; count: number }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statValue}>{count}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );

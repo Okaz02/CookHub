@@ -6,10 +6,10 @@ import { ProposerSummary } from "./ProposerSummary";
 
 type Props = {
   pullRequest: PullRequest;
-  showProposer: boolean;
+  shouldShowProposer: boolean;
 };
 
-export function ProposalRow({ pullRequest, showProposer }: Props) {
+export function ProposalRow({ pullRequest, shouldShowProposer }: Props) {
   const router = useRouter();
   return (
     <ListRow
@@ -17,7 +17,7 @@ export function ProposalRow({ pullRequest, showProposer }: Props) {
       meta={`「${pullRequest.target_title ?? "非公開のレシピ"}」へ ・ ${PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ ${formatRelativeTime(pullRequest.created_at)}`}
       onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
     >
-      {showProposer ? <ProposerSummary proposer={pullRequest.proposer} compact /> : null}
+      {shouldShowProposer ? <ProposerSummary proposer={pullRequest.proposer} isCompact /> : null}
     </ListRow>
   );
 }

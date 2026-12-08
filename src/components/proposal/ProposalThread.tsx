@@ -10,14 +10,14 @@ import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
 
-type Entry = { kind: "comment"; at: string; comment: PullRequestComment } | { kind: "update"; at: string; commit: Commit };
+type ThreadEntry = { kind: "comment"; occurredAt: string; comment: PullRequestComment } | { kind: "update"; occurredAt: string; commit: Commit };
 
 // Comments and the proposer's later edits in time order, so "change this part" and the change read together.
-function timeline(comments: PullRequestComment[], updates: Commit[]): Entry[] {
+function buildThreadTimeline(comments: PullRequestComment[], updates: Commit[]): ThreadEntry[] {
   return [
-    ...comments.map((comment): Entry => ({ kind: "comment", at: comment.created_at, comment })),
-    ...updates.map((commit): Entry => ({ kind: "update", at: commit.date, commit })),
-  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+    ...comments.map((comment): ThreadEntry => ({ kind: "comment", occurredAt: comment.created_at, comment })),
+    ...updates.map((commit): ThreadEntry => ({ kind: "update", occurredAt: commit.date, commit })),
+  ].sort((entryA, entryB) => new Date(entryA.occurredAt).getTime() - new Date(entryB.occurredAt).getTime());
 }
 
 type Props = {
@@ -27,27 +27,27 @@ type Props = {
 };
 
 export function ProposalThread({ pullRequestId, token, canComment }: Props) {
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [body, setBody] = useState("");
+  const [entries, setEntries] = useState<ThreadEntry[]>([]);
+  const [commentDraft, setCommentDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
-  const [message, setMessage] = useState("");
+  const [statusMessage, setMessage] = useState("");
 
-  const load = useCallback(() => {
+  const loadThread = useCallback(() => {
     fetchPullRequestComments(pullRequestId, token)
-      .then((res) => setEntries(timeline(res.data.comments, res.data.updates)))
+      .then((apiResponse) => setEntries(buildThreadTimeline(apiResponse.data.comments, apiResponse.data.updates)))
       .catch(() => setMessage("やり取りを読み込めませんでした。"));
   }, [pullRequestId, token]);
 
-  useEffect(load, [load]);
+  useEffect(loadThread, [loadThread]);
 
   async function handleSend() {
-    if (!token || !body.trim()) return;
+    if (!token || !commentDraft.trim()) return;
     setIsSending(true);
     setMessage("");
     try {
-      await postPullRequestComment(pullRequestId, body.trim(), token);
-      setBody("");
-      load();
+      await postPullRequestComment(pullRequestId, commentDraft.trim(), token);
+      setCommentDraft("");
+      loadThread();
     } catch {
       setMessage("送れませんでした。");
     } finally {
@@ -63,7 +63,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
             <View style={styles.header}>
               <Avatar user={entry.comment.author} size={22} />
               <Text style={styles.author}>{entry.comment.author.username}</Text>
-              <Text style={styles.meta}>{formatRelativeTime(entry.at)}</Text>
+              <Text style={styles.meta}>{formatRelativeTime(entry.occurredAt)}</Text>
             </View>
             <Text style={styles.body}>{entry.comment.body}</Text>
           </View>
@@ -73,24 +73,24 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
             <Text style={styles.updateText}>
               {entry.commit.author.username ?? "提案者"}さんがアレンジを更新: {entry.commit.message}
             </Text>
-            <Text style={styles.meta}>{formatRelativeTime(entry.at)}</Text>
+            <Text style={styles.meta}>{formatRelativeTime(entry.occurredAt)}</Text>
           </View>
         )
       )}
       {canComment ? (
         <>
           <TextField
-            value={body}
-            onChangeText={setBody}
+            value={commentDraft}
+            onChangeText={setCommentDraft}
             placeholder="例）砂糖はそのままにしてくれたら取り込みます"
             multiline
           />
-          <Button label="コメントする" onPress={handleSend} isLoading={isSending} disabled={!body.trim()} style={styles.button} />
+          <Button label="コメントする" onPress={handleSend} isLoading={isSending} disabled={!commentDraft.trim()} style={styles.button} />
         </>
       ) : (
         <Text style={styles.meta}>コメントするにはログインしてください。</Text>
       )}
-      {message ? <Text style={styles.meta}>{message}</Text> : null}
+      {statusMessage ? <Text style={styles.meta}>{statusMessage}</Text> : null}
     </Section>
   );
 }

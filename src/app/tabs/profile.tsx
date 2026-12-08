@@ -150,7 +150,7 @@ export default function Profile() {
           emptyMessage={direction === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}
         >
           {proposals.map((pr) => (
-            <ProposalRow key={pr.id} pullRequest={pr} showProposer={direction === "received"} />
+            <ProposalRow key={pr.id} pullRequest={pr} shouldShowProposer={direction === "received"} />
           ))}
         </Section>
       ) : null}
