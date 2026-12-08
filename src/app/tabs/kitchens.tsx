@@ -13,46 +13,46 @@ import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { colors } from "../../theme";
 
-const EMPTY: KitchenInput = { name: "", servings: 2, tools: [] };
+const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
   const { token } = useAuth();
-  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((apiResponse) => apiResponse.data) : null), [token]);
-  const { data, isLoading, setData } = useFocusedRequest(fetchKitchens);
-  const kitchens = data ?? [];
+  const fetchKitchenList = useMemo(() => (token ? () => fetchMyKitchens(token).then((apiResponse) => apiResponse.data) : null), [token]);
+  const { data: loadedKitchens, isLoading, setData: setLoadedKitchens } = useFocusedRequest(fetchKitchenList);
+  const kitchens = loadedKitchens ?? [];
 
-  const [editingId, setEditingId] = useState<number | "new" | null>(null);
-  const [draft, setDraft] = useState<KitchenInput>(EMPTY);
+  const [editingKitchenId, setEditingKitchenId] = useState<number | "new" | null>(null);
+  const [kitchenDraft, setKitchenDraft] = useState<KitchenInput>(EMPTY_KITCHEN_INPUT);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [errorMessage, setMessage] = useState("");
 
   function startEdit(kitchen: Kitchen | null) {
     setMessage("");
     if (kitchen) {
-      const { id, ...input } = kitchen;
-      setEditingId(id);
-      setDraft(input);
+      const { id, ...kitchenFields } = kitchen;
+      setEditingKitchenId(id);
+      setKitchenDraft(kitchenFields);
     } else {
-      setEditingId("new");
-      setDraft({ ...EMPTY, name: kitchens.length === 0 ? "自宅" : "" });
+      setEditingKitchenId("new");
+      setKitchenDraft({ ...EMPTY_KITCHEN_INPUT, name: kitchens.length === 0 ? "自宅" : "" });
     }
   }
 
-  async function save() {
-    if (!token || editingId === null) return;
-    if (!draft.name.trim()) {
+  async function saveEditingKitchen() {
+    if (!token || editingKitchenId === null) return;
+    if (!kitchenDraft.name.trim()) {
       setMessage("名前を入れてください。");
       return;
     }
     setIsSaving(true);
     setMessage("");
     try {
-      const res = await saveKitchen({ ...draft, ...(editingId === "new" ? {} : { id: editingId }) }, token);
-      setData((prev) => {
-        const list = prev ?? [];
-        return editingId === "new" ? [...list, res.data] : list.map((item) => (item.id === res.data.id ? res.data : item));
+      const saveResponse = await saveKitchen({ ...kitchenDraft, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, token);
+      setLoadedKitchens((previousKitchens) => {
+        const currentKitchens = previousKitchens ?? [];
+        return editingKitchenId === "new" ? [...currentKitchens, saveResponse.data] : currentKitchens.map((existingKitchen) => (existingKitchen.id === saveResponse.data.id ? saveResponse.data : existingKitchen));
       });
-      setEditingId(null);
+      setEditingKitchenId(null);
     } catch (error) {
       setMessage(error instanceof ApiError ? error.message : "保存に失敗しました。");
     } finally {
@@ -60,13 +60,13 @@ export default function Kitchens() {
     }
   }
 
-  async function remove() {
-    if (!token || typeof editingId !== "number") return;
-    if (!(await confirmAction("このキッチンを削除しますか？", draft.name, "削除する"))) return;
+  async function deleteEditingKitchen() {
+    if (!token || typeof editingKitchenId !== "number") return;
+    if (!(await confirmAction("このキッチンを削除しますか？", kitchenDraft.name, "削除する"))) return;
     try {
-      await deleteKitchen(editingId, token);
-      setData((prev) => (prev ?? []).filter((item) => item.id !== editingId));
-      setEditingId(null);
+      await deleteKitchen(editingKitchenId, token);
+      setLoadedKitchens((previousKitchens) => (previousKitchens ?? []).filter((existingKitchen) => existingKitchen.id !== editingKitchenId));
+      setEditingKitchenId(null);
     } catch {
       setMessage("削除に失敗しました。");
     }
@@ -77,44 +77,44 @@ export default function Kitchens() {
       <Stack.Screen options={{ title: "マイキッチン" }} />
       <Text style={styles.lead}>登録した環境を検索で選ぶと、その環境で作れるレシピだけが出ます。</Text>
 
-      {isLoading && !data ? <ActivityIndicator color={colors.roastedBean} /> : null}
+      {isLoading && !loadedKitchens ? <ActivityIndicator color={colors.roastedBean} /> : null}
       <View style={styles.cards}>
         {kitchens.map((kitchen) => (
-          <KitchenCard key={kitchen.id} kitchen={kitchen} isSelected={editingId === kitchen.id} onPress={() => startEdit(kitchen)} />
+          <KitchenCard key={kitchen.id} kitchen={kitchen} isSelected={editingKitchenId === kitchen.id} onPress={() => startEdit(kitchen)} />
         ))}
         <AddKitchenCard onPress={() => startEdit(null)} />
       </View>
 
-      {editingId !== null ? (
+      {editingKitchenId !== null ? (
         <View style={styles.form}>
-          <Text style={styles.formTitle}>{editingId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
+          <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
           <Text style={styles.label}>名前</Text>
           <TextField
-            value={draft.name}
-            onChangeText={(name) => setDraft((prev) => ({ ...prev, name }))}
+            value={kitchenDraft.name}
+            onChangeText={(name) => setKitchenDraft((previousDraft) => ({ ...previousDraft, name }))}
             placeholder="例: 自宅、実家、キャンプ"
             maxLength={50}
           />
 
           <Text style={styles.label}>ふだん作る人数</Text>
-          <ServingsStepper servings={draft.servings} onChangeServings={(servings) => setDraft((prev) => ({ ...prev, servings }))} />
+          <ServingsStepper servings={kitchenDraft.servings} onChangeServings={(servings) => setKitchenDraft((previousDraft) => ({ ...previousDraft, servings }))} />
 
           <Text style={styles.label}>持っている器具</Text>
           <TagInput
-            selectedTags={draft.tools}
-            onChangeTags={(tools) => setDraft((prev) => ({ ...prev, tools }))}
+            selectedTags={kitchenDraft.tools}
+            onChangeTags={(tools) => setKitchenDraft((previousDraft) => ({ ...previousDraft, tools }))}
             placeholder="IH、フライパン、電子レンジ など"
           />
 
-          {message ? <Text style={styles.error}>{message}</Text> : null}
+          {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
 
           <View style={styles.buttons}>
-            {typeof editingId === "number" ? (
-              <Button label="削除" variant="danger" onPress={remove} style={styles.deleteButton} />
+            {typeof editingKitchenId === "number" ? (
+              <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
             ) : null}
-            <Button label="やめる" variant="subtle" onPress={() => setEditingId(null)} />
-            <Button label="保存" onPress={save} isLoading={isSaving} />
+            <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
+            <Button label="保存" onPress={saveEditingKitchen} isLoading={isSaving} />
           </View>
         </View>
       ) : null}

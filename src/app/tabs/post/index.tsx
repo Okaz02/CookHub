@@ -15,7 +15,7 @@ import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 export default function PostList() {
   const router = useRouter();
   const { token } = useAuth();
-  const fetchRecipes = useMemo(
+  const fetchMyAndSharedRecipes = useMemo(
     () =>
       token
         ? () =>
@@ -24,12 +24,12 @@ export default function PostList() {
               fetchSharedRecipes(token)
                 .then((apiResponse) => apiResponse.data)
                 .catch((): Recipe[] => []),
-            ]).then(([own, shared]) => ({ own, shared }))
+            ]).then(([ownRecipes, sharedRecipes]) => ({ ownRecipes, sharedRecipes }))
         : null,
     [token]
   );
-  const { data, isLoading, setData } = useFocusedRequest(fetchRecipes);
-  const [message, setMessage] = useState("");
+  const { data: myRecipeLists, isLoading, setData: setMyRecipeLists } = useFocusedRequest(fetchMyAndSharedRecipes);
+  const [errorMessage, setMessage] = useState("");
 
   async function handleDelete(recipe: Recipe) {
     if (!token) return;
@@ -37,22 +37,22 @@ export default function PostList() {
     setMessage("");
     try {
       await deleteRecipe(recipe.id, token);
-      setData((prev) => prev && { ...prev, own: prev.own.filter((item) => item.id !== recipe.id) });
+      setMyRecipeLists((previousLists) => previousLists && { ...previousLists, ownRecipes: previousLists.ownRecipes.filter((ownRecipe) => ownRecipe.id !== recipe.id) });
     } catch {
       setMessage("削除に失敗しました。");
     }
   }
-  const groups = groupMyRecipes(data?.own ?? [], data?.shared ?? []);
+  const recipeGroups = groupMyRecipes(myRecipeLists?.ownRecipes ?? [], myRecipeLists?.sharedRecipes ?? []);
 
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Button label="新しいレシピを書く" icon="add" size="large" onPress={() => router.push("/tabs/post/write")} />
 
-        {message ? <Text style={styles.error}>{message}</Text> : null}
+        {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
-        {groups.map((group) => (
+        {recipeGroups.map((group) => (
           <Section key={group.title} title={group.title} count={group.recipes.length}>
             <RecipeList
               recipes={group.recipes}
@@ -87,7 +87,7 @@ export default function PostList() {
           </Section>
         ))}
 
-        {data && groups.length === 0 ? (
+        {myRecipeLists && recipeGroups.length === 0 ? (
           <EmptyState icon="edit-note" title="まだレシピがありません" body="最初のレシピを書いてみましょう" />
         ) : null}
       </ScrollView>

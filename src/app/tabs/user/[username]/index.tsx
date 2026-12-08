@@ -16,36 +16,36 @@ export default function UserPage() {
   const router = useRouter();
   const { token, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
-  const [stat, setStat] = useState<ProfileStat>("recipes");
+  const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
 
-  const fetchUser = useCallback(
+  const fetchUserPage = useCallback(
     () =>
       Promise.all([
         fetchUserProfile(username, token).then((apiResponse) => apiResponse.data),
         fetchUserRecipes(username, token).then((apiResponse) => apiResponse.data),
-      ]).then(([profile, recipes]) => ({ profile, recipes })),
+      ]).then(([profile, recipes]) => ({ profile: profile, recipes })),
     [username, token]
   );
-  const { data, error, isLoading, setData } = useFocusedRequest(fetchUser);
-  const isSelf = account?.username === username;
+  const { data: userPage, error: loadError, isLoading, setData: setUserPage } = useFocusedRequest(fetchUserPage);
+  const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
-    if (!token || !data) {
+    if (!token || !userPage) {
       router.push("/login");
       return;
     }
-    const following = !data.profile.followed_by_viewer;
+    const shouldFollow = !userPage.profile.followed_by_viewer;
     setIsFollowBusy(true);
     try {
-      await followOrUnfollowUser(username, following, token);
-      setData(
-        (prev) =>
-          prev && {
-            ...prev,
+      await followOrUnfollowUser(username, shouldFollow, token);
+      setUserPage(
+        (previousUserPage) =>
+          previousUserPage && {
+            ...previousUserPage,
             profile: {
-              ...prev.profile,
-              followed_by_viewer: following,
-              followers_count: prev.profile.followers_count + (following ? 1 : -1),
+              ...previousUserPage.profile,
+              followed_by_viewer: shouldFollow,
+              followers_count: previousUserPage.profile.followers_count + (shouldFollow ? 1 : -1),
             },
           }
       );
@@ -54,7 +54,7 @@ export default function UserPage() {
     }
   }
 
-  if (isLoading && !data) {
+  if (isLoading && !userPage) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator color={colors.roastedBean} />
@@ -62,28 +62,28 @@ export default function UserPage() {
     );
   }
 
-  if (error || !data) {
+  if (loadError || !userPage) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.error}>{apiErrorMessage(error, { 404: "ユーザーが見つかりません。", default: "読み込みに失敗しました。" })}</Text>
+        <Text style={styles.error}>{apiErrorMessage(loadError, { 404: "ユーザーが見つかりません。", default: "読み込みに失敗しました。" })}</Text>
       </View>
     );
   }
 
-  const following = data.profile.followed_by_viewer;
+  const isFollowing = userPage.profile.followed_by_viewer;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: username }} />
       <ProfileHeader
-        profile={data.profile}
-        selectedStat={stat}
-        onSelect={setStat}
+        profile={userPage.profile}
+        selectedStat={selectedStat}
+        onSelect={setSelectedStat}
         action={
-          isSelf ? null : (
+          isOwnPage ? null : (
             <Button
-              label={following ? "フォロー中" : "フォローする"}
-              variant={following ? "secondary" : "primary"}
+              label={isFollowing ? "フォロー中" : "フォローする"}
+              variant={isFollowing ? "secondary" : "primary"}
               size="small"
               onPress={toggleFollow}
               disabled={isFollowBusy}
@@ -91,7 +91,7 @@ export default function UserPage() {
           )
         }
       />
-      <ProfileStatList selectedStat={stat} recipes={data.recipes} />
+      <ProfileStatList selectedStat={selectedStat} recipes={userPage.recipes} />
     </ScrollView>
   );
 }
