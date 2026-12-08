@@ -1,12 +1,14 @@
-import { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { TextField } from "../components/ui/TextField";
+import { useForm } from "react-hook-form";
+import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useRouter } from "expo-router";
+import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
+import { FormTextField } from "../components/form/FormTextField";
 import { useAuth } from "../context/AuthContext";
 import { apiErrorMessage, type ErrorMessages } from "../lib/api";
-import { formProblem, loginForm } from "../lib/forms";
+import { loginSchema } from "../lib/forms";
 
 const LOGIN_ERRORS: ErrorMessages = {
   401: "ユーザー名またはパスワードが違います。",
@@ -17,52 +19,45 @@ const LOGIN_ERRORS: ErrorMessages = {
 export default function Login() {
   const router = useRouter();
   const { signIn } = useAuth();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm({
+    mode: "onTouched",
+    resolver: valibotResolver(loginSchema, undefined, { raw: true }),
+    defaultValues: { username: "", password: "" },
+  });
 
-  async function handleLogin() {
-    const problem = formProblem(loginForm, { username, password });
-    if (problem) {
-      setErrorMessage(problem);
-      return;
-    }
-
-    setErrorMessage("");
-    setIsSubmitting(true);
+  const handleLogin = handleSubmit(async ({ username, password }) => {
     try {
       await signIn(username, password);
       router.replace("/tabs");
     } catch (error) {
-      setErrorMessage(apiErrorMessage(error, LOGIN_ERRORS));
-    } finally {
-      setIsSubmitting(false);
+      toast.error(apiErrorMessage(error, LOGIN_ERRORS));
     }
-  }
+  });
 
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>ログイン</Text>
 
       <View style={styles.form}>
-        <TextField
+        <FormTextField
+          control={control}
+          name="username"
           style={styles.input}
           placeholder="ユーザー名"
           autoCapitalize="none"
-          value={username}
-          onChangeText={setUsername}
         />
-        <TextField
+        <FormTextField
+          control={control}
+          name="password"
           style={styles.input}
           placeholder="パスワード"
           secureTextEntry
-          value={password}
-          onChangeText={setPassword}
         />
       </View>
-
-      {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
       <Button label="ログイン" size="large" onPress={handleLogin} loading={isSubmitting} />
 
@@ -93,9 +88,5 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: 16,
     borderRadius: 12,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
   },
 });

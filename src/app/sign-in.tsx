@@ -1,12 +1,14 @@
-import { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { TextField } from "../components/ui/TextField";
+import { useForm } from "react-hook-form";
+import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useRouter } from "expo-router";
+import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
+import { FormTextField } from "../components/form/FormTextField";
 import { useAuth } from "../context/AuthContext";
 import { apiErrorMessage, type ErrorMessages } from "../lib/api";
-import { formProblem, signUpForm } from "../lib/forms";
+import { signUpSchema } from "../lib/forms";
 
 const SIGN_UP_ERRORS: ErrorMessages = {
   409: "そのユーザー名またはメールアドレスは既に使われています。",
@@ -18,61 +20,54 @@ const SIGN_UP_ERRORS: ErrorMessages = {
 export default function SignIn() {
   const router = useRouter();
   const { signUp } = useAuth();
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const {
+    control,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm({
+    mode: "onTouched",
+    resolver: valibotResolver(signUpSchema, undefined, { raw: true }),
+    defaultValues: { username: "", email: "", password: "" },
+  });
 
-  async function handleSignIn() {
-    const problem = formProblem(signUpForm, { username, email, password });
-    if (problem) {
-      setErrorMessage(problem);
-      return;
-    }
-
-    setErrorMessage("");
-    setIsSubmitting(true);
+  const handleSignIn = handleSubmit(async ({ username, email, password }) => {
     try {
       await signUp(username, email, password);
       router.replace("/tabs");
     } catch (error) {
-      setErrorMessage(apiErrorMessage(error, SIGN_UP_ERRORS));
-    } finally {
-      setIsSubmitting(false);
+      toast.error(apiErrorMessage(error, SIGN_UP_ERRORS));
     }
-  }
+  });
 
   return (
     <View style={styles.screen}>
       <Text style={styles.title}>新規登録</Text>
 
       <View style={styles.form}>
-        <TextField
+        <FormTextField
+          control={control}
+          name="username"
           style={styles.input}
           placeholder="ユーザー名"
           autoCapitalize="none"
-          value={username}
-          onChangeText={setUsername}
         />
-        <TextField
+        <FormTextField
+          control={control}
+          name="email"
           style={styles.input}
           placeholder="メールアドレス"
           autoCapitalize="none"
           keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
         />
-        <TextField
+        <FormTextField
+          control={control}
+          name="password"
           style={styles.input}
           placeholder="パスワード・8文字以上"
           secureTextEntry
-          value={password}
-          onChangeText={setPassword}
         />
       </View>
 
-      {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
 
       <Button label="登録する" size="large" onPress={handleSignIn} loading={isSubmitting} />
 
@@ -98,14 +93,9 @@ const styles = StyleSheet.create({
   form: {
     gap: 12,
   },
-  // A little larger than the default field, as the only thing on the screen.
   input: {
     height: 48,
     paddingHorizontal: 16,
     borderRadius: 12,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
   },
 });

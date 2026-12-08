@@ -6,7 +6,7 @@ import { Stack } from "expo-router/stack";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { apiErrorMessage, type ErrorMessages } from "../../../lib/api";
-import { formProblem, recipeForm } from "../../../lib/forms";
+import { formProblem, recipeSchema } from "../../../lib/forms";
 import {
   createRecipe,
   getCollaborators,
@@ -124,7 +124,7 @@ export default function Write() {
       router.push("/login");
       return;
     }
-    const problem = formProblem(recipeForm, { title });
+    const problem = formProblem(recipeSchema, { title });
     if (problem) {
       setErrorMessage(problem);
       if (!title.trim()) {
