@@ -98,12 +98,12 @@ export default function Kitchens() {
           />
 
           <Text style={styles.label}>ふだん作る人数</Text>
-          <ServingsStepper value={draft.servings} onChange={(servings) => setDraft((prev) => ({ ...prev, servings }))} />
+          <ServingsStepper servings={draft.servings} onChangeServings={(servings) => setDraft((prev) => ({ ...prev, servings }))} />
 
           <Text style={styles.label}>持っている器具</Text>
           <TagInput
-            selected={draft.tools}
-            onChange={(tools) => setDraft((prev) => ({ ...prev, tools }))}
+            selectedTags={draft.tools}
+            onChangeTags={(tools) => setDraft((prev) => ({ ...prev, tools }))}
             placeholder="IH、フライパン、電子レンジ など"
           />
 

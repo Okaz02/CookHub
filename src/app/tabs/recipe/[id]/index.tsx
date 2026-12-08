@@ -294,7 +294,7 @@ export default function RecipeDetailScreen() {
                         <View style={styles.ingredientRow}>
                           <View style={styles.ingredientNameCell}>
                             <Text style={styles.ingredientName}>{item.name}</Text>
-                            {convertible(item) ? <OriginMark registered={item.food != null} /> : null}
+                            {convertible(item) ? <OriginMark isRegistered={item.food != null} /> : null}
                           </View>
                           {convertible(item) ? (
                             <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(menuOpen ? null : key)}>

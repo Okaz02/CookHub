@@ -5,57 +5,57 @@ import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip, ChipRow } from "../ui/Chip";
 
-const SUGGESTION_LIMIT = 10;
+const MAX_TAG_SUGGESTIONS = 10;
 
 type Props = {
-  selected: string[];
-  onChange: (selected: string[]) => void;
+  selectedTags: string[];
+  onChangeTags: (selected: string[]) => void;
   placeholder: string;
 };
 
 // Suggestions come from the setup_tags table; typing a new name adds it as a tag.
-export function TagInput({ selected, onChange, placeholder }: Props) {
-  const [text, setText] = useState("");
-  const typed = text.trim();
-  const known = useSuggestions("tool", typed, (q) => fetchSetupTagSuggestions(q).then((apiResponse) => apiResponse.data.map((tag) => tag.name)));
+export function TagInput({ selectedTags, onChangeTags, placeholder }: Props) {
+  const [typedText, setText] = useState("");
+  const trimmedTypedText = typedText.trim();
+  const suggestedTags = useSuggestions("tool", trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((apiResponse) => apiResponse.data.map((tag) => tag.name)));
 
-  const suggestions = known.filter((tag) => !selected.includes(tag)).slice(0, SUGGESTION_LIMIT);
+  const unselectedSuggestions = suggestedTags.filter((tag) => !selectedTags.includes(tag)).slice(0, MAX_TAG_SUGGESTIONS);
 
-  function add(tag: string) {
-    const value = tag.trim();
-    if (value && !selected.includes(value)) onChange([...selected, value]);
+  function addTag(tag: string) {
+    const trimmedTag = tag.trim();
+    if (trimmedTag && !selectedTags.includes(trimmedTag)) onChangeTags([...selectedTags, trimmedTag]);
     setText("");
   }
 
   return (
     <View style={styles.container}>
       <View style={styles.box}>
-        {selected.map((tag) => (
-          <Chip key={tag} label={tag} isSelected icon="close" iconAtEnd onPress={() => onChange(selected.filter((item) => item !== tag))} />
+        {selectedTags.map((tag) => (
+          <Chip key={tag} label={tag} isSelected icon="close" iconAtEnd onPress={() => onChangeTags(selectedTags.filter((selectedTag) => selectedTag !== tag))} />
         ))}
         <TextInput
           style={styles.input}
-          value={text}
+          value={typedText}
           onChangeText={setText}
-          onSubmitEditing={() => add(text)}
+          onSubmitEditing={() => addTag(typedText)}
           onKeyPress={({ nativeEvent }) => {
-            if (nativeEvent.key === "Backspace" && text === "" && selected.length > 0) onChange(selected.slice(0, -1));
+            if (nativeEvent.key === "Backspace" && typedText === "" && selectedTags.length > 0) onChangeTags(selectedTags.slice(0, -1));
           }}
-          placeholder={selected.length > 0 ? "" : placeholder}
+          placeholder={selectedTags.length > 0 ? "" : placeholder}
           placeholderTextColor={colors.outline}
           returnKeyType="done"
           submitBehavior="submit"
         />
-        {typed ? (
-          <Pressable onPress={() => add(text)} hitSlop={8}>
+        {trimmedTypedText ? (
+          <Pressable onPress={() => addTag(typedText)} hitSlop={8}>
             <Text style={styles.addText}>追加</Text>
           </Pressable>
         ) : null}
       </View>
-      {suggestions.length > 0 ? (
+      {unselectedSuggestions.length > 0 ? (
         <ChipRow>
-          {suggestions.map((tag) => (
-            <Chip key={tag} label={tag} icon="add" onPress={() => add(tag)} />
+          {unselectedSuggestions.map((tag) => (
+            <Chip key={tag} label={tag} icon="add" onPress={() => addTag(tag)} />
           ))}
         </ChipRow>
       ) : null}

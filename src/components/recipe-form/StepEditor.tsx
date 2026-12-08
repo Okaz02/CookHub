@@ -43,7 +43,7 @@ export function StepEditor({ steps, onChange, token }: Props) {
               onChangeText={(text) => update(step.key, { body: text })}
               placeholder="手順を入力"
             />
-            <ImageField value={step.image_url} onChange={(url) => update(step.key, { image_url: url })} token={token} label="写真" width={88} />
+            <ImageField imageUrl={step.image_url} onChangeImageUrl={(url) => update(step.key, { image_url: url })} token={token} label="写真" width={88} />
           </View>
         </View>
       ))}

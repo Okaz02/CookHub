@@ -7,8 +7,8 @@ import { uploadImage } from "../../lib/api-user";
 import { RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
-  value: string | null;
-  onChange: (url: string | null) => void;
+  imageUrl: string | null;
+  onChangeImageUrl: (url: string | null) => void;
   token: string;
   label: string;
   aspect?: [number, number];
@@ -16,23 +16,23 @@ type Props = {
   style?: ViewStyle;
 };
 
-export function ImageField({ value, onChange, token, label, aspect = [4, 3], width = 120, style }: Props) {
+export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = [4, 3], width = 120, style }: Props) {
   const [isUploading, setIsUploading] = useState(false);
-  const [error, setError] = useState("");
+  const [errorMessage, setError] = useState("");
 
-  async function pick() {
-    const result = await ImagePicker.launchImageLibraryAsync({
+  async function pickAndUploadImage() {
+    const pickerResult = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
       aspect,
       quality: 0.8,
     });
-    if (result.canceled || !result.assets?.[0]) return;
+    if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
 
     setIsUploading(true);
     setError("");
     try {
-      onChange(await uploadImage(result.assets[0].uri, token));
+      onChangeImageUrl(await uploadImage(pickerResult.assets[0].uri, token));
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "画像のアップロードに失敗しました。");
     } finally {
@@ -42,23 +42,23 @@ export function ImageField({ value, onChange, token, label, aspect = [4, 3], wid
 
   return (
     <View style={[{ width }, style]}>
-      <Pressable style={[styles.frame, { aspectRatio: aspect[0] / aspect[1] }]} onPress={pick} disabled={isUploading}>
-        <RemoteImage uri={value} style={StyleSheet.absoluteFill} />
+      <Pressable style={[styles.frame, { aspectRatio: aspect[0] / aspect[1] }]} onPress={pickAndUploadImage} disabled={isUploading}>
+        <RemoteImage uri={imageUrl} style={StyleSheet.absoluteFill} />
         {isUploading ? (
           <ActivityIndicator color={colors.roastedBean} />
-        ) : value ? null : (
+        ) : imageUrl ? null : (
           <View style={styles.placeholder}>
             <MaterialIcons name="add-photo-alternate" size={22} color={colors.outline} />
             <Text style={styles.placeholderText}>{label}</Text>
           </View>
         )}
       </Pressable>
-      {value && !isUploading ? (
-        <Pressable style={styles.remove} onPress={() => onChange(null)}>
+      {imageUrl && !isUploading ? (
+        <Pressable style={styles.remove} onPress={() => onChangeImageUrl(null)}>
           <MaterialIcons name="close" size={16} color={colors.linenCream} />
         </Pressable>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
     </View>
   );
 }

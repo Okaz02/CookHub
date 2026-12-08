@@ -186,7 +186,7 @@ export default function Write() {
 
       <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.thumbnailRow}>
-          <ImageField value={thumbnail} onChange={setThumbnail} token={token} label="写真を追加" width={112} />
+          <ImageField imageUrl={thumbnail} onChangeImageUrl={setThumbnail} token={token} label="写真を追加" width={112} />
           <View style={styles.thumbnailFields}>
             <View style={styles.field}>
               <Text style={styles.label}>
@@ -215,9 +215,9 @@ export default function Write() {
         <View style={styles.environment}>
           <Text style={styles.sectionTitle}>作る環境</Text>
           <Text style={styles.label}>何人分</Text>
-          <ServingsStepper value={servings} onChange={setServings} editable size={36} />
+          <ServingsStepper servings={servings} onChangeServings={setServings} isEditable buttonSize={36} />
           <Text style={styles.label}>器具</Text>
-          <TagInput selected={tools} onChange={setTools} placeholder="IH、フライパン、電子レンジ など" />
+          <TagInput selectedTags={tools} onChangeTags={setTools} placeholder="IH、フライパン、電子レンジ など" />
         </View>
 
         <IngredientEditor

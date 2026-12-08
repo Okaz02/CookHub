@@ -9,19 +9,19 @@ type Props = {
   onChangeText: (text: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
-  active?: boolean;
+  isActive?: boolean;
   style?: StyleProp<TextStyle>;
 };
 
 // Number and unit are typed together, the way they are read: "200g", "大さじ1", "少々".
 export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
-  { value, onChangeText, onFocus, onBlur, active = false, style },
+  { value, onChangeText, onFocus, onBlur, isActive = false, style },
   ref
 ) {
   return (
     <TextInput
       ref={ref}
-      style={[styles.input, active && styles.active, style]}
+      style={[styles.input, isActive && styles.active, style]}
       value={value}
       onChangeText={onChangeText}
       onFocus={onFocus}
@@ -37,44 +37,44 @@ export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
 const COMMON_UNITS = ["g", "大さじ", "小さじ", "個", "mL", "少々", "適量"];
 
 // Units starting with what is typed after the number ("200k" → kg); otherwise the common ones.
-function typedMatches(unit: string | null): string[] {
+function unitsStartingWithTyped(unit: string | null): string[] {
   if (!unit || isKnownUnit(unit)) return [];
-  const typed = unit.toLowerCase();
-  return UNITS.map((item) => item.name).filter((name) => name.toLowerCase().startsWith(typed));
+  const typedUnitLowercase = unit.toLowerCase();
+  return UNITS.map((unitDefinition) => unitDefinition.name).filter((name) => name.toLowerCase().startsWith(typedUnitLowercase));
 }
 
-function commonUnits(unit: string | null): string[] {
+function commonUnitsIncluding(unit: string | null): string[] {
   return unit && isKnownUnit(unit) && !COMMON_UNITS.includes(unit) ? [...COMMON_UNITS, unit] : COMMON_UNITS;
 }
 
 type ChipsProps = {
-  text: string;
-  onChange: (text: string) => void;
+  amountText: string;
+  onChangeAmountText: (text: string) => void;
   // Called when the list is expanded, so the caller can keep it open after the field blurs.
   onExpand?: () => void;
 };
 
 // A shortcut for typing the unit; tapping the unit in use again leaves just the number.
-export function UnitChips({ text, onChange, onExpand }: ChipsProps) {
-  const [showAll, setShowAll] = useState(false);
-  const { amount, unit } = parseAmountText(text);
+export function UnitChips({ amountText, onChangeAmountText, onExpand }: ChipsProps) {
+  const [isShowingAllUnits, setShowAll] = useState(false);
+  const { amount, unit } = parseAmountText(amountText);
   // Nothing to put a unit on yet: the chips wait until a number or the start of a unit is typed.
   if (amount === null && unit === null) return null;
-  const matches = typedMatches(unit);
-  const choices = matches.length > 0 ? matches : showAll ? UNITS.map((item) => item.name) : commonUnits(unit);
+  const matchingUnits = unitsStartingWithTyped(unit);
+  const unitChoices = matchingUnits.length > 0 ? matchingUnits : isShowingAllUnits ? UNITS.map((unitDefinition) => unitDefinition.name) : commonUnitsIncluding(unit);
   return (
     <ChipRow>
-      {choices.map((name) => (
-        <Chip key={name} label={name} isSelected={name === unit} onPress={() => onChange(amountTextWithUnit(text, name === unit ? "" : name))} />
+      {unitChoices.map((name) => (
+        <Chip key={name} label={name} isSelected={name === unit} onPress={() => onChangeAmountText(amountTextWithUnit(amountText, name === unit ? "" : name))} />
       ))}
-      {matches.length === 0 ? (
+      {matchingUnits.length === 0 ? (
         <Chip
-          label={showAll ? "閉じる" : "ほかの単位"}
-          icon={showAll ? "expand-less" : "expand-more"}
+          label={isShowingAllUnits ? "閉じる" : "ほかの単位"}
+          icon={isShowingAllUnits ? "expand-less" : "expand-more"}
           iconAtEnd
           onPress={() => {
             onExpand?.();
-            setShowAll((prev) => !prev);
+            setShowAll((wasShowingAllUnits) => !wasShowingAllUnits);
           }}
         />
       ) : null}

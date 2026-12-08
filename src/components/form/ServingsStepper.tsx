@@ -4,35 +4,35 @@ import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
 import { IconButton } from "../ui/IconButton";
 
 type Props = {
-  value: number | null;
-  onChange: (servings: number | null) => void;
+  servings: number | null;
+  onChangeServings: (servings: number | null) => void;
   // Unset is a choice of its own ("指定なし"): going below 1 unsets, and × clears.
-  clearable?: boolean;
+  isClearable?: boolean;
   // The number can also be typed, for large batches.
-  editable?: boolean;
-  size?: number;
+  isEditable?: boolean;
+  buttonSize?: number;
 };
 
 // − / ＋ for a number of people. From unset, either button starts at 1.
-export function ServingsStepper({ value, onChange, clearable = false, editable = false, size = 32 }: Props) {
-  const decrease = () => {
-    if (value === null) onChange(1);
-    else if (value > 1) onChange(clampServings(value - 1));
-    else if (clearable) onChange(null);
+export function ServingsStepper({ servings, onChangeServings, isClearable = false, isEditable = false, buttonSize = 32 }: Props) {
+  const decreaseServings = () => {
+    if (servings === null) onChangeServings(1);
+    else if (servings > 1) onChangeServings(clampServings(servings - 1));
+    else if (isClearable) onChangeServings(null);
   };
-  const increase = () => onChange(value === null ? 1 : clampServings(value + 1));
+  const increaseServings = () => onChangeServings(servings === null ? 1 : clampServings(servings + 1));
 
   return (
     <View style={styles.stepper}>
-      <IconButton icon="remove" label="1人減らす" size={size} onPress={decrease} disabled={!clearable && value === 1} />
-      {editable ? (
+      <IconButton icon="remove" label="1人減らす" size={buttonSize} onPress={decreaseServings} disabled={!isClearable && servings === 1} />
+      {isEditable ? (
         <View style={styles.typed}>
           <TextInput
             style={styles.input}
-            value={value === null ? "" : String(value)}
+            value={servings === null ? "" : String(servings)}
             onChangeText={(text) => {
-              const digits = text.replace(/[^0-9]/g, "").slice(0, String(MAX_SERVINGS).length);
-              onChange(digits ? clampServings(Number(digits)) : null);
+              const typedDigits = text.replace(/[^0-9]/g, "").slice(0, String(MAX_SERVINGS).length);
+              onChangeServings(typedDigits ? clampServings(Number(typedDigits)) : null);
             }}
             placeholder="-"
             placeholderTextColor={colors.outline}
@@ -41,11 +41,11 @@ export function ServingsStepper({ value, onChange, clearable = false, editable =
           <Text style={styles.value}>人分</Text>
         </View>
       ) : (
-        <Text style={[styles.value, value === null && styles.unset]}>{value === null ? "指定なし" : `${value}人分`}</Text>
+        <Text style={[styles.value, servings === null && styles.unset]}>{servings === null ? "指定なし" : `${servings}人分`}</Text>
       )}
-      <IconButton icon="add" label="1人増やす" size={size} onPress={increase} />
-      {clearable && value !== null ? (
-        <IconButton icon="close" label="人数の指定をやめる" variant="plain" color={colors.outline} onPress={() => onChange(null)} />
+      <IconButton icon="add" label="1人増やす" size={buttonSize} onPress={increaseServings} />
+      {isClearable && servings !== null ? (
+        <IconButton icon="close" label="人数の指定をやめる" variant="plain" color={colors.outline} onPress={() => onChangeServings(null)} />
       ) : null}
     </View>
   );

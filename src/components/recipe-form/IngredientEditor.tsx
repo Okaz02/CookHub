@@ -35,8 +35,8 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
             <View style={styles.nameColumn}>
               <IngredientNameInput
                 value={item.name}
-                registered={knownNames.has(item.name.trim())}
-                active={isOpen(item.key, "name")}
+                isRegistered={knownNames.has(item.name.trim())}
+                isActive={isOpen(item.key, "name")}
                 onChangeText={(name) => update(item.key, { name })}
                 onFocus={() => focused.focusField({ key: item.key, field: "name" })}
                 onBlur={focused.blurAfterDelay}
@@ -56,16 +56,16 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
             <View style={styles.amountColumn}>
               <AmountInput
                 value={item.amount}
-                active={isOpen(item.key, "amount")}
+                isActive={isOpen(item.key, "amount")}
                 onChangeText={(amount) => update(item.key, { amount })}
                 onFocus={() => focused.focusField({ key: item.key, field: "amount" })}
                 onBlur={focused.blurAfterDelay}
               />
               {isOpen(item.key, "amount") ? (
                 <UnitChips
-                  text={item.amount}
+                  amountText={item.amount}
                   onExpand={focused.cancelPendingBlur}
-                  onChange={(amount) => {
+                  onChangeAmountText={(amount) => {
                     update(item.key, { amount });
                     focused.clearFocusNow();
                   }}

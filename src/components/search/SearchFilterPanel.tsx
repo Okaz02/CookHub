@@ -27,11 +27,11 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
       <FilterGroup
         title="人数"
         hint="その人数のレシピだけ"
-        trailing={<ServingsStepper value={filters.servings} onChange={(servings) => onChange({ servings })} clearable />}
+        trailing={<ServingsStepper servings={filters.servings} onChangeServings={(servings) => onChange({ servings })} isClearable />}
       />
 
       <FilterGroup title="器具" hint="選んだ器具だけで作れるレシピ">
-        <TagInput selected={filters.tools} onChange={(tools) => onChange({ tools })} placeholder="持っている器具を入力" />
+        <TagInput selectedTags={filters.tools} onChangeTags={(tools) => onChange({ tools })} placeholder="持っている器具を入力" />
       </FilterGroup>
     </View>
   );

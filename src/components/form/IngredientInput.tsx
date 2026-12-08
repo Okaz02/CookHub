@@ -6,33 +6,33 @@ import { fetchIngredientSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip, ChipRow } from "../ui/Chip";
 
-const SUGGESTION_LIMIT = 8;
+const MAX_INGREDIENT_SUGGESTIONS = 8;
 
 // Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do not.
-export function OriginMark({ registered, inverse = false }: { registered: boolean; inverse?: boolean }) {
-  return registered ? (
-    <MaterialIcons name="verified" size={14} color={inverse ? colors.linenCream : colors.roastedBean} accessibilityLabel="登録済み" />
+export function OriginMark({ isRegistered, isInverse = false }: { isRegistered: boolean; isInverse?: boolean }) {
+  return isRegistered ? (
+    <MaterialIcons name="verified" size={14} color={isInverse ? colors.linenCream : colors.roastedBean} accessibilityLabel="登録済み" />
   ) : (
-    <Text style={[styles.own, inverse && styles.ownInverse]}>独自</Text>
+    <Text style={[styles.own, isInverse && styles.ownInverse]}>独自</Text>
   );
 }
 
 type NameProps = {
   value: string;
-  registered: boolean;
+  isRegistered: boolean;
   onChangeText: (name: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
-  active?: boolean;
+  isActive?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 export const IngredientNameInput = forwardRef<TextInput, NameProps>(function IngredientNameInput(
-  { value, registered, onChangeText, onFocus, onBlur, active = false, style },
+  { value, isRegistered, onChangeText, onFocus, onBlur, isActive = false, style },
   ref
 ) {
   return (
-    <View style={[styles.box, active && styles.boxActive, style]}>
+    <View style={[styles.box, isActive && styles.boxActive, style]}>
       <TextInput
         ref={ref}
         style={styles.input}
@@ -43,7 +43,7 @@ export const IngredientNameInput = forwardRef<TextInput, NameProps>(function Ing
         placeholder="材料名"
         placeholderTextColor={colors.outline}
       />
-      {value.trim() ? <OriginMark registered={registered} /> : null}
+      {value.trim() ? <OriginMark isRegistered={isRegistered} /> : null}
     </View>
   );
 });
@@ -52,27 +52,27 @@ type SuggestionProps = {
   name: string;
   registeredNames: Set<string>;
   onPick: (name: string) => void;
-  onLoad: (registered: string[]) => void;
+  onLoad: (registeredNames: string[]) => void;
 };
 
 // Names from the food table and from other recipes; names in the table are marked.
 export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }: SuggestionProps) {
-  const typed = name.trim();
-  const suggestions = useSuggestions("ingredient", typed, (q) =>
-    fetchIngredientSuggestions(q).then((res) => {
-      onLoad(res.data.filter((item) => item.registered).map((item) => item.name));
-      return res.data.map((item) => item.name);
+  const typedName = name.trim();
+  const suggestions = useSuggestions("ingredient", typedName, (searchText) =>
+    fetchIngredientSuggestions(searchText).then((apiResponse) => {
+      onLoad(apiResponse.data.filter((suggestion) => suggestion.registered).map((item) => item.name));
+      return apiResponse.data.map((suggestion) => suggestion.name);
     })
   );
   if (suggestions.length === 0) return null;
   return (
     <ChipRow>
-      {suggestions.slice(0, SUGGESTION_LIMIT).map((suggestion) => (
+      {suggestions.slice(0, MAX_INGREDIENT_SUGGESTIONS).map((suggestion) => (
         <Chip
           key={suggestion}
           label={suggestion}
-          isSelected={suggestion === typed}
-          leading={<OriginMark registered={registeredNames.has(suggestion)} inverse={suggestion === typed} />}
+          isSelected={suggestion === typedName}
+          leading={<OriginMark isRegistered={registeredNames.has(suggestion)} isInverse={suggestion === typedName} />}
           onPress={() => onPick(suggestion)}
         />
       ))}

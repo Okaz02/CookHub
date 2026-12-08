@@ -10,7 +10,7 @@ type Props<T extends FieldValues, TOutput> = Omit<
   name: Path<T>;
 };
 
-export function FormTextField<T extends FieldValues, TOutput = T>({ control, name, ...props }: Props<T, TOutput>) {
+export function FormTextField<T extends FieldValues, TOutput = T>({ control, name, ...textFieldProps }: Props<T, TOutput>) {
   return (
     <Controller
       control={control}
@@ -22,7 +22,7 @@ export function FormTextField<T extends FieldValues, TOutput = T>({ control, nam
           onChangeText={onChange}
           onBlur={onBlur}
           hasError={!!error}
-          {...props}
+          {...textFieldProps}
         />
       )}
     />
