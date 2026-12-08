@@ -100,7 +100,7 @@ export function SearchBar({
                 key={kitchen.id}
                 label={kitchen.name}
                 icon={active ? "check" : "kitchen"}
-                selected={active}
+                isSelected={active}
                 onPress={() => onSelectKitchen?.(kitchen)}
               />
             );

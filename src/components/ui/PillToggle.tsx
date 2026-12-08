@@ -5,25 +5,25 @@ export type PillOption<K extends string> = { key: K; label: string; disabled?: b
 
 type Props<K extends string> = {
   options: PillOption<K>[];
-  value: K;
-  onChange: (key: K) => void;
+  selectedKey: K;
+  onSelect: (key: K) => void;
   disabled?: boolean;
 };
 
-export function PillToggle<K extends string>({ options, value, onChange, disabled = false }: Props<K>) {
+export function PillToggle<K extends string>({ options, selectedKey, onSelect, disabled = false }: Props<K>) {
   return (
     <View style={styles.group}>
       {options.map((option) => {
-        const active = option.key === value;
-        const blocked = !active && option.disabled;
+        const isSelected = option.key === selectedKey;
+        const isBlocked = !isSelected && option.disabled;
         return (
           <Pressable
             key={option.key}
-            style={[styles.option, active && styles.active]}
-            onPress={() => !active && onChange(option.key)}
-            disabled={disabled || blocked}
+            style={[styles.option, isSelected && styles.active]}
+            onPress={() => !isSelected && onSelect(option.key)}
+            disabled={disabled || isBlocked}
           >
-            <Text style={[styles.text, active && styles.activeText, blocked && styles.blockedText]}>{option.label}</Text>
+            <Text style={[styles.text, isSelected && styles.activeText, isBlocked && styles.blockedText]}>{option.label}</Text>
           </Pressable>
         );
       })}

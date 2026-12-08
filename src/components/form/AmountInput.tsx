@@ -65,7 +65,7 @@ export function UnitChips({ text, onChange, onExpand }: ChipsProps) {
   return (
     <ChipRow>
       {choices.map((name) => (
-        <Chip key={name} label={name} selected={name === unit} onPress={() => onChange(amountTextWithUnit(text, name === unit ? "" : name))} />
+        <Chip key={name} label={name} isSelected={name === unit} onPress={() => onChange(amountTextWithUnit(text, name === unit ? "" : name))} />
       ))}
       {matches.length === 0 ? (
         <Chip

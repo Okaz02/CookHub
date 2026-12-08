@@ -14,12 +14,12 @@ type Props = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IconName;
-  loading?: boolean;
+  isLoading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-const TEXT_COLOR: Record<ButtonVariant, string> = {
+const CONTENT_COLOR_BY_VARIANT: Record<ButtonVariant, string> = {
   primary: colors.linenCream,
   secondary: colors.roastedBean,
   subtle: colors.onSurface,
@@ -28,22 +28,22 @@ const TEXT_COLOR: Record<ButtonVariant, string> = {
   dashed: colors.roastedBean,
 };
 
-export function Button({ label, onPress, variant = "primary", size = "medium", icon, loading = false, disabled = false, style }: Props) {
-  const framed = variant !== "text" && variant !== "danger";
-  const color = TEXT_COLOR[variant];
+export function Button({ label, onPress, variant = "primary", size = "medium", icon, isLoading = false, disabled = false, style }: Props) {
+  const isFramed = variant !== "text" && variant !== "danger";
+  const contentColor = CONTENT_COLOR_BY_VARIANT[variant];
   return (
     <Pressable
-      style={[styles.base, framed && styles[size], styles[variant], (disabled || loading) && styles.disabled, style]}
+      style={[styles.base, isFramed && styles[size], styles[variant], (disabled || isLoading) && styles.disabled, style]}
       onPress={onPress}
-      disabled={disabled || loading}
+      disabled={disabled || isLoading}
       accessibilityRole="button"
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={color} />
+      {isLoading ? (
+        <ActivityIndicator size="small" color={contentColor} />
       ) : (
         <>
-          {icon ? <MaterialIcons name={icon} size={size === "large" ? 20 : 16} color={color} /> : null}
-          <Text style={[styles.label, size === "large" ? styles.largeLabel : null, framed && styles.boldLabel, { color }]}>{label}</Text>
+          {icon ? <MaterialIcons name={icon} size={size === "large" ? 20 : 16} color={contentColor} /> : null}
+          <Text style={[styles.label, size === "large" ? styles.largeLabel : null, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
         </>
       )}
     </Pressable>

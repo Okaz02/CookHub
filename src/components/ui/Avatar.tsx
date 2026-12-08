@@ -1,4 +1,4 @@
-import { PLACEHOLDER, RemoteImage } from "./RemoteImage";
+import { PLACEHOLDER_IMAGE, RemoteImage } from "./RemoteImage";
 
 type Props = {
   user: { username: string; avatar_url: string | null };
@@ -10,7 +10,7 @@ export function Avatar({ user, size = 32 }: Props) {
     <RemoteImage
       uri={user.avatar_url}
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      placeholder={PLACEHOLDER.avatar}
+      placeholder={PLACEHOLDER_IMAGE.avatar}
     />
   );
 }

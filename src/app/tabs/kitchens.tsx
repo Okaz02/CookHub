@@ -114,7 +114,7 @@ export default function Kitchens() {
               <Button label="削除" variant="danger" onPress={remove} style={styles.deleteButton} />
             ) : null}
             <Button label="やめる" variant="subtle" onPress={() => setEditingId(null)} />
-            <Button label="保存" onPress={save} loading={isSaving} />
+            <Button label="保存" onPress={save} isLoading={isSaving} />
           </View>
         </View>
       ) : null}

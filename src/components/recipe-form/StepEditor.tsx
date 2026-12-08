@@ -29,8 +29,8 @@ export function StepEditor({ steps, onChange, token }: Props) {
               <Text style={styles.numberText}>{index + 1}</Text>
             </View>
             <RowControls
-              index={index}
-              count={steps.length}
+              rowIndex={index}
+              rowCount={steps.length}
               onMove={(offset) => onChange((prev) => moveItem(prev, index, offset))}
               onRemove={() => onChange((prev) => removeLine(prev, step.key, createEmptyStepDraft))}
             />

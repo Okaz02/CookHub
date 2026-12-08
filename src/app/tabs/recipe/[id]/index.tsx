@@ -207,7 +207,7 @@ export default function RecipeDetailScreen() {
               icon={recipe.starred ? "favorite" : "favorite-border"}
               label={String(recipe.stars_count)}
               onPress={handleToggleStar}
-              active={recipe.starred}
+              isActive={recipe.starred}
               disabled={isStarring}
             />
           </View>
@@ -240,10 +240,10 @@ export default function RecipeDetailScreen() {
             onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
           />
         ) : (
-          <Button label="アレンジして作る" icon="fork-right" onPress={handleFork} loading={isForking} />
+          <Button label="アレンジして作る" icon="fork-right" onPress={handleFork} isLoading={isForking} />
         )}
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
-        <SegmentedTabs tabs={tabs} value={tab} onChange={setTab} />
+        <SegmentedTabs tabs={tabs} selectedKey={tab} onSelect={setTab} />
 
         {tab === "recipe" ? (
           <>
@@ -311,7 +311,7 @@ export default function RecipeDetailScreen() {
                               <Chip
                                 key={choice}
                                 label={choice}
-                                selected={choice === unit}
+                                isSelected={choice === unit}
                                 onPress={() => {
                                   setShownUnits((prev) => ({ ...prev, [key]: choice }));
                                   setUnitMenuKey(null);
@@ -384,7 +384,7 @@ export default function RecipeDetailScreen() {
               title={isOwner ? "届いた改良提案" : "改良提案"}
               count={data.pullRequests.length}
               action={openCount > 0 ? <Text style={styles.hint}>返事待ち {openCount}</Text> : null}
-              empty="まだ提案はありません"
+              emptyMessage="まだ提案はありません"
             >
               {data.pullRequests.map((pullRequest) => (
                 <ListRow
@@ -408,7 +408,7 @@ export default function RecipeDetailScreen() {
               variant="secondary"
               onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
             />
-            <Section title="このレシピからのアレンジ" count={arrangements.length} empty="まだアレンジはありません">
+            <Section title="このレシピからのアレンジ" count={arrangements.length} emptyMessage="まだアレンジはありません">
               {arrangements.map((node) => (
                 <ListRow
                   key={node.id}
@@ -437,11 +437,11 @@ export default function RecipeDetailScreen() {
         ) : null}
       </ScrollView>
 
-      <Sheet visible={panel === "share"} title="共有" onClose={() => setPanel(null)}>
+      <Sheet isVisible={panel === "share"} title="共有" onClose={() => setPanel(null)}>
         <SharePanel recipe={recipe} />
       </Sheet>
       {token ? (
-        <Sheet visible={panel === "members"} title="メンバー" onClose={() => setPanel(null)}>
+        <Sheet isVisible={panel === "members"} title="メンバー" onClose={() => setPanel(null)}>
           <RecipeMembers
             recipeId={recipe.id}
             token={token}

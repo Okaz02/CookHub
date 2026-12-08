@@ -193,7 +193,7 @@ export default function Write() {
                 タイトル <Text style={styles.required}>*</Text>
               </Text>
               <TextField
-                error={titleMissing && !title.trim()}
+                hasError={titleMissing && !title.trim()}
                 value={title}
                 onChangeText={setTitle}
                 placeholder="例: 我が家の煮込みハンバーグ"
@@ -253,7 +253,7 @@ export default function Write() {
       {/* Next to the button, where the eye is when saving fails. */}
       <View style={styles.bottomBar}>
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-        <Button label="保存する" size="large" onPress={handleSubmit} loading={isSubmitting} />
+        <Button label="保存する" size="large" onPress={handleSubmit} isLoading={isSubmitting} />
       </View>
     </View>
   );

@@ -125,7 +125,7 @@ export default function Profile() {
                   {bioDraft.length}/{BIO_MAX}
                 </Text>
                 <Button label="やめる" variant="subtle" size="small" onPress={() => setBioDraft(null)} disabled={isBioBusy} />
-                <Button label="保存" size="small" onPress={saveBio} loading={isBioBusy} />
+                <Button label="保存" size="small" onPress={saveBio} isLoading={isBioBusy} />
               </View>
             </View>
           )
@@ -143,11 +143,11 @@ export default function Profile() {
                 { key: "received", label: `届いた ${received.length}` },
                 { key: "sent", label: `送った ${sent.length}` },
               ]}
-              value={direction}
-              onChange={setDirection}
+              selectedKey={direction}
+              onSelect={setDirection}
             />
           }
-          empty={direction === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}
+          emptyMessage={direction === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}
         >
           {proposals.map((pr) => (
             <ProposalRow key={pr.id} pullRequest={pr} showProposer={direction === "received"} />

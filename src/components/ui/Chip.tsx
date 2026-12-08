@@ -7,21 +7,21 @@ import { colors } from "../../theme";
 type ChipProps = {
   label: string;
   onPress?: () => void;
-  selected?: boolean;
+  isSelected?: boolean;
   leading?: ReactNode;
   icon?: IconName;
   iconAtEnd?: boolean;
 };
 
-export function Chip({ label, onPress, selected = false, leading, icon, iconAtEnd = false }: ChipProps) {
+export function Chip({ label, onPress, isSelected = false, leading, icon, iconAtEnd = false }: ChipProps) {
   const iconNode = icon ? (
-    <MaterialIcons name={icon} size={14} color={selected ? colors.linenCream : colors.onSurfaceVariant} />
+    <MaterialIcons name={icon} size={14} color={isSelected ? colors.linenCream : colors.onSurfaceVariant} />
   ) : null;
   return (
-    <Pressable style={[styles.chip, leading ? styles.withLeading : null, selected && styles.selected]} onPress={onPress} disabled={!onPress}>
+    <Pressable style={[styles.chip, leading ? styles.withLeading : null, isSelected && styles.selected]} onPress={onPress} disabled={!onPress}>
       {leading}
       {iconAtEnd ? null : iconNode}
-      <Text style={[styles.label, selected && styles.selectedLabel]} numberOfLines={1}>
+      <Text style={[styles.label, isSelected && styles.selectedLabel]} numberOfLines={1}>
         {label}
       </Text>
       {iconAtEnd ? iconNode : null}

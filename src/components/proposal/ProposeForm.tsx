@@ -55,7 +55,7 @@ export function ProposeForm({ recipeId, parent, token }: Props) {
         placeholder="なぜ変えましたか？（任意）"
         multiline
       />
-      <Button label="提案を送る" onPress={handleSend} loading={isSending} style={styles.button} />
+      <Button label="提案を送る" onPress={handleSend} isLoading={isSending} style={styles.button} />
       {result ? <Text style={styles.hint}>{result}</Text> : null}
     </Section>
   );

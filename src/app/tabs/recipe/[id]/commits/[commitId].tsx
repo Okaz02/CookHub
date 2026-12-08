@@ -88,7 +88,7 @@ export default function CommitDetailScreen() {
         {commit.snapshot && recipe?.permissions.push ? (
           <View style={styles.section}>
             {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
-            <Button label="この時点の作り方に戻す" size="large" onPress={handleRestore} loading={isRestoring} />
+            <Button label="この時点の作り方に戻す" size="large" onPress={handleRestore} isLoading={isRestoring} />
           </View>
         ) : null}
       </ScrollView>

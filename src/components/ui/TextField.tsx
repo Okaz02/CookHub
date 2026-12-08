@@ -4,18 +4,18 @@ import { colors, componentStyles } from "../../theme";
 
 type Props = TextInputProps & {
   // Marks the field red, e.g. a required field left empty.
-  error?: boolean;
+  hasError?: boolean;
 };
 
 // A TextInput with the app's look and placeholder colour; every other prop passes straight through.
-export const TextField = forwardRef<TextInput, Props>(function TextField({ style, error = false, multiline, ...props }, ref) {
+export const TextField = forwardRef<TextInput, Props>(function TextField({ style, hasError = false, multiline, ...textInputProps }, ref) {
   return (
     <TextInput
       ref={ref}
       placeholderTextColor={colors.outline}
       multiline={multiline}
-      style={[styles.input, multiline && styles.multiline, error && styles.error, style]}
-      {...props}
+      style={[styles.input, multiline && styles.multiline, hasError && styles.error, style]}
+      {...textInputProps}
     />
   );
 });

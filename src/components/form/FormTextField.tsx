@@ -21,7 +21,7 @@ export function FormTextField<T extends FieldValues, TOutput = T>({ control, nam
           value={value}
           onChangeText={onChange}
           onBlur={onBlur}
-          error={!!error}
+          hasError={!!error}
           {...props}
         />
       )}

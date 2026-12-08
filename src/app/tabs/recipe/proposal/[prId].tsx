@@ -140,7 +140,7 @@ export default function ProposalDetail() {
               <Button label="見送る" variant="subtle" size="large" onPress={handleClose} disabled={isSubmitting} style={styles.closeButton} />
             ) : null}
             {pullRequest.permissions.merge ? (
-              <Button label="取り込む" size="large" onPress={handleMerge} loading={isSubmitting} style={styles.mergeButton} />
+              <Button label="取り込む" size="large" onPress={handleMerge} isLoading={isSubmitting} style={styles.mergeButton} />
             ) : null}
           </View>
         ) : null}

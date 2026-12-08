@@ -31,7 +31,7 @@ export function TagInput({ selected, onChange, placeholder }: Props) {
     <View style={styles.container}>
       <View style={styles.box}>
         {selected.map((tag) => (
-          <Chip key={tag} label={tag} selected icon="close" iconAtEnd onPress={() => onChange(selected.filter((item) => item !== tag))} />
+          <Chip key={tag} label={tag} isSelected icon="close" iconAtEnd onPress={() => onChange(selected.filter((item) => item !== tag))} />
         ))}
         <TextInput
           style={styles.input}

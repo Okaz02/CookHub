@@ -5,7 +5,7 @@ import type { IconName } from "../ui/icons";
 import { colors, textStyles } from "../../theme";
 import { formatRelativeTime, type Recipe } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
-import { PLACEHOLDER, RemoteImage } from "../ui/RemoteImage";
+import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
   recipe: Recipe;
@@ -18,7 +18,7 @@ export function RecipeCard({ recipe, width }: Props) {
   return (
     <Pressable style={[styles.card, width !== undefined && { width }]} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
       <View style={styles.image}>
-        <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER.recipe} />
+        <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
         <View style={styles.marks}>
           {recipe.is_fork ? <Mark icon="fork-right" label="アレンジ" /> : null}
           {recipe.visibility === "private" ? <Mark icon="lock" label="非公開" /> : null}

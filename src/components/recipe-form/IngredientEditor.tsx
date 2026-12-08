@@ -73,8 +73,8 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
               ) : null}
             </View>
             <RowControls
-              index={index}
-              count={ingredients.length}
+              rowIndex={index}
+              rowCount={ingredients.length}
               onMove={(offset) => onChange((prev) => moveItem(prev, index, offset))}
               onRemove={() => onChange((prev) => removeLine(prev, item.key, createEmptyIngredientDraft))}
             />

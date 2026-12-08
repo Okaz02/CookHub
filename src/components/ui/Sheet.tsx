@@ -4,16 +4,16 @@ import { colors } from "../../theme";
 import { IconButton } from "./IconButton";
 
 type Props = {
-  visible: boolean;
+  isVisible: boolean;
   title: string;
   onClose: () => void;
   children: ReactNode;
 };
 
 // A panel that slides up from the bottom, so it opens in view wherever the page is scrolled.
-export function Sheet({ visible, title, onClose, children }: Props) {
+export function Sheet({ isVisible, title, onClose, children }: Props) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={isVisible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
         <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="閉じる" />
         <View style={styles.sheet}>

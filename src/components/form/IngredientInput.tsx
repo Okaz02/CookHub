@@ -71,7 +71,7 @@ export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }:
         <Chip
           key={suggestion}
           label={suggestion}
-          selected={suggestion === typed}
+          isSelected={suggestion === typed}
           leading={<OriginMark registered={registeredNames.has(suggestion)} inverse={suggestion === typed} />}
           onPress={() => onPick(suggestion)}
         />

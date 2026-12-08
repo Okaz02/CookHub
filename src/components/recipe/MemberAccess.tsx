@@ -72,8 +72,8 @@ export function MemberAccess({ owner, members, visibility, currentUserId, canMan
                       { key: "viewer", label: ROLE_LABELS.viewer, disabled: isPublic },
                       { key: "editor", label: ROLE_LABELS.editor },
                     ]}
-                    value={member.role}
-                    onChange={(role) => onChangeRole(member, role)}
+                    selectedKey={member.role}
+                    onSelect={(role) => onChangeRole(member, role)}
                     disabled={disabled}
                   />
                 ) : (

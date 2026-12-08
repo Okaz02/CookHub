@@ -3,18 +3,18 @@ import { colors } from "../../theme";
 
 type Props<K extends string> = {
   tabs: { key: K; label: string }[];
-  value: K;
-  onChange: (key: K) => void;
+  selectedKey: K;
+  onSelect: (key: K) => void;
 };
 
-export function SegmentedTabs<K extends string>({ tabs, value, onChange }: Props<K>) {
+export function SegmentedTabs<K extends string>({ tabs, selectedKey, onSelect }: Props<K>) {
   return (
     <View style={styles.row}>
       {tabs.map((tab) => {
-        const active = tab.key === value;
+        const isSelected = tab.key === selectedKey;
         return (
-          <Pressable key={tab.key} style={[styles.tab, active && styles.tabActive]} onPress={() => onChange(tab.key)}>
-            <Text style={[styles.label, active && styles.labelActive]} numberOfLines={1}>
+          <Pressable key={tab.key} style={[styles.tab, isSelected && styles.tabActive]} onPress={() => onSelect(tab.key)}>
+            <Text style={[styles.label, isSelected && styles.labelActive]} numberOfLines={1}>
               {tab.label}
             </Text>
           </Pressable>

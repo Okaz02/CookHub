@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
-import { PLACEHOLDER, RemoteImage } from "../ui/RemoteImage";
+import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeTone } from "../ui/Chip";
 import { formatGramsDelta, formatIngredientAmount, type DiffRow, type RecipeChanges } from "../../lib/api-recipe";
 
@@ -77,7 +77,7 @@ function gramsNote(row: DiffRow) {
 function Value({ field, value, style }: { field: string; value: string; style?: object }) {
   if (IMAGE_FIELDS.has(field)) {
     if (!value) return <Text style={[styles.fieldValue, style]}>なし</Text>;
-    return <RemoteImage uri={value} style={styles.image} placeholder={PLACEHOLDER.recipe} />;
+    return <RemoteImage uri={value} style={styles.image} placeholder={PLACEHOLDER_IMAGE.recipe} />;
   }
   return <Text style={[styles.fieldValue, style]}>{value}</Text>;
 }

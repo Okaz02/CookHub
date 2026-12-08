@@ -7,12 +7,12 @@ type Props = {
   title: string;
   count?: number;
   action?: ReactNode;
-  empty?: string;
+  emptyMessage?: string;
   children?: ReactNode;
 };
 
 // A titled block; `empty` is shown when it has no children.
-export function Section({ title, count, action, empty, children }: Props) {
+export function Section({ title, count, action, emptyMessage, children }: Props) {
   const hasContent = Array.isArray(children) ? children.flat().some(Boolean) : Boolean(children);
   return (
     <View style={styles.section}>
@@ -24,7 +24,7 @@ export function Section({ title, count, action, empty, children }: Props) {
         {action}
       </View>
       {children}
-      {!hasContent && empty ? <EmptyState title={empty} /> : null}
+      {!hasContent && emptyMessage ? <EmptyState title={emptyMessage} /> : null}
     </View>
   );
 }

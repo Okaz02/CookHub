@@ -56,7 +56,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
   }
 
   return (
-    <Section title="やり取り" empty="まだやり取りはありません">
+    <Section title="やり取り" emptyMessage="まだやり取りはありません">
       {entries.map((entry) =>
         entry.kind === "comment" ? (
           <View key={`c${entry.comment.id}`} style={styles.comment}>
@@ -85,7 +85,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
             placeholder="例）砂糖はそのままにしてくれたら取り込みます"
             multiline
           />
-          <Button label="コメントする" onPress={handleSend} loading={isSending} disabled={!body.trim()} style={styles.button} />
+          <Button label="コメントする" onPress={handleSend} isLoading={isSending} disabled={!body.trim()} style={styles.button} />
         </>
       ) : (
         <Text style={styles.meta}>コメントするにはログインしてください。</Text>

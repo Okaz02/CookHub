@@ -69,7 +69,7 @@ export default function SignIn() {
       </View>
 
 
-      <Button label="登録する" size="large" onPress={handleSignIn} loading={isSubmitting} />
+      <Button label="登録する" size="large" onPress={handleSignIn} isLoading={isSubmitting} />
 
       <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.push("/login")} />
     </View>

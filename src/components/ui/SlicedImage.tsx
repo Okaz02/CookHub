@@ -2,60 +2,64 @@ import { Asset } from 'expo-asset';
 import { useState } from 'react';
 import { Image, StyleSheet, View, type ImageRequireSource, type LayoutChangeEvent, type ViewProps } from 'react-native';
 
-export type Segment = { percent: number; stretch: boolean };
+export type SliceSegment = { percent: number; stretch: boolean };
 
 type Props = ViewProps & {
   source: ImageRequireSource;
-  cols: Segment[];
-  rows: Segment[];
+  columnSegments: SliceSegment[];
+  rowSegments: SliceSegment[];
   scale: number;
 }
 
-function layout(percents: Segment[], imageSize: number, total: number, scale: number) {
-  const segments = percents.map((s) => ({ px: (s.percent / 100) * imageSize, stretch: s.stretch }));
-  const fixedDp = segments.filter((s) => !s.stretch).reduce((sum, s) => sum + s.px / scale, 0);
-  const stretchPx = segments.filter((s) => s.stretch).reduce((sum, s) => sum + s.px, 0);
-  let src = 0;
-  return segments.map((s) => {
-    const dp = s.stretch ? ((total - fixedDp) * s.px) / stretchPx : s.px / scale;
-    const out = { src, px: s.px, dp };
-    src += s.px;
-    return out;
+function layoutSlices(sliceSegments: SliceSegment[], imageSizePx: number, viewSizeDp: number, scale: number) {
+  const segments = sliceSegments.map((segment) => ({ sourcePx: (segment.percent / 100) * imageSizePx, stretch: segment.stretch }));
+  const fixedSizeDp = segments
+    .filter((segment) => !segment.stretch)
+    .reduce((totalDp, segment) => totalDp + segment.sourcePx / scale, 0);
+  const stretchSourcePx = segments
+    .filter((segment) => segment.stretch)
+    .reduce((totalPx, segment) => totalPx + segment.sourcePx, 0);
+  let sourceOffsetPx = 0;
+  return segments.map((segment) => {
+    const sizeDp = segment.stretch ? ((viewSizeDp - fixedSizeDp) * segment.sourcePx) / stretchSourcePx : segment.sourcePx / scale;
+    const slice = { sourceOffsetPx, sourcePx: segment.sourcePx, sizeDp };
+    sourceOffsetPx += segment.sourcePx;
+    return slice;
   });
 }
 
 
-export function SlicedImage({ source, cols, rows, scale, onLayout, children, ...viewProps }: Props) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+export function SlicedImage({ source, columnSegments, rowSegments, scale, onLayout, children, ...viewProps }: Props) {
+  const [viewSize, setViewSize] = useState<{ width: number; height: number } | null>(null);
 
-  const handleLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize({ width, height });
-    onLayout?.(e);
+  const handleLayout = (layoutEvent: LayoutChangeEvent) => {
+    const { width, height } = layoutEvent.nativeEvent.layout;
+    setViewSize({ width, height });
+    onLayout?.(layoutEvent);
   };
 
   const asset = Asset.fromModule(source);
-  const sourceW = asset.width!;
-  const sourceH = asset.height!;
-  const colLayout = size ? layout(cols, sourceW, size.width, scale) : [];
-  const rowLayout = size ? layout(rows, sourceH, size.height, scale) : [];
+  const sourceWidthPx = asset.width!;
+  const sourceHeightPx = asset.height!;
+  const columnSlices = viewSize ? layoutSlices(columnSegments, sourceWidthPx, viewSize.width, scale) : [];
+  const rowSlices = viewSize ? layoutSlices(rowSegments, sourceHeightPx, viewSize.height, scale) : [];
 
   return (
     <View {...viewProps} onLayout={handleLayout}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        {rowLayout.map((r) => (
-          <View key={r.src} style={{ flexDirection: 'row', height: r.dp }}>
-            {colLayout.map((c) => (
-              <View key={c.src} style={{ width: c.dp, height: r.dp, overflow: 'hidden' }}>
+        {rowSlices.map((rowSlice) => (
+          <View key={rowSlice.sourceOffsetPx} style={{ flexDirection: 'row', height: rowSlice.sizeDp }}>
+            {columnSlices.map((columnSlice) => (
+              <View key={columnSlice.sourceOffsetPx} style={{ width: columnSlice.sizeDp, height: rowSlice.sizeDp, overflow: 'hidden' }}>
                 <Image
                   source={source}
                   resizeMode="stretch"
                   style={{
                     position: 'absolute',
-                    width: (sourceW * c.dp) / c.px,
-                    height: (sourceH * r.dp) / r.px,
-                    left: (-c.src * c.dp) / c.px,
-                    top: (-r.src * r.dp) / r.px,
+                    width: (sourceWidthPx * columnSlice.sizeDp) / columnSlice.sourcePx,
+                    height: (sourceHeightPx * rowSlice.sizeDp) / rowSlice.sourcePx,
+                    left: (-columnSlice.sourceOffsetPx * columnSlice.sizeDp) / columnSlice.sourcePx,
+                    top: (-rowSlice.sourceOffsetPx * rowSlice.sizeDp) / rowSlice.sourcePx,
                   }}
                 />
               </View>
