@@ -5,7 +5,7 @@ import { colors } from "../../theme";
 import { Button } from "../ui/Button";
 
 export function AuthGate({ signedIn, signedOut }: { signedIn: ReactNode; signedOut: ReactNode }) {
-  const { status, retry } = useAuth();
+  const { status, retrySessionRestore: retry } = useAuth();
 
   if (status === "loading") {
     return (

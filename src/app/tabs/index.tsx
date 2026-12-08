@@ -25,9 +25,9 @@ export default function Home() {
   const fetchHome = useCallback(
     () =>
       Promise.all([
-        token ? fetchFeedEvents(token).then((res) => res.data) : Promise.resolve<FeedEvent[]>([]),
-        fetchActiveRecipes(token).then((res) => res.data),
-        fetchPopularRecipes(token).then((res) => res.data),
+        token ? fetchFeedEvents(token).then((apiResponse) => apiResponse.data) : Promise.resolve<FeedEvent[]>([]),
+        fetchActiveRecipes(token).then((apiResponse) => apiResponse.data),
+        fetchPopularRecipes(token).then((apiResponse) => apiResponse.data),
       ]).then(([feed, active, popular]) => ({ feed, active, popular })),
     [token]
   );

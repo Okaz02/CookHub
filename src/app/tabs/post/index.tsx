@@ -20,9 +20,9 @@ export default function PostList() {
       token
         ? () =>
             Promise.all([
-              fetchMyRecipes(token).then((res) => res.data),
+              fetchMyRecipes(token).then((apiResponse) => apiResponse.data),
               fetchSharedRecipes(token)
-                .then((res) => res.data)
+                .then((apiResponse) => apiResponse.data)
                 .catch((): Recipe[] => []),
             ]).then(([own, shared]) => ({ own, shared }))
         : null,

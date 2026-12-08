@@ -33,10 +33,10 @@ export default function Profile() {
       token && account
         ? () =>
             Promise.all([
-              fetchUserProfile(account.username, token).then((res) => res.data),
-              fetchMyRecipes(token).then((res) => res.data),
-              fetchReceivedPullRequests(token).then((res) => res.data),
-              fetchMyPullRequests(token).then((res) => res.data),
+              fetchUserProfile(account.username, token).then((apiResponse) => apiResponse.data),
+              fetchMyRecipes(token).then((apiResponse) => apiResponse.data),
+              fetchReceivedPullRequests(token).then((apiResponse) => apiResponse.data),
+              fetchMyPullRequests(token).then((apiResponse) => apiResponse.data),
             ]).then(([profile, recipes, received, sent]) => ({
               profile,
               recipes,

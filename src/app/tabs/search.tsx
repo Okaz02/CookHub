@@ -30,7 +30,7 @@ function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFi
   const [showFilters, setShowFilters] = useState(openFilters || countActiveSetupFilters(initial) > 0);
   const search = useRecipeSearch(filters, token);
 
-  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((res) => res.data) : null), [token]);
+  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((apiResponse) => apiResponse.data) : null), [token]);
   const { data: kitchens } = useFocusedRequest(fetchKitchens);
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
 
@@ -58,7 +58,7 @@ function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFi
         filterCount={countActiveSetupFilters(filters)}
         filtersOpen={showFilters}
         onPressFilters={() => setShowFilters((visible) => !visible)}
-        autoFocus={!search.active}
+        autoFocus={!search.isSearchActive}
       />
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">

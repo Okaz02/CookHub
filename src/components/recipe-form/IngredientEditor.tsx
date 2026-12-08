@@ -22,7 +22,7 @@ type Props = {
 export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNames }: Props) {
   const focused = useDelayedBlur<Field>();
   const update = (key: string, patch: Partial<IngredientDraft>) => onChange((prev) => updateLine(prev, key, patch));
-  const isOpen = (key: string, field: Field["field"]) => focused.focused?.key === key && focused.focused.field === field;
+  const isOpen = (key: string, field: Field["field"]) => focused.focusedField?.key === key && focused.focusedField.field === field;
 
   return (
     <View style={formStyles.field}>
@@ -38,8 +38,8 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
                 registered={knownNames.has(item.name.trim())}
                 active={isOpen(item.key, "name")}
                 onChangeText={(name) => update(item.key, { name })}
-                onFocus={() => focused.focus({ key: item.key, field: "name" })}
-                onBlur={focused.blur}
+                onFocus={() => focused.focusField({ key: item.key, field: "name" })}
+                onBlur={focused.blurAfterDelay}
               />
               {isOpen(item.key, "name") ? (
                 <IngredientSuggestions
@@ -48,7 +48,7 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
                   onLoad={onKnownNames}
                   onPick={(name) => {
                     update(item.key, { name });
-                    focused.close();
+                    focused.clearFocusNow();
                   }}
                 />
               ) : null}
@@ -58,16 +58,16 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
                 value={item.amount}
                 active={isOpen(item.key, "amount")}
                 onChangeText={(amount) => update(item.key, { amount })}
-                onFocus={() => focused.focus({ key: item.key, field: "amount" })}
-                onBlur={focused.blur}
+                onFocus={() => focused.focusField({ key: item.key, field: "amount" })}
+                onBlur={focused.blurAfterDelay}
               />
               {isOpen(item.key, "amount") ? (
                 <UnitChips
                   text={item.amount}
-                  onExpand={focused.keep}
+                  onExpand={focused.cancelPendingBlur}
                   onChange={(amount) => {
                     update(item.key, { amount });
-                    focused.close();
+                    focused.clearFocusNow();
                   }}
                 />
               ) : null}

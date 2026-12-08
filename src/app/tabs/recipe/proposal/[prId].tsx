@@ -31,7 +31,7 @@ export default function ProposalDetail() {
   const { token } = useAuth();
 
   const fetchPullRequest = useCallback(
-    () => fetchPullRequestDetail(pullRequestId, token).then((res) => res.data),
+    () => fetchPullRequestDetail(pullRequestId, token).then((apiResponse) => apiResponse.data),
     [pullRequestId, token]
   );
   const { data: pullRequest, error, isLoading, reload } = useFocusedRequest(fetchPullRequest);

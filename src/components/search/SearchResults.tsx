@@ -1,29 +1,29 @@
 import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { colors } from "../../theme";
-import type { SearchResults as Results } from "../../hooks/useRecipeSearch";
+import type { RecipeAndUserSearchResults } from "../../hooks/useRecipeSearch";
 import { EmptyState } from "../ui/EmptyState";
 import { RecipeList } from "../recipe/RecipeList";
 import { UserList } from "../user/UserList";
 
 type Props = {
-  active: boolean;
-  results: Results | null;
+  isSearchActive: boolean;
+  searchResults: RecipeAndUserSearchResults | null;
   isLoading: boolean;
-  error: string;
+  errorMessage: string;
 };
 
-export function SearchResults({ active, results, isLoading, error }: Props) {
-  if (!active) {
+export function SearchResults({ isSearchActive, searchResults, isLoading, errorMessage }: Props) {
+  if (!isSearchActive) {
     return <EmptyState icon="search" title="レシピを探す" body="料理名や材料を入れるか、マイキッチンを選んでください" />;
   }
-  const nothing = results !== null && results.recipes.length === 0 && results.users.length === 0;
+  const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
   return (
     <>
       {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {results && results.users.length > 0 ? <UserList users={results.users} /> : null}
-      {results ? <RecipeList recipes={results.recipes} /> : null}
-      {nothing && !isLoading ? (
+      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+      {searchResults && searchResults.users.length > 0 ? <UserList users={searchResults.users} /> : null}
+      {searchResults ? <RecipeList recipes={searchResults.recipes} /> : null}
+      {hasNoMatches && !isLoading ? (
         <EmptyState icon="search-off" title="見つかりませんでした" body="言葉を変えるか、条件を減らしてみてください" />
       ) : null}
     </>

@@ -21,8 +21,8 @@ export default function UserPage() {
   const fetchUser = useCallback(
     () =>
       Promise.all([
-        fetchUserProfile(username, token).then((res) => res.data),
-        fetchUserRecipes(username, token).then((res) => res.data),
+        fetchUserProfile(username, token).then((apiResponse) => apiResponse.data),
+        fetchUserRecipes(username, token).then((apiResponse) => apiResponse.data),
       ]).then(([profile, recipes]) => ({ profile, recipes })),
     [username, token]
   );

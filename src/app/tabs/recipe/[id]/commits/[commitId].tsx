@@ -19,8 +19,8 @@ export default function CommitDetailScreen() {
   const fetchCommit = useCallback(
     () =>
       Promise.all([
-        fetchRecipeCommitDetail(recipeId, commitId, token).then((res) => res.data),
-        fetchRecipeDetail(recipeId, token).then((res) => res.data),
+        fetchRecipeCommitDetail(recipeId, commitId, token).then((apiResponse) => apiResponse.data),
+        fetchRecipeDetail(recipeId, token).then((apiResponse) => apiResponse.data),
       ]).then(([commit, recipe]) => ({ commit, recipe })),
     [recipeId, commitId, token]
   );

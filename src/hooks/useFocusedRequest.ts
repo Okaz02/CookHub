@@ -7,39 +7,39 @@ type RequestState<T> = {
   isLoading: boolean;
 };
 
-export function useFocusedRequest<T>(fetcher: (() => Promise<T>) | null) {
-  const [state, setState] = useState<RequestState<T>>({ data: null, error: null, isLoading: fetcher !== null });
+export function useFocusedRequest<T>(requestOnFocus: (() => Promise<T>) | null) {
+  const [requestState, setState] = useState<RequestState<T>>({ data: null, error: null, isLoading: requestOnFocus !== null });
 
-  const load = useCallback(() => {
-    if (!fetcher) {
+  const runRequest = useCallback(() => {
+    if (!requestOnFocus) {
       setState({ data: null, error: null, isLoading: false });
       return undefined;
     }
 
-    let cancelled = false;
-    setState((prev) => ({ ...prev, error: null, isLoading: true }));
-    fetcher()
+    let isCancelled = false;
+    setState((previousState) => ({ ...previousState, error: null, isLoading: true }));
+    requestOnFocus()
       .then((data) => {
-        if (!cancelled) setState({ data, error: null, isLoading: false });
+        if (!isCancelled) setState({ data, error: null, isLoading: false });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ data: null, error, isLoading: false });
+        if (!isCancelled) setState({ data: null, error, isLoading: false });
       });
 
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
-  }, [fetcher]);
+  }, [requestOnFocus]);
 
-  useFocusEffect(load);
+  useFocusEffect(runRequest);
 
   const reload = useCallback(() => {
-    load();
-  }, [load]);
+    runRequest();
+  }, [runRequest]);
 
-  const setData = useCallback((update: (prev: T | null) => T | null) => {
-    setState((prev) => ({ ...prev, data: update(prev.data) }));
+  const setData = useCallback((updateData: (prev: T | null) => T | null) => {
+    setState((previousState) => ({ ...previousState, data: updateData(previousState.data) }));
   }, []);
 
-  return { ...state, reload, setData };
+  return { ...requestState, reload, setData };
 }

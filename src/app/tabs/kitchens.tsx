@@ -17,7 +17,7 @@ const EMPTY: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
   const { token } = useAuth();
-  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((res) => res.data) : null), [token]);
+  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((apiResponse) => apiResponse.data) : null), [token]);
   const { data, isLoading, setData } = useFocusedRequest(fetchKitchens);
   const kitchens = data ?? [];
 

@@ -95,10 +95,10 @@ export default function RecipeDetailScreen() {
   const fetchDetail = useCallback(
     () =>
       Promise.all([
-        fetchRecipeDetail(recipeId, token).then((res) => res.data),
-        fetchRecipeFamilyTree(recipeId, token).then((res) => res.data.nodes).catch((): FamilyNode[] => []),
-        listPullRequests(recipeId, token).then((res) => res.data).catch((): PullRequest[] => []),
-        fetchRecipeCommits(recipeId, token).then((res) => res.data).catch((): Commit[] => []),
+        fetchRecipeDetail(recipeId, token).then((apiResponse) => apiResponse.data),
+        fetchRecipeFamilyTree(recipeId, token).then((apiResponse) => apiResponse.data.nodes).catch((): FamilyNode[] => []),
+        listPullRequests(recipeId, token).then((apiResponse) => apiResponse.data).catch((): PullRequest[] => []),
+        fetchRecipeCommits(recipeId, token).then((apiResponse) => apiResponse.data).catch((): Commit[] => []),
       ]).then(([recipe, familyNodes, pullRequests, commits]) => ({ recipe, familyNodes, pullRequests, commits })),
     [recipeId, token]
   );

@@ -47,7 +47,7 @@ export default function RecipeFamily() {
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState<number | "fit">("fit");
 
-  const fetchFamily = useCallback(() => fetchRecipeFamilyTree(recipeId, token).then((res) => res.data), [recipeId, token]);
+  const fetchFamily = useCallback(() => fetchRecipeFamilyTree(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
   const { data, error, isLoading } = useFocusedRequest(fetchFamily);
   const currentId = data?.current_id ?? null;
   const layout = useMemo(() => layoutFamilyTree(data?.nodes ?? []), [data]);

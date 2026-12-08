@@ -10,7 +10,7 @@ type AuthContextValue = {
   account: Account | null;
   token: string | null;
   isLoading: boolean;
-  retry: () => void;
+  retrySessionRestore: () => void;
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (username: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -19,12 +19,12 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-type Restored =
+type RestoredSession =
   | { status: "signedIn"; account: Account; token: string }
   | { status: "signedOut" | "unreachable" };
 
 // A 401 means the stored session is gone; any other failure leaves it for a retry.
-async function restoreSession(): Promise<Restored> {
+async function restoreSession(): Promise<RestoredSession> {
   const token = await loadStoredToken();
   if (!token) return { status: "signedOut" };
   try {
@@ -41,28 +41,28 @@ async function restoreSession(): Promise<Restored> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [account, setAccount] = useState<Account | null>(null);
-  const [token, setTokenState] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
 
   const clearSession = useCallback(async () => {
     await deleteStoredToken();
     setAccount(null);
-    setTokenState(null);
+    setToken(null);
     setStatus("signedOut");
   }, []);
 
-  const applyRestored = useCallback((restored: Restored) => {
-    setAccount(restored.status === "signedIn" ? restored.account : null);
-    setTokenState(restored.status === "signedIn" ? restored.token : null);
-    setStatus(restored.status);
+  const applyRestoredSession = useCallback((restoredSession: RestoredSession) => {
+    setAccount(restoredSession.status === "signedIn" ? restoredSession.account : null);
+    setToken(restoredSession.status === "signedIn" ? restoredSession.token : null);
+    setStatus(restoredSession.status);
   }, []);
 
   useEffect(() => {
-    restoreSession().then(applyRestored);
-  }, [applyRestored]);
+    restoreSession().then(applyRestoredSession);
+  }, [applyRestoredSession]);
 
-  function retry() {
+  function retrySessionRestore() {
     setStatus("loading");
-    restoreSession().then(applyRestored);
+    restoreSession().then(applyRestoredSession);
   }
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function startSession(signedInAccount: Account, newToken: string) {
     setAccount(signedInAccount);
-    setTokenState(newToken);
+    setToken(newToken);
     setStatus("signedIn");
   }
 
@@ -104,7 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         account,
         token,
         isLoading: status === "loading",
-        retry,
+        retrySessionRestore: retrySessionRestore,
         signIn,
         signUp,
         signOut,
@@ -117,9 +117,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
+  const authContextValue = useContext(AuthContext);
+  if (!authContextValue) {
     throw new Error("useAuth must be used within an AuthProvider");
   }
-  return context;
+  return authContextValue;
 }

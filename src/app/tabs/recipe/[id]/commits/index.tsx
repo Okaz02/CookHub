@@ -15,7 +15,7 @@ export default function RecipeCommits() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const fetchCommits = useCallback(() => fetchRecipeCommits(recipeId, token).then((res) => res.data), [recipeId, token]);
+  const fetchCommits = useCallback(() => fetchRecipeCommits(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
   const { data, error, isLoading } = useFocusedRequest(fetchCommits);
   const commits = data ?? [];
   const errorMessage = error ? "変更履歴の取得に失敗しました。" : "";

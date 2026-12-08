@@ -5,33 +5,33 @@ const BLUR_DELAY_MS = 200;
 
 // Which field is focused, cleared a moment after blur so taps on its chips still register.
 export function useDelayedBlur<T>() {
-  const [focused, setFocused] = useState<T | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [focusedField, setFocusedField] = useState<T | null>(null);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const keep = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
+  const cancelPendingBlur = useCallback(() => {
+    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
+    blurTimerRef.current = null;
   }, []);
 
-  const focus = useCallback(
-    (value: T) => {
-      keep();
-      setFocused(value);
+  const focusField = useCallback(
+    (field: T) => {
+      cancelPendingBlur();
+      setFocusedField(field);
     },
-    [keep]
+    [cancelPendingBlur]
   );
 
-  const blur = useCallback(() => {
-    keep();
-    timer.current = setTimeout(() => setFocused(null), BLUR_DELAY_MS);
-  }, [keep]);
+  const blurAfterDelay = useCallback(() => {
+    cancelPendingBlur();
+    blurTimerRef.current = setTimeout(() => setFocusedField(null), BLUR_DELAY_MS);
+  }, [cancelPendingBlur]);
 
-  const close = useCallback(() => {
-    keep();
-    setFocused(null);
-  }, [keep]);
+  const clearFocusNow = useCallback(() => {
+    cancelPendingBlur();
+    setFocusedField(null);
+  }, [cancelPendingBlur]);
 
-  useEffect(() => keep, [keep]);
+  useEffect(() => cancelPendingBlur, [cancelPendingBlur]);
 
-  return { focused, focus, blur, keep, close };
+  return { focusedField, focusField, blurAfterDelay, cancelPendingBlur, clearFocusNow };
 }

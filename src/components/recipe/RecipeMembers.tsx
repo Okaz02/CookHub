@@ -36,7 +36,7 @@ const ADD_ERRORS: ErrorMessagesByHttpStatus = {
 
 export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOwner, onLeft }: Props) {
   const fetchMembers = useCallback(
-    () => fetchCollaborators(recipeId, token).then((res) => res.data),
+    () => fetchCollaborators(recipeId, token).then((apiResponse) => apiResponse.data),
     [recipeId, token]
   );
   const { data, error, isLoading, setData } = useFocusedRequest(fetchMembers);

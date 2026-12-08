@@ -12,7 +12,7 @@ export default function Stars() {
   const { token, account } = useAuth();
   const isSelf = !!token && account?.username === username;
   const fetcher = useCallback(
-    () => (isSelf ? fetchMyRecipes(token!) : fetchUserRecipes(username, token)).then((res) => res.data),
+    () => (isSelf ? fetchMyRecipes(token!) : fetchUserRecipes(username, token)).then((apiResponse) => apiResponse.data),
     [isSelf, username, token]
   );
   return (
