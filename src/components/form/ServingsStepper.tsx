@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "../../theme";
-import { clampServings, SERVING_MAX } from "../../lib/api-recipe";
+import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
 import { IconButton } from "../ui/IconButton";
 
 type Props = {
@@ -31,7 +31,7 @@ export function ServingsStepper({ value, onChange, clearable = false, editable =
             style={styles.input}
             value={value === null ? "" : String(value)}
             onChangeText={(text) => {
-              const digits = text.replace(/[^0-9]/g, "").slice(0, String(SERVING_MAX).length);
+              const digits = text.replace(/[^0-9]/g, "").slice(0, String(MAX_SERVINGS).length);
               onChange(digits ? clampServings(Number(digits)) : null);
             }}
             placeholder="-"

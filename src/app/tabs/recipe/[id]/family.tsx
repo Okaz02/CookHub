@@ -53,7 +53,7 @@ export default function RecipeFamily() {
   const layout = useMemo(() => layoutFamilyTree(data?.nodes ?? []), [data]);
   const positionById = useMemo(() => new Map(layout.nodes.map((item) => [item.node.id, item])), [layout]);
 
-  const canvasWidth = PADDING * 2 + Math.max(layout.columns, 1) * COLUMN_WIDTH - COLUMN_GAP;
+  const canvasWidth = PADDING * 2 + Math.max(layout.columnCount, 1) * COLUMN_WIDTH - COLUMN_GAP;
   const canvasHeight = PADDING * 2 + Math.max(layout.depthCount, 1) * ROW_HEIGHT - ROW_GAP;
   const fitScale =
     viewport.width > 0 ? clampScale(Math.min(1, viewport.width / canvasWidth, viewport.height / canvasHeight)) : 1;
@@ -113,10 +113,10 @@ export default function RecipeFamily() {
               <View style={{ width: canvasWidth, height: canvasHeight, transform: [{ scale }], transformOrigin: "top left" }}>
                 {layout.links.map((link) => {
                   const parent = positionById.get(link.parentId)!;
-                  const parentCenter = cardLeft(parent.x) + CARD_WIDTH / 2;
+                  const parentCenter = cardLeft(parent.column) + CARD_WIDTH / 2;
                   const parentBottom = cardTop(parent.depth) + CARD_HEIGHT;
                   const branchY = parentBottom + ROW_GAP / 2;
-                  const childCenters = link.childIds.map((childId) => cardLeft(positionById.get(childId)!.x) + CARD_WIDTH / 2);
+                  const childCenters = link.childIds.map((childId) => cardLeft(positionById.get(childId)!.column) + CARD_WIDTH / 2);
                   const branchLeft = Math.min(parentCenter, ...childCenters);
                   const branchRight = Math.max(parentCenter, ...childCenters);
                   const childTop = cardTop(parent.depth + 1);
@@ -144,7 +144,7 @@ export default function RecipeFamily() {
                   );
                 })}
 
-                {layout.nodes.map(({ node, depth, x }) => {
+                {layout.nodes.map(({ node, depth, column: x }) => {
                   const isCurrent = node.id === currentId;
                   return (
                     <Pressable

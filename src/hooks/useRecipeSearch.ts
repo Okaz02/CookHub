@@ -19,7 +19,7 @@ export function useRecipeSearch(filters: SearchFilters, token: string | null) {
     const timer = setTimeout(() => {
       setIsLoading(true);
       setError("");
-      const q = filters.q.trim();
+      const q = filters.searchText.trim();
       Promise.all([
         searchRecipes(filters, token).then((res) => res.data),
         q ? searchUsers(q).then((res) => res.data) : Promise.resolve<UserSummary[]>([]),

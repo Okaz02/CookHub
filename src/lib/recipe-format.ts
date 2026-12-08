@@ -18,29 +18,29 @@ export const VARIANT_LABEL: Record<Variant, string> = {
   port: "人数・器具違い",
 };
 
-const FEED_ACTION: Record<string, string> = {
+const FEED_ACTION_LABEL_BY_KIND: Record<string, string> = {
   create: "レシピを作りました",
   arrange: "アレンジを作りました",
   merge: "提案を取り込みました",
   restore: "以前の作り方に戻しました",
 };
 
-export function feedAction(kind: string): string {
-  return FEED_ACTION[kind] ?? "レシピを更新しました";
+export function feedActionLabel(feedEventKind: string): string {
+  return FEED_ACTION_LABEL_BY_KIND[feedEventKind] ?? "レシピを更新しました";
 }
 
 // The API fills in "<action>: <title>" when no message was written; that only repeats the card.
-const AUTO_MESSAGE = /^(レシピを作成|レシピを更新|以前の作り方に戻す): /;
+const AUTO_GENERATED_MESSAGE_PATTERN = /^(レシピを作成|レシピを更新|以前の作り方に戻す): /;
 
-export function feedMessage(message: string): string | null {
-  if (AUTO_MESSAGE.test(message)) return null;
+export function userWrittenFeedMessage(message: string): string | null {
+  if (AUTO_GENERATED_MESSAGE_PATTERN.test(message)) return null;
   return message.replace(/^提案を取り込み: /, "");
 }
 
-export const SERVING_MAX = 99;
+export const MAX_SERVINGS = 99;
 
-export function clampServings(n: number): number {
-  return Math.min(SERVING_MAX, Math.max(1, Math.round(n)));
+export function clampServings(servingsCount: number): number {
+  return Math.min(MAX_SERVINGS, Math.max(1, Math.round(servingsCount)));
 }
 
 // Same notation as the editor's amount field, so "200g" reads the same everywhere.
@@ -48,63 +48,63 @@ export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "
   return formatAmountText({ amount: parseQuantity(ingredient.amount), unit: ingredient.unit || null });
 }
 
-export function formatGrams(value: number): string {
-  return `${Math.round(value * 10) / 10}g`;
+export function formatGrams(grams: number): string {
+  return `${Math.round(grams * 10) / 10}g`;
 }
 
 // "−0.8g" / "+0.4g" / "±0g", the way a change reads in a proposal.
-export function formatGramsDelta(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  if (rounded === 0) return "±0g";
-  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}g`;
+export function formatGramsDelta(gramsDelta: number): string {
+  const roundedGramsDelta = Math.round(gramsDelta * 10) / 10;
+  if (roundedGramsDelta === 0) return "±0g";
+  return `${roundedGramsDelta > 0 ? "+" : "−"}${Math.abs(roundedGramsDelta)}g`;
 }
 
 export type SearchFilters = {
-  q: string;
+  searchText: string;
   // Recipes that list tools, all of them in here; empty means no tool filter.
   tools: string[];
   servings: number | null;
 };
 
-export type SearchParams = { q?: string; tools?: string; servings?: string };
+export type SearchUrlParams = { q?: string; tools?: string; servings?: string };
 
-export const EMPTY_FILTERS: SearchFilters = { q: "", tools: [], servings: null };
+export const EMPTY_SEARCH_FILTERS: SearchFilters = { searchText: "", tools: [], servings: null };
 
-export function hasSearchCriteria({ q, tools, servings }: SearchFilters): boolean {
-  return q.trim() !== "" || tools.length > 0 || servings !== null;
+export function hasSearchCriteria({ searchText, tools, servings }: SearchFilters): boolean {
+  return searchText.trim() !== "" || tools.length > 0 || servings !== null;
 }
 
-export function countFilters({ tools, servings }: SearchFilters): number {
+export function countActiveSetupFilters({ tools, servings }: SearchFilters): number {
   return tools.length + (servings !== null ? 1 : 0);
 }
 
 export function filtersFromSetup(
   setup: { servings: number | null; tools: string[] },
-  q = ""
+  searchText = ""
 ): SearchFilters {
-  return { q, tools: [...setup.tools], servings: setup.servings };
+  return { searchText, tools: [...setup.tools], servings: setup.servings };
 }
 
-export function hasSameSetup(a: SearchFilters, b: SearchFilters): boolean {
-  const same = (x: string[], y: string[]) => x.length === y.length && x.every((item) => y.includes(item));
-  return a.servings === b.servings && same(a.tools, b.tools);
+export function hasSameSetup(leftFilters: SearchFilters, rightFilters: SearchFilters): boolean {
+  const hasSameItems = (leftItems: string[], rightItems: string[]) => leftItems.length === rightItems.length && leftItems.every((item) => rightItems.includes(item));
+  return leftFilters.servings === rightFilters.servings && hasSameItems(leftFilters.tools, rightFilters.tools);
 }
 
-export function filtersToParams({ q, tools, servings }: SearchFilters): SearchParams {
-  const params: SearchParams = {};
-  if (q.trim()) params.q = q.trim();
-  if (tools.length > 0) params.tools = tools.join(",");
-  if (servings !== null) params.servings = String(servings);
-  return params;
+export function filtersToSearchUrlParams({ searchText, tools, servings }: SearchFilters): SearchUrlParams {
+  const urlParams: SearchUrlParams = {};
+  if (searchText.trim()) urlParams.q = searchText.trim();
+  if (tools.length > 0) urlParams.tools = tools.join(",");
+  if (servings !== null) urlParams.servings = String(servings);
+  return urlParams;
 }
 
-export function filtersFromParams(params: SearchParams): SearchFilters {
-  const list = (value?: string) => (value ? value.split(",").filter(Boolean) : []);
-  const servings = Number(params.servings);
+export function filtersFromSearchUrlParams(urlParams: SearchUrlParams): SearchFilters {
+  const splitCommaSeparated = (commaSeparatedText?: string) => (commaSeparatedText ? commaSeparatedText.split(",").filter(Boolean) : []);
+  const parsedServings = Number(urlParams.servings);
   return {
-    q: params.q ?? "",
-    tools: list(params.tools),
-    servings: Number.isInteger(servings) && servings > 0 ? clampServings(servings) : null,
+    searchText: urlParams.q ?? "",
+    tools: splitCommaSeparated(urlParams.tools),
+    servings: Number.isInteger(parsedServings) && parsedServings > 0 ? clampServings(parsedServings) : null,
   };
 }
 
@@ -114,68 +114,68 @@ export function formatSetup(recipe: { servings: number | null; tools: string[] }
     .join(" ・ ");
 }
 
-export type RecipeGroup<T> = { title: string; recipes: T[]; shared: boolean };
+export type RecipeGroup<T> = { title: string; recipes: T[]; isShared: boolean };
 
 // Groups for the post tab; empty groups are left out.
-export function groupMyRecipes<T extends { visibility: Visibility }>(own: T[], shared: T[]): RecipeGroup<T>[] {
+export function groupMyRecipes<T extends { visibility: Visibility }>(ownRecipes: T[], sharedRecipes: T[]): RecipeGroup<T>[] {
   return [
-    { title: "公開中", recipes: own.filter((recipe) => recipe.visibility === "public"), shared: false },
-    { title: "非公開", recipes: own.filter((recipe) => recipe.visibility === "private"), shared: false },
-    { title: "共同編集中", recipes: shared, shared: true },
+    { title: "公開中", recipes: ownRecipes.filter((recipe) => recipe.visibility === "public"), isShared: false },
+    { title: "非公開", recipes: ownRecipes.filter((recipe) => recipe.visibility === "private"), isShared: false },
+    { title: "共同編集中", recipes: sharedRecipes, isShared: true },
   ].filter((group) => group.recipes.length > 0);
 }
 
 export type ProfileRecipeView = "recipes" | "arrangements" | "stars";
 
-export function recipesForProfile<T extends { is_fork: boolean; stars_count: number }>(view: ProfileRecipeView, recipes: T[]): T[] {
-  if (view === "recipes") return recipes.filter((recipe) => !recipe.is_fork);
-  if (view === "arrangements") return recipes.filter((recipe) => recipe.is_fork);
-  return [...recipes].sort((a, b) => b.stars_count - a.stars_count);
+export function recipesForProfile<T extends { is_fork: boolean; stars_count: number }>(profileView: ProfileRecipeView, recipes: T[]): T[] {
+  if (profileView === "recipes") return recipes.filter((recipe) => !recipe.is_fork);
+  if (profileView === "arrangements") return recipes.filter((recipe) => recipe.is_fork);
+  return [...recipes].sort((recipeA, recipeB) => recipeB.stars_count - recipeA.stars_count);
 }
 
 // Plain text laid out like a typical recipe posting form, for pasting into other sites.
 export function formatRecipeForSharing(
   recipe: Pick<RecipeContent, "title" | "description" | "servings" | "tools" | "ingredients" | "steps">,
-  options: { url?: string; changesCount?: number } = {}
+  sharingOptions: { url?: string; changesCount?: number } = {}
 ): string {
-  const lines = [recipe.title];
-  if (recipe.description) lines.push("", recipe.description);
-  lines.push("", recipe.servings ? `【材料（${recipe.servings}人分）】` : "【材料】");
-  recipe.ingredients.forEach((item) => lines.push(`・${item.name}　${formatIngredientAmount(item) || "適量"}`));
+  const textLines = [recipe.title];
+  if (recipe.description) textLines.push("", recipe.description);
+  textLines.push("", recipe.servings ? `【材料（${recipe.servings}人分）】` : "【材料】");
+  recipe.ingredients.forEach((ingredient) => textLines.push(`・${ingredient.name}　${formatIngredientAmount(ingredient) || "適量"}`));
   if (recipe.tools.length > 0) {
-    lines.push("", "【使うもの】", recipe.tools.join("、"));
+    textLines.push("", "【使うもの】", recipe.tools.join("、"));
   }
-  lines.push("", "【作り方】");
-  recipe.steps.forEach((step, index) => lines.push(`${index + 1}. ${step.body}`));
-  if (options.url) {
-    const history = options.changesCount ? `${options.changesCount}回の改良を重ねたレシピ` : "改良の記録";
-    lines.push("", `CookHubで${history}: ${options.url}`);
+  textLines.push("", "【作り方】");
+  recipe.steps.forEach((step, index) => textLines.push(`${index + 1}. ${step.body}`));
+  if (sharingOptions.url) {
+    const improvementHistoryLabel = sharingOptions.changesCount ? `${sharingOptions.changesCount}回の改良を重ねたレシピ` : "改良の記録";
+    textLines.push("", `CookHubで${improvementHistoryLabel}: ${sharingOptions.url}`);
   }
-  return lines.join("\n");
+  return textLines.join("\n");
 }
 
 export function moveItem<T>(items: T[], index: number, offset: number): T[] {
-  const target = index + offset;
-  if (target < 0 || target >= items.length) return items;
-  const next = [...items];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
+  const targetIndex = index + offset;
+  if (targetIndex < 0 || targetIndex >= items.length) return items;
+  const reorderedItems = [...items];
+  [reorderedItems[index], reorderedItems[targetIndex]] = [reorderedItems[targetIndex], reorderedItems[index]];
+  return reorderedItems;
 }
 
-export function isHttpUrl(value: string): boolean {
-  return /^https?:\/\//i.test(value);
+export function isHttpUrl(text: string): boolean {
+  return /^https?:\/\//i.test(text);
 }
 
-export function formatCommitDate(value: string | null | undefined): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("ja-JP");
+export function formatCommitDate(isoDateText: string | null | undefined): string {
+  if (!isoDateText) return "";
+  const commitDate = new Date(isoDateText);
+  if (Number.isNaN(commitDate.getTime())) return "";
+  return commitDate.toLocaleString("ja-JP");
 }
 
-export function formatRelativeTime(value: string, now: number = Date.now()): string {
-  const date = new Date(value);
-  const diffMinutes = Math.floor((now - date.getTime()) / 60000);
+export function formatRelativeTime(isoDateText: string, nowMs: number = Date.now()): string {
+  const pastDate = new Date(isoDateText);
+  const diffMinutes = Math.floor((nowMs - pastDate.getTime()) / 60000);
   if (Number.isNaN(diffMinutes)) return "";
   if (diffMinutes < 1) return "たった今";
   if (diffMinutes < 60) return `${diffMinutes}分前`;
@@ -183,14 +183,14 @@ export function formatRelativeTime(value: string, now: number = Date.now()): str
   if (diffHours < 24) return `${diffHours}時間前`;
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 30) return `${diffDays}日前`;
-  return date.toLocaleDateString("ja-JP");
+  return pastDate.toLocaleDateString("ja-JP");
 }
 
 export type FamilyTreeLayoutNode = {
   node: FamilyNode;
   depth: number;
   /** Column position; a parent sits midway between its children, so this can be fractional. */
-  x: number;
+  column: number;
 };
 
 export type FamilyTreeLink = {
@@ -201,70 +201,70 @@ export type FamilyTreeLink = {
 export type FamilyTreeLayout = {
   nodes: FamilyTreeLayoutNode[];
   links: FamilyTreeLink[];
-  columns: number;
+  columnCount: number;
   depthCount: number;
 };
 
 export function layoutFamilyTree(nodes: FamilyNode[]): FamilyTreeLayout {
   const rows = flattenFamilyTree(nodes);
   const childrenById = new Map<RecipeId, RecipeId[]>();
-  const stack: FamilyTreeRow[] = [];
+  const ancestorStack: FamilyTreeRow[] = [];
 
   rows.forEach((row) => {
-    while (stack.length > 0 && stack[stack.length - 1].depth >= row.depth) stack.pop();
-    const parent = stack[stack.length - 1];
+    while (ancestorStack.length > 0 && ancestorStack[ancestorStack.length - 1].depth >= row.depth) ancestorStack.pop();
+    const parent = ancestorStack[ancestorStack.length - 1];
     if (parent) {
       const siblings = childrenById.get(parent.node.id) ?? [];
       siblings.push(row.node.id);
       childrenById.set(parent.node.id, siblings);
     }
-    stack.push(row);
+    ancestorStack.push(row);
   });
 
-  const xById = new Map<RecipeId, number>();
+  const columnById = new Map<RecipeId, number>();
   let nextColumn = 0;
   rows.forEach((row) => {
     if (!childrenById.has(row.node.id)) {
-      xById.set(row.node.id, nextColumn);
+      columnById.set(row.node.id, nextColumn);
       nextColumn += 1;
     }
   });
   [...rows].reverse().forEach((row) => {
     const children = childrenById.get(row.node.id);
     if (children) {
-      xById.set(row.node.id, (xById.get(children[0])! + xById.get(children[children.length - 1])!) / 2);
+      columnById.set(row.node.id, (columnById.get(children[0])! + columnById.get(children[children.length - 1])!) / 2);
     }
   });
 
   return {
-    nodes: rows.map((row) => ({ node: row.node, depth: row.depth, x: xById.get(row.node.id)! })),
+    nodes: rows.map((row) => ({ node: row.node, depth: row.depth, column: columnById.get(row.node.id)! })),
     links: [...childrenById.entries()].map(([parentId, childIds]) => ({ parentId, childIds })),
-    columns: nextColumn,
-    depthCount: rows.reduce((max, row) => Math.max(max, row.depth + 1), 0),
+    columnCount: nextColumn,
+    depthCount: rows.reduce((maxDepthCount, row) => Math.max(maxDepthCount, row.depth + 1), 0),
   };
 }
 
 export function flattenFamilyTree(nodes: FamilyNode[]): FamilyTreeRow[] {
-  const ids = new Set(nodes.map((node) => node.id));
+  const nodeIds = new Set(nodes.map((node) => node.id));
   const childrenByParent = new Map<RecipeId | null, FamilyNode[]>();
   nodes.forEach((node) => {
-    const parentId = node.tree_parent_id !== null && ids.has(node.tree_parent_id) ? node.tree_parent_id : null;
+    const parentId = node.tree_parent_id !== null && nodeIds.has(node.tree_parent_id) ? node.tree_parent_id : null;
     const siblings = childrenByParent.get(parentId) ?? [];
     siblings.push(node);
     childrenByParent.set(parentId, siblings);
   });
 
   const rows: FamilyTreeRow[] = [];
-  const stack = [...(childrenByParent.get(null) ?? [])].reverse().map((node) => ({ node, depth: 0 }));
+  const pendingNodes = [...(childrenByParent.get(null) ?? [])].reverse().map((node) => ({ node, depth: 0 }));
   const visited = new Set<RecipeId>();
 
-  while (stack.length > 0) {
-    const { node, depth } = stack.pop()!;
+  while (pendingNodes.length > 0) {
+    const { node, depth } = pendingNodes.pop()!;
     if (visited.has(node.id)) continue;
     visited.add(node.id);
     const children = childrenByParent.get(node.id) ?? [];
     rows.push({ node, depth, childCount: children.length });
-    [...children].reverse().forEach((child) => stack.push({ node: child, depth: depth + 1 }));
+    [...children].reverse().forEach((child) => pendingNodes.push({ node: child, depth: depth + 1 }));
   }
 
   return rows;

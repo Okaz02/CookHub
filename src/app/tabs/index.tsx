@@ -2,8 +2,8 @@ import { useCallback } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
-  feedAction,
-  feedMessage,
+  feedActionLabel,
+  userWrittenFeedMessage,
   formatRelativeTime,
   fetchActiveRecipes,
   fetchFeedEvents,
@@ -44,7 +44,7 @@ export default function Home() {
           <View style={styles.section}>
             <Text style={textStyles.heading}>フォロー中の動き</Text>
             {data.feed.map((event) => {
-              const message = feedMessage(event.message);
+              const message = userWrittenFeedMessage(event.message);
               return (
                 <Pressable key={event.id} style={styles.event} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}>
                   <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)}>
@@ -52,7 +52,7 @@ export default function Home() {
                   </Pressable>
                   <View style={styles.eventText}>
                     <Text style={textStyles.meta}>
-                      {event.actor.username}さんが{feedAction(event.kind)} ・ {formatRelativeTime(event.created_at)}
+                      {event.actor.username}さんが{feedActionLabel(event.kind)} ・ {formatRelativeTime(event.created_at)}
                     </Text>
                     <Text style={textStyles.itemTitle} numberOfLines={2}>
                       {event.recipe.title}

@@ -69,7 +69,7 @@ export default function PostList() {
                       onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
                     />
                     {/* Only the owner can delete; shared recipes only get the pen. */}
-                    {group.shared ? null : (
+                    {group.isShared ? null : (
                       <IconButton
                         icon="delete-outline"
                         label="削除"
@@ -81,7 +81,7 @@ export default function PostList() {
                     )}
                   </View>
                 ),
-                meta: `${group.shared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`,
+                meta: `${group.isShared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`,
               })}
             />
           </Section>

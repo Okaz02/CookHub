@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
-import { countFilters, type SearchFilters } from "../../lib/api-recipe";
+import { countActiveSetupFilters, type SearchFilters } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
 import { FilterGroup } from "./FilterGroup";
 import { ServingsStepper } from "../form/ServingsStepper";
@@ -19,7 +19,7 @@ export function SearchFilterPanel({ filters, onChange, onClear, kitchenName }: P
     <View style={styles.panel}>
       <View style={styles.header}>
         <Text style={styles.title}>{kitchenName ? `「${kitchenName}」の条件` : "絞り込み"}</Text>
-        {countFilters(filters) > 0 ? (
+        {countActiveSetupFilters(filters) > 0 ? (
           <Button label="すべて解除" variant="text" onPress={onClear} />
         ) : null}
       </View>

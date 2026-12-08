@@ -149,9 +149,9 @@ function sendApiMutation<T>(method: string, path: string, token: string, request
 
 export const fetchPopularRecipes = (token?: string | null) => fetchApiData<Recipe[]>("/api/recipes/popular", token);
 
-export function searchRecipes({ q, tools, servings }: SearchFilters, token?: string | null) {
+export function searchRecipes({ searchText, tools, servings }: SearchFilters, token?: string | null) {
     const searchParams = new URLSearchParams();
-    if (q.trim()) searchParams.set("q", q.trim());
+    if (searchText.trim()) searchParams.set("q", searchText.trim());
     if (tools.length > 0) searchParams.set("tools", tools.join(","));
     if (servings !== null) searchParams.set("servings", String(servings));
     return fetchApiData<Recipe[]>(`/api/recipes/search?${searchParams.toString()}`, token);

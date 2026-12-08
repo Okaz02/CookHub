@@ -2,13 +2,13 @@ import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import {
-  countFilters,
-  EMPTY_FILTERS,
-  filtersFromParams,
+  countActiveSetupFilters,
+  EMPTY_SEARCH_FILTERS,
+  filtersFromSearchUrlParams,
   filtersFromSetup,
   hasSameSetup,
   type SearchFilters,
-  type SearchParams,
+  type SearchUrlParams,
 } from "../../lib/api-recipe";
 import { fetchMyKitchens, type Kitchen } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
@@ -20,14 +20,14 @@ import { SearchResults } from "../../components/search/SearchResults";
 import { colors } from "../../theme";
 
 export default function Search() {
-  const params = useLocalSearchParams<SearchParams & { filters?: string }>();
-  return <SearchScreen key={JSON.stringify(params)} initial={filtersFromParams(params)} openFilters={params.filters === "1"} />;
+  const params = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
+  return <SearchScreen key={JSON.stringify(params)} initial={filtersFromSearchUrlParams(params)} openFilters={params.filters === "1"} />;
 }
 
 function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFilters: boolean }) {
   const { token } = useAuth();
   const [filters, setFilters] = useState(initial);
-  const [showFilters, setShowFilters] = useState(openFilters || countFilters(initial) > 0);
+  const [showFilters, setShowFilters] = useState(openFilters || countActiveSetupFilters(initial) > 0);
   const search = useRecipeSearch(filters, token);
 
   const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((res) => res.data) : null), [token]);
@@ -39,23 +39,23 @@ function SearchScreen({ initial, openFilters }: { initial: SearchFilters; openFi
   }
 
   function clearFilters() {
-    setFilters((prev) => ({ ...EMPTY_FILTERS, q: prev.q }));
+    setFilters((prev) => ({ ...EMPTY_SEARCH_FILTERS, searchText: prev.searchText }));
   }
 
   function selectKitchen(kitchen: Kitchen) {
-    setFilters((prev) => (kitchen.id === activeKitchen?.id ? { ...EMPTY_FILTERS, q: prev.q } : filtersFromSetup(kitchen, prev.q)));
+    setFilters((prev) => (kitchen.id === activeKitchen?.id ? { ...EMPTY_SEARCH_FILTERS, searchText: prev.searchText } : filtersFromSetup(kitchen, prev.searchText)));
     setShowFilters(true);
   }
 
   return (
     <View style={styles.screen}>
       <SearchBar
-        query={filters.q}
-        onChangeQuery={(q) => update({ q })}
+        query={filters.searchText}
+        onChangeQuery={(q) => update({ searchText: q })}
         kitchens={token ? kitchens : null}
         activeKitchenId={activeKitchen?.id ?? null}
         onSelectKitchen={selectKitchen}
-        filterCount={countFilters(filters)}
+        filterCount={countActiveSetupFilters(filters)}
         filtersOpen={showFilters}
         onPressFilters={() => setShowFilters((visible) => !visible)}
         autoFocus={!search.active}
