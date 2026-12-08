@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
-import { apiErrorMessage, type ErrorMessages } from "../../lib/api";
+import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { MemberAccess, type Member } from "./MemberAccess";
@@ -27,7 +27,7 @@ type Props = {
   onLeft: () => void;
 };
 
-const ADD_ERRORS: ErrorMessages = {
+const ADD_ERRORS: ErrorMessagesByHttpStatus = {
   400: "オーナー自身は追加できません。",
   404: "そのユーザー名のアカウントが見つかりません。",
   409: "その人は既にメンバーです。",

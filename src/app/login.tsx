@@ -7,10 +7,10 @@ import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
 import { FormTextField } from "../components/form/FormTextField";
 import { useAuth } from "../context/AuthContext";
-import { apiErrorMessage, type ErrorMessages } from "../lib/api";
-import { loginSchema } from "../lib/forms";
+import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
+import { loginSchema } from "../lib/form-schemas";
 
-const LOGIN_ERRORS: ErrorMessages = {
+const LOGIN_ERRORS: ErrorMessagesByHttpStatus = {
   401: "ユーザー名またはパスワードが違います。",
   429: "ログインの試行回数が多すぎます。しばらく待ってから再度お試しください。",
   default: "ログインに失敗しました。時間をおいて再度お試しください。",

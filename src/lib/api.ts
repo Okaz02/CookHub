@@ -15,55 +15,55 @@ export class ApiError extends Error {
     }
 }
 
-let onUnauthorized: (() => void) | null = null;
+let handleUnauthorizedResponse: (() => void) | null = null;
 
-export function setUnauthorizedHandler(handler: (() => void) | null) {
-    onUnauthorized = handler;
+export function setUnauthorizedHandler(unauthorizedResponseHandler: (() => void) | null) {
+    handleUnauthorizedResponse = unauthorizedResponseHandler;
 }
 
-export function errorStatus(error: unknown): number | null {
+export function httpStatusOfError(error: unknown): number | null {
     return error instanceof ApiError ? error.status : null;
 }
 
 // A message per HTTP status, plus the one for everything else (network errors included).
 // A function gets the error, for messages that quote what the server said.
-export type ErrorMessages = {
+export type ErrorMessagesByHttpStatus = {
     [status: number]: string | ((error: ApiError) => string);
     default: string;
 };
 
-export function apiErrorMessage(error: unknown, messages: ErrorMessages): string {
-    const message = error instanceof ApiError ? messages[error.status] : undefined;
-    if (message === undefined) return messages.default;
-    return typeof message === "function" ? message(error as ApiError) : message;
+export function apiErrorMessage(error: unknown, messagesByHttpStatus: ErrorMessagesByHttpStatus): string {
+    const messageForStatus = error instanceof ApiError ? messagesByHttpStatus[error.status] : undefined;
+    if (messageForStatus === undefined) return messagesByHttpStatus.default;
+    return typeof messageForStatus === "function" ? messageForStatus(error as ApiError) : messageForStatus;
 }
 
-export function authHeaders(token?: string | null): Record<string, string> {
+export function bearerAuthHeaders(token?: string | null): Record<string, string> {
     return token && token !== COOKIE_SESSION_TOKEN ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function request<T>(path: string, options: RequestInit): Promise<T> {
+export async function sendApiRequest<T>(path: string, requestInit: RequestInit): Promise<T> {
     let response: Response;
     try {
         response = await fetch(`${API_BASE_URL}${path}`, {
-            ...options,
+            ...requestInit,
             credentials: usesCookieSession ? "include" : "omit",
             headers: {
                 "Content-Type": "application/json",
                 ...(usesCookieSession ? { "X-CookHub-Client": "web" } : {}),
-                ...options.headers,
+                ...requestInit.headers,
             },
         });
     } catch {
         throw new ApiError(0, "サーバーに接続できませんでした。");
     }
 
-    const body = await response.json().catch(() => null);
+    const parsedResponseBody = await response.json().catch(() => null);
 
     if (!response.ok) {
-        if (response.status === 401) onUnauthorized?.();
-        throw new ApiError(response.status, body?.error ?? "リクエストに失敗しました。");
+        if (response.status === 401) handleUnauthorizedResponse?.();
+        throw new ApiError(response.status, parsedResponseBody?.error ?? "リクエストに失敗しました。");
     }
 
-    return body as T;
+    return parsedResponseBody as T;
 }

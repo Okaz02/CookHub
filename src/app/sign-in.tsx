@@ -7,10 +7,10 @@ import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
 import { FormTextField } from "../components/form/FormTextField";
 import { useAuth } from "../context/AuthContext";
-import { apiErrorMessage, type ErrorMessages } from "../lib/api";
-import { signUpSchema } from "../lib/forms";
+import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
+import { signUpSchema } from "../lib/form-schemas";
 
-const SIGN_UP_ERRORS: ErrorMessages = {
+const SIGN_UP_ERRORS: ErrorMessagesByHttpStatus = {
   409: "そのユーザー名またはメールアドレスは既に使われています。",
   400: "メールアドレスの形式か、パスワードの長さが正しくありません。パスワードは8〜72文字です。",
   429: "登録の試行回数が多すぎます。しばらく待ってから再度お試しください。",

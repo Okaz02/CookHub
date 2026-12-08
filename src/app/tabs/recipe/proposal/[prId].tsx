@@ -5,7 +5,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
-import { apiErrorMessage, errorStatus, type ErrorMessages } from "../../../../lib/api";
+import { apiErrorMessage, httpStatusOfError, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { formatCommitDate } from "../../../../lib/api-recipe";
 import { closePullRequest, getPullRequest, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
@@ -18,7 +18,7 @@ import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
 import { NutritionChange } from "../../../../components/recipe/NutritionSummary";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
 
-const LOAD_ERRORS: ErrorMessages = {
+const LOAD_ERRORS: ErrorMessagesByHttpStatus = {
   403: "この提案は閲覧できません。",
   404: "提案が見つかりませんでした。",
   default: "提案の取得に失敗しました。",
@@ -55,7 +55,7 @@ export default function ProposalDetail() {
       reload();
     } catch (mergeError) {
       setActionMessage(apiErrorMessage(mergeError, { 409: (error) => error.message, default: "取り込みに失敗しました。" }));
-      if (errorStatus(mergeError) === 409) reload();
+      if (httpStatusOfError(mergeError) === 409) reload();
     } finally {
       setIsSubmitting(false);
     }

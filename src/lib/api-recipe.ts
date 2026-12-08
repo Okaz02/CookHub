@@ -1,4 +1,4 @@
-import { request, authHeaders } from "./api";
+import { sendApiRequest, bearerAuthHeaders } from "./api";
 import type { SearchFilters } from "./recipe-format";
 
 export * from "./recipe-format";
@@ -136,13 +136,13 @@ export type Collaborator = Owner & {
 };
 
 function get<T>(path: string, token?: string | null) {
-    return request<Ok<T>>(path, { method: "GET", headers: authHeaders(token) });
+    return sendApiRequest<Ok<T>>(path, { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 function send<T>(method: string, path: string, token: string, body?: unknown) {
-    return request<Ok<T>>(path, {
+    return sendApiRequest<Ok<T>>(path, {
         method,
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
         body: body === undefined ? undefined : JSON.stringify(body),
     });
 }

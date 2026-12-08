@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { login as apiLogin, logout as apiLogout, register as apiRegister, fetchSession, type Account } from "../lib/api-login";
 import { ApiError, setUnauthorizedHandler } from "../lib/api";
-import { getToken, setToken, deleteToken } from "../lib/tokenStorage";
+import { loadStoredToken, saveToken, deleteStoredToken } from "../lib/token-storage";
 
 export type AuthStatus = "loading" | "signedIn" | "signedOut" | "unreachable";
 
@@ -25,13 +25,13 @@ type Restored =
 
 // A 401 means the stored session is gone; any other failure leaves it for a retry.
 async function restoreSession(): Promise<Restored> {
-  const token = await getToken();
+  const token = await loadStoredToken();
   if (!token) return { status: "signedOut" };
   try {
     return { status: "signedIn", account: await fetchSession(token), token };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      await deleteToken();
+      await deleteStoredToken();
       return { status: "signedOut" };
     }
     return { status: "unreachable" };
@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setTokenState] = useState<string | null>(null);
 
   const clearSession = useCallback(async () => {
-    await deleteToken();
+    await deleteStoredToken();
     setAccount(null);
     setTokenState(null);
     setStatus("signedOut");
@@ -80,13 +80,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signIn(username: string, password: string) {
     const { account: signedInAccount, token: newToken } = await apiLogin(username, password);
-    await setToken(newToken);
+    await saveToken(newToken);
     startSession(signedInAccount, newToken);
   }
 
   async function signUp(username: string, email: string, password: string) {
     const { account: createdAccount, token: newToken } = await apiRegister(username, email, password);
-    await setToken(newToken);
+    await saveToken(newToken);
     startSession(createdAccount, newToken);
   }
 

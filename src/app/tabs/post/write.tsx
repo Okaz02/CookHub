@@ -5,8 +5,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { apiErrorMessage, type ErrorMessages } from "../../../lib/api";
-import { formProblem, recipeSchema } from "../../../lib/forms";
+import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/api";
+import { firstSchemaIssueMessage, recipeSchema } from "../../../lib/form-schemas";
 import {
   createRecipe,
   getCollaborators,
@@ -36,7 +36,7 @@ import {
   type StepDraft,
 } from "../../../lib/recipe-draft";
 
-const SAVE_ERRORS: ErrorMessages = {
+const SAVE_ERRORS: ErrorMessagesByHttpStatus = {
   403: "このレシピを編集する権限がありません。",
   400: (error) => `入力内容を確認してください。（${error.message}）`,
   default: "保存に失敗しました。",
@@ -124,7 +124,7 @@ export default function Write() {
       router.push("/login");
       return;
     }
-    const problem = formProblem(recipeSchema, { title });
+    const problem = firstSchemaIssueMessage(recipeSchema, { title });
     if (problem) {
       setErrorMessage(problem);
       if (!title.trim()) {

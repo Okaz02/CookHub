@@ -1,4 +1,4 @@
-import { API_BASE_URL, ApiError, authHeaders, request, usesCookieSession } from "./api";
+import { API_BASE_URL, ApiError, bearerAuthHeaders, sendApiRequest, usesCookieSession } from "./api";
 import type { Account } from "./api-login";
 import type { Recipe } from "./api-recipe";
 
@@ -28,39 +28,39 @@ type Ok<T> = { ok: boolean; data: T };
 const userPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
 
 export function getUserProfile(username: string, token?: string | null) {
-    return request<Ok<UserProfile>>(userPath(username), { method: "GET", headers: authHeaders(token) });
+    return sendApiRequest<Ok<UserProfile>>(userPath(username), { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function searchUsers(query: string) {
-    return request<Ok<UserSummary[]>>(
+    return sendApiRequest<Ok<UserSummary[]>>(
         `/api/users?q=${encodeURIComponent(query)}`,
         { method: "GET" }
     );
 }
 
 export function getUserRecipes(username: string, token?: string | null) {
-    return request<Ok<Recipe[]>>(`${userPath(username)}/recipes`, { method: "GET", headers: authHeaders(token) });
+    return sendApiRequest<Ok<Recipe[]>>(`${userPath(username)}/recipes`, { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function setFollowing(username: string, following: boolean, token: string) {
-    return request<Ok<{ following: boolean }>>(`${userPath(username)}/follow`, {
+    return sendApiRequest<Ok<{ following: boolean }>>(`${userPath(username)}/follow`, {
         method: following ? "POST" : "DELETE",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
     });
 }
 
 export function getFollowers(username: string) {
-    return request<Ok<UserSummary[]>>(`${userPath(username)}/followers`, { method: "GET" });
+    return sendApiRequest<Ok<UserSummary[]>>(`${userPath(username)}/followers`, { method: "GET" });
 }
 
 export function getFollowing(username: string) {
-    return request<Ok<UserSummary[]>>(`${userPath(username)}/following`, { method: "GET" });
+    return sendApiRequest<Ok<UserSummary[]>>(`${userPath(username)}/following`, { method: "GET" });
 }
 
 export function updateProfile(fields: { avatar_url?: string | null; bio?: string | null }, token: string) {
-    return request<Ok<Account>>("/api/users/me", {
+    return sendApiRequest<Ok<Account>>("/api/users/me", {
         method: "PATCH",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
         body: JSON.stringify(fields),
     });
 }
@@ -75,7 +75,7 @@ export async function uploadImage(uri: string, token: string): Promise<string> {
             headers: {
                 "Content-Type": image.type || "application/octet-stream",
                 ...(usesCookieSession ? { "X-CookHub-Client": "web" } : {}),
-                ...authHeaders(token),
+                ...bearerAuthHeaders(token),
             },
             body: image,
         });
@@ -99,18 +99,18 @@ export type Kitchen = {
 export type KitchenInput = Omit<Kitchen, "id">;
 
 export function getKitchens(token: string) {
-    return request<Ok<Kitchen[]>>("/api/users/me/kitchens", { method: "GET", headers: authHeaders(token) });
+    return sendApiRequest<Ok<Kitchen[]>>("/api/users/me/kitchens", { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function saveKitchen(kitchen: KitchenInput & { id?: number }, token: string) {
     const { id, ...body } = kitchen;
-    return request<Ok<Kitchen>>(id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", {
+    return sendApiRequest<Ok<Kitchen>>(id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", {
         method: id ? "PUT" : "POST",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
         body: JSON.stringify(body),
     });
 }
 
 export function deleteKitchen(id: number, token: string) {
-    return request<Ok<{ id: number }>>(`/api/users/me/kitchens/${id}`, { method: "DELETE", headers: authHeaders(token) });
+    return sendApiRequest<Ok<{ id: number }>>(`/api/users/me/kitchens/${id}`, { method: "DELETE", headers: bearerAuthHeaders(token) });
 }

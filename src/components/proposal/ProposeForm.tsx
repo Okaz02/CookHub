@@ -2,13 +2,13 @@ import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { TextField } from "../ui/TextField";
 import { colors } from "../../theme";
-import { apiErrorMessage, type ErrorMessages } from "../../lib/api";
+import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../lib/api";
 import type { RecipeId } from "../../lib/api-recipe";
 import { createPullRequest } from "../../lib/api-pull-request";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
 
-const SEND_ERRORS: ErrorMessages = {
+const SEND_ERRORS: ErrorMessagesByHttpStatus = {
   400: "元のレシピから変えたところがないため送れません。",
   403: "元のレシピが非公開になっているため送れません。",
   default: "送信に失敗しました。",

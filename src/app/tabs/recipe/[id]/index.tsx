@@ -25,7 +25,7 @@ import {
   type RecipeId,
 } from "../../../../lib/api-recipe";
 import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
-import { apiErrorMessage, type ErrorMessages } from "../../../../lib/api";
+import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
 import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
@@ -51,7 +51,7 @@ type TabKey = "recipe" | "history" | "proposals" | "arrangements";
 
 const HISTORY_PREVIEW = 5;
 
-const LOAD_ERRORS: ErrorMessages = {
+const LOAD_ERRORS: ErrorMessagesByHttpStatus = {
   403: "このレシピは非公開です。",
   404: "レシピが見つかりませんでした。",
   default: "レシピの取得に失敗しました。",

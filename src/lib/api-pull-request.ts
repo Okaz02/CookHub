@@ -1,4 +1,4 @@
-import { request, authHeaders } from "./api";
+import { sendApiRequest, bearerAuthHeaders } from "./api";
 import type { Commit, Nutrition, Owner, RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
 import type { UserStats } from "./api-user";
 
@@ -48,59 +48,59 @@ type Ok<T> = { ok: boolean; commit?: string | null; data: T };
 export type MergeConflict = { table: string; count: number };
 
 export function createPullRequest(forkRecipeId: RecipeId, input: { title: string; content?: string }, token: string) {
-    return request<Ok<PullRequest>>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
+    return sendApiRequest<Ok<PullRequest>>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
         method: "POST",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
         body: JSON.stringify(input),
     });
 }
 
 export function listPullRequests(recipeId: RecipeId, token?: string | null) {
-    return request<Ok<PullRequest[]>>(`/api/recipes/${recipeId}/pull-requests`, { method: "GET", headers: authHeaders(token) });
+    return sendApiRequest<Ok<PullRequest[]>>(`/api/recipes/${recipeId}/pull-requests`, { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function getMyPullRequests(token: string) {
-    return request<Ok<PullRequest[]>>("/api/recipes/pull-requests/mine", { method: "GET", headers: authHeaders(token) });
+    return sendApiRequest<Ok<PullRequest[]>>("/api/recipes/pull-requests/mine", { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function getReceivedPullRequests(token: string) {
-    return request<Ok<PullRequest[]>>("/api/recipes/pull-requests/received", { method: "GET", headers: authHeaders(token) });
+    return sendApiRequest<Ok<PullRequest[]>>("/api/recipes/pull-requests/received", { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function getPullRequest(pullRequestId: number, token?: string | null) {
-    return request<Ok<PullRequestDetail>>(`/api/recipes/${pullRequestId}/pull-request`, {
+    return sendApiRequest<Ok<PullRequestDetail>>(`/api/recipes/${pullRequestId}/pull-request`, {
         method: "GET",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
     });
 }
 
 export function mergePullRequest(pullRequestId: number, expectedHead: string | null, token: string) {
-    return request<Ok<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/merge`, {
+    return sendApiRequest<Ok<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/merge`, {
         method: "POST",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
         body: JSON.stringify({ expected_head: expectedHead }),
     });
 }
 
 export function closePullRequest(pullRequestId: number, token: string) {
-    return request<Ok<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/close`, {
+    return sendApiRequest<Ok<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/close`, {
         method: "POST",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
     });
 }
 
 // Comments, and the proposer's edits to the arrangement since the proposal was sent.
 export function getComments(pullRequestId: number, token?: string | null) {
-    return request<Ok<{ comments: Comment[]; updates: Commit[] }>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
+    return sendApiRequest<Ok<{ comments: Comment[]; updates: Commit[] }>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
         method: "GET",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
     });
 }
 
 export function createComment(pullRequestId: number, body: string, token: string) {
-    return request<Ok<Comment>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
+    return sendApiRequest<Ok<Comment>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
         method: "POST",
-        headers: authHeaders(token),
+        headers: bearerAuthHeaders(token),
         body: JSON.stringify({ body }),
     });
 }
