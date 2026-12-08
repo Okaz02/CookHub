@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { moveItem } from "../../lib/api-recipe";
-import { emptyIngredient, removeLine, updateLine, type IngredientDraft } from "../../lib/recipe-draft";
+import { createEmptyIngredientDraft, removeLine, updateLine, type IngredientDraft } from "../../lib/recipe-draft";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { AmountInput, UnitChips } from "../form/AmountInput";
 import { IngredientNameInput, IngredientSuggestions } from "../form/IngredientInput";
@@ -76,12 +76,12 @@ export function IngredientEditor({ ingredients, onChange, knownNames, onKnownNam
               index={index}
               count={ingredients.length}
               onMove={(offset) => onChange((prev) => moveItem(prev, index, offset))}
-              onRemove={() => onChange((prev) => removeLine(prev, item.key, emptyIngredient))}
+              onRemove={() => onChange((prev) => removeLine(prev, item.key, createEmptyIngredientDraft))}
             />
           </View>
         </View>
       ))}
-      <Button label="材料を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, emptyIngredient()])} />
+      <Button label="材料を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, createEmptyIngredientDraft()])} />
     </View>
   );
 }

@@ -28,10 +28,10 @@ import { IngredientEditor } from "../../../components/recipe-form/IngredientEdit
 import { parseAmountText } from "../../../lib/units";
 
 import {
-  amountText,
-  emptyIngredient,
-  emptyStep,
-  nextKey,
+  savedAmountAsText,
+  createEmptyIngredientDraft,
+  createEmptyStepDraft,
+  nextDraftKey,
   type IngredientDraft,
   type StepDraft,
 } from "../../../lib/recipe-draft";
@@ -60,8 +60,8 @@ export default function Write() {
   const [thumbnail, setThumbnail] = useState<string | null>(null);
   const [servings, setServings] = useState<number | null>(2);
   const [tools, setTools] = useState<string[]>([]);
-  const [ingredients, setIngredients] = useState<IngredientDraft[]>([emptyIngredient()]);
-  const [steps, setSteps] = useState<StepDraft[]>([emptyStep()]);
+  const [ingredients, setIngredients] = useState<IngredientDraft[]>([createEmptyIngredientDraft()]);
+  const [steps, setSteps] = useState<StepDraft[]>([createEmptyStepDraft()]);
   const [visibility, setVisibility] = useState<Visibility>("public");
   const [isOwner, setIsOwner] = useState(true);
   const [commitMessage, setCommitMessage] = useState("");
@@ -77,11 +77,11 @@ export default function Write() {
     setServings(content.servings || null);
     setTools(content.tools);
     const lines = {
-      ingredients: content.ingredients.map((item) => ({ key: nextKey(), id: item.id ?? null, name: item.name, amount: amountText(item) })),
-      steps: content.steps.map((item) => ({ key: nextKey(), id: item.id ?? null, body: item.body, image_url: item.image_url })),
+      ingredients: content.ingredients.map((item) => ({ key: nextDraftKey(), id: item.id ?? null, name: item.name, amount: savedAmountAsText(item) })),
+      steps: content.steps.map((item) => ({ key: nextDraftKey(), id: item.id ?? null, body: item.body, image_url: item.image_url })),
     };
-    setIngredients(lines.ingredients.length > 0 ? lines.ingredients : [emptyIngredient()]);
-    setSteps(lines.steps.length > 0 ? lines.steps : [emptyStep()]);
+    setIngredients(lines.ingredients.length > 0 ? lines.ingredients : [createEmptyIngredientDraft()]);
+    setSteps(lines.steps.length > 0 ? lines.steps : [createEmptyStepDraft()]);
   }, []);
 
   useFocusEffect(

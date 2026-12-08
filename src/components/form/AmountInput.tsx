@@ -1,7 +1,7 @@
 import { forwardRef, useState } from "react";
 import { StyleSheet, TextInput, type StyleProp, type TextStyle } from "react-native";
 import { colors } from "../../theme";
-import { isKnownUnit, parseAmountText, UNITS, withUnit } from "../../lib/units";
+import { isKnownUnit, parseAmountText, UNITS, amountTextWithUnit } from "../../lib/units";
 import { Chip, ChipRow } from "../ui/Chip";
 
 type Props = {
@@ -65,7 +65,7 @@ export function UnitChips({ text, onChange, onExpand }: ChipsProps) {
   return (
     <ChipRow>
       {choices.map((name) => (
-        <Chip key={name} label={name} selected={name === unit} onPress={() => onChange(withUnit(text, name === unit ? "" : name))} />
+        <Chip key={name} label={name} selected={name === unit} onPress={() => onChange(amountTextWithUnit(text, name === unit ? "" : name))} />
       ))}
       {matches.length === 0 ? (
         <Chip

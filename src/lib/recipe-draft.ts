@@ -6,24 +6,24 @@ export type IngredientDraft = { key: string; id: string | null; name: string; am
 export type StepDraft = { key: string; id: string | null; body: string; image_url: string | null };
 
 let draftKeySeed = 0;
-export function nextKey() {
+export function nextDraftKey() {
   draftKeySeed += 1;
   return `draft-${draftKeySeed}`;
 }
 
-export const emptyIngredient = (): IngredientDraft => ({ key: nextKey(), id: null, name: "", amount: "" });
-export const emptyStep = (): StepDraft => ({ key: nextKey(), id: null, body: "", image_url: null });
+export const createEmptyIngredientDraft = (): IngredientDraft => ({ key: nextDraftKey(), id: null, name: "", amount: "" });
+export const createEmptyStepDraft = (): StepDraft => ({ key: nextDraftKey(), id: null, body: "", image_url: null });
 
 // A saved amount as the editor shows it: { 200, "g" } → "200g".
-export function amountText(item: { amount: number | string | null; unit: string | null | undefined }): string {
-  return formatAmountText({ amount: parseQuantity(item.amount), unit: item.unit || null });
+export function savedAmountAsText(savedIngredient: { amount: number | string | null; unit: string | null | undefined }): string {
+  return formatAmountText({ amount: parseQuantity(savedIngredient.amount), unit: savedIngredient.unit || null });
 }
 
-export function updateLine<T extends { key: string }>(list: T[], key: string, patch: Partial<T>): T[] {
-  return list.map((item) => (item.key === key ? { ...item, ...patch } : item));
+export function updateLine<T extends { key: string }>(lines: T[], key: string, changes: Partial<T>): T[] {
+  return lines.map((line) => (line.key === key ? { ...line, ...changes } : line));
 }
 
 // Removing the last line leaves an empty one, so there is always a line to type in.
-export function removeLine<T extends { key: string }>(list: T[], key: string, empty: () => T): T[] {
-  return list.length > 1 ? list.filter((item) => item.key !== key) : [empty()];
+export function removeLine<T extends { key: string }>(lines: T[], key: string, createEmptyLine: () => T): T[] {
+  return lines.length > 1 ? lines.filter((line) => line.key !== key) : [createEmptyLine()];
 }

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { TextField } from "../ui/TextField";
 import { colors } from "../../theme";
 import { moveItem } from "../../lib/api-recipe";
-import { emptyStep, removeLine, updateLine, type StepDraft } from "../../lib/recipe-draft";
+import { createEmptyStepDraft, removeLine, updateLine, type StepDraft } from "../../lib/recipe-draft";
 import { ImageField } from "../form/ImageField";
 import { RowControls } from "../ui/RowControls";
 import { Button } from "../ui/Button";
@@ -32,7 +32,7 @@ export function StepEditor({ steps, onChange, token }: Props) {
               index={index}
               count={steps.length}
               onMove={(offset) => onChange((prev) => moveItem(prev, index, offset))}
-              onRemove={() => onChange((prev) => removeLine(prev, step.key, emptyStep))}
+              onRemove={() => onChange((prev) => removeLine(prev, step.key, createEmptyStepDraft))}
             />
           </View>
           <View style={styles.body}>
@@ -47,7 +47,7 @@ export function StepEditor({ steps, onChange, token }: Props) {
           </View>
         </View>
       ))}
-      <Button label="手順を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, emptyStep()])} />
+      <Button label="手順を追加" icon="add" variant="dashed" onPress={() => onChange((prev) => [...prev, createEmptyStepDraft()])} />
     </View>
   );
 }

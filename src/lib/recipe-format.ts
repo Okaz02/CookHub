@@ -86,7 +86,7 @@ export function filtersFromSetup(
 }
 
 export function hasSameSetup(leftFilters: SearchFilters, rightFilters: SearchFilters): boolean {
-  const hasSameItems = (leftItems: string[], rightItems: string[]) => leftItems.length === rightItems.length && leftItems.every((item) => rightItems.includes(item));
+  const hasSameItems = (leftItems: string[], rightItems: string[]) => leftItems.length === rightItems.length && leftItems.every((leftItem) => rightItems.includes(leftItem));
   return leftFilters.servings === rightFilters.servings && hasSameItems(leftFilters.tools, rightFilters.tools);
 }
 
