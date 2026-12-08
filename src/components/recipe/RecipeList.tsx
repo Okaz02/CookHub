@@ -12,21 +12,21 @@ type Props = {
   // Scrolls sideways instead of stacking.
   horizontal?: boolean;
   // One-line rows instead of picture cards.
-  compact?: boolean;
-  empty?: string;
+  isCompact?: boolean;
+  emptyMessage?: string;
   // Per-row overrides for compact lists, e.g. opening the editor instead of the recipe.
-  rowOptions?: (recipe: Recipe) => RecipeRowOptions;
+  rowOptionsFor?: (recipe: Recipe) => RecipeRowOptions;
 };
 
-export function RecipeList({ recipes, horizontal = false, compact = false, empty, rowOptions }: Props) {
+export function RecipeList({ recipes, horizontal = false, isCompact = false, emptyMessage, rowOptionsFor }: Props) {
   if (recipes.length === 0) {
-    return empty ? <EmptyState icon="restaurant" title={empty} /> : null;
+    return emptyMessage ? <EmptyState icon="restaurant" title={emptyMessage} /> : null;
   }
 
-  const items = recipes.map((recipe) =>
-    compact ? (
+  const recipeItems = recipes.map((recipe) =>
+    isCompact ? (
       <View key={recipe.id} style={horizontal ? { width: ROW_WIDTH } : null}>
-        <RecipeRow recipe={recipe} {...rowOptions?.(recipe)} />
+        <RecipeRow recipe={recipe} {...rowOptionsFor?.(recipe)} />
       </View>
     ) : (
       <RecipeCard key={recipe.id} recipe={recipe} width={horizontal ? CARD_WIDTH : undefined} />
@@ -36,11 +36,11 @@ export function RecipeList({ recipes, horizontal = false, compact = false, empty
   if (horizontal) {
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontal}>
-        {items}
+        {recipeItems}
       </ScrollView>
     );
   }
-  return <View style={compact ? styles.compact : styles.vertical}>{items}</View>;
+  return <View style={isCompact ? styles.compact : styles.vertical}>{recipeItems}</View>;
 }
 
 const styles = StyleSheet.create({

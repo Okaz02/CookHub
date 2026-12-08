@@ -10,7 +10,7 @@ import type { UserSummary } from "../../lib/api-user";
 
 export type Member = Owner & { role: CollaboratorRole };
 
-export const ROLE_LABELS: Record<CollaboratorRole, string> = {
+export const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
   viewer: "見るだけ",
   editor: "一緒に作る",
 };
@@ -29,7 +29,7 @@ type Props = {
 
 export function MemberAccess({ owner, members, visibility, currentUserId, canManage, disabled = false, onAdd, onChangeRole, onRemove }: Props) {
   const isPublic = visibility === "public";
-  const you = (userId: number) => (userId === currentUserId ? "（あなた）" : "");
+  const youSuffix = (userId: number) => (userId === currentUserId ? "（あなた）" : "");
 
   return (
     <View style={styles.container}>
@@ -50,37 +50,37 @@ export function MemberAccess({ owner, members, visibility, currentUserId, canMan
             <Avatar user={owner} size={28} />
             <Text style={styles.name} numberOfLines={1}>
               {owner.username}
-              {you(owner.user_id)}
+              {youSuffix(owner.user_id)}
             </Text>
             <Text style={styles.ownerLabel}>オーナー</Text>
           </View>
         ) : null}
         {members.map((member) => {
-          const idle = isPublic && member.role === "viewer";
-          const isMe = member.user_id === currentUserId;
+          const isIdleViewer = isPublic && member.role === "viewer";
+          const isCurrentUser = member.user_id === currentUserId;
           return (
             <View key={member.user_id} style={styles.memberBlock}>
-              <View style={[styles.row, idle && styles.idle]}>
+              <View style={[styles.row, isIdleViewer && styles.idle]}>
                 <Avatar user={member} size={28} />
                 <Text style={styles.name} numberOfLines={1}>
                   {member.username}
-                  {you(member.user_id)}
+                  {youSuffix(member.user_id)}
                 </Text>
                 {canManage ? (
                   <PillToggle
                     options={[
-                      { key: "viewer", label: ROLE_LABELS.viewer, disabled: isPublic },
-                      { key: "editor", label: ROLE_LABELS.editor },
+                      { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: isPublic },
+                      { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },
                     ]}
                     selectedKey={member.role}
                     onSelect={(role) => onChangeRole(member, role)}
                     disabled={disabled}
                   />
                 ) : (
-                  <Text style={styles.roleLabel}>{ROLE_LABELS[member.role]}</Text>
+                  <Text style={styles.roleLabel}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>
                 )}
-                {canManage || isMe ? (
-                  isMe && !canManage ? (
+                {canManage || isCurrentUser ? (
+                  isCurrentUser && !canManage ? (
                     <Button label="抜ける" variant="danger" onPress={() => onRemove(member)} disabled={disabled} />
                   ) : (
                     <IconButton
@@ -94,7 +94,7 @@ export function MemberAccess({ owner, members, visibility, currentUserId, canMan
                   )
                 ) : null}
               </View>
-              {idle ? <Text style={styles.idleNote}>公開中はだれでも見られます</Text> : null}
+              {isIdleViewer ? <Text style={styles.idleNote}>公開中はだれでも見られます</Text> : null}
             </View>
           );
         })}

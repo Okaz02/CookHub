@@ -21,7 +21,7 @@ type Props = {
 export function ProfileStatList({ stat, recipes }: Props) {
   return (
     <Section title={TITLES[stat]}>
-      <RecipeList recipes={recipesForProfile(stat, recipes)} compact empty={EMPTY[stat]} />
+      <RecipeList recipes={recipesForProfile(stat, recipes)} isCompact emptyMessage={EMPTY[stat]} />
     </Section>
   );
 }

@@ -12,20 +12,20 @@ type Props = {
 
 // The recipe as text laid out for other recipe sites, to copy or send. Shown inside a Sheet.
 export function SharePanel({ recipe }: Props) {
-  const [copied, setCopied] = useState(false);
-  const url = Linking.createURL(`/tabs/recipe/${recipe.id}`);
-  const text = formatRecipeForSharing(recipe, { url, changesCount: recipe.changes_count });
+  const [isCopied, setCopied] = useState(false);
+  const recipeUrl = Linking.createURL(`/tabs/recipe/${recipe.id}`);
+  const sharingText = formatRecipeForSharing(recipe, { url: recipeUrl, changesCount: recipe.changes_count });
 
-  async function copy() {
-    await Clipboard.setStringAsync(text);
+  async function copySharingText() {
+    await Clipboard.setStringAsync(sharingText);
     setCopied(true);
   }
 
-  async function share() {
+  async function openShareMenu() {
     try {
-      await Share.share({ title: recipe.title, message: text, url });
+      await Share.share({ title: recipe.title, message: sharingText, url: recipeUrl });
     } catch {
-      await copy();
+      await copySharingText();
     }
   }
 
@@ -36,18 +36,18 @@ export function SharePanel({ recipe }: Props) {
       </Text>
       <ScrollView style={styles.preview} nestedScrollEnabled>
         <Text style={styles.previewText} selectable>
-          {text}
+          {sharingText}
         </Text>
       </ScrollView>
       <View style={styles.actions}>
         <Button
-          label={copied ? "コピーしました" : "テキストをコピー"}
-          icon={copied ? "check" : "content-copy"}
+          label={isCopied ? "コピーしました" : "テキストをコピー"}
+          icon={isCopied ? "check" : "content-copy"}
           variant="secondary"
-          onPress={copy}
+          onPress={copySharingText}
           style={styles.action}
         />
-        <Button label="共有メニュー" icon="ios-share" onPress={share} style={styles.action} />
+        <Button label="共有メニュー" icon="ios-share" onPress={openShareMenu} style={styles.action} />
       </View>
     </View>
   );

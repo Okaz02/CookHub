@@ -6,15 +6,15 @@ import { RecipeList } from "./RecipeList";
 type Props = {
   title: string;
   recipes: Recipe[];
-  empty: string;
+  emptyMessage: string;
 };
 
 // A titled, horizontally scrolling row of recipe cards.
-export function RecipeCarousel({ title, recipes, empty }: Props) {
+export function RecipeCarousel({ title, recipes, emptyMessage }: Props) {
   return (
     <View style={styles.section}>
       <Text style={textStyles.heading}>{title}</Text>
-      <RecipeList recipes={recipes} horizontal empty={empty} />
+      <RecipeList recipes={recipes} horizontal emptyMessage={emptyMessage} />
     </View>
   );
 }

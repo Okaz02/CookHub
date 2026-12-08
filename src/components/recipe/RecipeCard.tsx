@@ -20,8 +20,8 @@ export function RecipeCard({ recipe, width }: Props) {
       <View style={styles.image}>
         <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
         <View style={styles.marks}>
-          {recipe.is_fork ? <Mark icon="fork-right" label="アレンジ" /> : null}
-          {recipe.visibility === "private" ? <Mark icon="lock" label="非公開" /> : null}
+          {recipe.is_fork ? <CornerMark icon="fork-right" label="アレンジ" /> : null}
+          {recipe.visibility === "private" ? <CornerMark icon="lock" label="非公開" /> : null}
         </View>
       </View>
       <View style={styles.body}>
@@ -41,16 +41,16 @@ export function RecipeCard({ recipe, width }: Props) {
           </Text>
         </Pressable>
         <View style={styles.footer}>
-          <Count icon="favorite-border" value={recipe.stars_count} label="いいね" />
-          <Count icon="history" value={recipe.changes_count} label="改良" />
-          <Count icon="fork-right" value={recipe.arrangements_count} label="アレンジ" />
+          <StatCount icon="favorite-border" count={recipe.stars_count} label="いいね" />
+          <StatCount icon="history" count={recipe.changes_count} label="改良" />
+          <StatCount icon="fork-right" count={recipe.arrangements_count} label="アレンジ" />
         </View>
       </View>
     </Pressable>
   );
 }
 
-function Mark({ icon, label }: { icon: IconName; label: string }) {
+function CornerMark({ icon, label }: { icon: IconName; label: string }) {
   return (
     <View style={styles.mark} accessibilityLabel={label}>
       <MaterialIcons name={icon} size={14} color={colors.linenCream} />
@@ -58,11 +58,11 @@ function Mark({ icon, label }: { icon: IconName; label: string }) {
   );
 }
 
-function Count({ icon, value, label }: { icon: IconName; value: number; label: string }) {
+function StatCount({ icon, count, label }: { icon: IconName; count: number; label: string }) {
   return (
-    <View style={styles.count} accessibilityLabel={`${label} ${value}`}>
+    <View style={styles.count} accessibilityLabel={`${label} ${count}`}>
       <MaterialIcons name={icon} size={14} color={colors.muted} />
-      <Text style={styles.countText}>{value}</Text>
+      <Text style={styles.countText}>{count}</Text>
     </View>
   );
 }

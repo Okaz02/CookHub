@@ -27,7 +27,7 @@ type Props = {
   onLeft: () => void;
 };
 
-const ADD_ERRORS: ErrorMessagesByHttpStatus = {
+const ADD_MEMBER_ERRORS: ErrorMessagesByHttpStatus = {
   400: "オーナー自身は追加できません。",
   404: "そのユーザー名のアカウントが見つかりません。",
   409: "その人は既にメンバーです。",
@@ -39,57 +39,57 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
     () => fetchCollaborators(recipeId, token).then((apiResponse) => apiResponse.data),
     [recipeId, token]
   );
-  const { data, error, isLoading, setData } = useFocusedRequest(fetchMembers);
+  const { data: memberList, error: loadError, isLoading, setData } = useFocusedRequest(fetchMembers);
   const [isBusy, setIsBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [actionErrorMessage, setMessage] = useState("");
 
-  function updateMembers(update: (prev: Collaborator[]) => Collaborator[]) {
-    setData((prev) => prev && { ...prev, collaborators: update(prev.collaborators) });
+  function updateCollaborators(transform: (previousCollaborators: Collaborator[]) => Collaborator[]) {
+    setData((previousMemberList) => previousMemberList && { ...previousMemberList, collaborators: transform(previousMemberList.collaborators) });
   }
 
-  async function run(action: () => Promise<void>, failure: (error: unknown) => string) {
+  async function runMemberAction(memberAction: () => Promise<void>, failureMessage: (error: unknown) => string) {
     setIsBusy(true);
     setMessage("");
     try {
-      await action();
+      await memberAction();
     } catch (actionError) {
-      setMessage(failure(actionError));
+      setMessage(failureMessage(actionError));
     } finally {
       setIsBusy(false);
     }
   }
 
   function handleAdd(user: UserSummary, role: CollaboratorRole) {
-    run(async () => {
-      const res = await addCollaborator(recipeId, user.username, role, token);
-      updateMembers((prev) => [...prev, res.data]);
-    }, (error) => apiErrorMessage(error, ADD_ERRORS));
+    runMemberAction(async () => {
+      const addResponse = await addCollaborator(recipeId, user.username, role, token);
+      updateCollaborators((previousCollaborators) => [...previousCollaborators, addResponse.data]);
+    }, (error) => apiErrorMessage(error, ADD_MEMBER_ERRORS));
   }
 
   function handleChangeRole(member: Member, role: CollaboratorRole) {
-    run(async () => {
+    runMemberAction(async () => {
       await setCollaboratorRole(recipeId, member.user_id, role, token);
-      updateMembers((prev) => prev.map((item) => (item.user_id === member.user_id ? { ...item, role } : item)));
+      updateCollaborators((previousCollaborators) => previousCollaborators.map((collaborator) => (collaborator.user_id === member.user_id ? { ...collaborator, role } : collaborator)));
     }, () => "変更できませんでした。");
   }
 
   async function handleRemove(member: Member) {
-    const leaving = member.user_id === currentUserId;
-    const confirmed = await confirmAction(
-      leaving ? "このレシピから抜けますか？" : `${member.username}さんを外しますか？`,
-      leaving ? "非公開のあいだは見られなくなります。" : "外した人は、非公開のあいだは見られなくなります。",
-      leaving ? "抜ける" : "外す"
+    const isLeaving = member.user_id === currentUserId;
+    const isConfirmed = await confirmAction(
+      isLeaving ? "このレシピから抜けますか？" : `${member.username}さんを外しますか？`,
+      isLeaving ? "非公開のあいだは見られなくなります。" : "外した人は、非公開のあいだは見られなくなります。",
+      isLeaving ? "抜ける" : "外す"
     );
-    if (!confirmed) return;
+    if (!isConfirmed) return;
 
-    run(async () => {
+    runMemberAction(async () => {
       await removeCollaborator(recipeId, member.user_id, token);
-      if (leaving) {
+      if (isLeaving) {
         onLeft();
         return;
       }
-      updateMembers((prev) => prev.filter((item) => item.user_id !== member.user_id));
-    }, () => (leaving ? "抜けられませんでした。" : "外せませんでした。"));
+      updateCollaborators((previousCollaborators) => previousCollaborators.filter((collaborator) => collaborator.user_id !== member.user_id));
+    }, () => (isLeaving ? "抜けられませんでした。" : "外せませんでした。"));
   }
 
   return (
@@ -101,10 +101,10 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
 
       {isLoading ? (
         <ActivityIndicator color={colors.roastedBean} />
-      ) : data ? (
+      ) : memberList ? (
         <MemberAccess
-          owner={data.owner}
-          members={data.collaborators}
+          owner={memberList.owner}
+          members={memberList.collaborators}
           visibility={visibility}
           currentUserId={currentUserId}
           canManage={isOwner}
@@ -115,8 +115,8 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
         />
       ) : null}
 
-      {error ? <Text style={styles.errorText}>メンバーの取得に失敗しました。</Text> : null}
-      {message ? <Text style={styles.errorText}>{message}</Text> : null}
+      {loadError ? <Text style={styles.errorText}>メンバーの取得に失敗しました。</Text> : null}
+      {actionErrorMessage ? <Text style={styles.errorText}>{actionErrorMessage}</Text> : null}
     </View>
   );
 }

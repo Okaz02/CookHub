@@ -2,21 +2,21 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
 import { formatGrams, formatGramsDelta, type Nutrition } from "../../lib/api-recipe";
 
-const SOURCE = "日本食品標準成分表2023から計算した目安です。";
+const NUTRITION_SOURCE_NOTE = "日本食品標準成分表2023から計算した目安です。";
 
-function scopeLabel(nutrition: Nutrition) {
+function nutritionScopeLabel(nutrition: Nutrition) {
   return nutrition.per_serving ? "1人分あたり" : "レシピ全体";
 }
 
 // What the totals leave out, so a low number is never read as complete.
 function Caveats({ nutrition }: { nutrition: Nutrition }) {
-  const missing = [...nutrition.unknown, ...nutrition.unmeasured];
+  const uncountedIngredients = [...nutrition.unknown, ...nutrition.unmeasured];
   return (
     <>
-      {missing.length > 0 ? <Text style={styles.hint}>計算に入っていない材料: {missing.join("、")}</Text> : null}
-      {nutrition.guessed.map((item) => (
-        <Text key={item.name} style={styles.hint}>
-          「{item.name}」は「{item.food}」として計算しています。
+      {uncountedIngredients.length > 0 ? <Text style={styles.hint}>計算に入っていない材料: {uncountedIngredients.join("、")}</Text> : null}
+      {nutrition.guessed.map((guessedIngredient) => (
+        <Text key={guessedIngredient.name} style={styles.hint}>
+          「{guessedIngredient.name}」は「{guessedIngredient.food}」として計算しています。
         </Text>
       ))}
     </>
@@ -29,7 +29,7 @@ export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
   }
   return (
     <View style={styles.box}>
-      <Text style={styles.scope}>{scopeLabel(nutrition)}</Text>
+      <Text style={styles.scope}>{nutritionScopeLabel(nutrition)}</Text>
       <View style={styles.values}>
         <Text style={styles.value}>
           <Text style={styles.label}>塩分 </Text>
@@ -41,36 +41,36 @@ export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
         </Text>
       </View>
       <Caveats nutrition={nutrition} />
-      <Text style={styles.hint}>{SOURCE}</Text>
+      <Text style={styles.hint}>{NUTRITION_SOURCE_NOTE}</Text>
     </View>
   );
 }
 
-type ChangeProps = { before: Nutrition; after: Nutrition; delta: { salt: number; sugar: number } };
+type NutritionChangeProps = { before: Nutrition; after: Nutrition; delta: { salt: number; sugar: number } };
 
 // Before / after of a proposal: "塩分 2.6g → 1.8g（−0.8g）".
-export function NutritionChange({ before, after, delta }: ChangeProps) {
-  const rows = [
-    { label: "塩分", from: before.salt, to: after.salt, change: delta.salt },
-    { label: "糖質", from: before.sugar, to: after.sugar, change: delta.sugar },
+export function NutritionChange({ before, after, delta }: NutritionChangeProps) {
+  const nutrientRows = [
+    { label: "塩分", beforeGrams: before.salt, afterGrams: after.salt, deltaGrams: delta.salt },
+    { label: "糖質", beforeGrams: before.sugar, afterGrams: after.sugar, deltaGrams: delta.sugar },
   ];
   return (
     <View style={styles.box}>
-      <Text style={styles.scope}>{scopeLabel(after)}</Text>
-      {rows.map((row) => (
+      <Text style={styles.scope}>{nutritionScopeLabel(after)}</Text>
+      {nutrientRows.map((row) => (
         <View key={row.label} style={styles.changeRow}>
           <Text style={styles.label}>{row.label}</Text>
-          <Text style={styles.from}>{formatGrams(row.from)}</Text>
+          <Text style={styles.from}>{formatGrams(row.beforeGrams)}</Text>
           <Text style={styles.arrow}>→</Text>
-          <Text style={styles.value}>{formatGrams(row.to)}</Text>
-          <Text style={[styles.delta, row.change < 0 && styles.down, row.change > 0 && styles.up]}>
-            （{formatGramsDelta(row.change)}）
+          <Text style={styles.value}>{formatGrams(row.afterGrams)}</Text>
+          <Text style={[styles.delta, row.deltaGrams < 0 && styles.down, row.deltaGrams > 0 && styles.up]}>
+            （{formatGramsDelta(row.deltaGrams)}）
           </Text>
         </View>
       ))}
       {before.per_serving !== after.per_serving ? <Text style={styles.hint}>人数の記載が変わるため、単純には比べられません。</Text> : null}
       <Caveats nutrition={after} />
-      <Text style={styles.hint}>{SOURCE}</Text>
+      <Text style={styles.hint}>{NUTRITION_SOURCE_NOTE}</Text>
     </View>
   );
 }

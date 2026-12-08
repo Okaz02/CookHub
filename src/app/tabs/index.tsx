@@ -71,8 +71,8 @@ export default function Home() {
             ) : null}
           </View>
 
-          <RecipeCarousel title="いま改良が進んでいるレシピ" recipes={data.active} empty="まだ改良中のレシピがありません" />
-          <RecipeCarousel title="人気のレシピ" recipes={data.popular} empty="まだ公開されたレシピがありません" />
+          <RecipeCarousel title="いま改良が進んでいるレシピ" recipes={data.active} emptyMessage="まだ改良中のレシピがありません" />
+          <RecipeCarousel title="人気のレシピ" recipes={data.popular} emptyMessage="まだ公開されたレシピがありません" />
         </>
       ) : null}
     </ScrollView>
