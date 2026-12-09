@@ -13,18 +13,13 @@ import {
   formatIngredientAmount,
   formatRelativeTime,
   formatSetup,
-  fetchRecipeDetail,
-  fetchRecipeCommits,
-  fetchRecipeFamilyTree,
+  fetchRecipePage,
   parseQuantity,
   starOrUnstarRecipe,
   VARIANT_LABEL,
-  type Commit,
-  type FamilyNode,
   type Ingredient,
-  type RecipeId,
 } from "../../../../lib/api-recipe";
-import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
+import { PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
@@ -48,8 +43,6 @@ import { ProposeForm } from "../../../../components/proposal/ProposeForm";
 import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
-
-const HISTORY_PREVIEW_COUNT = 5;
 
 const LOAD_RECIPE_ERRORS: ErrorMessagesByHttpStatus = {
   403: "このレシピは非公開です。",
@@ -76,34 +69,13 @@ function isConvertible(ingredient: Ingredient): boolean {
   return convertibleUnits(ingredient.unit, ingredientWeights(ingredient)).length > 1 && parseQuantity(ingredient.amount) !== null;
 }
 
-// The most liked version of each other serving size in the family.
-function mostLikedOtherServings(nodes: FamilyNode[], currentRecipe: { id: RecipeId; servings: number | null }): FamilyNode[] {
-  const bestByServings = new Map<number, FamilyNode>();
-  nodes.forEach((node) => {
-    if (node.id === currentRecipe.id || node.servings === null || node.servings === currentRecipe.servings) return;
-    const bestSoFar = bestByServings.get(node.servings);
-    if (!bestSoFar || node.stars_count > bestSoFar.stars_count) bestByServings.set(node.servings, node);
-  });
-  return [...bestByServings.values()].sort((nodeA, nodeB) => nodeA.servings! - nodeB.servings!);
-}
-
 export default function RecipeDetailScreen() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { token, account } = useAuth();
 
-  const fetchRecipePage = useCallback(
-    () =>
-      Promise.all([
-        fetchRecipeDetail(recipeId, token).then((apiResponse) => apiResponse.data),
-        fetchRecipeFamilyTree(recipeId, token).then((apiResponse) => apiResponse.data.nodes).catch((): FamilyNode[] => []),
-        listPullRequests(recipeId, token).then((apiResponse) => apiResponse.data).catch((): PullRequest[] => []),
-        fetchRecipeCommits(recipeId, token).then((apiResponse) => apiResponse.data).catch((): Commit[] => []),
-      ]).then(([recipe, familyNodes, pullRequests, commits]) => ({ recipe, familyNodes, pullRequests, commits })),
-    [recipeId, token]
-  );
-  const { data: recipePage, error: loadError, isLoading, setData: setRecipePage } = useFocusedRequest(fetchRecipePage);
-  const recipe = recipePage?.recipe ?? null;
+  const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
+  const { data: recipe, error: loadError, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage);
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
   const [actionMessage, setActionMessage] = useState("");
@@ -138,7 +110,7 @@ export default function RecipeDetailScreen() {
     setIsStarring(true);
     try {
       const starResponse = await starOrUnstarRecipe(recipe.id, !recipe.starred, token);
-      setRecipePage((previousPage) => previousPage && { ...previousPage, recipe: { ...previousPage.recipe, ...starResponse.data } });
+      setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, ...starResponse.data });
     } catch {
       setActionMessage("いいねに失敗しました。");
     } finally {
@@ -152,7 +124,7 @@ export default function RecipeDetailScreen() {
     );
   }
 
-  if (loadError || !recipe || !recipePage) {
+  if (loadError || !recipe) {
     return (
       <LoadingOrErrorScreen errorMessage={apiErrorMessage(loadError, LOAD_RECIPE_ERRORS)} />
     );
@@ -162,17 +134,11 @@ export default function RecipeDetailScreen() {
   const canEdit = recipe.permissions.push;
   // Only members can open a private recipe, so pull there means a view-only member.
   const isMember = canEdit || (recipe.visibility === "private" && recipe.permissions.pull);
-  const arrangements = recipePage.familyNodes.filter((node) => node.tree_parent_id === recipe.id);
-  const currentSetup = formatSetup(recipe);
-  const otherSetups = recipePage.familyNodes.filter(
-    (node) => node.id !== recipe.id && node.tree_parent_id !== recipe.id && formatSetup(node) !== currentSetup
-  );
-  const servingVariants = mostLikedOtherServings(recipePage.familyNodes, recipe);
-  const openProposalCount = recipePage.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
+  const { arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
   const openSheetPanel = (panelName: "share" | "members") => setShownPanel(panelName);
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
-    { key: "history", label: `歩み ${recipePage.commits.length}` },
+    { key: "history", label: `歩み ${recipe.commits_count}` },
     { key: "proposals", label: openProposalCount > 0 ? `提案 ${openProposalCount}` : "提案" },
     { key: "arrangements", label: `アレンジ ${arrangements.length + otherSetups.length}` },
   ];
@@ -355,14 +321,14 @@ export default function RecipeDetailScreen() {
         {selectedTab === "history" ? (
           <Section
             title="変更履歴"
-            count={recipePage.commits.length}
+            count={recipe.commits_count}
             action={
-              recipePage.commits.length > HISTORY_PREVIEW_COUNT ? (
+              recipe.commits_count > recipe.recent_commits.length ? (
                 <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
               ) : null
             }
           >
-            {recipePage.commits.slice(0, HISTORY_PREVIEW_COUNT).map((commit) => (
+            {recipe.recent_commits.map((commit) => (
               <ListRow
                 key={commit.sha}
                 title={commit.message}
@@ -382,11 +348,11 @@ export default function RecipeDetailScreen() {
 
             <Section
               title={isOwner ? "届いた改良提案" : "改良提案"}
-              count={recipePage.pullRequests.length}
+              count={recipe.pull_requests.length}
               action={openProposalCount > 0 ? <Text style={styles.hint}>返事待ち {openProposalCount}</Text> : null}
               emptyMessage="まだ提案はありません"
             >
-              {recipePage.pullRequests.map((pullRequest) => (
+              {recipe.pull_requests.map((pullRequest) => (
                 <ListRow
                   key={pullRequest.id}
                   title={pullRequest.title}

@@ -1,4 +1,5 @@
 import { sendApiRequest, bearerAuthHeaders } from "./api";
+import type { PullRequest } from "./api-pull-request";
 import type { SearchFilters } from "./recipe-format";
 
 export * from "./recipe-format";
@@ -121,6 +122,17 @@ export type FamilyNode = Recipe & {
     tree_parent_id: RecipeId | null;
 };
 
+// GET /api/recipes/:id: the detail plus everything else the recipe screen shows.
+export type RecipePage = RecipeDetail & {
+    arrangements: FamilyNode[];
+    other_setup_recipes: FamilyNode[];
+    serving_variants: FamilyNode[];
+    pull_requests: PullRequest[];
+    open_pull_requests_count: number;
+    recent_commits: Commit[];
+    commits_count: number;
+};
+
 type ApiOkResponseWithCommit<T> = { ok: boolean; commit?: string | null; data: T };
 
 export type RecipeInput = Partial<RecipeContent> & {
@@ -183,6 +195,7 @@ export const fetchMyRecipes = (token: string) => fetchApiData<Recipe[]>("/api/re
 export const fetchSharedRecipes = (token: string) => fetchApiData<Recipe[]>("/api/recipes/shared", token);
 
 export const fetchRecipeDetail = (recipeId: RecipeId, token?: string | null) => fetchApiData<RecipeDetail>(`/api/recipes/${recipeId}`, token);
+export const fetchRecipePage = (recipeId: RecipeId, token?: string | null) => fetchApiData<RecipePage>(`/api/recipes/${recipeId}`, token);
 
 export const fetchRecipeCommits = (recipeId: RecipeId, token?: string | null) => fetchApiData<Commit[]>(`/api/recipes/${recipeId}/commits`, token);
 
