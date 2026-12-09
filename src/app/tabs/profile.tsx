@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../components/form/FormTextField";
@@ -17,7 +17,7 @@ import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
 import { colors } from "../../theme";
 import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
-import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
+import { useValidatedForm } from "../../hooks/useValidatedForm";
 
 type ProposalDirection = "received" | "sent";
 
@@ -27,8 +27,8 @@ export default function Profile() {
   const [proposalDirection, setProposalDirection] = useState<ProposalDirection>("received");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
-  const { control, handleSubmit, reset, formState } = useForm({ resolver: checkFormWith(bioSchema), defaultValues: { bio: "" } });
-  const typedBio = useWatch({ control, name: "bio" });
+  const bioForm = useValidatedForm(bioSchema, { bio: "" });
+  const typedBio = useWatch({ control: bioForm.control, name: "bio" });
 
   const fetchProfilePage = useMemo(
     () =>
@@ -68,11 +68,11 @@ export default function Profile() {
   }
 
   function startEditingBio(savedBio: string | null) {
-    reset({ bio: savedBio ?? "" });
+    bioForm.reset({ bio: savedBio ?? "" });
     setIsEditingBio(true);
   }
 
-  const saveBio = handleSubmit(async ({ bio }) => {
+  const saveBio = bioForm.submitWith(async ({ bio }) => {
     if (!token) return;
     try {
       const updateResponse = await updateProfile({ bio }, token);
@@ -82,7 +82,7 @@ export default function Profile() {
     } catch {
       toast.error("自己紹介を保存できませんでした。");
     }
-  }, notifyFirstFormError);
+  });
 
   if (!account) return null;
 
@@ -115,7 +115,7 @@ export default function Profile() {
           isEditingBio ? (
             <View style={styles.bioForm}>
               <FormTextField
-                control={control}
+                control={bioForm.control}
                 name="bio"
                 maxLength={MAX_BIO_LENGTH}
                 multiline
@@ -126,8 +126,8 @@ export default function Profile() {
                 <Text style={styles.bioCount}>
                   {typedBio.length}/{MAX_BIO_LENGTH}
                 </Text>
-                <Button label="やめる" variant="subtle" size="small" onPress={() => setIsEditingBio(false)} disabled={formState.isSubmitting} />
-                <Button label="保存" size="small" onPress={saveBio} isLoading={formState.isSubmitting} />
+                <Button label="やめる" variant="subtle" size="small" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
+                <Button label="保存" size="small" onPress={saveBio} isLoading={bioForm.isSubmitting} />
               </View>
             </View>
           ) : null

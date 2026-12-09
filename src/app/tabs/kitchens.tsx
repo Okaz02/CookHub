@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../components/form/FormTextField";
@@ -9,7 +9,7 @@ import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type Kitchen
 import { ApiError } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { kitchenSchema } from "../../lib/form-schemas";
-import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
+import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { KitchenCard } from "../../components/user/KitchenCard";
 import { TagInput } from "../../components/form/TagInput";
@@ -26,19 +26,16 @@ export default function Kitchens() {
   const kitchens = loadedKitchens ?? [];
 
   const [editingKitchenId, setEditingKitchenId] = useState<number | "new" | null>(null);
-  const { control, handleSubmit, reset, getValues, formState } = useForm<KitchenInput>({
-    resolver: checkFormWith(kitchenSchema),
-    defaultValues: EMPTY_KITCHEN_INPUT,
-  });
+  const kitchenForm = useValidatedForm<KitchenInput>(kitchenSchema, EMPTY_KITCHEN_INPUT);
 
   function startEdit(kitchen: Kitchen | null) {
     if (kitchen) {
       const { id, ...kitchenFields } = kitchen;
       setEditingKitchenId(id);
-      reset(kitchenFields);
+      kitchenForm.reset(kitchenFields);
     } else {
       setEditingKitchenId("new");
-      reset({ ...EMPTY_KITCHEN_INPUT, name: kitchens.length === 0 ? "自宅" : "" });
+      kitchenForm.reset({ ...EMPTY_KITCHEN_INPUT, name: kitchens.length === 0 ? "自宅" : "" });
     }
   }
 
@@ -58,7 +55,7 @@ export default function Kitchens() {
 
   async function deleteEditingKitchen() {
     if (!token || typeof editingKitchenId !== "number") return;
-    if (!(await confirmAction("このキッチンを削除しますか？", getValues("name"), "削除する"))) return;
+    if (!(await confirmAction("このキッチンを削除しますか？", kitchenForm.getValues("name"), "削除する"))) return;
     try {
       await deleteKitchen(editingKitchenId, token);
       setLoadedKitchens((previousKitchens) => (previousKitchens ?? []).filter((existingKitchen) => existingKitchen.id !== editingKitchenId));
@@ -86,18 +83,18 @@ export default function Kitchens() {
           <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
           <Text style={styles.label}>名前</Text>
-          <FormTextField control={control} name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
+          <FormTextField control={kitchenForm.control} name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
           <Text style={styles.label}>ふだん作る人数</Text>
           <Controller
-            control={control}
+            control={kitchenForm.control}
             name="servings"
             render={({ field: { value: servings, onChange: changeServings } }) => <ServingsStepper servings={servings} onChangeServings={changeServings} />}
           />
 
           <Text style={styles.label}>持っている器具</Text>
           <Controller
-            control={control}
+            control={kitchenForm.control}
             name="tools"
             render={({ field: { value: tools, onChange: changeTools } }) => (
               <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
@@ -109,7 +106,7 @@ export default function Kitchens() {
               <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
             ) : null}
             <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
-            <Button label="保存" onPress={handleSubmit(saveEditingKitchen, notifyFirstFormError)} isLoading={formState.isSubmitting} />
+            <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
           </View>
         </View>
       ) : null}

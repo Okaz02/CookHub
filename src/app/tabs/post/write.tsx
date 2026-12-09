@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type SetStateAction } from "react";
-import { Controller, useForm, useWatch, type FieldErrors } from "react-hook-form";
+import { Controller, useWatch, type FieldErrors } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../../components/form/FormTextField";
@@ -9,7 +9,8 @@ import { colors, textStyles } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/api";
 import { recipeSchema } from "../../../lib/form-schemas";
-import { checkFormWith, notifyFirstFormError } from "../../../lib/form-validation";
+import { notifyFirstFormError } from "../../../lib/form-validation";
+import { useValidatedForm } from "../../../hooks/useValidatedForm";
 import {
   createRecipe,
   fetchCollaborators,
@@ -108,10 +109,8 @@ export default function RecipeEditor() {
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
   const editorScrollRef = useRef<ScrollView>(null);
 
-  const { control, handleSubmit, reset, getValues, setValue, formState } = useForm<RecipeFormValues>({
-    resolver: checkFormWith(recipeSchema),
-    defaultValues: createEmptyRecipeFormValues(),
-  });
+  const recipeForm = useValidatedForm<RecipeFormValues>(recipeSchema, createEmptyRecipeFormValues());
+  const { control, reset, getValues, setValue } = recipeForm;
   const [ingredients, steps, members] = useWatch({ control, name: ["ingredients", "steps", "members"] });
 
   // The list editors pass updates as functions of the latest list: a step photo can finish
@@ -193,7 +192,7 @@ export default function RecipeEditor() {
 
   // Built on press rather than during render, as showRecipeFormErrors uses the scroll view's ref.
   function submitRecipe() {
-    return handleSubmit(saveRecipe, showRecipeFormErrors)();
+    return recipeForm.submitWith(saveRecipe, showRecipeFormErrors)();
   }
 
   const screenHeader = (
@@ -290,7 +289,7 @@ export default function RecipeEditor() {
       </ScrollView>
 
       <View style={styles.bottomBar}>
-        <Button label="保存する" size="large" onPress={submitRecipe} isLoading={formState.isSubmitting} />
+        <Button label="保存する" size="large" onPress={submitRecipe} isLoading={recipeForm.isSubmitting} />
       </View>
     </View>
   );

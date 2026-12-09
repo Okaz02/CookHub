@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner-native";
 import { FormTextField } from "../form/FormTextField";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -9,7 +8,7 @@ import { formatRelativeTime } from "../../lib/api-recipe";
 import { postPullRequestComment, fetchPullRequestComments, type PullRequestComment } from "../../lib/api-pull-request";
 import type { Commit } from "../../lib/api-recipe";
 import { proposalCommentSchema } from "../../lib/form-schemas";
-import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
+import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
@@ -32,10 +31,7 @@ type Props = {
 
 export function ProposalThread({ pullRequestId, token, canComment }: Props) {
   const [entries, setEntries] = useState<ThreadEntry[]>([]);
-  const { control, handleSubmit, reset, formState } = useForm({
-    resolver: checkFormWith(proposalCommentSchema),
-    defaultValues: { body: "" },
-  });
+  const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
 
   const loadThread = useCallback(() => {
     fetchPullRequestComments(pullRequestId, token)
@@ -45,16 +41,16 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
 
   useEffect(loadThread, [loadThread]);
 
-  const sendComment = handleSubmit(async ({ body }) => {
+  const sendComment = commentForm.submitWith(async ({ body }) => {
     if (!token) return;
     try {
       await postPullRequestComment(pullRequestId, body.trim(), token);
-      reset();
+      commentForm.reset();
       loadThread();
     } catch {
       toast.error("送れませんでした。");
     }
-  }, notifyFirstFormError);
+  });
 
   return (
     <Section title="やり取り" emptyMessage="まだやり取りはありません">
@@ -80,8 +76,8 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
       )}
       {canComment ? (
         <>
-          <FormTextField control={control} name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
-          <Button label="コメントする" onPress={sendComment} isLoading={formState.isSubmitting} style={styles.button} />
+          <FormTextField control={commentForm.control} name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
+          <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.button} />
         </>
       ) : (
         <Text style={styles.meta}>コメントするにはログインしてください。</Text>

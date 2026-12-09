@@ -1,12 +1,11 @@
 import { View, Text, StyleSheet } from "react-native";
-import { useForm } from "react-hook-form";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
 import { FormTextField } from "../components/form/FormTextField";
 import { useAuth } from "../context/AuthContext";
-import { checkFormWith, notifyFirstFormError } from "../lib/form-validation";
+import { useValidatedForm } from "../hooks/useValidatedForm";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
 import { signUpSchema } from "../lib/form-schemas";
 
@@ -20,24 +19,16 @@ const SIGN_UP_ERRORS: ErrorMessagesByHttpStatus = {
 export default function SignUp() {
   const router = useRouter();
   const { signUp } = useAuth();
-  const {
-    control,
-    handleSubmit,
-    formState: { isSubmitting },
-  } = useForm({
-    mode: "onTouched",
-    resolver: checkFormWith(signUpSchema),
-    defaultValues: { username: "", email: "", password: "" },
-  });
+  const signUpForm = useValidatedForm(signUpSchema, { username: "", email: "", password: "" }, { checkWhen: "touched" });
 
-  const submitSignUp = handleSubmit(async ({ username, email, password }) => {
+  const submitSignUp = signUpForm.submitWith(async ({ username, email, password }) => {
     try {
       await signUp(username, email, password);
       router.replace("/tabs");
     } catch (error) {
       toast.error(apiErrorMessage(error, SIGN_UP_ERRORS));
     }
-  }, notifyFirstFormError);
+  });
 
   return (
     <View style={styles.screen}>
@@ -45,14 +36,14 @@ export default function SignUp() {
 
       <View style={styles.form}>
         <FormTextField
-          control={control}
+          control={signUpForm.control}
           name="username"
           style={styles.input}
           placeholder="ユーザー名"
           autoCapitalize="none"
         />
         <FormTextField
-          control={control}
+          control={signUpForm.control}
           name="email"
           style={styles.input}
           placeholder="メールアドレス"
@@ -60,7 +51,7 @@ export default function SignUp() {
           keyboardType="email-address"
         />
         <FormTextField
-          control={control}
+          control={signUpForm.control}
           name="password"
           style={styles.input}
           placeholder="パスワード・8文字以上"
@@ -69,7 +60,7 @@ export default function SignUp() {
       </View>
 
 
-      <Button label="登録する" size="large" onPress={submitSignUp} isLoading={isSubmitting} />
+      <Button label="登録する" size="large" onPress={submitSignUp} isLoading={signUpForm.isSubmitting} />
 
       <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.push("/login")} />
     </View>
