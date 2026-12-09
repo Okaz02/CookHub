@@ -79,17 +79,32 @@ export type Commit = {
     date: string;
 };
 
-export type DiffRow = {
-    diff_type: "added" | "modified" | "removed";
-    [key: string]: unknown;
+export type ChangedAmount = {
+    amount: number | null;
+    unit: string | null;
+    grams: number | null;
 };
 
-export type RecipeChanges = {
-    info: DiffRow[];
-    tools: DiffRow[];
-    ingredients: DiffRow[];
-    steps: DiffRow[];
+// name is the column: title, servings, name, amount, body, image_url, sort_order, ...
+export type ChangedField = {
+    name: string;
+    from: unknown;
+    to: unknown;
+    // Only on a modified amount whose weights are both known.
+    grams_delta?: number | null;
 };
+
+export type ChangeRow = {
+    diff_type: "added" | "modified" | "removed";
+    subject: { kind: "ingredient"; name: string } | { kind: "step"; number: number } | null;
+    fields: ChangedField[];
+};
+
+// Only the sections that changed, in the order info → tools → ingredients → steps.
+export type RecipeChanges = {
+    section: "info" | "tools" | "ingredients" | "steps";
+    rows: ChangeRow[];
+}[];
 
 export type RecipeContent = {
     title: string;
@@ -106,6 +121,7 @@ export type CommitDetail = Commit & {
     changes: RecipeChanges;
     snapshot: RecipeContent | null;
     nutrition: Nutrition | null;
+    permissions: Permissions;
 };
 
 export type RecipeDetail = Recipe & RecipeContent & {

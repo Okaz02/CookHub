@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
-import { formatCommitDate, fetchRecipeDetail, fetchRecipeCommitDetail, restoreRecipe } from "../../../../../lib/api-recipe";
+import { formatCommitDate, fetchRecipeCommitDetail, restoreRecipe } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { confirmAction } from "../../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../../components/recipe/RecipeChangesView";
@@ -17,17 +17,11 @@ export default function CommitDetailScreen() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const fetchCommitAndRecipe = useCallback(
-    () =>
-      Promise.all([
-        fetchRecipeCommitDetail(recipeId, commitId, token).then((apiResponse) => apiResponse.data),
-        fetchRecipeDetail(recipeId, token).then((apiResponse) => apiResponse.data),
-      ]).then(([commit, recipe]) => ({ commit, recipe })),
+  const fetchCommit = useCallback(
+    () => fetchRecipeCommitDetail(recipeId, commitId, token).then((apiResponse) => apiResponse.data),
     [recipeId, commitId, token]
   );
-  const { data: commitAndRecipe, error: loadError, isLoading } = useFocusedRequest(fetchCommitAndRecipe);
-  const commit = commitAndRecipe?.commit ?? null;
-  const recipe = commitAndRecipe?.recipe ?? null;
+  const { data: commit, error: loadError, isLoading } = useFocusedRequest(fetchCommit);
   const [restoreMessage, setRestoreMessage] = useState("");
   const [isRestoring, setIsRestoring] = useState(false);
 
@@ -82,7 +76,7 @@ export default function CommitDetailScreen() {
           </View>
         ) : null}
 
-        {commit.snapshot && recipe?.permissions.push ? (
+        {commit.snapshot && commit.permissions.push ? (
           <View style={styles.section}>
             {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
             <Button label="この時点の作り方に戻す" size="large" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
