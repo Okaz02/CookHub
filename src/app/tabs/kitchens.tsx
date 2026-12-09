@@ -3,6 +3,7 @@ import { Controller } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../components/form/FormTextField";
+import { FormScope } from "../../components/form/FormScope";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
 import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
@@ -79,36 +80,36 @@ export default function Kitchens() {
       </View>
 
       {editingKitchenId !== null ? (
-        <View style={styles.form}>
-          <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
+        <FormScope form={kitchenForm}>
+          <View style={styles.form}>
+            <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
-          <Text style={styles.label}>名前</Text>
-          <FormTextField control={kitchenForm.control} name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
+            <Text style={styles.label}>名前</Text>
+            <FormTextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
-          <Text style={styles.label}>ふだん作る人数</Text>
-          <Controller
-            control={kitchenForm.control}
-            name="servings"
-            render={({ field: { value: servings, onChange: changeServings } }) => <ServingsStepper servings={servings} onChangeServings={changeServings} />}
-          />
+            <Text style={styles.label}>ふだん作る人数</Text>
+            <Controller
+              name="servings"
+              render={({ field: { value: servings, onChange: changeServings } }) => <ServingsStepper servings={servings} onChangeServings={changeServings} />}
+            />
 
-          <Text style={styles.label}>持っている器具</Text>
-          <Controller
-            control={kitchenForm.control}
-            name="tools"
-            render={({ field: { value: tools, onChange: changeTools } }) => (
-              <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
-            )}
-          />
+            <Text style={styles.label}>持っている器具</Text>
+            <Controller
+              name="tools"
+              render={({ field: { value: tools, onChange: changeTools } }) => (
+                <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
+              )}
+            />
 
-          <View style={styles.buttons}>
-            {typeof editingKitchenId === "number" ? (
-              <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
-            ) : null}
-            <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
-            <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
+            <View style={styles.buttons}>
+              {typeof editingKitchenId === "number" ? (
+                <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
+              ) : null}
+              <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
+              <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
+            </View>
           </View>
-        </View>
+        </FormScope>
       ) : null}
     </ScrollView>
   );

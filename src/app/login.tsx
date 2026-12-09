@@ -4,6 +4,7 @@ import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
 import { FormTextField } from "../components/form/FormTextField";
+import { FormScope } from "../components/form/FormScope";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
@@ -33,22 +34,22 @@ export default function Login() {
     <View style={styles.screen}>
       <Text style={styles.title}>ログイン</Text>
 
-      <View style={styles.form}>
-        <FormTextField
-          control={loginForm.control}
-          name="username"
-          style={styles.input}
-          placeholder="ユーザー名"
-          autoCapitalize="none"
-        />
-        <FormTextField
-          control={loginForm.control}
-          name="password"
-          style={styles.input}
-          placeholder="パスワード"
-          secureTextEntry
-        />
-      </View>
+      <FormScope form={loginForm}>
+        <View style={styles.form}>
+          <FormTextField
+            name="username"
+            style={styles.input}
+            placeholder="ユーザー名"
+            autoCapitalize="none"
+          />
+          <FormTextField
+            name="password"
+            style={styles.input}
+            placeholder="パスワード"
+            secureTextEntry
+          />
+        </View>
+      </FormScope>
 
       <Button label="ログイン" size="large" onPress={submitLogin} isLoading={loginForm.isSubmitting} />
 

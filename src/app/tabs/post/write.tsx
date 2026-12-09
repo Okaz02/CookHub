@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, type SetStateAction } from "react";
-import { Controller, useWatch, type FieldErrors } from "react-hook-form";
+import { Controller, type FieldErrors } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { FormScope } from "../../../components/form/FormScope";
 import { FormTextField } from "../../../components/form/FormTextField";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -10,7 +11,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/api";
 import { recipeSchema } from "../../../lib/form-schemas";
 import { notifyFirstFormError } from "../../../lib/form-validation";
-import { useValidatedForm } from "../../../hooks/useValidatedForm";
+import { useCurrentFormValue, useValidatedForm } from "../../../hooks/useValidatedForm";
 import {
   createRecipe,
   fetchCollaborators,
@@ -110,8 +111,10 @@ export default function RecipeEditor() {
   const editorScrollRef = useRef<ScrollView>(null);
 
   const recipeForm = useValidatedForm<RecipeFormValues>(recipeSchema, createEmptyRecipeFormValues());
-  const { control, reset, getValues, setValue } = recipeForm;
-  const [ingredients, steps, members] = useWatch({ control, name: ["ingredients", "steps", "members"] });
+  const { reset, getValues, setValue } = recipeForm;
+  const ingredients = useCurrentFormValue(recipeForm, "ingredients");
+  const steps = useCurrentFormValue(recipeForm, "steps");
+  const members = useCurrentFormValue(recipeForm, "members");
 
   // The list editors pass updates as functions of the latest list: a step photo can finish
   // uploading after more typing, and must not bring back the list from before it.
@@ -213,80 +216,78 @@ export default function RecipeEditor() {
     <View style={styles.screen}>
       {screenHeader}
 
-      <ScrollView ref={editorScrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.thumbnailRow}>
-          <Controller
-            control={control}
-            name="thumbnail"
-            render={({ field: { value: thumbnail, onChange: changeThumbnail } }) => (
-              <ImageField imageUrl={thumbnail} onChangeImageUrl={changeThumbnail} token={token} label="写真を追加" width={112} />
-            )}
-          />
-          <View style={styles.thumbnailFields}>
-            <View style={styles.field}>
-              <Text style={styles.label}>
-                タイトル <Text style={styles.required}>*</Text>
-              </Text>
-              <FormTextField control={control} name="title" placeholder="例: 我が家の煮込みハンバーグ" />
-            </View>
-            <View style={styles.field}>
-              <Text style={styles.label}>説明</Text>
-              <FormTextField control={control} name="description" multiline placeholder="このレシピのこだわりやポイント" />
+      <FormScope form={recipeForm}>
+        <ScrollView ref={editorScrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.thumbnailRow}>
+            <Controller
+              name="thumbnail"
+              render={({ field: { value: thumbnail, onChange: changeThumbnail } }) => (
+                <ImageField imageUrl={thumbnail} onChangeImageUrl={changeThumbnail} token={token} label="写真を追加" width={112} />
+              )}
+            />
+            <View style={styles.thumbnailFields}>
+              <View style={styles.field}>
+                <Text style={styles.label}>
+                  タイトル <Text style={styles.required}>*</Text>
+                </Text>
+                <FormTextField name="title" placeholder="例: 我が家の煮込みハンバーグ" />
+              </View>
+              <View style={styles.field}>
+                <Text style={styles.label}>説明</Text>
+                <FormTextField name="description" multiline placeholder="このレシピのこだわりやポイント" />
+              </View>
             </View>
           </View>
-        </View>
 
-        <View style={styles.environment}>
-          <Text style={styles.sectionTitle}>作る環境</Text>
-          <Text style={styles.label}>何人分</Text>
-          <Controller
-            control={control}
-            name="servings"
-            render={({ field: { value: servings, onChange: changeServings } }) => (
-              <ServingsStepper servings={servings} onChangeServings={changeServings} isEditable buttonSize={36} />
-            )}
+          <View style={styles.environment}>
+            <Text style={styles.sectionTitle}>作る環境</Text>
+            <Text style={styles.label}>何人分</Text>
+            <Controller
+              name="servings"
+              render={({ field: { value: servings, onChange: changeServings } }) => (
+                <ServingsStepper servings={servings} onChangeServings={changeServings} isEditable buttonSize={36} />
+              )}
+            />
+            <Text style={styles.label}>器具</Text>
+            <Controller
+              name="tools"
+              render={({ field: { value: tools, onChange: changeTools } }) => (
+                <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
+              )}
+            />
+          </View>
+
+          <IngredientEditor
+            ingredients={ingredients}
+            onChangeIngredients={updateIngredients}
+            registeredNames={registeredNames}
+            onFindRegisteredNames={rememberRegisteredNames}
           />
-          <Text style={styles.label}>器具</Text>
-          <Controller
-            control={control}
-            name="tools"
-            render={({ field: { value: tools, onChange: changeTools } }) => (
-              <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
-            )}
-          />
-        </View>
 
-        <IngredientEditor
-          ingredients={ingredients}
-          onChangeIngredients={updateIngredients}
-          registeredNames={registeredNames}
-          onFindRegisteredNames={rememberRegisteredNames}
-        />
+          <StepEditor steps={steps} onChangeSteps={updateSteps} token={token} />
 
-        <StepEditor steps={steps} onChangeSteps={updateSteps} token={token} />
+          <View style={styles.field}>
+            <Text style={styles.label}>変更メモ</Text>
+            <FormTextField name="commitMessage" placeholder="手順を修正" />
+          </View>
 
-        <View style={styles.field}>
-          <Text style={styles.label}>変更メモ</Text>
-          <FormTextField control={control} name="commitMessage" placeholder="手順を修正" />
-        </View>
+          {isOwner ? (
+            <Controller
+              name="visibility"
+              render={({ field: { value: visibility, onChange: changeVisibility } }) => (
+                <VisibilityPanel
+                  owner={account}
+                  visibility={visibility}
+                  onChangeVisibility={changeVisibility}
+                  members={members}
+                  onChangeMembers={updateMembers}
+                />
+              )}
+            />
+          ) : null}
 
-        {isOwner ? (
-          <Controller
-            control={control}
-            name="visibility"
-            render={({ field: { value: visibility, onChange: changeVisibility } }) => (
-              <VisibilityPanel
-                owner={account}
-                visibility={visibility}
-                onChangeVisibility={changeVisibility}
-                members={members}
-                onChangeMembers={updateMembers}
-              />
-            )}
-          />
-        ) : null}
-
-      </ScrollView>
+        </ScrollView>
+      </FormScope>
 
       <View style={styles.bottomBar}>
         <Button label="保存する" size="large" onPress={submitRecipe} isLoading={recipeForm.isSubmitting} />

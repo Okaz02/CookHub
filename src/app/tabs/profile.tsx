@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../components/form/FormTextField";
+import { FormScope } from "../../components/form/FormScope";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { fetchMyRecipes } from "../../lib/api-recipe";
@@ -17,7 +17,7 @@ import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
 import { colors } from "../../theme";
 import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
-import { useValidatedForm } from "../../hooks/useValidatedForm";
+import { useCurrentFormValue, useValidatedForm } from "../../hooks/useValidatedForm";
 
 type ProposalDirection = "received" | "sent";
 
@@ -28,7 +28,7 @@ export default function Profile() {
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
   const bioForm = useValidatedForm(bioSchema, { bio: "" });
-  const typedBio = useWatch({ control: bioForm.control, name: "bio" });
+  const typedBio = useCurrentFormValue(bioForm, "bio");
 
   const fetchProfilePage = useMemo(
     () =>
@@ -113,23 +113,24 @@ export default function Profile() {
         extraStats={[{ key: "proposals" as const, label: "提案", count: receivedProposals.length + sentProposals.length }]}
         bioFooter={
           isEditingBio ? (
-            <View style={styles.bioForm}>
-              <FormTextField
-                control={bioForm.control}
-                name="bio"
-                maxLength={MAX_BIO_LENGTH}
-                multiline
-                autoFocus
-                placeholder="どんな料理を作っているか、どんな環境で作っているか"
-              />
-              <View style={styles.bioActions}>
-                <Text style={styles.bioCount}>
-                  {typedBio.length}/{MAX_BIO_LENGTH}
-                </Text>
-                <Button label="やめる" variant="subtle" size="small" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
-                <Button label="保存" size="small" onPress={saveBio} isLoading={bioForm.isSubmitting} />
+            <FormScope form={bioForm}>
+              <View style={styles.bioForm}>
+                <FormTextField
+                  name="bio"
+                  maxLength={MAX_BIO_LENGTH}
+                  multiline
+                  autoFocus
+                  placeholder="どんな料理を作っているか、どんな環境で作っているか"
+                />
+                <View style={styles.bioActions}>
+                  <Text style={styles.bioCount}>
+                    {typedBio.length}/{MAX_BIO_LENGTH}
+                  </Text>
+                  <Button label="やめる" variant="subtle" size="small" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
+                  <Button label="保存" size="small" onPress={saveBio} isLoading={bioForm.isSubmitting} />
+                </View>
               </View>
-            </View>
+            </FormScope>
           ) : null
         }
       />

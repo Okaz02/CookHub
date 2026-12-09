@@ -4,6 +4,7 @@ import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
 import { FormTextField } from "../components/form/FormTextField";
+import { FormScope } from "../components/form/FormScope";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
@@ -34,30 +35,29 @@ export default function SignUp() {
     <View style={styles.screen}>
       <Text style={styles.title}>新規登録</Text>
 
-      <View style={styles.form}>
-        <FormTextField
-          control={signUpForm.control}
-          name="username"
-          style={styles.input}
-          placeholder="ユーザー名"
-          autoCapitalize="none"
-        />
-        <FormTextField
-          control={signUpForm.control}
-          name="email"
-          style={styles.input}
-          placeholder="メールアドレス"
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
-        <FormTextField
-          control={signUpForm.control}
-          name="password"
-          style={styles.input}
-          placeholder="パスワード・8文字以上"
-          secureTextEntry
-        />
-      </View>
+      <FormScope form={signUpForm}>
+        <View style={styles.form}>
+          <FormTextField
+            name="username"
+            style={styles.input}
+            placeholder="ユーザー名"
+            autoCapitalize="none"
+          />
+          <FormTextField
+            name="email"
+            style={styles.input}
+            placeholder="メールアドレス"
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+          <FormTextField
+            name="password"
+            style={styles.input}
+            placeholder="パスワード・8文字以上"
+            secureTextEntry
+          />
+        </View>
+      </FormScope>
 
 
       <Button label="登録する" size="large" onPress={submitSignUp} isLoading={signUpForm.isSubmitting} />

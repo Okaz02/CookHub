@@ -1,4 +1,4 @@
-import { useForm, type DefaultValues, type FieldErrors, type FieldValues } from "react-hook-form";
+import { useForm, useWatch, type DefaultValues, type FieldErrors, type FieldValues, type Path, type UseFormReturn } from "react-hook-form";
 import type * as v from "valibot";
 import { checkFormWith, notifyFirstFormError } from "../lib/form-validation";
 
@@ -29,4 +29,9 @@ export function useValidatedForm<FormValues extends FieldValues>(
   }
 
   return { ...form, isSubmitting: form.formState.isSubmitting, submitWith };
+}
+
+// The current value of one field, re-rendering when it changes: e.g. a character count.
+export function useCurrentFormValue<FormValues extends FieldValues, FieldName extends Path<FormValues>>(form: UseFormReturn<FormValues>, fieldName: FieldName) {
+  return useWatch({ control: form.control, name: fieldName });
 }

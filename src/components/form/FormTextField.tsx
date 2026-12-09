@@ -1,30 +1,13 @@
 import type { ComponentProps } from "react";
-import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { TextField } from "../ui/TextField";
+import { useFormField } from "./useFormField";
 
-type Props<T extends FieldValues, TOutput> = Omit<
-  ComponentProps<typeof TextField>,
-  "value" | "onChangeText" | "onBlur" | "error"
-> & {
-  control: Control<T, unknown, TOutput>;
-  name: Path<T>;
+type Props = Omit<ComponentProps<typeof TextField>, "value" | "onChangeText" | "onBlur" | "hasError"> & {
+  name: string;
 };
 
-export function FormTextField<T extends FieldValues, TOutput = T>({ control, name, ...textFieldProps }: Props<T, TOutput>) {
-  return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field: { ref, value, onChange, onBlur }, fieldState: { error } }) => (
-        <TextField
-          ref={ref}
-          value={value}
-          onChangeText={onChange}
-          onBlur={onBlur}
-          hasError={!!error}
-          {...textFieldProps}
-        />
-      )}
-    />
-  );
+// A TextField that fills in one text field of the form around it.
+export function FormTextField({ name, ...textFieldProps }: Props) {
+  const { fieldValue, changeFieldValue, markFieldTouched, fieldRef, hasError } = useFormField<string>(name);
+  return <TextField ref={fieldRef} value={fieldValue} onChangeText={changeFieldValue} onBlur={markFieldTouched} hasError={hasError} {...textFieldProps} />;
 }
