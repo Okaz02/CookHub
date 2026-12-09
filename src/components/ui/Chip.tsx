@@ -17,14 +17,22 @@ export function Chip({ label, onPress, isSelected = false, leading, icon, iconAt
   const iconNode = icon ? (
     <MaterialIcons name={icon} size={14} color={isSelected ? colors.linenCream : colors.onSurfaceVariant} />
   ) : null;
-  return (
-    <Pressable style={[styles.chip, leading ? styles.withLeading : null, isSelected && styles.selected]} onPress={onPress} disabled={!onPress}>
+  const chipStyle = [styles.chip, leading ? styles.withLeading : null, isSelected && styles.selected];
+  const content = (
+    <>
       {leading}
       {iconAtEnd ? null : iconNode}
       <Text style={[styles.label, isSelected && styles.selectedLabel]} numberOfLines={1}>
         {label}
       </Text>
       {iconAtEnd ? iconNode : null}
+    </>
+  );
+  // A chip without onPress is a label, so a card around it stays the only button.
+  if (!onPress) return <View style={chipStyle}>{content}</View>;
+  return (
+    <Pressable style={chipStyle} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: isSelected }}>
+      {content}
     </Pressable>
   );
 }

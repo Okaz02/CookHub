@@ -17,32 +17,34 @@ export function RecipeCard({ recipe, width }: Props) {
   const router = useRouter();
 
   return (
-    <Pressable style={[styles.card, width !== undefined && { width }]} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
-      <View style={styles.image}>
-        <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
-        <View style={styles.marks}>
-          {recipe.is_fork ? <CornerMark icon="fork-right" label="アレンジ" /> : null}
-          {recipe.visibility === "private" ? <CornerMark icon="lock" label="非公開" /> : null}
+    <View style={[styles.card, width !== undefined && { width }]}>
+      <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
+        <View style={styles.image}>
+          <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
+          <View style={styles.marks}>
+            {recipe.is_fork ? <CornerMark icon="fork-right" label="アレンジ" /> : null}
+            {recipe.visibility === "private" ? <CornerMark icon="lock" label="非公開" /> : null}
+          </View>
         </View>
-      </View>
-      <View style={styles.body}>
-        <Text style={textStyles.itemTitle} numberOfLines={1}>
-          {recipe.title}
-        </Text>
-        <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} iconSize={16} labelStyle={styles.changeText} numberOfLines={1} />
-        <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
-          <Avatar user={recipe.owner} size={20} />
-          <Text style={styles.ownerText} numberOfLines={1}>
-            {recipe.owner.username} ・ {formatRelativeTime(recipe.updated_at)}
+        <View style={styles.body}>
+          <Text style={textStyles.itemTitle} numberOfLines={1}>
+            {recipe.title}
           </Text>
-        </Pressable>
-        <View style={styles.footer}>
-          <StatCount icon="favorite-border" count={recipe.stars_count} label="いいね" />
-          <StatCount icon="history" count={recipe.changes_count} label="改良" />
-          <StatCount icon="fork-right" count={recipe.arrangements_count} label="アレンジ" />
+          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} iconSize={16} labelStyle={styles.changeText} numberOfLines={1} />
+          <View style={styles.footer}>
+            <StatCount icon="favorite-border" count={recipe.stars_count} label="いいね" />
+            <StatCount icon="history" count={recipe.changes_count} label="改良" />
+            <StatCount icon="fork-right" count={recipe.arrangements_count} label="アレンジ" />
+          </View>
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+      <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} accessibilityRole="link">
+        <Avatar user={recipe.owner} size={20} />
+        <Text style={styles.ownerText} numberOfLines={1}>
+          {recipe.owner.username} ・ {formatRelativeTime(recipe.updated_at)}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -94,7 +96,9 @@ const styles = StyleSheet.create({
   },
   body: {
     gap: 8,
-    padding: 14,
+    paddingTop: 14,
+    paddingHorizontal: 14,
+    paddingBottom: 8,
   },
   changeText: {
     flex: 1,
@@ -113,6 +117,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    paddingHorizontal: 14,
+    paddingBottom: 14,
   },
   ownerText: {
     ...textStyles.meta,

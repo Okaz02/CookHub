@@ -31,9 +31,10 @@ export function AccountButton() {
         <Avatar user={account} size={30} />
       </Pressable>
       <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => setIsMenuOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setIsMenuOpen(false)}>
-          {/* Taps inside the menu must not reach the backdrop, which closes it. */}
-          <Pressable style={styles.menu} onPress={() => {}}>
+        <View style={styles.overlay}>
+          {/* The backdrop lies behind the menu, so taps on the menu never reach it. */}
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityLabel="閉じる" />
+          <View style={styles.menu}>
             <View style={styles.who}>
               <Avatar user={account} size={36} />
               <Text style={styles.name} numberOfLines={1}>
@@ -44,8 +45,8 @@ export function AccountButton() {
             <MenuItem icon="kitchen" label="マイキッチン" onPress={() => navigateFromMenu("/tabs/kitchens")} />
             <View style={styles.divider} />
             <MenuItem icon="logout" label="ログアウト" onPress={signOutToWelcome} isDanger />
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </>
   );
@@ -65,7 +66,7 @@ const styles = StyleSheet.create({
   button: {
     marginHorizontal: 12,
   },
-  backdrop: {
+  overlay: {
     flex: 1,
     alignItems: "flex-end",
     paddingTop: 52,

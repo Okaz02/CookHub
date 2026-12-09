@@ -200,6 +200,8 @@ export type FeedEvent = {
     id: number;
     kind: "create" | "update" | "arrange" | "merge" | "restore";
     message: string;
+    // What the author wrote, which proposal was merged or where an arrangement came from; null for generated messages.
+    feed_note: string | null;
     commit: string | null;
     created_at: string;
     actor: Owner;

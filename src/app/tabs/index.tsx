@@ -1,17 +1,12 @@
 import { useCallback } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import {
-  feedActionLabel,
-  userWrittenFeedMessage,
-  formatRelativeTime,
-  fetchHomeSections,
-} from "../../lib/api-recipe";
+import { fetchHomeSections } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeList } from "../../components/recipe/RecipeList";
 import { Section } from "../../components/ui/Section";
-import { Avatar } from "../../components/ui/Avatar";
+import { FeedEventRow } from "../../components/feed/FeedEventRow";
 import { SearchBar } from "../../components/search/SearchBar";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { colors, textStyles } from "../../theme";
@@ -33,29 +28,9 @@ export default function Home() {
         <>
           <View style={styles.section}>
             <Text style={textStyles.heading}>フォロー中の動き</Text>
-            {homeSections.feed_events.map((event) => {
-              const userMessage = userWrittenFeedMessage(event.message);
-              return (
-                <Pressable key={event.id} style={styles.event} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}>
-                  <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)}>
-                    <Avatar user={event.actor} size={36} />
-                  </Pressable>
-                  <View style={styles.eventText}>
-                    <Text style={textStyles.meta}>
-                      {event.actor.username}さんが{feedActionLabel(event.kind)} ・ {formatRelativeTime(event.created_at)}
-                    </Text>
-                    <Text style={textStyles.itemTitle} numberOfLines={2}>
-                      {event.recipe.title}
-                    </Text>
-                    {userMessage ? (
-                      <Text style={styles.eventMessage} numberOfLines={2}>
-                        {userMessage}
-                      </Text>
-                    ) : null}
-                  </View>
-                </Pressable>
-              );
-            })}
+            {homeSections.feed_events.map((event) => (
+              <FeedEventRow key={event.id} event={event} />
+            ))}
             {homeSections.feed_events.length === 0 ? (
               <EmptyState icon="group" title="まだ動きはありません" body="気になる作者をフォローすると、ここに更新が届きます" />
             ) : null}
@@ -84,20 +59,5 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: 12,
-  },
-  event: {
-    flexDirection: "row",
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  eventText: {
-    flex: 1,
-    gap: 4,
-  },
-  eventMessage: {
-    fontSize: 13,
-    color: colors.onSurfaceVariant,
   },
 });

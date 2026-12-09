@@ -29,14 +29,6 @@ export function feedActionLabel(feedEventKind: string): string {
   return FEED_ACTION_LABEL_BY_KIND[feedEventKind] ?? "レシピを更新しました";
 }
 
-// The API fills in "<action>: <title>" when no message was written; that only repeats the card.
-const AUTO_GENERATED_MESSAGE_PATTERN = /^(レシピを作成|レシピを更新|以前の作り方に戻す): /;
-
-export function userWrittenFeedMessage(message: string): string | null {
-  if (AUTO_GENERATED_MESSAGE_PATTERN.test(message)) return null;
-  return message.replace(/^提案を取り込み: /, "");
-}
-
 export const MAX_SERVINGS = 99;
 
 export function clampServings(servingsCount: number): number {

@@ -15,10 +15,11 @@ type Props = {
   onPress?: () => void;
 };
 
-// One tappable row; `children` go between the title and the meta line.
+// One row; `children` go between the title and the meta line. With onPress the row's content is one button,
+// and `trailing` (often its own buttons) sits beside that button rather than inside it.
 export function ListRow({ title, overline, meta, leading, trailing, children, onPress }: Props) {
-  return (
-    <Pressable style={styles.row} onPress={onPress} disabled={!onPress}>
+  const content = (
+    <>
       {leading}
       <View style={styles.body}>
         {overline ? <Text style={styles.meta}>{overline}</Text> : null}
@@ -32,12 +33,20 @@ export function ListRow({ title, overline, meta, leading, trailing, children, on
           </Text>
         ) : null}
       </View>
-      {trailing === undefined ? (
-        onPress ? <MaterialIcons name="chevron-right" size={20} color={colors.outline} /> : null
+      {trailing === undefined && onPress ? <MaterialIcons name="chevron-right" size={20} color={colors.outline} /> : null}
+    </>
+  );
+  return (
+    <View style={[styles.row, trailing === undefined ? null : styles.withTrailing]}>
+      {onPress ? (
+        <Pressable style={styles.content} onPress={onPress} accessibilityRole="button">
+          {content}
+        </Pressable>
       ) : (
-        trailing
+        <View style={styles.content}>{content}</View>
       )}
-    </Pressable>
+      {trailing}
+    </View>
   );
 }
 
@@ -49,10 +58,19 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 12,
     borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
+  },
+  // The content's own padding spaces it from the trailing buttons; this keeps the same space on their right.
+  withTrailing: {
+    paddingRight: 12,
+  },
+  content: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
   },
   body: {
     flex: 1,
