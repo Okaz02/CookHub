@@ -18,7 +18,7 @@ import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
 import { NutritionChange } from "../../../../components/recipe/NutritionSummary";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
 
-const LOAD_ERRORS: ErrorMessagesByHttpStatus = {
+const LOAD_PROPOSAL_ERRORS: ErrorMessagesByHttpStatus = {
   403: "この提案は閲覧できません。",
   404: "提案が見つかりませんでした。",
   default: "提案の取得に失敗しました。",
@@ -34,19 +34,19 @@ export default function ProposalDetail() {
     () => fetchPullRequestDetail(pullRequestId, token).then((apiResponse) => apiResponse.data),
     [pullRequestId, token]
   );
-  const { data: pullRequest, error, isLoading, reload } = useFocusedRequest(fetchPullRequest);
+  const { data: pullRequest, error: loadError, isLoading, reload } = useFocusedRequest(fetchPullRequest);
   const [actionMessage, setActionMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleMerge() {
     if (!token || !pullRequest) return;
-    const confirmed = await confirmAction(
+    const isConfirmed = await confirmAction(
       "この提案を取り込みますか？",
       "上の変更があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
       "取り込む",
       false
     );
-    if (!confirmed) return;
+    if (!isConfirmed) return;
     setIsSubmitting(true);
     setActionMessage("");
     try {
@@ -54,7 +54,7 @@ export default function ProposalDetail() {
       setActionMessage("取り込みました。");
       reload();
     } catch (mergeError) {
-      setActionMessage(apiErrorMessage(mergeError, { 409: (error) => error.message, default: "取り込みに失敗しました。" }));
+      setActionMessage(apiErrorMessage(mergeError, { 409: (conflictError) => conflictError.message, default: "取り込みに失敗しました。" }));
       if (httpStatusOfError(mergeError) === 409) reload();
     } finally {
       setIsSubmitting(false);
@@ -85,10 +85,10 @@ export default function ProposalDetail() {
     );
   }
 
-  if (error || !pullRequest) {
+  if (loadError || !pullRequest) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>{apiErrorMessage(error, LOAD_ERRORS)}</Text>
+        <Text style={styles.errorText}>{apiErrorMessage(loadError, LOAD_PROPOSAL_ERRORS)}</Text>
       </View>
     );
   }

@@ -15,8 +15,8 @@ const CARD_WIDTH = 148;
 const CARD_HEIGHT = 96;
 const COLUMN_GAP = 14;
 const ROW_GAP = 44;
-const PADDING = 20;
-const LINE = 2;
+const CANVAS_PADDING = 20;
+const LINE_THICKNESS = 2;
 const COLUMN_WIDTH = CARD_WIDTH + COLUMN_GAP;
 const ROW_HEIGHT = CARD_HEIGHT + ROW_GAP;
 const MIN_SCALE = 0.2;
@@ -28,12 +28,12 @@ function variantIcon(node: FamilyNode): IconName {
   return node.variant === "port" ? "swap-horiz" : "fork-right";
 }
 
-function cardLeft(x: number) {
-  return PADDING + x * COLUMN_WIDTH;
+function cardLeft(column: number) {
+  return CANVAS_PADDING + column * COLUMN_WIDTH;
 }
 
 function cardTop(depth: number) {
-  return PADDING + depth * ROW_HEIGHT;
+  return CANVAS_PADDING + depth * ROW_HEIGHT;
 }
 
 function clampScale(scale: number) {
@@ -44,27 +44,27 @@ export default function RecipeFamily() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { token } = useAuth();
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  const [zoom, setZoom] = useState<number | "fit">("fit");
+  const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
+  const [zoomScale, setZoomScale] = useState<number | "fit">("fit");
 
-  const fetchFamily = useCallback(() => fetchRecipeFamilyTree(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
-  const { data, error, isLoading } = useFocusedRequest(fetchFamily);
-  const currentId = data?.current_id ?? null;
-  const layout = useMemo(() => layoutFamilyTree(data?.nodes ?? []), [data]);
-  const positionById = useMemo(() => new Map(layout.nodes.map((item) => [item.node.id, item])), [layout]);
+  const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
+  const { data: familyTree, error: loadError, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe);
+  const currentRecipeId = familyTree?.current_id ?? null;
+  const treeLayout = useMemo(() => layoutFamilyTree(familyTree?.nodes ?? []), [familyTree]);
+  const layoutNodeById = useMemo(() => new Map(treeLayout.nodes.map((layoutNode) => [layoutNode.node.id, layoutNode])), [treeLayout]);
 
-  const canvasWidth = PADDING * 2 + Math.max(layout.columnCount, 1) * COLUMN_WIDTH - COLUMN_GAP;
-  const canvasHeight = PADDING * 2 + Math.max(layout.depthCount, 1) * ROW_HEIGHT - ROW_GAP;
+  const canvasWidth = CANVAS_PADDING * 2 + Math.max(treeLayout.columnCount, 1) * COLUMN_WIDTH - COLUMN_GAP;
+  const canvasHeight = CANVAS_PADDING * 2 + Math.max(treeLayout.depthCount, 1) * ROW_HEIGHT - ROW_GAP;
   const fitScale =
-    viewport.width > 0 ? clampScale(Math.min(1, viewport.width / canvasWidth, viewport.height / canvasHeight)) : 1;
-  const scale = zoom === "fit" ? fitScale : zoom;
+    viewportSize.width > 0 ? clampScale(Math.min(1, viewportSize.width / canvasWidth, viewportSize.height / canvasHeight)) : 1;
+  const scale = zoomScale === "fit" ? fitScale : zoomScale;
 
   function onViewportLayout(event: LayoutChangeEvent) {
     const { width, height } = event.nativeEvent.layout;
-    setViewport({ width, height });
+    setViewportSize({ width, height });
   }
 
-  if (isLoading && !data) {
+  if (isLoading && !familyTree) {
     return (
       <View style={styles.centered}>
         <ActivityIndicator color={colors.roastedBean} />
@@ -75,13 +75,13 @@ export default function RecipeFamily() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "家系図" }} />
-      {error ? <Text style={styles.errorText}>家系図の取得に失敗しました。</Text> : null}
+      {loadError ? <Text style={styles.errorText}>家系図の取得に失敗しました。</Text> : null}
 
-      {layout.nodes.length > 0 ? (
+      {treeLayout.nodes.length > 0 ? (
         <View style={styles.header}>
           <Text style={styles.summary}>
-            {layout.nodes.length}件のレシピ
-            {data?.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
+            {treeLayout.nodes.length}件のレシピ
+            {familyTree?.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
           </Text>
           <View style={styles.toolbar}>
             <View style={styles.legend}>
@@ -90,19 +90,19 @@ export default function RecipeFamily() {
               <LegendItem icon="swap-horiz" label={VARIANT_LABEL.port} />
             </View>
             <View style={styles.zoomControls}>
-              <IconButton icon="zoom-out" label="縮小" size={34} onPress={() => setZoom(clampScale(scale / ZOOM_STEP))} />
+              <IconButton icon="zoom-out" label="縮小" size={34} onPress={() => setZoomScale(clampScale(scale / ZOOM_STEP))} />
               <IconButton
                 icon="fit-screen"
                 label="全体を表示"
                 size={34}
-                variant={zoom === "fit" ? "filled" : "outlined"}
-                onPress={() => setZoom("fit")}
+                variant={zoomScale === "fit" ? "filled" : "outlined"}
+                onPress={() => setZoomScale("fit")}
               />
-              <IconButton icon="zoom-in" label="拡大" size={34} onPress={() => setZoom(clampScale(scale * ZOOM_STEP))} />
+              <IconButton icon="zoom-in" label="拡大" size={34} onPress={() => setZoomScale(clampScale(scale * ZOOM_STEP))} />
             </View>
           </View>
         </View>
-      ) : error ? null : (
+      ) : loadError ? null : (
         <Text style={styles.emptyText}>表示できるレシピがありません。</Text>
       )}
 
@@ -111,45 +111,45 @@ export default function RecipeFamily() {
           <ScrollView horizontal contentContainerStyle={styles.scrollContent}>
             <View style={{ width: canvasWidth * scale, height: canvasHeight * scale }}>
               <View style={{ width: canvasWidth, height: canvasHeight, transform: [{ scale }], transformOrigin: "top left" }}>
-                {layout.links.map((link) => {
-                  const parent = positionById.get(link.parentId)!;
-                  const parentCenter = cardLeft(parent.column) + CARD_WIDTH / 2;
-                  const parentBottom = cardTop(parent.depth) + CARD_HEIGHT;
+                {treeLayout.links.map((link) => {
+                  const parentLayoutNode = layoutNodeById.get(link.parentId)!;
+                  const parentCenter = cardLeft(parentLayoutNode.column) + CARD_WIDTH / 2;
+                  const parentBottom = cardTop(parentLayoutNode.depth) + CARD_HEIGHT;
                   const branchY = parentBottom + ROW_GAP / 2;
-                  const childCenters = link.childIds.map((childId) => cardLeft(positionById.get(childId)!.column) + CARD_WIDTH / 2);
+                  const childCenters = link.childIds.map((childId) => cardLeft(layoutNodeById.get(childId)!.column) + CARD_WIDTH / 2);
                   const branchLeft = Math.min(parentCenter, ...childCenters);
                   const branchRight = Math.max(parentCenter, ...childCenters);
-                  const childTop = cardTop(parent.depth + 1);
+                  const childTop = cardTop(parentLayoutNode.depth + 1);
 
                   return (
                     <Fragment key={`link-${link.parentId}`}>
                       <View
-                        style={[styles.line, { left: parentCenter - LINE / 2, top: parentBottom, width: LINE, height: branchY - parentBottom }]}
+                        style={[styles.line, { left: parentCenter - LINE_THICKNESS / 2, top: parentBottom, width: LINE_THICKNESS, height: branchY - parentBottom }]}
                       />
                       {branchRight > branchLeft ? (
                         <View
                           style={[
                             styles.line,
-                            { left: branchLeft - LINE / 2, top: branchY - LINE / 2, width: branchRight - branchLeft + LINE, height: LINE },
+                            { left: branchLeft - LINE_THICKNESS / 2, top: branchY - LINE_THICKNESS / 2, width: branchRight - branchLeft + LINE_THICKNESS, height: LINE_THICKNESS },
                           ]}
                         />
                       ) : null}
-                      {childCenters.map((center, index) => (
+                      {childCenters.map((childCenter, index) => (
                         <View
                           key={link.childIds[index]}
-                          style={[styles.line, { left: center - LINE / 2, top: branchY, width: LINE, height: childTop - branchY }]}
+                          style={[styles.line, { left: childCenter - LINE_THICKNESS / 2, top: branchY, width: LINE_THICKNESS, height: childTop - branchY }]}
                         />
                       ))}
                     </Fragment>
                   );
                 })}
 
-                {layout.nodes.map(({ node, depth, column: x }) => {
-                  const isCurrent = node.id === currentId;
+                {treeLayout.nodes.map(({ node, depth, column }) => {
+                  const isCurrent = node.id === currentRecipeId;
                   return (
                     <Pressable
                       key={node.id}
-                      style={[styles.card, { left: cardLeft(x), top: cardTop(depth) }, isCurrent && styles.cardCurrent]}
+                      style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }, isCurrent && styles.cardCurrent]}
                       onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                     >
                       <View style={styles.cardHeader}>
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   line: {
     position: "absolute",
     backgroundColor: colors.outline,
-    borderRadius: LINE / 2,
+    borderRadius: LINE_THICKNESS / 2,
   },
   card: {
     position: "absolute",
