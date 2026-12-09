@@ -9,16 +9,13 @@ type Props = {
   iconSize?: number;
   iconColor?: string;
   labelStyle?: StyleProp<TextStyle>;
-  // Icon above a small caption, as in action bars; otherwise the icon sits before the label.
   isStacked?: boolean;
   numberOfLines?: number;
-  // Makes the pair a button.
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
 };
 
-// An icon with a short label: legends, counts, small headings and caption buttons.
 export function IconLabel({
   icon,
   label,

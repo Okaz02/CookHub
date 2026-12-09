@@ -1,15 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import type { IconName } from "../components/ui/icons";
 import { Button } from "../components/ui/Button";
+import { IconContext } from "../components/ui/IconContext"
 import { colors } from "../theme";
-
-const WELCOME_FEATURES: { icon: IconName; title: string; body: string }[] = [
-  { icon: "history", title: "変更がすべて残る", body: "レシピを直すたびに履歴が残り、いつでも前の作り方に戻せます。" },
-  { icon: "fork-right", title: "自分好みにアレンジ", body: "気に入ったレシピをコピーして、人数や調理器具に合わせて作り変えられます。" },
-  { icon: "call-merge", title: "改良を元のレシピへ", body: "アレンジでうまくいった変更を、元のレシピの作者に提案できます。" },
-];
 
 export default function Welcome() {
   const router = useRouter();
@@ -23,15 +16,17 @@ export default function Welcome() {
       </View>
 
       <View style={styles.features}>
-        {WELCOME_FEATURES.map((feature) => (
-          <View key={feature.title} style={styles.feature}>
-            <MaterialIcons name={feature.icon} size={24} color={colors.mutedForest} />
-            <View style={styles.featureText}>
-              <Text style={styles.featureTitle}>{feature.title}</Text>
-              <Text style={styles.featureBody}>{feature.body}</Text>
-            </View>
-          </View>
-        ))}
+        <IconContext icon="history" title="変更はすべて残る">
+          レシピは直すたびに履歴が残り、いつでも前の作り方に戻せます。
+        </IconContext>
+
+        <IconContext icon="fork-right" title="自分好みにアレンジ">
+          気に入ったレシピをコピーして、人数や調理器具に合わせて作り変えられます。
+        </IconContext>
+
+        <IconContext icon="call-merge" title="改良を元のレシピへ">
+          アレンジでうまく行った変更を、元のレシピの作者に提案できます。
+        </IconContext>
       </View>
 
       <View style={styles.actions}>
@@ -73,27 +68,6 @@ const styles = StyleSheet.create({
   },
   features: {
     gap: 16,
-  },
-  feature: {
-    flexDirection: "row",
-    gap: 14,
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  featureText: {
-    flex: 1,
-    gap: 4,
-  },
-  featureTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  featureBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.onSurfaceVariant,
   },
   actions: {
     gap: 12,

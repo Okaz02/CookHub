@@ -13,7 +13,7 @@ import { colors, textStyles } from "../../theme";
 
 export default function Home() {
   const router = useRouter();
-  const { accessToken } = useAuth();
+  const { accessTmmoken } = useAuth();
 
   const fetchShownHomeSections = useCallback(() => fetchHomeSections(accessToken).then((apiResponse) => apiResponse.data), [accessToken]);
   const { data: homeSections, isLoading } = useFocusedRequest(fetchShownHomeSections);

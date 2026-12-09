@@ -1,5 +1,10 @@
 import { forwardRef } from "react";
-import { StyleSheet, TextInput, type StyleProp, type TextStyle } from "react-native";
+import {
+  StyleSheet,
+  TextInput,
+  type StyleProp,
+  type TextStyle,
+} from "react-native";
 import { colors } from "../../theme";
 
 type Props = {
@@ -11,10 +16,9 @@ type Props = {
   style?: StyleProp<TextStyle>;
 };
 
-// Number and unit are typed together, the way they are read: "200g", "大さじ1", "少々".
 export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
   { value, onChangeText, onFocus, onBlur, isFocused = false, style },
-  ref
+  ref,
 ) {
   return (
     <TextInput
