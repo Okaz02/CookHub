@@ -1,12 +1,12 @@
 import { View, Text, StyleSheet } from "react-native";
 import { useForm } from "react-hook-form";
-import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
 import { FormTextField } from "../components/form/FormTextField";
 import { useAuth } from "../context/AuthContext";
+import { checkFormWith, notifyFirstFormError } from "../lib/form-validation";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
 import { signUpSchema } from "../lib/form-schemas";
 
@@ -26,7 +26,7 @@ export default function SignUp() {
     formState: { isSubmitting },
   } = useForm({
     mode: "onTouched",
-    resolver: valibotResolver(signUpSchema, undefined, { raw: true }),
+    resolver: checkFormWith(signUpSchema),
     defaultValues: { username: "", email: "", password: "" },
   });
 
@@ -37,7 +37,7 @@ export default function SignUp() {
     } catch (error) {
       toast.error(apiErrorMessage(error, SIGN_UP_ERRORS));
     }
-  });
+  }, notifyFirstFormError);
 
   return (
     <View style={styles.screen}>

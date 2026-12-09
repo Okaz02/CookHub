@@ -1,12 +1,12 @@
 import { View, Text, StyleSheet } from "react-native";
 import { useForm } from "react-hook-form";
-import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
 import { FormTextField } from "../components/form/FormTextField";
 import { useAuth } from "../context/AuthContext";
+import { checkFormWith, notifyFirstFormError } from "../lib/form-validation";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
 import { loginSchema } from "../lib/form-schemas";
 
@@ -25,7 +25,7 @@ export default function Login() {
     formState: { isSubmitting },
   } = useForm({
     mode: "onTouched",
-    resolver: valibotResolver(loginSchema, undefined, { raw: true }),
+    resolver: checkFormWith(loginSchema),
     defaultValues: { username: "", password: "" },
   });
 
@@ -36,7 +36,7 @@ export default function Login() {
     } catch (error) {
       toast.error(apiErrorMessage(error, LOGIN_ERRORS));
     }
-  });
+  }, notifyFirstFormError);
 
   return (
     <View style={styles.screen}>
