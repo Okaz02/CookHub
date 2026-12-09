@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 
 // Shared by the parts of the recipe editor, so every field reads the same.
 export const formStyles = StyleSheet.create({
@@ -10,11 +10,7 @@ export const formStyles = StyleSheet.create({
     fontSize: 12,
     color: colors.onSurfaceVariant,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
+  sectionTitle: textStyles.panelTitle,
   panel: {
     gap: 10,
     padding: 14,

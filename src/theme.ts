@@ -46,6 +46,8 @@ export const componentStyles = {
 export const textStyles = {
   title: { fontSize: 22, fontWeight: "700", color: colors.onSurface },
   heading: { fontSize: 18, fontWeight: "700", color: colors.roastedBean },
+  // The title of a panel or sheet, smaller than a page heading.
+  panelTitle: { fontSize: 16, fontWeight: "700", color: colors.roastedBean },
   itemTitle: { fontSize: 16, fontWeight: "700", color: colors.onSurface },
   body: { fontSize: 14, lineHeight: 21, color: colors.onSurface },
   meta: { fontSize: 12, color: colors.muted },

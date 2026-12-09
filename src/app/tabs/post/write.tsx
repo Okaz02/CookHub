@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../../components/form/FormTextField";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors } from "../../../theme";
+import { colors, textStyles } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/api";
 import { recipeSchema } from "../../../lib/form-schemas";
@@ -320,11 +320,7 @@ const styles = StyleSheet.create({
   required: {
     color: colors.error,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
+  sectionTitle: textStyles.panelTitle,
   environment: {
     gap: 10,
     padding: 14,

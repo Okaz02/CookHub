@@ -15,7 +15,7 @@ import { KitchenCard } from "../../components/user/KitchenCard";
 import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
@@ -140,11 +140,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
   },
-  formTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
+  formTitle: textStyles.panelTitle,
   label: {
     marginTop: 4,
     fontSize: 13,

@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
@@ -122,11 +122,7 @@ const styles = StyleSheet.create({
   section: {
     gap: 10,
   },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
+  sectionTitle: textStyles.panelTitle,
   errorText: {
     fontSize: 12,
     color: colors.error,

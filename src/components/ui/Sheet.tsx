@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { IconButton } from "./IconButton";
 
 type Props = {
@@ -57,11 +57,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 8,
   },
-  title: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
+  title: textStyles.panelTitle,
   content: {
     gap: 10,
     paddingHorizontal: 20,

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { countActiveSetupFilters, type SearchFilters } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
 import { SettingRow } from "../ui/SettingRow";
@@ -50,9 +50,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  title: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
+  title: textStyles.panelTitle,
 });
