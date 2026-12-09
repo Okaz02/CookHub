@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { TextField } from "../ui/TextField";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner-native";
+import { FormTextField } from "../form/FormTextField";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
 import { postPullRequestComment, fetchPullRequestComments, type PullRequestComment } from "../../lib/api-pull-request";
 import type { Commit } from "../../lib/api-recipe";
+import { proposalCommentSchema } from "../../lib/form-schemas";
+import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
@@ -28,32 +32,29 @@ type Props = {
 
 export function ProposalThread({ pullRequestId, token, canComment }: Props) {
   const [entries, setEntries] = useState<ThreadEntry[]>([]);
-  const [commentDraft, setCommentDraft] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [statusMessage, setMessage] = useState("");
+  const { control, handleSubmit, reset, formState } = useForm({
+    resolver: checkFormWith(proposalCommentSchema),
+    defaultValues: { body: "" },
+  });
 
   const loadThread = useCallback(() => {
     fetchPullRequestComments(pullRequestId, token)
       .then((apiResponse) => setEntries(buildThreadTimeline(apiResponse.data.comments, apiResponse.data.updates)))
-      .catch(() => setMessage("やり取りを読み込めませんでした。"));
+      .catch(() => toast.error("やり取りを読み込めませんでした。"));
   }, [pullRequestId, token]);
 
   useEffect(loadThread, [loadThread]);
 
-  async function handleSend() {
-    if (!token || !commentDraft.trim()) return;
-    setIsSending(true);
-    setMessage("");
+  const sendComment = handleSubmit(async ({ body }) => {
+    if (!token) return;
     try {
-      await postPullRequestComment(pullRequestId, commentDraft.trim(), token);
-      setCommentDraft("");
+      await postPullRequestComment(pullRequestId, body.trim(), token);
+      reset();
       loadThread();
     } catch {
-      setMessage("送れませんでした。");
-    } finally {
-      setIsSending(false);
+      toast.error("送れませんでした。");
     }
-  }
+  }, notifyFirstFormError);
 
   return (
     <Section title="やり取り" emptyMessage="まだやり取りはありません">
@@ -79,18 +80,12 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
       )}
       {canComment ? (
         <>
-          <TextField
-            value={commentDraft}
-            onChangeText={setCommentDraft}
-            placeholder="例）砂糖はそのままにしてくれたら取り込みます"
-            multiline
-          />
-          <Button label="コメントする" onPress={handleSend} isLoading={isSending} disabled={!commentDraft.trim()} style={styles.button} />
+          <FormTextField control={control} name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
+          <Button label="コメントする" onPress={sendComment} isLoading={formState.isSubmitting} style={styles.button} />
         </>
       ) : (
         <Text style={styles.meta}>コメントするにはログインしてください。</Text>
       )}
-      {statusMessage ? <Text style={styles.meta}>{statusMessage}</Text> : null}
     </Section>
   );
 }

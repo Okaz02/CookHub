@@ -1,10 +1,13 @@
-import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
-import { TextField } from "../ui/TextField";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner-native";
+import { FormTextField } from "../form/FormTextField";
 import { colors } from "../../theme";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../lib/api";
 import type { RecipeId } from "../../lib/api-recipe";
 import { createPullRequest } from "../../lib/api-pull-request";
+import { proposalSchema } from "../../lib/form-schemas";
+import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
 
@@ -22,41 +25,29 @@ type Props = {
 
 // Sends this arrangement's changes to the original's author.
 export function ProposeForm({ recipeId, parentRecipe, token }: Props) {
-  const [proposalTitle, setProposalTitle] = useState("");
-  const [proposalReason, setProposalReason] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [resultMessage, setResultMessage] = useState("");
+  const { control, handleSubmit, reset, formState } = useForm({
+    resolver: checkFormWith(proposalSchema),
+    defaultValues: { title: "", reason: "" },
+  });
 
-  async function handleSend() {
-    if (!proposalTitle.trim()) return;
-    setIsSending(true);
-    setResultMessage("");
+  const sendProposal = handleSubmit(async ({ title, reason }) => {
     try {
-      await createPullRequest(recipeId, { title: proposalTitle, content: proposalReason || undefined }, token);
-      setResultMessage("送りました。返事はプロフィールの「送った提案」で確認できます。");
-      setProposalTitle("");
-      setProposalReason("");
+      await createPullRequest(recipeId, { title, content: reason || undefined }, token);
+      toast.success("送りました。返事はプロフィールの「送った提案」で確認できます。");
+      reset();
     } catch (error) {
-      setResultMessage(apiErrorMessage(error, SEND_PROPOSAL_ERRORS));
-    } finally {
-      setIsSending(false);
+      toast.error(apiErrorMessage(error, SEND_PROPOSAL_ERRORS));
     }
-  }
+  }, notifyFirstFormError);
 
   return (
     <Section title="元のレシピに改良を提案する">
       <Text style={styles.hint}>
         このアレンジで変えたところを{parentRecipe.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
       </Text>
-      <TextField value={proposalTitle} onChangeText={setProposalTitle} placeholder="何を変えましたか？" />
-      <TextField
-        value={proposalReason}
-        onChangeText={setProposalReason}
-        placeholder="なぜ変えましたか？（任意）"
-        multiline
-      />
-      <Button label="提案を送る" onPress={handleSend} isLoading={isSending} style={styles.button} />
-      {resultMessage ? <Text style={styles.hint}>{resultMessage}</Text> : null}
+      <FormTextField control={control} name="title" placeholder="何を変えましたか？" />
+      <FormTextField control={control} name="reason" placeholder="なぜ変えましたか？（任意）" multiline />
+      <Button label="提案を送る" onPress={sendProposal} isLoading={formState.isSubmitting} style={styles.button} />
     </Section>
   );
 }

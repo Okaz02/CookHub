@@ -27,3 +27,11 @@ export const recipeSchema = v.object({
 export const kitchenSchema = v.object({
   name: nonBlankString("名前を入れてください。"),
 });
+
+export const proposalSchema = v.object({
+  title: nonBlankString("何を変えたかを入力してください。"),
+});
+
+export const proposalCommentSchema = v.object({
+  body: nonBlankString("コメントを入力してください。"),
+});
