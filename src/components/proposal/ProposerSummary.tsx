@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { colors } from "../../theme";
 import type { Proposer } from "../../lib/api-pull-request";
 import { Avatar } from "../ui/Avatar";
+import { StatTile } from "../ui/StatTile";
 
 type Props = {
   proposer: Proposer;
@@ -54,15 +55,6 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
   );
 }
 
-function StatTile({ label, count }: { label: string; count: number }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{count}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   compact: {
     flexDirection: "row",
@@ -101,18 +93,5 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: "row",
     justifyContent: "space-between",
-  },
-  stat: {
-    alignItems: "center",
-    flex: 1,
-  },
-  statValue: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  statLabel: {
-    fontSize: 10,
-    color: colors.onSurfaceVariant,
   },
 });

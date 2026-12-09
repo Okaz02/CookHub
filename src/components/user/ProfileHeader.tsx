@@ -5,6 +5,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
+import { StatTile } from "../ui/StatTile";
 
 // What this user made, switched below the header. Likes and follows open pages of their own.
 export type ProfileStat = "recipes" | "arrangements";
@@ -78,18 +79,9 @@ export function ProfileHeader<K extends string = never>({
       {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
       {bioFooter}
       <View style={styles.stats}>
-        {recipeStats.map((stat) => {
-          const isSelected = stat.key === selectedStat;
-          return (
-            <Pressable key={stat.key} style={styles.stat} onPress={() => onSelect(stat.key)}>
-              <Text style={[styles.statValue, isSelected && styles.selectedText]}>{stat.count ?? "-"}</Text>
-              <Text style={[styles.statLabel, isSelected && styles.selectedText]} numberOfLines={1}>
-                {stat.label}
-              </Text>
-              <View style={[styles.indicator, isSelected && styles.indicatorActive]} />
-            </Pressable>
-          );
-        })}
+        {recipeStats.map((stat) => (
+          <StatTile key={stat.key} label={stat.label} count={stat.count} isSelected={stat.key === selectedStat} onPress={() => onSelect(stat.key)} />
+        ))}
       </View>
     </View>
   );
@@ -147,33 +139,5 @@ const styles = StyleSheet.create({
   },
   stats: {
     flexDirection: "row",
-  },
-  stat: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2,
-    paddingTop: 4,
-  },
-  statValue: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  },
-  selectedText: {
-    color: colors.roastedBean,
-    fontWeight: "700",
-  },
-  indicator: {
-    width: 24,
-    height: 3,
-    marginTop: 4,
-    borderRadius: 2,
-  },
-  indicatorActive: {
-    backgroundColor: colors.roastedBean,
   },
 });
