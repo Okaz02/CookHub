@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -10,6 +10,7 @@ import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { LegendItem } from "../../../../components/ui/LegendItem";
 import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
+import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 
 const CARD_WIDTH = 148;
 const CARD_HEIGHT = 96;
@@ -66,9 +67,7 @@ export default function RecipeFamily() {
 
   if (isLoading && !familyTree) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+      <LoadingOrErrorScreen />
     );
   }
 
@@ -179,12 +178,6 @@ export default function RecipeFamily() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
     backgroundColor: colors.surface,
   },
   errorText: {

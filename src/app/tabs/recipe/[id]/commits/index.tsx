@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { Text, View, FlatList, ActivityIndicator, StyleSheet } from "react-native";
+import { Text, View, FlatList, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -9,6 +9,7 @@ import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-rec
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { ListRow } from "../../../../../components/ui/ListRow";
 import { EmptyState } from "../../../../../components/ui/EmptyState";
+import { LoadingOrErrorScreen } from "../../../../../components/ui/LoadingOrErrorScreen";
 
 export default function RecipeCommits() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
@@ -22,9 +23,7 @@ export default function RecipeCommits() {
 
   if (isLoading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+      <LoadingOrErrorScreen />
     );
   }
 
@@ -68,12 +67,6 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
-    backgroundColor: colors.surface,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
     backgroundColor: colors.surface,
   },
   errorText: {

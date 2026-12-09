@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../../context/AuthContext";
@@ -10,6 +10,7 @@ import { ProfileHeader, type ProfileStat } from "../../../../components/user/Pro
 import { ProfileStatList } from "../../../../components/user/ProfileStatList";
 import { Button } from "../../../../components/ui/Button";
 import { colors } from "../../../../theme";
+import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
@@ -56,17 +57,13 @@ export default function UserPage() {
 
   if (isLoading && !userPage) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+      <LoadingOrErrorScreen />
     );
   }
 
   if (loadError || !userPage) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.error}>{apiErrorMessage(loadError, { 404: "ユーザーが見つかりません。", default: "読み込みに失敗しました。" })}</Text>
-      </View>
+      <LoadingOrErrorScreen errorMessage={apiErrorMessage(loadError, { 404: "ユーザーが見つかりません。", default: "読み込みに失敗しました。" })} />
     );
   }
 
@@ -101,17 +98,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface,
   },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-  },
   content: {
     gap: 16,
     padding: 20,
-  },
-  error: {
-    color: colors.error,
   },
 });

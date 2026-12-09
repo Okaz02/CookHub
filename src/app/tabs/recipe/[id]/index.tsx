@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -46,6 +46,7 @@ import { SharePanel } from "../../../../components/recipe/SharePanel";
 import { Sheet } from "../../../../components/ui/Sheet";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
 import { ProposeForm } from "../../../../components/proposal/ProposeForm";
+import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
@@ -148,17 +149,13 @@ export default function RecipeDetailScreen() {
 
   if (isLoading && !recipe) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+      <LoadingOrErrorScreen />
     );
   }
 
   if (loadError || !recipe || !recipePage) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>{apiErrorMessage(loadError, LOAD_RECIPE_ERRORS)}</Text>
-      </View>
+      <LoadingOrErrorScreen errorMessage={apiErrorMessage(loadError, LOAD_RECIPE_ERRORS)} />
     );
   }
 
@@ -459,13 +456,6 @@ export default function RecipeDetailScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
     backgroundColor: colors.surface,
   },
   scroll: {

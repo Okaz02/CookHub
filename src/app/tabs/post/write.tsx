@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type SetStateAction } from "react";
 import { Controller, useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { toast } from "sonner-native";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../../components/form/FormTextField";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -38,6 +38,7 @@ import {
   type IngredientDraft,
   type StepDraft,
 } from "../../../lib/recipe-draft";
+import { LoadingOrErrorScreen } from "../../../components/ui/LoadingOrErrorScreen";
 
 const SAVE_RECIPE_ERRORS: ErrorMessagesByHttpStatus = {
   403: "このレシピを編集する権限がありません。",
@@ -205,10 +206,7 @@ export default function RecipeEditor() {
 
   if (isLoading || !token) {
     return (
-      <View style={styles.centered}>
-        {screenHeader}
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+      <LoadingOrErrorScreen>{screenHeader}</LoadingOrErrorScreen>
     );
   }
 
@@ -301,12 +299,6 @@ export default function RecipeEditor() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: colors.surface,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
     backgroundColor: colors.surface,
   },
   scroll: {

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../../../theme";
@@ -10,6 +10,7 @@ import { confirmAction } from "../../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../../components/recipe/RecipeChangesView";
 import { Button } from "../../../../../components/ui/Button";
 import { NutritionSummary } from "../../../../../components/recipe/NutritionSummary";
+import { LoadingOrErrorScreen } from "../../../../../components/ui/LoadingOrErrorScreen";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
@@ -53,17 +54,13 @@ export default function CommitDetailScreen() {
 
   if (isLoading && !commit) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+      <LoadingOrErrorScreen />
     );
   }
 
   if (loadError || !commit) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>{loadError ? "変更内容の取得に失敗しました。" : "更新内容が見つかりませんでした。"}</Text>
-      </View>
+      <LoadingOrErrorScreen errorMessage={loadError ? "変更内容の取得に失敗しました。" : "更新内容が見つかりませんでした。"} />
     );
   }
 
@@ -100,13 +97,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    padding: 24,
   },
   errorText: {
     color: colors.error,

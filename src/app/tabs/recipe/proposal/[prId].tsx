@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -17,6 +17,7 @@ import { Button } from "../../../../components/ui/Button";
 import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
 import { NutritionChange } from "../../../../components/recipe/NutritionSummary";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
+import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 
 const LOAD_PROPOSAL_ERRORS: ErrorMessagesByHttpStatus = {
   403: "この提案は閲覧できません。",
@@ -79,17 +80,13 @@ export default function ProposalDetail() {
 
   if (isLoading && !pullRequest) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
+      <LoadingOrErrorScreen />
     );
   }
 
   if (loadError || !pullRequest) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>{apiErrorMessage(loadError, LOAD_PROPOSAL_ERRORS)}</Text>
-      </View>
+      <LoadingOrErrorScreen errorMessage={apiErrorMessage(loadError, LOAD_PROPOSAL_ERRORS)} />
     );
   }
 
@@ -157,17 +154,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    padding: 24,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
   },
   content: {
     padding: 16,
