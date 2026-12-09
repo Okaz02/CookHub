@@ -7,7 +7,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors, textStyles } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/api";
+import { errorReason } from "../../../lib/api";
 import { recipeSchema } from "../../../lib/form-schemas";
 import { notifyFirstFormError } from "../../../lib/form-validation";
 import { useCurrentFormValue, useValidatedForm, type FormErrors } from "../../../hooks/useValidatedForm";
@@ -40,12 +40,6 @@ import {
   type StepDraft,
 } from "../../../lib/recipe-draft";
 import { LoadingOrErrorScreen } from "../../../components/ui/LoadingOrErrorScreen";
-
-const SAVE_RECIPE_ERRORS: ErrorMessagesByHttpStatus = {
-  403: "このレシピを編集する権限がありません。",
-  400: (error) => `入力内容を確認してください。（${error.message}）`,
-  default: "保存に失敗しました。",
-};
 
 type RecipeFormValues = {
   title: string;
@@ -104,6 +98,8 @@ export default function RecipeEditor() {
   const { token, account } = useAuth();
 
   const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
+  // Kept so a failed load never opens an empty form that would overwrite the recipe on save.
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [isOwner, setIsOwner] = useState(true);
   const [registeredNames, setRegisteredNames] = useState<Set<string>>(new Set());
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
@@ -128,6 +124,7 @@ export default function RecipeEditor() {
       if (!editingRecipeId) return;
       let isCancelled = false;
       setIsLoading(true);
+      setLoadError(null);
       fetchRecipeDetail(editingRecipeId, token)
         .then(({ data: recipe }) => {
           if (isCancelled) return;
@@ -144,7 +141,7 @@ export default function RecipeEditor() {
           }
           setRegisteredNames(new Set(recipe.ingredients.filter((ingredient) => ingredient.food?.exact).map((ingredient) => ingredient.name)));
         })
-        .catch(() => !isCancelled && toast.error("レシピの読み込みに失敗しました。"))
+        .catch((error: unknown) => !isCancelled && setLoadError(error))
         .finally(() => !isCancelled && setIsLoading(false));
       return () => {
         isCancelled = true;
@@ -184,7 +181,7 @@ export default function RecipeEditor() {
       if (isOwner) await syncCollaborators(saveResponse.data.id, savedMembers, members, token);
       router.replace(`/tabs/recipe/${saveResponse.data.id}`);
     } catch (error) {
-      toast.error(apiErrorMessage(error, SAVE_RECIPE_ERRORS));
+      toast.error("レシピを保存できませんでした。", { description: errorReason(error) });
     }
   }
 
@@ -207,9 +204,11 @@ export default function RecipeEditor() {
     />
   );
 
-  if (isLoading || !token) {
+  if (isLoading || !token || loadError) {
     return (
-      <LoadingOrErrorScreen>{screenHeader}</LoadingOrErrorScreen>
+      <LoadingOrErrorScreen errorMessage={loadError ? "レシピを読み込めませんでした。" : undefined} errorDetail={errorReason(loadError)}>
+        {screenHeader}
+      </LoadingOrErrorScreen>
     );
   }
 

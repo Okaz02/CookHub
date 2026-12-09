@@ -8,17 +8,17 @@ export function useRecipeSearch(filters: SearchFilters, token: string | null) {
   const isSearchActive = hasSearchCriteria(filters);
   const [searchResults, setResults] = useState<RecipeAndUserSearchResults | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setError] = useState("");
+  const [searchError, setSearchError] = useState<unknown>(null);
 
   useEffect(() => {
     if (!isSearchActive) return;
     let isCancelled = false;
     const debounceTimer = setTimeout(() => {
       setIsLoading(true);
-      setError("");
+      setSearchError(null);
       searchRecipes(filters, token)
         .then((apiResponse) => !isCancelled && setResults(apiResponse.data))
-        .catch(() => !isCancelled && setError("検索に失敗しました。"))
+        .catch((error: unknown) => !isCancelled && setSearchError(error))
         .finally(() => !isCancelled && setIsLoading(false));
     }, SEARCH_DEBOUNCE_MS);
     return () => {
@@ -27,5 +27,5 @@ export function useRecipeSearch(filters: SearchFilters, token: string | null) {
     };
   }, [isSearchActive, filters, token]);
 
-  return { isSearchActive, searchResults: isSearchActive ? searchResults : null, isLoading, errorMessage: isSearchActive ? errorMessage : "" };
+  return { isSearchActive, searchResults: isSearchActive ? searchResults : null, isLoading, searchError: isSearchActive ? searchError : null };
 }

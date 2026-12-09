@@ -1,3 +1,5 @@
+import { errorReason } from "../../../../lib/api";
+import { ErrorNotice } from "../../../../components/ui/ErrorNotice";
 import { Fragment, useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -73,7 +75,7 @@ export default function RecipeFamily() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "家系図" }} />
-      {loadError ? <Text style={styles.errorText}>家系図の取得に失敗しました。</Text> : null}
+      {loadError ? <ErrorNotice message="家系図を読み込めませんでした。" detail={errorReason(loadError)} /> : null}
 
       {treeLayout.nodes.length > 0 ? (
         <View style={styles.header}>
@@ -179,11 +181,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
-    padding: 12,
   },
   emptyText: {
     textAlign: "center",

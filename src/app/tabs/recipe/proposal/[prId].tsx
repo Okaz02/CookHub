@@ -1,3 +1,4 @@
+import { toast } from "sonner-native";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -5,7 +6,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
-import { apiErrorMessage, httpStatusOfError, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
+import { errorReason, httpStatusOfError } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { formatCommitDate } from "../../../../lib/api-recipe";
 import { closePullRequest, fetchPullRequestDetail, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
@@ -19,12 +20,6 @@ import { NutritionChange } from "../../../../components/recipe/NutritionSummary"
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
 import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 
-const LOAD_PROPOSAL_ERRORS: ErrorMessagesByHttpStatus = {
-  403: "この提案は閲覧できません。",
-  404: "提案が見つかりませんでした。",
-  default: "提案の取得に失敗しました。",
-};
-
 export default function ProposalDetail() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
   const pullRequestId = Number(prId);
@@ -36,7 +31,6 @@ export default function ProposalDetail() {
     [pullRequestId, token]
   );
   const { data: pullRequest, error: loadError, isLoading, reload } = useFocusedRequest(fetchPullRequest);
-  const [actionMessage, setActionMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function confirmAndMergeProposal() {
@@ -49,13 +43,13 @@ export default function ProposalDetail() {
     );
     if (!isConfirmed) return;
     setIsSubmitting(true);
-    setActionMessage("");
     try {
       await mergePullRequest(pullRequest.id, pullRequest.source_head, token);
-      setActionMessage("取り込みました。");
+      toast.success("取り込みました。");
       reload();
     } catch (mergeError) {
-      setActionMessage(apiErrorMessage(mergeError, { 409: (conflictError) => conflictError.message, default: "取り込みに失敗しました。" }));
+      toast.error("取り込めませんでした。", { description: errorReason(mergeError) });
+      // 409 means the proposal or the recipe moved on; show what it is now.
       if (httpStatusOfError(mergeError) === 409) reload();
     } finally {
       setIsSubmitting(false);
@@ -66,13 +60,12 @@ export default function ProposalDetail() {
     if (!token || !pullRequest) return;
     if (!(await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る"))) return;
     setIsSubmitting(true);
-    setActionMessage("");
     try {
       await closePullRequest(pullRequest.id, token);
-      setActionMessage("見送りました。");
+      toast.success("見送りました。");
       reload();
     } catch (closeError) {
-      setActionMessage(apiErrorMessage(closeError, { 409: "この提案は既に対応済みです。", default: "見送りに失敗しました。" }));
+      toast.error("見送れませんでした。", { description: errorReason(closeError) });
     } finally {
       setIsSubmitting(false);
     }
@@ -86,7 +79,7 @@ export default function ProposalDetail() {
 
   if (loadError || !pullRequest) {
     return (
-      <LoadingOrErrorScreen errorMessage={apiErrorMessage(loadError, LOAD_PROPOSAL_ERRORS)} />
+      <LoadingOrErrorScreen errorMessage="提案を読み込めませんでした。" errorDetail={errorReason(loadError)} />
     );
   }
 
@@ -129,7 +122,6 @@ export default function ProposalDetail() {
           </View>
         ) : null}
 
-        {actionMessage ? <Text style={styles.actionMessage}>{actionMessage}</Text> : null}
 
         {pullRequest.permissions.merge || pullRequest.permissions.close ? (
           <View style={styles.buttonRow}>
@@ -195,11 +187,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "700",
     color: colors.roastedBean,
-  },
-  actionMessage: {
-    fontSize: 12,
-    color: colors.mutedForest,
-    textAlign: "center",
   },
   buttonRow: {
     flexDirection: "row",

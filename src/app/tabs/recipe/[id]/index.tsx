@@ -1,3 +1,4 @@
+import { toast } from "sonner-native";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,7 +21,7 @@ import {
   type Ingredient,
 } from "../../../../lib/api-recipe";
 import { PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
-import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
+import { errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
 import { RecipeMemberSection } from "../../../../components/recipe/RecipeMemberSection";
@@ -43,12 +44,6 @@ import { ProposeForm } from "../../../../components/proposal/ProposeForm";
 import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
-
-const LOAD_RECIPE_ERRORS: ErrorMessagesByHttpStatus = {
-  403: "このレシピは非公開です。",
-  404: "レシピが見つかりませんでした。",
-  default: "レシピの取得に失敗しました。",
-};
 
 function ingredientWeights(ingredient: Ingredient) {
   return { gramsPerMl: ingredient.grams_per_ml ?? null, gramsPerPiece: ingredient.grams_per_piece ?? null };
@@ -78,7 +73,6 @@ export default function RecipeDetailScreen() {
   const { data: recipe, error: loadError, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage);
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
-  const [actionMessage, setActionMessage] = useState("");
   const [isForking, setIsForking] = useState(false);
   const [isStarring, setIsStarring] = useState(false);
   const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
@@ -91,12 +85,11 @@ export default function RecipeDetailScreen() {
       return;
     }
     setIsForking(true);
-    setActionMessage("");
     try {
       const forkResponse = await forkRecipe(recipe.id, token);
       router.push({ pathname: "/tabs/post/write", params: { id: String(forkResponse.data.id) } });
-    } catch {
-      setActionMessage("アレンジを作れませんでした。");
+    } catch (error) {
+      toast.error("アレンジを作れませんでした。", { description: errorReason(error) });
     } finally {
       setIsForking(false);
     }
@@ -111,8 +104,8 @@ export default function RecipeDetailScreen() {
     try {
       const starResponse = await starOrUnstarRecipe(recipe.id, !recipe.starred, token);
       setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, ...starResponse.data });
-    } catch {
-      setActionMessage("いいねに失敗しました。");
+    } catch (error) {
+      toast.error("いいねできませんでした。", { description: errorReason(error) });
     } finally {
       setIsStarring(false);
     }
@@ -126,7 +119,7 @@ export default function RecipeDetailScreen() {
 
   if (loadError || !recipe) {
     return (
-      <LoadingOrErrorScreen errorMessage={apiErrorMessage(loadError, LOAD_RECIPE_ERRORS)} />
+      <LoadingOrErrorScreen errorMessage="レシピを読み込めませんでした。" errorDetail={errorReason(loadError)} />
     );
   }
 
@@ -208,7 +201,6 @@ export default function RecipeDetailScreen() {
         ) : (
           <Button label="アレンジして作る" icon="fork-right" onPress={createArrangement} isLoading={isForking} />
         )}
-        {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
         <ChoiceGroup appearance="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 
         {selectedTab === "recipe" ? (
@@ -437,10 +429,6 @@ const styles = StyleSheet.create({
     gap: 16,
     padding: 16,
     paddingBottom: 40,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
   },
   thumbnail: {
     width: "100%",

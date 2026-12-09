@@ -5,6 +5,7 @@ import { FormTextField } from "../../components/form/FormTextField";
 import { FormScope } from "../../components/form/FormScope";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
+import { errorReason } from "../../lib/api";
 import { fetchOwnPage, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
@@ -41,8 +42,8 @@ export default function Profile() {
       const updateResponse = await updateProfile({ avatar_url: avatarUrl }, token);
       replaceAccount(updateResponse.data);
       setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl });
-    } catch {
-      toast.error("アイコンを変更できませんでした。");
+    } catch (error) {
+      toast.error("アイコンを変更できませんでした。", { description: errorReason(error) });
     } finally {
       setIsAvatarBusy(false);
     }
@@ -60,8 +61,8 @@ export default function Profile() {
       replaceAccount(updateResponse.data);
       setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio: updateResponse.data.bio });
       setIsEditingBio(false);
-    } catch {
-      toast.error("自己紹介を保存できませんでした。");
+    } catch (error) {
+      toast.error("自己紹介を保存できませんでした。", { description: errorReason(error) });
     }
   });
 

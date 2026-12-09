@@ -7,15 +7,8 @@ import { FormTextField } from "../components/form/FormTextField";
 import { FormScope } from "../components/form/FormScope";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
-import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
+import { errorReason } from "../lib/api";
 import { signUpSchema } from "../lib/form-schemas";
-
-const SIGN_UP_ERRORS: ErrorMessagesByHttpStatus = {
-  409: "そのユーザー名またはメールアドレスは既に使われています。",
-  400: "メールアドレスの形式か、パスワードの長さが正しくありません。パスワードは8〜72文字です。",
-  429: "登録の試行回数が多すぎます。しばらく待ってから再度お試しください。",
-  default: "登録に失敗しました。時間をおいて再度お試しください。",
-};
 
 export default function SignUp() {
   const router = useRouter();
@@ -27,7 +20,7 @@ export default function SignUp() {
       await signUp(username, email, password);
       router.replace("/tabs");
     } catch (error) {
-      toast.error(apiErrorMessage(error, SIGN_UP_ERRORS));
+      toast.error("登録できませんでした。", { description: errorReason(error) });
     }
   });
 

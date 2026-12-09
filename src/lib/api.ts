@@ -25,17 +25,11 @@ export function httpStatusOfError(error: unknown): number | null {
     return error instanceof ApiError ? error.status : null;
 }
 
-// A message per HTTP status, plus the one for everything else (network errors included).
-// A function gets the error, for messages that quote what the server said.
-export type ErrorMessagesByHttpStatus = {
-    [status: number]: string | ((error: ApiError) => string);
-    default: string;
-};
-
-export function apiErrorMessage(error: unknown, messagesByHttpStatus: ErrorMessagesByHttpStatus): string {
-    const messageForStatus = error instanceof ApiError ? messagesByHttpStatus[error.status] : undefined;
-    if (messageForStatus === undefined) return messagesByHttpStatus.default;
-    return typeof messageForStatus === "function" ? messageForStatus(error as ApiError) : messageForStatus;
+// Why a request failed, as the server wrote it for people (or that it could not be reached).
+// Screens write their own message for what failed and show this under it:
+//   toast.error("アイコンを変更できませんでした。", { description: errorReason(error) })
+export function errorReason(error: unknown): string | undefined {
+    return error instanceof ApiError ? error.message : undefined;
 }
 
 export function bearerAuthHeaders(token?: string | null): Record<string, string> {

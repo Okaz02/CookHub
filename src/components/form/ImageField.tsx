@@ -1,5 +1,7 @@
+import { toast } from "sonner-native";
+import { errorReason } from "../../lib/api";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
@@ -19,7 +21,6 @@ type Props = {
 
 export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = [4, 3], width = 120, style }: Props) {
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadErrorMessage, setUploadErrorMessage] = useState("");
 
   async function pickAndUploadImage() {
     const pickerResult = await ImagePicker.launchImageLibraryAsync({
@@ -31,11 +32,10 @@ export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = 
     if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
 
     setIsUploading(true);
-    setUploadErrorMessage("");
     try {
       onChangeImageUrl(await uploadImage(pickerResult.assets[0].uri, token));
     } catch (uploadError) {
-      setUploadErrorMessage(uploadError instanceof Error ? uploadError.message : "画像のアップロードに失敗しました。");
+      toast.error("画像をアップロードできませんでした。", { description: errorReason(uploadError) });
     } finally {
       setIsUploading(false);
     }
@@ -56,7 +56,6 @@ export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = 
           <MaterialIcons name="close" size={16} color={colors.linenCream} />
         </Pressable>
       ) : null}
-      {uploadErrorMessage ? <Text style={styles.error}>{uploadErrorMessage}</Text> : null}
     </View>
   );
 }
@@ -83,10 +82,5 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
     justifyContent: "center",
-  },
-  error: {
-    marginTop: 4,
-    fontSize: 12,
-    color: colors.error,
   },
 });

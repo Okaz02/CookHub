@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { colors } from "../../theme";
+import { ErrorNotice } from "./ErrorNotice";
 
 type Props = {
   // Shown instead of the spinner once loading has failed.
   errorMessage?: string;
+  // Why it failed, as the server put it (errorReason).
+  errorDetail?: string;
   // Shown under the error message, such as a retry button.
   errorAction?: ReactNode;
   // Things the screen needs even while it waits, such as its Stack.Screen header.
@@ -12,11 +15,11 @@ type Props = {
 };
 
 // The whole screen while its page is loading, or when it could not be loaded.
-export function LoadingOrErrorScreen({ errorMessage, errorAction, children }: Props) {
+export function LoadingOrErrorScreen({ errorMessage, errorDetail, errorAction, children }: Props) {
   return (
     <View style={styles.screen}>
       {children}
-      {errorMessage ? <Text style={styles.errorMessage}>{errorMessage}</Text> : <ActivityIndicator color={colors.roastedBean} />}
+      {errorMessage ? <ErrorNotice message={errorMessage} detail={errorDetail} /> : <ActivityIndicator color={colors.roastedBean} />}
       {errorMessage ? errorAction : null}
     </View>
   );
@@ -30,9 +33,5 @@ const styles = StyleSheet.create({
     gap: 16,
     padding: 24,
     backgroundColor: colors.surface,
-  },
-  errorMessage: {
-    color: colors.error,
-    textAlign: "center",
   },
 });

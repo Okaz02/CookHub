@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { toast } from "sonner-native";
+import { errorReason } from "../../../lib/api";
+import { useMemo } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
@@ -23,12 +25,10 @@ export default function PostList() {
   const { token } = useAuth();
   const fetchShownRecipeGroups = useMemo(() => (token ? () => fetchMyRecipeGroups(token).then((apiResponse) => apiResponse.data) : null), [token]);
   const { data: myRecipeGroups, isLoading, setData: setMyRecipeGroups } = useFocusedRequest(fetchShownRecipeGroups);
-  const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
 
   async function confirmAndDeleteRecipe(recipe: Recipe) {
     if (!token) return;
     if (!(await confirmAction(`「${recipe.title}」を削除しますか？`, "この操作は取り消せません。", "削除する"))) return;
-    setDeleteErrorMessage("");
     try {
       await deleteRecipe(recipe.id, token);
       const withoutDeleted = (recipes: Recipe[]) => recipes.filter((ownRecipe) => ownRecipe.id !== recipe.id);
@@ -36,8 +36,8 @@ export default function PostList() {
         (previousGroups) =>
           previousGroups && { ...previousGroups, public_recipes: withoutDeleted(previousGroups.public_recipes), private_recipes: withoutDeleted(previousGroups.private_recipes) }
       );
-    } catch {
-      setDeleteErrorMessage("削除に失敗しました。");
+    } catch (error) {
+      toast.error("レシピを削除できませんでした。", { description: errorReason(error) });
     }
   }
   // Empty sections are left out.
@@ -50,7 +50,6 @@ export default function PostList() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Button label="新しいレシピを書く" icon="add" size="large" onPress={() => router.push("/tabs/post/write")} />
 
-        {deleteErrorMessage ? <Text style={styles.error}>{deleteErrorMessage}</Text> : null}
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
         {recipeGroups.map((group) => (
@@ -111,9 +110,5 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     gap: 8,
-  },
-  error: {
-    color: colors.error,
-    textAlign: "center",
   },
 });

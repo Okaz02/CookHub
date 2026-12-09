@@ -1,3 +1,5 @@
+import { toast } from "sonner-native";
+import { errorReason } from "../../../../../lib/api";
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -22,7 +24,6 @@ export default function CommitDetailScreen() {
     [recipeId, commitId, token]
   );
   const { data: commit, error: loadError, isLoading } = useFocusedRequest(fetchCommit);
-  const [restoreMessage, setRestoreMessage] = useState("");
   const [isRestoring, setIsRestoring] = useState(false);
 
   async function confirmAndRestoreCommit() {
@@ -35,12 +36,11 @@ export default function CommitDetailScreen() {
     );
     if (!isConfirmed) return;
     setIsRestoring(true);
-    setRestoreMessage("");
     try {
       await restoreRecipe(recipeId, commit.sha, token);
       router.replace(`/tabs/recipe/${recipeId}`);
-    } catch {
-      setRestoreMessage("元に戻せませんでした。");
+    } catch (error) {
+      toast.error("元に戻せませんでした。", { description: errorReason(error) });
     } finally {
       setIsRestoring(false);
     }
@@ -54,7 +54,7 @@ export default function CommitDetailScreen() {
 
   if (loadError || !commit) {
     return (
-      <LoadingOrErrorScreen errorMessage={loadError ? "変更内容の取得に失敗しました。" : "更新内容が見つかりませんでした。"} />
+      <LoadingOrErrorScreen errorMessage="変更内容を読み込めませんでした。" errorDetail={errorReason(loadError)} />
     );
   }
 
@@ -78,7 +78,6 @@ export default function CommitDetailScreen() {
 
         {commit.snapshot && commit.permissions.push ? (
           <View style={styles.section}>
-            {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
             <Button label="この時点の作り方に戻す" size="large" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
           </View>
         ) : null}
@@ -91,10 +90,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
   },
   content: {
     padding: 16,

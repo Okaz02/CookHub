@@ -1,3 +1,5 @@
+import { errorReason } from "../../../../../lib/api";
+import { ErrorNotice } from "../../../../../components/ui/ErrorNotice";
 import { useCallback } from "react";
 import { Text, View, FlatList, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -19,7 +21,6 @@ export default function RecipeCommits() {
   const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
   const { data: loadedCommits, error: loadError, isLoading } = useFocusedRequest(fetchCommitList);
   const commits = loadedCommits ?? [];
-  const errorMessage = loadError ? "変更履歴の取得に失敗しました。" : "";
 
   if (isLoading) {
     return (
@@ -30,7 +31,7 @@ export default function RecipeCommits() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "変更履歴" }} />
-      {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
+      {loadError ? <ErrorNotice message="変更履歴を読み込めませんでした。" detail={errorReason(loadError)} /> : null}
       <FlatList
         contentContainerStyle={styles.list}
         data={commits}
@@ -68,11 +69,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
-    padding: 12,
   },
   list: {
     padding: 20,

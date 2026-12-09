@@ -7,14 +7,8 @@ import { FormTextField } from "../components/form/FormTextField";
 import { FormScope } from "../components/form/FormScope";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
-import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../lib/api";
+import { errorReason } from "../lib/api";
 import { loginSchema } from "../lib/form-schemas";
-
-const LOGIN_ERRORS: ErrorMessagesByHttpStatus = {
-  401: "ユーザー名またはパスワードが違います。",
-  429: "ログインの試行回数が多すぎます。しばらく待ってから再度お試しください。",
-  default: "ログインに失敗しました。時間をおいて再度お試しください。",
-};
 
 export default function Login() {
   const router = useRouter();
@@ -26,7 +20,7 @@ export default function Login() {
       await signIn(username, password);
       router.replace("/tabs");
     } catch (error) {
-      toast.error(apiErrorMessage(error, LOGIN_ERRORS));
+      toast.error("ログインできませんでした。", { description: errorReason(error) });
     }
   });
 

@@ -5,6 +5,7 @@ import { FormScope } from "../form/FormScope";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
+import { errorReason } from "../../lib/api";
 import { postPullRequestComment, type ProposalThreadEntry } from "../../lib/api-pull-request";
 import { proposalCommentSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
@@ -31,8 +32,8 @@ export function ProposalThread({ pullRequestId, entries, token, canComment, onCo
       await postPullRequestComment(pullRequestId, body.trim(), token);
       commentForm.reset();
       onCommentPosted();
-    } catch {
-      toast.error("送れませんでした。");
+    } catch (error) {
+      toast.error("コメントを送れませんでした。", { description: errorReason(error) });
     }
   });
 

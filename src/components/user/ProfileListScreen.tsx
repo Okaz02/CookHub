@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../theme";
-import { apiErrorMessage } from "../../lib/api";
+import { errorReason } from "../../lib/api";
+import { ErrorNotice } from "../ui/ErrorNotice";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 
 type Props<T> = {
@@ -18,7 +19,7 @@ export function ProfileListScreen<T>({ title, fetchList, children }: Props<T>) {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title }} />
       {isLoading && !loadedList ? <ActivityIndicator color={colors.roastedBean} /> : null}
-      {loadError ? <Text style={styles.error}>{apiErrorMessage(loadError, { default: "読み込みに失敗しました。" })}</Text> : null}
+      {loadError ? <ErrorNotice message="読み込めませんでした。" detail={errorReason(loadError)} /> : null}
       {loadedList ? <View>{children(loadedList)}</View> : null}
     </ScrollView>
   );
@@ -32,9 +33,5 @@ const styles = StyleSheet.create({
   content: {
     gap: 16,
     padding: 20,
-  },
-  error: {
-    color: colors.error,
-    textAlign: "center",
   },
 });

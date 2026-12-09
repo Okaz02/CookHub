@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
-import { apiErrorMessage } from "../../../../lib/api";
+import { errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
 import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
@@ -53,7 +53,7 @@ export default function UserPage() {
 
   if (loadError || !userPage) {
     return (
-      <LoadingOrErrorScreen errorMessage={apiErrorMessage(loadError, { 404: "ユーザーが見つかりません。", default: "読み込みに失敗しました。" })} />
+      <LoadingOrErrorScreen errorMessage="ユーザーを読み込めませんでした。" errorDetail={errorReason(loadError)} />
     );
   }
 

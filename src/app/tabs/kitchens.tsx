@@ -6,7 +6,7 @@ import { FormScope } from "../../components/form/FormScope";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
 import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
-import { ApiError } from "../../lib/api";
+import { errorReason } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { kitchenSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
@@ -49,7 +49,7 @@ export default function Kitchens() {
       });
       setEditingKitchenId(null);
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : "保存に失敗しました。");
+      toast.error("キッチンを保存できませんでした。", { description: errorReason(error) });
     }
   }
 
@@ -60,8 +60,8 @@ export default function Kitchens() {
       await deleteKitchen(editingKitchenId, token);
       setLoadedKitchens((previousKitchens) => (previousKitchens ?? []).filter((existingKitchen) => existingKitchen.id !== editingKitchenId));
       setEditingKitchenId(null);
-    } catch {
-      toast.error("削除に失敗しました。");
+    } catch (error) {
+      toast.error("キッチンを削除できませんでした。", { description: errorReason(error) });
     }
   }
 

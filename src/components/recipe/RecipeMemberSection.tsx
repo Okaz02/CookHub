@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { colors, textStyles } from "../../theme";
-import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../lib/api";
+import { toast } from "sonner-native";
+import { errorReason } from "../../lib/api";
+import { ErrorNotice } from "../ui/ErrorNotice";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { IconLabel } from "../ui/IconLabel";
@@ -27,13 +29,6 @@ type Props = {
   onLeft: () => void;
 };
 
-const ADD_MEMBER_ERRORS: ErrorMessagesByHttpStatus = {
-  400: "オーナー自身は追加できません。",
-  404: "そのユーザー名のアカウントが見つかりません。",
-  409: "その人は既にメンバーです。",
-  default: "追加に失敗しました。",
-};
-
 export function RecipeMemberSection({ recipeId, token, visibility, currentUserId, isOwner, onLeft }: Props) {
   const fetchMembers = useCallback(
     () => fetchCollaborators(recipeId, token).then((apiResponse) => apiResponse.data),
@@ -41,19 +36,17 @@ export function RecipeMemberSection({ recipeId, token, visibility, currentUserId
   );
   const { data: memberList, error: loadError, isLoading, setData: setMemberList } = useFocusedRequest(fetchMembers);
   const [isBusy, setIsBusy] = useState(false);
-  const [actionErrorMessage, setActionErrorMessage] = useState("");
 
   function updateCollaborators(nextCollaboratorsFrom: (previousCollaborators: Collaborator[]) => Collaborator[]) {
     setMemberList((previousMemberList) => previousMemberList && { ...previousMemberList, collaborators: nextCollaboratorsFrom(previousMemberList.collaborators) });
   }
 
-  async function runMemberAction(memberAction: () => Promise<void>, failureMessage: (error: unknown) => string) {
+  async function runMemberAction(memberAction: () => Promise<void>, failureMessage: string) {
     setIsBusy(true);
-    setActionErrorMessage("");
     try {
       await memberAction();
     } catch (actionError) {
-      setActionErrorMessage(failureMessage(actionError));
+      toast.error(failureMessage, { description: errorReason(actionError) });
     } finally {
       setIsBusy(false);
     }
@@ -63,14 +56,14 @@ export function RecipeMemberSection({ recipeId, token, visibility, currentUserId
     runMemberAction(async () => {
       const addResponse = await addCollaborator(recipeId, user.username, role, token);
       updateCollaborators((previousCollaborators) => [...previousCollaborators, addResponse.data]);
-    }, (error) => apiErrorMessage(error, ADD_MEMBER_ERRORS));
+    }, "メンバーを追加できませんでした。");
   }
 
   function changeMemberRole(member: Member, role: CollaboratorRole) {
     runMemberAction(async () => {
       await setCollaboratorRole(recipeId, member.user_id, role, token);
       updateCollaborators((previousCollaborators) => previousCollaborators.map((collaborator) => (collaborator.user_id === member.user_id ? { ...collaborator, role } : collaborator)));
-    }, () => "変更できませんでした。");
+    }, "役割を変更できませんでした。");
   }
 
   async function confirmAndRemoveMember(member: Member) {
@@ -89,7 +82,7 @@ export function RecipeMemberSection({ recipeId, token, visibility, currentUserId
         return;
       }
       updateCollaborators((previousCollaborators) => previousCollaborators.filter((collaborator) => collaborator.user_id !== member.user_id));
-    }, () => (isLeaving ? "抜けられませんでした。" : "外せませんでした。"));
+    }, isLeaving ? "このレシピから抜けられませんでした。" : `${member.username}さんを外せませんでした。`);
   }
 
   return (
@@ -112,8 +105,7 @@ export function RecipeMemberSection({ recipeId, token, visibility, currentUserId
         />
       ) : null}
 
-      {loadError ? <Text style={styles.errorText}>メンバーの取得に失敗しました。</Text> : null}
-      {actionErrorMessage ? <Text style={styles.errorText}>{actionErrorMessage}</Text> : null}
+      {loadError ? <ErrorNotice message="メンバーを読み込めませんでした。" detail={errorReason(loadError)} /> : null}
     </View>
   );
 }
@@ -123,8 +115,4 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sectionTitle: textStyles.panelTitle,
-  errorText: {
-    fontSize: 12,
-    color: colors.error,
-  },
 });
