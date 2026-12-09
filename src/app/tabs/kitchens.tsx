@@ -11,7 +11,7 @@ import { confirmAction } from "../../lib/confirm";
 import { kitchenSchema } from "../../lib/form-schemas";
 import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { AddKitchenCard, KitchenCard } from "../../components/user/KitchenCard";
+import { KitchenCard } from "../../components/user/KitchenCard";
 import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
@@ -78,7 +78,7 @@ export default function Kitchens() {
         {kitchens.map((kitchen) => (
           <KitchenCard key={kitchen.id} kitchen={kitchen} isSelected={editingKitchenId === kitchen.id} onPress={() => startEdit(kitchen)} />
         ))}
-        <AddKitchenCard onPress={() => startEdit(null)} />
+        <Button label="マイキッチンを登録" icon="add" variant="dashed" onPress={() => startEdit(null)} />
       </View>
 
       {editingKitchenId !== null ? (

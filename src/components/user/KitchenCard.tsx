@@ -34,15 +34,6 @@ export function KitchenCard({ kitchen, isSelected = false, onPress }: Props) {
   );
 }
 
-export function AddKitchenCard({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable style={[styles.card, styles.add]} onPress={onPress}>
-      <MaterialIcons name="add" size={20} color={colors.roastedBean} />
-      <Text style={styles.addText}>マイキッチンを登録</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   card: {
     gap: 10,
@@ -64,20 +55,5 @@ const styles = StyleSheet.create({
     ...textStyles.itemTitle,
     flex: 1,
     minWidth: 0,
-  },
-  add: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.outlineVariant,
-    backgroundColor: "transparent",
-  },
-  addText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.roastedBean,
   },
 });
