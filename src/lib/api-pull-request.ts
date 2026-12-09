@@ -38,10 +38,16 @@ export type PullRequestDetail = PullRequest & {
     changes: RecipeChanges | null;
     nutrition: { before: Nutrition; after: Nutrition; delta: { salt: number; sugar: number } } | null;
     source_head: string | null;
+    thread: ProposalThreadEntry[];
     permissions: { merge: boolean; close: boolean; comment: boolean };
 };
 
 export type PullRequestComment = { id: number; body: string; created_at: string; author: Owner };
+
+// Comments and the proposer's later edits, oldest first.
+export type ProposalThreadEntry =
+    | { kind: "comment"; occurred_at: string; comment: PullRequestComment }
+    | { kind: "update"; occurred_at: string; commit: Commit };
 
 type ApiOkResponseWithCommit<T> = { ok: boolean; commit?: string | null; data: T };
 
@@ -78,13 +84,6 @@ export function closePullRequest(pullRequestId: number, token: string) {
 }
 
 // Comments, and the proposer's edits to the arrangement since the proposal was sent.
-export function fetchPullRequestComments(pullRequestId: number, token?: string | null) {
-    return sendApiRequest<ApiOkResponseWithCommit<{ comments: PullRequestComment[]; updates: Commit[] }>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
-        method: "GET",
-        headers: bearerAuthHeaders(token),
-    });
-}
-
 export function postPullRequestComment(pullRequestId: number, commentBody: string, token: string) {
     return sendApiRequest<ApiOkResponseWithCommit<PullRequestComment>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
         method: "POST",

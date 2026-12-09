@@ -143,7 +143,13 @@ export default function ProposalDetail() {
         ) : null}
 
         <View style={styles.section}>
-          <ProposalThread pullRequestId={pullRequest.id} token={token} canComment={pullRequest.permissions.comment} />
+          <ProposalThread
+            pullRequestId={pullRequest.id}
+            entries={pullRequest.thread}
+            token={token}
+            canComment={pullRequest.permissions.comment}
+            onCommentPosted={reload}
+          />
         </View>
       </ScrollView>
     </View>

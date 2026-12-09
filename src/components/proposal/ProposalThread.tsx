@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { toast } from "sonner-native";
 import { FormTextField } from "../form/FormTextField";
@@ -6,48 +5,32 @@ import { FormScope } from "../form/FormScope";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
-import { postPullRequestComment, fetchPullRequestComments, type PullRequestComment } from "../../lib/api-pull-request";
-import type { Commit } from "../../lib/api-recipe";
+import { postPullRequestComment, type ProposalThreadEntry } from "../../lib/api-pull-request";
 import { proposalCommentSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
 
-type ThreadEntry = { kind: "comment"; occurredAt: string; comment: PullRequestComment } | { kind: "update"; occurredAt: string; commit: Commit };
-
-// Comments and the proposer's later edits in time order, so "change this part" and the change read together.
-function buildThreadTimeline(comments: PullRequestComment[], updates: Commit[]): ThreadEntry[] {
-  return [
-    ...comments.map((comment): ThreadEntry => ({ kind: "comment", occurredAt: comment.created_at, comment })),
-    ...updates.map((commit): ThreadEntry => ({ kind: "update", occurredAt: commit.date, commit })),
-  ].sort((entryA, entryB) => new Date(entryA.occurredAt).getTime() - new Date(entryB.occurredAt).getTime());
-}
-
 type Props = {
   pullRequestId: number;
+  // Comments and the proposer's later edits, oldest first, as the proposal detail returns them.
+  entries: ProposalThreadEntry[];
   token: string | null;
   canComment: boolean;
+  onCommentPosted: () => void;
 };
 
-export function ProposalThread({ pullRequestId, token, canComment }: Props) {
-  const [entries, setEntries] = useState<ThreadEntry[]>([]);
+export function ProposalThread({ pullRequestId, entries, token, canComment, onCommentPosted }: Props) {
   const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
 
-  const loadThread = useCallback(() => {
-    fetchPullRequestComments(pullRequestId, token)
-      .then((apiResponse) => setEntries(buildThreadTimeline(apiResponse.data.comments, apiResponse.data.updates)))
-      .catch(() => toast.error("やり取りを読み込めませんでした。"));
-  }, [pullRequestId, token]);
-
-  useEffect(loadThread, [loadThread]);
 
   const sendComment = commentForm.submitWith(async ({ body }) => {
     if (!token) return;
     try {
       await postPullRequestComment(pullRequestId, body.trim(), token);
       commentForm.reset();
-      loadThread();
+      onCommentPosted();
     } catch {
       toast.error("送れませんでした。");
     }
@@ -61,7 +44,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
             <View style={styles.header}>
               <Avatar user={entry.comment.author} size={22} />
               <Text style={styles.author}>{entry.comment.author.username}</Text>
-              <Text style={styles.meta}>{formatRelativeTime(entry.occurredAt)}</Text>
+              <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
             </View>
             <Text style={styles.body}>{entry.comment.body}</Text>
           </View>
@@ -71,7 +54,7 @@ export function ProposalThread({ pullRequestId, token, canComment }: Props) {
             <Text style={styles.updateText}>
               {entry.commit.author.username ?? "提案者"}さんがアレンジを更新: {entry.commit.message}
             </Text>
-            <Text style={styles.meta}>{formatRelativeTime(entry.occurredAt)}</Text>
+            <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
           </View>
         )
       )}
