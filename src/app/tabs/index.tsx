@@ -5,10 +5,7 @@ import {
   feedActionLabel,
   userWrittenFeedMessage,
   formatRelativeTime,
-  fetchActiveRecipes,
-  fetchFeedEvents,
-  fetchPopularRecipes,
-  type FeedEvent,
+  fetchHomeSections,
 } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
@@ -23,16 +20,8 @@ export default function Home() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const fetchHomeSections = useCallback(
-    () =>
-      Promise.all([
-        token ? fetchFeedEvents(token).then((apiResponse) => apiResponse.data) : Promise.resolve<FeedEvent[]>([]),
-        fetchActiveRecipes(token).then((apiResponse) => apiResponse.data),
-        fetchPopularRecipes(token).then((apiResponse) => apiResponse.data),
-      ]).then(([feedEvents, activeRecipes, popularRecipes]) => ({ feedEvents, activeRecipes, popularRecipes })),
-    [token]
-  );
-  const { data: homeSections, isLoading } = useFocusedRequest(fetchHomeSections);
+  const fetchShownHomeSections = useCallback(() => fetchHomeSections(token).then((apiResponse) => apiResponse.data), [token]);
+  const { data: homeSections, isLoading } = useFocusedRequest(fetchShownHomeSections);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -44,7 +33,7 @@ export default function Home() {
         <>
           <View style={styles.section}>
             <Text style={textStyles.heading}>フォロー中の動き</Text>
-            {homeSections.feedEvents.map((event) => {
+            {homeSections.feed_events.map((event) => {
               const userMessage = userWrittenFeedMessage(event.message);
               return (
                 <Pressable key={event.id} style={styles.event} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}>
@@ -67,16 +56,16 @@ export default function Home() {
                 </Pressable>
               );
             })}
-            {homeSections.feedEvents.length === 0 ? (
+            {homeSections.feed_events.length === 0 ? (
               <EmptyState icon="group" title="まだ動きはありません" body="気になる作者をフォローすると、ここに更新が届きます" />
             ) : null}
           </View>
 
           <Section title="いま改良が進んでいるレシピ">
-            <RecipeList recipes={homeSections.activeRecipes} isHorizontal emptyMessage="まだ改良中のレシピがありません" />
+            <RecipeList recipes={homeSections.active_recipes} isHorizontal emptyMessage="まだ改良中のレシピがありません" />
           </Section>
           <Section title="人気のレシピ">
-            <RecipeList recipes={homeSections.popularRecipes} isHorizontal emptyMessage="まだ公開されたレシピがありません" />
+            <RecipeList recipes={homeSections.popular_recipes} isHorizontal emptyMessage="まだ公開されたレシピがありません" />
           </Section>
         </>
       ) : null}

@@ -175,7 +175,6 @@ function sendApiMutation<T>(method: string, path: string, token: string, request
     });
 }
 
-export const fetchPopularRecipes = (token?: string | null) => fetchApiData<Recipe[]>("/api/recipes/popular", token);
 
 export function searchRecipes({ searchText, tools, servings }: SearchFilters, token?: string | null) {
     const searchParams = new URLSearchParams();
@@ -192,7 +191,6 @@ export const fetchSetupTagSuggestions = (searchText: string) =>
 export const fetchIngredientSuggestions = (searchText: string) =>
     fetchApiData<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q: searchText }).toString()}`);
 
-export const fetchActiveRecipes = (token?: string | null) => fetchApiData<Recipe[]>("/api/recipes/active", token);
 
 export type FeedEvent = {
     id: number;
@@ -204,7 +202,10 @@ export type FeedEvent = {
     recipe: { id: RecipeId; title: string; thumbnail: string | null };
 };
 
-export const fetchFeedEvents = (token: string) => fetchApiData<FeedEvent[]>("/api/recipes/feed", token);
+export type HomeSections = { feed_events: FeedEvent[]; active_recipes: Recipe[]; popular_recipes: Recipe[] };
+
+// Signed-out viewers get an empty feed.
+export const fetchHomeSections = (token?: string | null) => fetchApiData<HomeSections>("/api/recipes/home", token);
 
 export const fetchMyRecipes = (token: string) => fetchApiData<Recipe[]>("/api/recipes/mine", token);
 
