@@ -207,9 +207,10 @@ export type HomeSections = { feed_events: FeedEvent[]; active_recipes: Recipe[];
 // Signed-out viewers get an empty feed.
 export const fetchHomeSections = (token?: string | null) => fetchApiData<HomeSections>("/api/recipes/home", token);
 
-export const fetchMyRecipes = (token: string) => fetchApiData<Recipe[]>("/api/recipes/mine", token);
+// Your recipes grouped the way the post tab shows them.
+export type MyRecipeGroups = { public_recipes: Recipe[]; private_recipes: Recipe[]; shared_recipes: Recipe[] };
+export const fetchMyRecipeGroups = (token: string) => fetchApiData<MyRecipeGroups>("/api/recipes/mine", token);
 
-export const fetchSharedRecipes = (token: string) => fetchApiData<Recipe[]>("/api/recipes/shared", token);
 
 export const fetchRecipeDetail = (recipeId: RecipeId, token?: string | null) => fetchApiData<RecipeDetail>(`/api/recipes/${recipeId}`, token);
 export const fetchRecipePage = (recipeId: RecipeId, token?: string | null) => fetchApiData<RecipePage>(`/api/recipes/${recipeId}`, token);

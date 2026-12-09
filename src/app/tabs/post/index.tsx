@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import { useRouter } from "expo-router";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { deleteRecipe, formatRelativeTime, fetchMyRecipes, fetchSharedRecipes, groupMyRecipes, type Recipe } from "../../../lib/api-recipe";
+import { deleteRecipe, formatRelativeTime, fetchMyRecipeGroups, type MyRecipeGroups, type Recipe } from "../../../lib/api-recipe";
 import { confirmAction } from "../../../lib/confirm";
 import { RecipeList } from "../../../components/recipe/RecipeList";
 import { Section } from "../../../components/ui/Section";
@@ -12,23 +12,17 @@ import { IconButton } from "../../../components/ui/IconButton";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 
+const MY_RECIPE_SECTIONS: { key: keyof MyRecipeGroups; title: string; isShared: boolean }[] = [
+  { key: "public_recipes", title: "公開中", isShared: false },
+  { key: "private_recipes", title: "非公開", isShared: false },
+  { key: "shared_recipes", title: "共同編集中", isShared: true },
+];
+
 export default function PostList() {
   const router = useRouter();
   const { token } = useAuth();
-  const fetchMyAndSharedRecipes = useMemo(
-    () =>
-      token
-        ? () =>
-            Promise.all([
-              fetchMyRecipes(token).then((apiResponse) => apiResponse.data),
-              fetchSharedRecipes(token)
-                .then((apiResponse) => apiResponse.data)
-                .catch((): Recipe[] => []),
-            ]).then(([ownRecipes, sharedRecipes]) => ({ ownRecipes, sharedRecipes }))
-        : null,
-    [token]
-  );
-  const { data: myRecipeLists, isLoading, setData: setMyRecipeLists } = useFocusedRequest(fetchMyAndSharedRecipes);
+  const fetchShownRecipeGroups = useMemo(() => (token ? () => fetchMyRecipeGroups(token).then((apiResponse) => apiResponse.data) : null), [token]);
+  const { data: myRecipeGroups, isLoading, setData: setMyRecipeGroups } = useFocusedRequest(fetchShownRecipeGroups);
   const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
 
   async function confirmAndDeleteRecipe(recipe: Recipe) {
@@ -37,12 +31,19 @@ export default function PostList() {
     setDeleteErrorMessage("");
     try {
       await deleteRecipe(recipe.id, token);
-      setMyRecipeLists((previousLists) => previousLists && { ...previousLists, ownRecipes: previousLists.ownRecipes.filter((ownRecipe) => ownRecipe.id !== recipe.id) });
+      const withoutDeleted = (recipes: Recipe[]) => recipes.filter((ownRecipe) => ownRecipe.id !== recipe.id);
+      setMyRecipeGroups(
+        (previousGroups) =>
+          previousGroups && { ...previousGroups, public_recipes: withoutDeleted(previousGroups.public_recipes), private_recipes: withoutDeleted(previousGroups.private_recipes) }
+      );
     } catch {
       setDeleteErrorMessage("削除に失敗しました。");
     }
   }
-  const recipeGroups = groupMyRecipes(myRecipeLists?.ownRecipes ?? [], myRecipeLists?.sharedRecipes ?? []);
+  // Empty sections are left out.
+  const recipeGroups = myRecipeGroups
+    ? MY_RECIPE_SECTIONS.map((section) => ({ ...section, recipes: myRecipeGroups[section.key] })).filter((group) => group.recipes.length > 0)
+    : [];
 
   return (
     <View style={styles.screen}>
@@ -87,7 +88,7 @@ export default function PostList() {
           </Section>
         ))}
 
-        {myRecipeLists && recipeGroups.length === 0 ? (
+        {myRecipeGroups && recipeGroups.length === 0 ? (
           <EmptyState icon="edit-note" title="まだレシピがありません" body="最初のレシピを書いてみましょう" />
         ) : null}
       </ScrollView>
