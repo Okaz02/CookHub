@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
 import { countActiveSetupFilters, type SearchFilters } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
-import { FilterGroup } from "./FilterGroup";
+import { SettingRow } from "../ui/SettingRow";
 import { ServingsStepper } from "../form/ServingsStepper";
 import { TagInput } from "../form/TagInput";
 
@@ -24,15 +24,16 @@ export function SearchFilterPanel({ filters, onChangeFilters, onClear, kitchenNa
         ) : null}
       </View>
 
-      <FilterGroup
+      <SettingRow
         title="人数"
         hint="その人数のレシピだけ"
-        trailing={<ServingsStepper servings={filters.servings} onChangeServings={(servings) => onChangeFilters({ servings })} isClearable />}
+        hasTopDivider
+        control={<ServingsStepper servings={filters.servings} onChangeServings={(servings) => onChangeFilters({ servings })} isClearable />}
       />
 
-      <FilterGroup title="器具" hint="選んだ器具だけで作れるレシピ">
+      <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
         <TagInput selectedTags={filters.tools} onChangeTags={(tools) => onChangeFilters({ tools })} placeholder="持っている器具を入力" />
-      </FilterGroup>
+      </SettingRow>
     </View>
   );
 }

@@ -1,9 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { StyleSheet, Switch, View } from "react-native";
 import type { Owner, Visibility } from "../../lib/api-recipe";
 import { MemberAccess, type Member } from "../recipe/MemberAccess";
+import { SettingRow } from "../ui/SettingRow";
 import { formStyles } from "./formStyles";
 
 type Props = {
@@ -20,14 +19,12 @@ export function VisibilityPanel({ owner, visibility, onChangeVisibility, members
   const isPublic = visibility === "public";
   return (
     <View style={[formStyles.panel, styles.panel]}>
-      <View style={styles.row}>
-        <MaterialIcons name={isPublic ? "public" : "lock"} size={20} color={colors.mutedForest} />
-        <View style={styles.text}>
-          <Text style={formStyles.label}>{isPublic ? "公開" : "非公開"}</Text>
-          <Text style={formStyles.hint}>{isPublic ? "だれでも見られます。" : "自分と、ここにいる人だけが見られます。"}</Text>
-        </View>
-        <Switch value={isPublic} onValueChange={(shouldBePublic) => onChangeVisibility(shouldBePublic ? "public" : "private")} />
-      </View>
+      <SettingRow
+        icon={isPublic ? "public" : "lock"}
+        title={isPublic ? "公開" : "非公開"}
+        hint={isPublic ? "だれでも見られます。" : "自分と、ここにいる人だけが見られます。"}
+        control={<Switch value={isPublic} onValueChange={(shouldBePublic) => onChangeVisibility(shouldBePublic ? "public" : "private")} />}
+      />
       <MemberAccess
         owner={owner}
         members={members}
@@ -47,14 +44,5 @@ export function VisibilityPanel({ owner, visibility, onChangeVisibility, members
 const styles = StyleSheet.create({
   panel: {
     gap: 12,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  text: {
-    flex: 1,
-    gap: 2,
   },
 });

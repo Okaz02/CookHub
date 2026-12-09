@@ -6,11 +6,6 @@ export const formStyles = StyleSheet.create({
   field: {
     gap: 8,
   },
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
   hint: {
     fontSize: 12,
     color: colors.onSurfaceVariant,
