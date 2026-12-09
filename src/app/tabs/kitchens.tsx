@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Controller } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormTextField } from "../../components/form/FormTextField";
@@ -13,9 +12,9 @@ import { kitchenSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { KitchenCard } from "../../components/user/KitchenCard";
-import { TagInput } from "../../components/form/TagInput";
+import { FormTagInput } from "../../components/form/FormTagInput";
 import { Button } from "../../components/ui/Button";
-import { ServingsStepper } from "../../components/form/ServingsStepper";
+import { FormServingsStepper } from "../../components/form/FormServingsStepper";
 import { colors, textStyles } from "../../theme";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
@@ -88,18 +87,10 @@ export default function Kitchens() {
             <FormTextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
             <Text style={styles.label}>ふだん作る人数</Text>
-            <Controller
-              name="servings"
-              render={({ field: { value: servings, onChange: changeServings } }) => <ServingsStepper servings={servings} onChangeServings={changeServings} />}
-            />
+            <FormServingsStepper name="servings" />
 
             <Text style={styles.label}>持っている器具</Text>
-            <Controller
-              name="tools"
-              render={({ field: { value: tools, onChange: changeTools } }) => (
-                <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
-              )}
-            />
+            <FormTagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
 
             <View style={styles.buttons}>
               {typeof editingKitchenId === "number" ? (

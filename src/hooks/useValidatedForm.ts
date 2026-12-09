@@ -2,6 +2,9 @@ import { useForm, useWatch, type DefaultValues, type FieldErrors, type FieldValu
 import type * as v from "valibot";
 import { checkFormWith, notifyFirstFormError } from "../lib/form-validation";
 
+// The problems found in a form, by field.
+export type FormErrors<FormValues extends FieldValues> = FieldErrors<FormValues>;
+
 type Options = {
   // submit: fields are first checked when the form is sent. touched: also when a field is left.
   checkWhen?: "submit" | "touched";
@@ -23,7 +26,7 @@ export function useValidatedForm<FormValues extends FieldValues>(
   // Returns the press handler that checks the form and, when it passes, saves its values.
   function submitWith(
     saveValues: (formValues: FormValues) => Promise<void> | void,
-    showFormErrors: (formErrors: FieldErrors<FormValues>) => void = notifyFirstFormError
+    showFormErrors: (formErrors: FormErrors<FormValues>) => void = notifyFirstFormError
   ) {
     return form.handleSubmit(saveValues, showFormErrors);
   }

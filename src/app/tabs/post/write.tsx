@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState, type SetStateAction } from "react";
-import { Controller, type FieldErrors } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormScope } from "../../../components/form/FormScope";
@@ -11,7 +10,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/api";
 import { recipeSchema } from "../../../lib/form-schemas";
 import { notifyFirstFormError } from "../../../lib/form-validation";
-import { useCurrentFormValue, useValidatedForm } from "../../../hooks/useValidatedForm";
+import { useCurrentFormValue, useValidatedForm, type FormErrors } from "../../../hooks/useValidatedForm";
 import {
   createRecipe,
   fetchCollaborators,
@@ -22,13 +21,13 @@ import {
   type RecipeInput,
   type Visibility,
 } from "../../../lib/api-recipe";
-import { ImageField } from "../../../components/form/ImageField";
-import { TagInput } from "../../../components/form/TagInput";
+import { FormImageField } from "../../../components/form/FormImageField";
+import { FormTagInput } from "../../../components/form/FormTagInput";
 import { Button } from "../../../components/ui/Button";
 import type { Member } from "../../../components/recipe/MemberList";
 import { VisibilityPanel } from "../../../components/recipe-form/VisibilityPanel";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
-import { ServingsStepper } from "../../../components/form/ServingsStepper";
+import { FormServingsStepper } from "../../../components/form/FormServingsStepper";
 import { IngredientEditor } from "../../../components/recipe-form/IngredientEditor";
 import { parseAmountText } from "../../../lib/units";
 
@@ -115,6 +114,8 @@ export default function RecipeEditor() {
   const ingredients = useCurrentFormValue(recipeForm, "ingredients");
   const steps = useCurrentFormValue(recipeForm, "steps");
   const members = useCurrentFormValue(recipeForm, "members");
+  const visibility = useCurrentFormValue(recipeForm, "visibility");
+  const changeVisibility = (nextVisibility: Visibility) => setValue("visibility", nextVisibility, { shouldDirty: true });
 
   // The list editors pass updates as functions of the latest list: a step photo can finish
   // uploading after more typing, and must not bring back the list from before it.
@@ -187,7 +188,7 @@ export default function RecipeEditor() {
     }
   }
 
-  function showRecipeFormErrors(recipeFormErrors: FieldErrors<RecipeFormValues>) {
+  function showRecipeFormErrors(recipeFormErrors: FormErrors<RecipeFormValues>) {
     notifyFirstFormError(recipeFormErrors);
     // The title is at the top, out of sight once the editor is scrolled down.
     if (recipeFormErrors.title) editorScrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -219,12 +220,7 @@ export default function RecipeEditor() {
       <FormScope form={recipeForm}>
         <ScrollView ref={editorScrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.thumbnailRow}>
-            <Controller
-              name="thumbnail"
-              render={({ field: { value: thumbnail, onChange: changeThumbnail } }) => (
-                <ImageField imageUrl={thumbnail} onChangeImageUrl={changeThumbnail} token={token} label="写真を追加" width={112} />
-              )}
-            />
+            <FormImageField name="thumbnail" token={token} label="写真を追加" width={112} />
             <View style={styles.thumbnailFields}>
               <View style={styles.field}>
                 <Text style={styles.label}>
@@ -242,19 +238,9 @@ export default function RecipeEditor() {
           <View style={styles.environment}>
             <Text style={styles.sectionTitle}>作る環境</Text>
             <Text style={styles.label}>何人分</Text>
-            <Controller
-              name="servings"
-              render={({ field: { value: servings, onChange: changeServings } }) => (
-                <ServingsStepper servings={servings} onChangeServings={changeServings} isEditable buttonSize={36} />
-              )}
-            />
+            <FormServingsStepper name="servings" isEditable buttonSize={36} />
             <Text style={styles.label}>器具</Text>
-            <Controller
-              name="tools"
-              render={({ field: { value: tools, onChange: changeTools } }) => (
-                <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
-              )}
-            />
+            <FormTagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
           </View>
 
           <IngredientEditor
@@ -272,17 +258,12 @@ export default function RecipeEditor() {
           </View>
 
           {isOwner ? (
-            <Controller
-              name="visibility"
-              render={({ field: { value: visibility, onChange: changeVisibility } }) => (
-                <VisibilityPanel
-                  owner={account}
-                  visibility={visibility}
-                  onChangeVisibility={changeVisibility}
-                  members={members}
-                  onChangeMembers={updateMembers}
-                />
-              )}
+            <VisibilityPanel
+              owner={account}
+              visibility={visibility}
+              onChangeVisibility={changeVisibility}
+              members={members}
+              onChangeMembers={updateMembers}
             />
           ) : null}
 
