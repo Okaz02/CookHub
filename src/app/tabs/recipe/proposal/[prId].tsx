@@ -14,7 +14,7 @@ import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesVi
 import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
 import { Badge } from "../../../../components/ui/Chip";
 import { Button } from "../../../../components/ui/Button";
-import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
+import { ListRow } from "../../../../components/ui/ListRow";
 import { NutritionChange } from "../../../../components/recipe/NutritionSummary";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
 import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
@@ -102,14 +102,14 @@ export default function ProposalDetail() {
         <ProposerSummary proposer={pullRequest.proposer} />
 
         <View style={styles.linkRow}>
-          <LinkedRecipe
-            label="提案のもとになったアレンジ"
+          <ListRow
+            overline="提案のもとになったアレンジ"
             title={pullRequest.source_title ?? "非公開のアレンジ"}
             onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}
           />
           <MaterialIcons name="arrow-downward" size={18} color={colors.outline} style={styles.linkArrow} />
-          <LinkedRecipe
-            label="取り込み先のレシピ"
+          <ListRow
+            overline="取り込み先のレシピ"
             title={pullRequest.target_title ?? "非公開のレシピ"}
             onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}
           />

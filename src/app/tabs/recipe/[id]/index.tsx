@@ -27,7 +27,6 @@ import {
 import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../../../lib/api-pull-request";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { LinkedRecipe } from "../../../../components/recipe/LinkedRecipe";
 import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
 import { RecipeMembers } from "../../../../components/recipe/RecipeMembers";
 import { ListRow } from "../../../../components/ui/ListRow";
@@ -222,8 +221,8 @@ export default function RecipeDetailScreen() {
           <RecipeBadges recipe={recipe} />
           {recipe.is_fork ? (
             recipe.parent ? (
-              <LinkedRecipe
-                label={`${recipe.parent.owner.username}さんのレシピの${VARIANT_LABEL[recipe.variant]}`}
+              <ListRow
+                overline={`${recipe.parent.owner.username}さんのレシピの${VARIANT_LABEL[recipe.variant]}`}
                 title={recipe.parent.title}
                 onPress={() => router.push(`/tabs/recipe/${recipe.parent!.id}`)}
               />

@@ -6,6 +6,8 @@ import { PLACEHOLDER_IMAGE, RemoteImage } from "./RemoteImage";
 
 type Props = {
   title: string;
+  // A short line above the title saying what the row is, e.g. how a linked recipe relates.
+  overline?: string;
   meta?: ReactNode;
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -14,11 +16,12 @@ type Props = {
 };
 
 // One tappable row; `children` go between the title and the meta line.
-export function ListRow({ title, meta, leading, trailing, children, onPress }: Props) {
+export function ListRow({ title, overline, meta, leading, trailing, children, onPress }: Props) {
   return (
     <Pressable style={styles.row} onPress={onPress} disabled={!onPress}>
       {leading}
       <View style={styles.body}>
+        {overline ? <Text style={styles.meta}>{overline}</Text> : null}
         <Text style={styles.title} numberOfLines={2}>
           {title}
         </Text>
