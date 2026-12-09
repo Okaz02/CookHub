@@ -1,5 +1,6 @@
 import { sendApiRequest, bearerAuthHeaders } from "./api";
 import type { PullRequest } from "./api-pull-request";
+import type { UserSummary } from "./api-user";
 import type { SearchFilters } from "./recipe-format";
 
 export * from "./recipe-format";
@@ -176,12 +177,15 @@ function sendApiMutation<T>(method: string, path: string, token: string, request
 }
 
 
+// Users are only matched when there is a keyword.
+export type RecipeAndUserSearchResults = { recipes: Recipe[]; users: UserSummary[] };
+
 export function searchRecipes({ searchText, tools, servings }: SearchFilters, token?: string | null) {
     const searchParams = new URLSearchParams();
     if (searchText.trim()) searchParams.set("q", searchText.trim());
     if (tools.length > 0) searchParams.set("tools", tools.join(","));
     if (servings !== null) searchParams.set("servings", String(servings));
-    return fetchApiData<Recipe[]>(`/api/recipes/search?${searchParams.toString()}`, token);
+    return fetchApiData<RecipeAndUserSearchResults>(`/api/recipes/search?${searchParams.toString()}`, token);
 }
 
 // Equipment names anyone has used, most used first.

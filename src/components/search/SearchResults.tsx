@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { colors } from "../../theme";
-import type { RecipeAndUserSearchResults } from "../../hooks/useRecipeSearch";
+import type { RecipeAndUserSearchResults } from "../../lib/api-recipe";
 import { EmptyState } from "../ui/EmptyState";
 import { RecipeList } from "../recipe/RecipeList";
 import { UserList } from "../user/UserList";
