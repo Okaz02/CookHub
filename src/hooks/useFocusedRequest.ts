@@ -19,8 +19,8 @@ export function useFocusedRequest<T>(requestOnFocus: (() => Promise<T>) | null) 
     let isCancelled = false;
     setState((previousState) => ({ ...previousState, error: null, isLoading: true }));
     requestOnFocus()
-      .then((data) => {
-        if (!isCancelled) setState({ data, error: null, isLoading: false });
+      .then((fetchedData) => {
+        if (!isCancelled) setState({ data: fetchedData, error: null, isLoading: false });
       })
       .catch((error: unknown) => {
         if (!isCancelled) setState({ data: null, error, isLoading: false });

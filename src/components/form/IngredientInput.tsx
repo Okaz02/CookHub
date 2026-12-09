@@ -60,7 +60,7 @@ export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }:
   const typedName = name.trim();
   const suggestions = useSuggestions("ingredient", typedName, (searchText) =>
     fetchIngredientSuggestions(searchText).then((apiResponse) => {
-      onLoad(apiResponse.data.filter((suggestion) => suggestion.registered).map((item) => item.name));
+      onLoad(apiResponse.data.filter((suggestion) => suggestion.registered).map((suggestion) => suggestion.name));
       return apiResponse.data.map((suggestion) => suggestion.name);
     })
   );
