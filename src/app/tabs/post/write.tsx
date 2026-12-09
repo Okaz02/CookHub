@@ -36,13 +36,13 @@ import {
   type StepDraft,
 } from "../../../lib/recipe-draft";
 
-const SAVE_ERRORS: ErrorMessagesByHttpStatus = {
+const SAVE_RECIPE_ERRORS: ErrorMessagesByHttpStatus = {
   403: "このレシピを編集する権限がありません。",
   400: (error) => `入力内容を確認してください。（${error.message}）`,
   default: "保存に失敗しました。",
 };
 
-export default function Write() {
+export default function RecipeEditor() {
   const router = useRouter();
   const { id: recipeIdParam } = useLocalSearchParams<{ id?: string }>();
   const editingRecipeId = recipeIdParam ?? null;
@@ -52,8 +52,8 @@ export default function Write() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   // Set once saving was tried without a title, so the empty field is marked.
-  const [titleMissing, setTitleMissing] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const [isTitleMissing, setIsTitleMissing] = useState(false);
+  const editorScrollRef = useRef<ScrollView>(null);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -70,81 +70,81 @@ export default function Write() {
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
 
   // Fills the form from the saved recipe when the editor opens.
-  const applyContent = useCallback((content: RecipeContent) => {
-    setTitle(content.title);
-    setDescription(content.description ?? "");
-    setThumbnail(content.thumbnail);
-    setServings(content.servings || null);
-    setTools(content.tools);
-    const lines = {
-      ingredients: content.ingredients.map((item) => ({ key: nextDraftKey(), id: item.id ?? null, name: item.name, amount: savedAmountAsText(item) })),
-      steps: content.steps.map((item) => ({ key: nextDraftKey(), id: item.id ?? null, body: item.body, image_url: item.image_url })),
+  const fillFormFromRecipe = useCallback((savedContent: RecipeContent) => {
+    setTitle(savedContent.title);
+    setDescription(savedContent.description ?? "");
+    setThumbnail(savedContent.thumbnail);
+    setServings(savedContent.servings || null);
+    setTools(savedContent.tools);
+    const draftLines = {
+      ingredients: savedContent.ingredients.map((savedIngredient) => ({ key: nextDraftKey(), id: savedIngredient.id ?? null, name: savedIngredient.name, amount: savedAmountAsText(savedIngredient) })),
+      steps: savedContent.steps.map((savedStep) => ({ key: nextDraftKey(), id: savedStep.id ?? null, body: savedStep.body, image_url: savedStep.image_url })),
     };
-    setIngredients(lines.ingredients.length > 0 ? lines.ingredients : [createEmptyIngredientDraft()]);
-    setSteps(lines.steps.length > 0 ? lines.steps : [createEmptyStepDraft()]);
+    setIngredients(draftLines.ingredients.length > 0 ? draftLines.ingredients : [createEmptyIngredientDraft()]);
+    setSteps(draftLines.steps.length > 0 ? draftLines.steps : [createEmptyStepDraft()]);
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       if (!editingRecipeId) return;
-      let cancelled = false;
+      let isCancelled = false;
       setIsLoading(true);
       fetchRecipeDetail(editingRecipeId, token)
         .then(({ data: recipe }) => {
-          if (cancelled) return;
-          applyContent(recipe);
+          if (isCancelled) return;
+          fillFormFromRecipe(recipe);
           setVisibility(recipe.visibility);
           setIsOwner(recipe.permissions.admin);
           if (recipe.permissions.admin) {
             fetchCollaborators(recipe.id, token!)
-              .then((res) => {
-                if (cancelled) return;
-                setMembers(res.data.collaborators);
-                setSavedMembers(res.data.collaborators);
+              .then((collaboratorsResponse) => {
+                if (isCancelled) return;
+                setMembers(collaboratorsResponse.data.collaborators);
+                setSavedMembers(collaboratorsResponse.data.collaborators);
               })
               .catch(() => {});
           }
-          setKnownNames(new Set(recipe.ingredients.filter((item) => item.food?.exact).map((item) => item.name)));
+          setKnownNames(new Set(recipe.ingredients.filter((ingredient) => ingredient.food?.exact).map((ingredient) => ingredient.name)));
         })
-        .catch(() => !cancelled && setErrorMessage("レシピの読み込みに失敗しました。"))
-        .finally(() => !cancelled && setIsLoading(false));
+        .catch(() => !isCancelled && setErrorMessage("レシピの読み込みに失敗しました。"))
+        .finally(() => !isCancelled && setIsLoading(false));
       return () => {
-        cancelled = true;
+        isCancelled = true;
       };
-    }, [editingRecipeId, token, applyContent])
+    }, [editingRecipeId, token, fillFormFromRecipe])
   );
 
-  function rememberKnownNames(names: string[]) {
-    setKnownNames((prev) => (names.every((name) => prev.has(name)) ? prev : new Set([...prev, ...names])));
+  function rememberKnownNames(foundNames: string[]) {
+    setKnownNames((previousNames) => (foundNames.every((name) => previousNames.has(name)) ? previousNames : new Set([...previousNames, ...foundNames])));
   }
 
 
-  async function handleSubmit() {
+  async function saveRecipe() {
     if (!token) {
       router.push("/login");
       return;
     }
-    const problem = firstSchemaIssueMessage(recipeSchema, { title });
-    if (problem) {
-      setErrorMessage(problem);
+    const titleProblem = firstSchemaIssueMessage(recipeSchema, { title });
+    if (titleProblem) {
+      setErrorMessage(titleProblem);
       if (!title.trim()) {
-        setTitleMissing(true);
-        scrollRef.current?.scrollTo({ y: 0, animated: true });
+        setIsTitleMissing(true);
+        editorScrollRef.current?.scrollTo({ y: 0, animated: true });
       }
       return;
     }
 
-    const input: RecipeInput = {
+    const recipeInput: RecipeInput = {
       title,
       description,
       thumbnail,
       servings,
       tools,
       ingredients: ingredients
-        .filter((item) => item.name.trim())
-        .map((item) => ({ id: item.id, name: item.name.trim(), ...parseAmountText(item.amount) })),
+        .filter((ingredientDraft) => ingredientDraft.name.trim())
+        .map((ingredientDraft) => ({ id: ingredientDraft.id, name: ingredientDraft.name.trim(), ...parseAmountText(ingredientDraft.amount) })),
       steps: steps
-        .filter((item) => item.body.trim())
+        .filter((stepDraft) => stepDraft.body.trim())
         .map(({ id, body, image_url }) => ({ id, body, image_url })),
       commit_message: commitMessage || undefined,
       ...(isOwner ? { visibility } : {}),
@@ -153,17 +153,17 @@ export default function Write() {
     setErrorMessage("");
     setIsSubmitting(true);
     try {
-      const res = editingRecipeId ? await updateRecipe(editingRecipeId, input, token) : await createRecipe(input, token);
-      if (isOwner) await syncCollaborators(res.data.id, savedMembers, members, token);
-      router.replace(`/tabs/recipe/${res.data.id}`);
+      const saveResponse = editingRecipeId ? await updateRecipe(editingRecipeId, recipeInput, token) : await createRecipe(recipeInput, token);
+      if (isOwner) await syncCollaborators(saveResponse.data.id, savedMembers, members, token);
+      router.replace(`/tabs/recipe/${saveResponse.data.id}`);
     } catch (error) {
-      setErrorMessage(apiErrorMessage(error, SAVE_ERRORS));
+      setErrorMessage(apiErrorMessage(error, SAVE_RECIPE_ERRORS));
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  const header = (
+  const screenHeader = (
     <Stack.Screen
       options={{
         title: editingRecipeId ? "レシピを編集" : "レシピを書く",
@@ -174,7 +174,7 @@ export default function Write() {
   if (isLoading || !token) {
     return (
       <View style={styles.centered}>
-        {header}
+        {screenHeader}
         <ActivityIndicator color={colors.roastedBean} />
       </View>
     );
@@ -182,9 +182,9 @@ export default function Write() {
 
   return (
     <View style={styles.screen}>
-      {header}
+      {screenHeader}
 
-      <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={editorScrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.thumbnailRow}>
           <ImageField imageUrl={thumbnail} onChangeImageUrl={setThumbnail} token={token} label="写真を追加" width={112} />
           <View style={styles.thumbnailFields}>
@@ -193,12 +193,12 @@ export default function Write() {
                 タイトル <Text style={styles.required}>*</Text>
               </Text>
               <TextField
-                hasError={titleMissing && !title.trim()}
+                hasError={isTitleMissing && !title.trim()}
                 value={title}
                 onChangeText={setTitle}
                 placeholder="例: 我が家の煮込みハンバーグ"
               />
-              {titleMissing && !title.trim() ? <Text style={styles.fieldError}>タイトルを入力してください。</Text> : null}
+              {isTitleMissing && !title.trim() ? <Text style={styles.fieldError}>タイトルを入力してください。</Text> : null}
             </View>
             <View style={styles.field}>
               <Text style={styles.label}>説明</Text>
@@ -253,7 +253,7 @@ export default function Write() {
       {/* Next to the button, where the eye is when saving fails. */}
       <View style={styles.bottomBar}>
         {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-        <Button label="保存する" size="large" onPress={handleSubmit} isLoading={isSubmitting} />
+        <Button label="保存する" size="large" onPress={saveRecipe} isLoading={isSubmitting} />
       </View>
     </View>
   );
