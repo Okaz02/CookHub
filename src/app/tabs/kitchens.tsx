@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { TextField } from "../../components/ui/TextField";
+import { FormTextField } from "../../components/form/FormTextField";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
 import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
 import { ApiError } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
+import { kitchenSchema } from "../../lib/form-schemas";
+import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { AddKitchenCard, KitchenCard } from "../../components/user/KitchenCard";
 import { TagInput } from "../../components/form/TagInput";
@@ -22,53 +26,45 @@ export default function Kitchens() {
   const kitchens = loadedKitchens ?? [];
 
   const [editingKitchenId, setEditingKitchenId] = useState<number | "new" | null>(null);
-  const [kitchenDraft, setKitchenDraft] = useState<KitchenInput>(EMPTY_KITCHEN_INPUT);
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setMessage] = useState("");
+  const { control, handleSubmit, reset, getValues, formState } = useForm<KitchenInput>({
+    resolver: checkFormWith(kitchenSchema),
+    defaultValues: EMPTY_KITCHEN_INPUT,
+  });
 
   function startEdit(kitchen: Kitchen | null) {
-    setMessage("");
     if (kitchen) {
       const { id, ...kitchenFields } = kitchen;
       setEditingKitchenId(id);
-      setKitchenDraft(kitchenFields);
+      reset(kitchenFields);
     } else {
       setEditingKitchenId("new");
-      setKitchenDraft({ ...EMPTY_KITCHEN_INPUT, name: kitchens.length === 0 ? "自宅" : "" });
+      reset({ ...EMPTY_KITCHEN_INPUT, name: kitchens.length === 0 ? "自宅" : "" });
     }
   }
 
-  async function saveEditingKitchen() {
+  async function saveEditingKitchen(kitchenInput: KitchenInput) {
     if (!token || editingKitchenId === null) return;
-    if (!kitchenDraft.name.trim()) {
-      setMessage("名前を入れてください。");
-      return;
-    }
-    setIsSaving(true);
-    setMessage("");
     try {
-      const saveResponse = await saveKitchen({ ...kitchenDraft, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, token);
+      const saveResponse = await saveKitchen({ ...kitchenInput, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, token);
       setLoadedKitchens((previousKitchens) => {
         const currentKitchens = previousKitchens ?? [];
         return editingKitchenId === "new" ? [...currentKitchens, saveResponse.data] : currentKitchens.map((existingKitchen) => (existingKitchen.id === saveResponse.data.id ? saveResponse.data : existingKitchen));
       });
       setEditingKitchenId(null);
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "保存に失敗しました。");
-    } finally {
-      setIsSaving(false);
+      toast.error(error instanceof ApiError ? error.message : "保存に失敗しました。");
     }
   }
 
   async function deleteEditingKitchen() {
     if (!token || typeof editingKitchenId !== "number") return;
-    if (!(await confirmAction("このキッチンを削除しますか？", kitchenDraft.name, "削除する"))) return;
+    if (!(await confirmAction("このキッチンを削除しますか？", getValues("name"), "削除する"))) return;
     try {
       await deleteKitchen(editingKitchenId, token);
       setLoadedKitchens((previousKitchens) => (previousKitchens ?? []).filter((existingKitchen) => existingKitchen.id !== editingKitchenId));
       setEditingKitchenId(null);
     } catch {
-      setMessage("削除に失敗しました。");
+      toast.error("削除に失敗しました。");
     }
   }
 
@@ -90,31 +86,30 @@ export default function Kitchens() {
           <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
           <Text style={styles.label}>名前</Text>
-          <TextField
-            value={kitchenDraft.name}
-            onChangeText={(name) => setKitchenDraft((previousDraft) => ({ ...previousDraft, name }))}
-            placeholder="例: 自宅、実家、キャンプ"
-            maxLength={50}
-          />
+          <FormTextField control={control} name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
           <Text style={styles.label}>ふだん作る人数</Text>
-          <ServingsStepper servings={kitchenDraft.servings} onChangeServings={(servings) => setKitchenDraft((previousDraft) => ({ ...previousDraft, servings }))} />
-
-          <Text style={styles.label}>持っている器具</Text>
-          <TagInput
-            selectedTags={kitchenDraft.tools}
-            onChangeTags={(tools) => setKitchenDraft((previousDraft) => ({ ...previousDraft, tools }))}
-            placeholder="IH、フライパン、電子レンジ など"
+          <Controller
+            control={control}
+            name="servings"
+            render={({ field: { value: servings, onChange: changeServings } }) => <ServingsStepper servings={servings} onChangeServings={changeServings} />}
           />
 
-          {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+          <Text style={styles.label}>持っている器具</Text>
+          <Controller
+            control={control}
+            name="tools"
+            render={({ field: { value: tools, onChange: changeTools } }) => (
+              <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
+            )}
+          />
 
           <View style={styles.buttons}>
             {typeof editingKitchenId === "number" ? (
               <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
             ) : null}
             <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
-            <Button label="保存" onPress={saveEditingKitchen} isLoading={isSaving} />
+            <Button label="保存" onPress={handleSubmit(saveEditingKitchen, notifyFirstFormError)} isLoading={formState.isSubmitting} />
           </View>
         </View>
       ) : null}
@@ -155,10 +150,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
     color: colors.onSurface,
-  },
-  error: {
-    fontSize: 12,
-    color: colors.error,
   },
   buttons: {
     flexDirection: "row",

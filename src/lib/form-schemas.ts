@@ -23,3 +23,7 @@ export const signUpSchema = v.object({
 export const recipeSchema = v.object({
   title: nonBlankString("レシピのタイトルを入力してください。"),
 });
+
+export const kitchenSchema = v.object({
+  name: nonBlankString("名前を入れてください。"),
+});
