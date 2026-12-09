@@ -12,7 +12,8 @@ import {
 } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { RecipeCarousel } from "../../components/recipe/RecipeCarousel";
+import { RecipeList } from "../../components/recipe/RecipeList";
+import { Section } from "../../components/ui/Section";
 import { Avatar } from "../../components/ui/Avatar";
 import { SearchBar } from "../../components/search/SearchBar";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -71,8 +72,12 @@ export default function Home() {
             ) : null}
           </View>
 
-          <RecipeCarousel title="いま改良が進んでいるレシピ" recipes={homeSections.activeRecipes} emptyMessage="まだ改良中のレシピがありません" />
-          <RecipeCarousel title="人気のレシピ" recipes={homeSections.popularRecipes} emptyMessage="まだ公開されたレシピがありません" />
+          <Section title="いま改良が進んでいるレシピ">
+            <RecipeList recipes={homeSections.activeRecipes} isHorizontal emptyMessage="まだ改良中のレシピがありません" />
+          </Section>
+          <Section title="人気のレシピ">
+            <RecipeList recipes={homeSections.popularRecipes} isHorizontal emptyMessage="まだ公開されたレシピがありません" />
+          </Section>
         </>
       ) : null}
     </ScrollView>

@@ -10,7 +10,7 @@ const ROW_WIDTH = 300;
 type Props = {
   recipes: Recipe[];
   // Scrolls sideways instead of stacking.
-  horizontal?: boolean;
+  isHorizontal?: boolean;
   // One-line rows instead of picture cards.
   isCompact?: boolean;
   emptyMessage?: string;
@@ -18,22 +18,22 @@ type Props = {
   rowOptionsFor?: (recipe: Recipe) => RecipeRowOptions;
 };
 
-export function RecipeList({ recipes, horizontal = false, isCompact = false, emptyMessage, rowOptionsFor }: Props) {
+export function RecipeList({ recipes, isHorizontal = false, isCompact = false, emptyMessage, rowOptionsFor }: Props) {
   if (recipes.length === 0) {
     return emptyMessage ? <EmptyState icon="restaurant" title={emptyMessage} /> : null;
   }
 
   const recipeItems = recipes.map((recipe) =>
     isCompact ? (
-      <View key={recipe.id} style={horizontal ? { width: ROW_WIDTH } : null}>
+      <View key={recipe.id} style={isHorizontal ? { width: ROW_WIDTH } : null}>
         <RecipeRow recipe={recipe} {...rowOptionsFor?.(recipe)} />
       </View>
     ) : (
-      <RecipeCard key={recipe.id} recipe={recipe} width={horizontal ? CARD_WIDTH : undefined} />
+      <RecipeCard key={recipe.id} recipe={recipe} width={isHorizontal ? CARD_WIDTH : undefined} />
     )
   );
 
-  if (horizontal) {
+  if (isHorizontal) {
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontal}>
         {recipeItems}
