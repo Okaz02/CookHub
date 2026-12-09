@@ -5,9 +5,7 @@ import { FormTextField } from "../../components/form/FormTextField";
 import { FormScope } from "../../components/form/FormScope";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
-import { fetchMyRecipes } from "../../lib/api-recipe";
-import { fetchMyPullRequests, fetchReceivedPullRequests } from "../../lib/api-pull-request";
-import { fetchUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
+import { fetchOwnPage, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
 import { ProfileRecipeSection } from "../../components/user/ProfileRecipeSection";
@@ -30,25 +28,8 @@ export default function Profile() {
   const bioForm = useValidatedForm(bioSchema, { bio: "" });
   const typedBio = useCurrentFormValue(bioForm, "bio");
 
-  const fetchProfilePage = useMemo(
-    () =>
-      token && account
-        ? () =>
-            Promise.all([
-              fetchUserProfile(account.username, token).then((apiResponse) => apiResponse.data),
-              fetchMyRecipes(token).then((apiResponse) => apiResponse.data),
-              fetchReceivedPullRequests(token).then((apiResponse) => apiResponse.data),
-              fetchMyPullRequests(token).then((apiResponse) => apiResponse.data),
-            ]).then(([profile, recipes, receivedProposals, sentProposals]) => ({
-              profile,
-              recipes,
-              receivedProposals,
-              sentProposals,
-            }))
-        : null,
-    [token, account]
-  );
-  const { data: profilePage, isLoading, setData: setProfilePage } = useFocusedRequest(fetchProfilePage);
+  const fetchShownOwnPage = useMemo(() => (token ? () => fetchOwnPage(token).then((apiResponse) => apiResponse.data) : null), [token]);
+  const { data: ownPage, isLoading, setData: setOwnPage } = useFocusedRequest(fetchShownOwnPage);
 
   async function changeAvatar() {
     if (!token) return;
@@ -59,7 +40,7 @@ export default function Profile() {
       const avatarUrl = await uploadImage(pickerResult.assets[0].uri, token);
       const updateResponse = await updateProfile({ avatar_url: avatarUrl }, token);
       replaceAccount(updateResponse.data);
-      setProfilePage((previousProfilePage) => previousProfilePage && { ...previousProfilePage, profile: { ...previousProfilePage.profile, avatar_url: avatarUrl } });
+      setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl });
     } catch {
       toast.error("アイコンを変更できませんでした。");
     } finally {
@@ -77,7 +58,7 @@ export default function Profile() {
     try {
       const updateResponse = await updateProfile({ bio }, token);
       replaceAccount(updateResponse.data);
-      setProfilePage((previousProfilePage) => previousProfilePage && { ...previousProfilePage, profile: { ...previousProfilePage.profile, bio: updateResponse.data.bio } });
+      setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio: updateResponse.data.bio });
       setIsEditingBio(false);
     } catch {
       toast.error("自己紹介を保存できませんでした。");
@@ -86,9 +67,9 @@ export default function Profile() {
 
   if (!account) return null;
 
-  const displayedProfile = profilePage?.profile ?? account;
-  const receivedProposals = profilePage?.receivedProposals ?? [];
-  const sentProposals = profilePage?.sentProposals ?? [];
+  const displayedProfile = ownPage ?? account;
+  const receivedProposals = ownPage?.received_pull_requests ?? [];
+  const sentProposals = ownPage?.sent_pull_requests ?? [];
   const shownProposals = proposalDirection === "received" ? receivedProposals : sentProposals;
 
   return (
@@ -135,8 +116,8 @@ export default function Profile() {
         }
       />
 
-      {isLoading && !profilePage ? <ActivityIndicator color={colors.primary} /> : null}
-      {profilePage && selectedSection === "proposals" ? (
+      {isLoading && !ownPage ? <ActivityIndicator color={colors.primary} /> : null}
+      {ownPage && selectedSection === "proposals" ? (
         <Section
           title="提案"
           action={
@@ -156,8 +137,8 @@ export default function Profile() {
           ))}
         </Section>
       ) : null}
-      {profilePage && selectedSection !== "proposals" ? (
-        <ProfileRecipeSection selectedStat={selectedSection} recipes={profilePage.recipes} />
+      {ownPage && selectedSection !== "proposals" ? (
+        <ProfileRecipeSection selectedStat={selectedSection} page={ownPage} />
       ) : null}
     </ScrollView>
   );

@@ -1,4 +1,4 @@
-import { recipesForProfile, type Recipe } from "../../lib/api-recipe";
+import type { Recipe } from "../../lib/api-recipe";
 import type { ProfileStat } from "./ProfileHeader";
 import { RecipeList } from "../recipe/RecipeList";
 import { Section } from "../ui/Section";
@@ -15,13 +15,14 @@ const PROFILE_STAT_EMPTY_MESSAGE: Record<ProfileStat, string> = {
 
 type Props = {
   selectedStat: ProfileStat;
-  recipes: Recipe[];
+  page: { original_recipes: Recipe[]; arrangements: Recipe[] };
 };
 
-export function ProfileRecipeSection({ selectedStat, recipes }: Props) {
+export function ProfileRecipeSection({ selectedStat, page }: Props) {
+  const shownRecipes = selectedStat === "recipes" ? page.original_recipes : page.arrangements;
   return (
     <Section title={PROFILE_STAT_TITLE[selectedStat]}>
-      <RecipeList recipes={recipesForProfile(selectedStat, recipes)} isCompact emptyMessage={PROFILE_STAT_EMPTY_MESSAGE[selectedStat]} />
+      <RecipeList recipes={shownRecipes} isCompact emptyMessage={PROFILE_STAT_EMPTY_MESSAGE[selectedStat]} />
     </Section>
   );
 }

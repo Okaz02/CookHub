@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../../context/AuthContext";
-import { fetchUserProfile, fetchUserRecipes, followOrUnfollowUser } from "../../../../lib/api-user";
+import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
 import { apiErrorMessage } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
@@ -19,15 +19,8 @@ export default function UserPage() {
   const [isFollowBusy, setIsFollowBusy] = useState(false);
   const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
 
-  const fetchUserPage = useCallback(
-    () =>
-      Promise.all([
-        fetchUserProfile(username, token).then((apiResponse) => apiResponse.data),
-        fetchUserRecipes(username, token).then((apiResponse) => apiResponse.data),
-      ]).then(([profile, recipes]) => ({ profile: profile, recipes })),
-    [username, token]
-  );
-  const { data: userPage, error: loadError, isLoading, setData: setUserPage } = useFocusedRequest(fetchUserPage);
+  const fetchShownUserPage = useCallback(() => fetchUserPage(username, token).then((apiResponse) => apiResponse.data), [username, token]);
+  const { data: userPage, error: loadError, isLoading, setData: setUserPage } = useFocusedRequest(fetchShownUserPage);
   const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
@@ -35,7 +28,7 @@ export default function UserPage() {
       router.push("/login");
       return;
     }
-    const shouldFollow = !userPage.profile.followed_by_viewer;
+    const shouldFollow = !userPage.followed_by_viewer;
     setIsFollowBusy(true);
     try {
       await followOrUnfollowUser(username, shouldFollow, token);
@@ -43,11 +36,8 @@ export default function UserPage() {
         (previousUserPage) =>
           previousUserPage && {
             ...previousUserPage,
-            profile: {
-              ...previousUserPage.profile,
-              followed_by_viewer: shouldFollow,
-              followers_count: previousUserPage.profile.followers_count + (shouldFollow ? 1 : -1),
-            },
+            followed_by_viewer: shouldFollow,
+            followers_count: previousUserPage.followers_count + (shouldFollow ? 1 : -1),
           }
       );
     } finally {
@@ -67,13 +57,13 @@ export default function UserPage() {
     );
   }
 
-  const isFollowing = userPage.profile.followed_by_viewer;
+  const isFollowing = userPage.followed_by_viewer;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: username }} />
       <ProfileHeader
-        profile={userPage.profile}
+        profile={userPage}
         selectedStat={selectedStat}
         onSelect={setSelectedStat}
         action={
@@ -88,7 +78,7 @@ export default function UserPage() {
           )
         }
       />
-      <ProfileRecipeSection selectedStat={selectedStat} recipes={userPage.recipes} />
+      <ProfileRecipeSection selectedStat={selectedStat} page={userPage} />
     </ScrollView>
   );
 }

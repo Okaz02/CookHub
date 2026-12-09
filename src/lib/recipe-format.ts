@@ -125,14 +125,6 @@ export function groupMyRecipes<T extends { visibility: Visibility }>(ownRecipes:
   ].filter((group) => group.recipes.length > 0);
 }
 
-export type ProfileRecipeView = "recipes" | "arrangements" | "stars";
-
-export function recipesForProfile<T extends { is_fork: boolean; stars_count: number }>(profileView: ProfileRecipeView, recipes: T[]): T[] {
-  if (profileView === "recipes") return recipes.filter((recipe) => !recipe.is_fork);
-  if (profileView === "arrangements") return recipes.filter((recipe) => recipe.is_fork);
-  return [...recipes].sort((recipeA, recipeB) => recipeB.stars_count - recipeA.stars_count);
-}
-
 // Plain text laid out like a typical recipe posting form, for pasting into other sites.
 export function formatRecipeForSharing(
   recipe: Pick<RecipeContent, "title" | "description" | "servings" | "tools" | "ingredients" | "steps">,

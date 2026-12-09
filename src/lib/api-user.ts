@@ -1,6 +1,7 @@
 import { API_BASE_URL, ApiError, bearerAuthHeaders, sendApiRequest, usesCookieSession } from "./api";
 import type { Account } from "./api-login";
 import type { Recipe } from "./api-recipe";
+import type { PullRequest } from "./api-pull-request";
 
 export type UserStats = {
     recipes_count: number;
@@ -23,12 +24,22 @@ export type UserSummary = {
 
 export type UserProfile = UserStats & UserSummary & { bio: string | null };
 
+// GET /api/users/:username: the profile with the recipes the viewer can see, split the way profiles show them.
+export type UserPage = UserProfile & { original_recipes: Recipe[]; arrangements: Recipe[] };
+
+// GET /api/users/me: your own page, with the proposals you received and sent.
+export type OwnPage = UserPage & { received_pull_requests: PullRequest[]; sent_pull_requests: PullRequest[] };
+
 type ApiOkResponse<T> = { ok: boolean; data: T };
 
 const userApiPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
 
-export function fetchUserProfile(username: string, token?: string | null) {
-    return sendApiRequest<ApiOkResponse<UserProfile>>(userApiPath(username), { method: "GET", headers: bearerAuthHeaders(token) });
+export function fetchUserPage(username: string, token?: string | null) {
+    return sendApiRequest<ApiOkResponse<UserPage>>(userApiPath(username), { method: "GET", headers: bearerAuthHeaders(token) });
+}
+
+export function fetchOwnPage(token: string) {
+    return sendApiRequest<ApiOkResponse<OwnPage>>("/api/users/me", { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function searchUsers(query: string) {
@@ -38,8 +49,9 @@ export function searchUsers(query: string) {
     );
 }
 
-export function fetchUserRecipes(username: string, token?: string | null) {
-    return sendApiRequest<ApiOkResponse<Recipe[]>>(`${userApiPath(username)}/recipes`, { method: "GET", headers: bearerAuthHeaders(token) });
+// Your own list includes your private recipes when the token is yours.
+export function fetchUserRecipesByStars(username: string, token?: string | null) {
+    return sendApiRequest<ApiOkResponse<Recipe[]>>(`${userApiPath(username)}/recipes?sort=stars`, { method: "GET", headers: bearerAuthHeaders(token) });
 }
 
 export function followOrUnfollowUser(username: string, shouldFollow: boolean, token: string) {

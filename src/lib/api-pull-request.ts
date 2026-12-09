@@ -55,18 +55,6 @@ export function createPullRequest(forkRecipeId: RecipeId, pullRequestDraft: { ti
     });
 }
 
-export function listPullRequests(recipeId: RecipeId, token?: string | null) {
-    return sendApiRequest<ApiOkResponseWithCommit<PullRequest[]>>(`/api/recipes/${recipeId}/pull-requests`, { method: "GET", headers: bearerAuthHeaders(token) });
-}
-
-export function fetchMyPullRequests(token: string) {
-    return sendApiRequest<ApiOkResponseWithCommit<PullRequest[]>>("/api/recipes/pull-requests/mine", { method: "GET", headers: bearerAuthHeaders(token) });
-}
-
-export function fetchReceivedPullRequests(token: string) {
-    return sendApiRequest<ApiOkResponseWithCommit<PullRequest[]>>("/api/recipes/pull-requests/received", { method: "GET", headers: bearerAuthHeaders(token) });
-}
-
 export function fetchPullRequestDetail(pullRequestId: number, token?: string | null) {
     return sendApiRequest<ApiOkResponseWithCommit<PullRequestDetail>>(`/api/recipes/${pullRequestId}/pull-request`, {
         method: "GET",
