@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { TextField } from "../../components/ui/TextField";
+import { FormTextField } from "../../components/form/FormTextField";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { fetchMyRecipes } from "../../lib/api-recipe";
@@ -14,19 +16,19 @@ import { Section } from "../../components/ui/Section";
 import { PillToggle } from "../../components/ui/PillToggle";
 import { Button } from "../../components/ui/Button";
 import { colors } from "../../theme";
+import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
+import { checkFormWith, notifyFirstFormError } from "../../lib/form-validation";
 
 type ProposalDirection = "received" | "sent";
-
-const MAX_BIO_LENGTH = 300;
 
 export default function Profile() {
   const { account, token, replaceAccount } = useAuth();
   const [selectedSection, setSelectedSection] = useState<ProfileStat | "proposals">("recipes");
   const [proposalDirection, setProposalDirection] = useState<ProposalDirection>("received");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
-  const [errorMessage, setMessage] = useState("");
-  const [bioDraft, setBioDraft] = useState<string | null>(null);
-  const [isBioBusy, setIsBioBusy] = useState(false);
+  const [isEditingBio, setIsEditingBio] = useState(false);
+  const { control, handleSubmit, reset, formState } = useForm({ resolver: checkFormWith(bioSchema), defaultValues: { bio: "" } });
+  const typedBio = useWatch({ control, name: "bio" });
 
   const fetchProfilePage = useMemo(
     () =>
@@ -53,34 +55,34 @@ export default function Profile() {
     const pickerResult = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
     setIsAvatarBusy(true);
-    setMessage("");
     try {
       const avatarUrl = await uploadImage(pickerResult.assets[0].uri, token);
       const updateResponse = await updateProfile({ avatar_url: avatarUrl }, token);
       replaceAccount(updateResponse.data);
       setProfilePage((previousProfilePage) => previousProfilePage && { ...previousProfilePage, profile: { ...previousProfilePage.profile, avatar_url: avatarUrl } });
     } catch {
-      setMessage("アイコンを変更できませんでした。");
+      toast.error("アイコンを変更できませんでした。");
     } finally {
       setIsAvatarBusy(false);
     }
   }
 
-  async function saveBio() {
-    if (!token || bioDraft === null) return;
-    setIsBioBusy(true);
-    setMessage("");
+  function startEditingBio(savedBio: string | null) {
+    reset({ bio: savedBio ?? "" });
+    setIsEditingBio(true);
+  }
+
+  const saveBio = handleSubmit(async ({ bio }) => {
+    if (!token) return;
     try {
-      const updateResponse = await updateProfile({ bio: bioDraft }, token);
+      const updateResponse = await updateProfile({ bio }, token);
       replaceAccount(updateResponse.data);
       setProfilePage((previousProfilePage) => previousProfilePage && { ...previousProfilePage, profile: { ...previousProfilePage.profile, bio: updateResponse.data.bio } });
-      setBioDraft(null);
+      setIsEditingBio(false);
     } catch {
-      setMessage("自己紹介を保存できませんでした。");
-    } finally {
-      setIsBioBusy(false);
+      toast.error("自己紹介を保存できませんでした。");
     }
-  }
+  }, notifyFirstFormError);
 
   if (!account) return null;
 
@@ -92,29 +94,29 @@ export default function Profile() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <ProfileHeader
-        profile={bioDraft === null ? displayedProfile : { ...displayedProfile, bio: null }}
+        profile={isEditingBio ? { ...displayedProfile, bio: null } : displayedProfile}
         onPressAvatar={changeAvatar}
         isAvatarBusy={isAvatarBusy}
         selectedStat={selectedSection}
         onSelect={setSelectedSection}
         action={
-          bioDraft === null ? (
+          isEditingBio ? null : (
             <Button
               label={displayedProfile.bio ? "自己紹介を編集" : "自己紹介を書く"}
               icon="edit"
               variant="text"
               size="small"
-              onPress={() => setBioDraft(displayedProfile.bio ?? "")}
+              onPress={() => startEditingBio(displayedProfile.bio)}
             />
-          ) : null
+          )
         }
         extraStats={[{ key: "proposals" as const, label: "提案", count: receivedProposals.length + sentProposals.length }]}
         bioFooter={
-          bioDraft === null ? null : (
+          isEditingBio ? (
             <View style={styles.bioForm}>
-              <TextField
-                value={bioDraft}
-                onChangeText={setBioDraft}
+              <FormTextField
+                control={control}
+                name="bio"
                 maxLength={MAX_BIO_LENGTH}
                 multiline
                 autoFocus
@@ -122,16 +124,15 @@ export default function Profile() {
               />
               <View style={styles.bioActions}>
                 <Text style={styles.bioCount}>
-                  {bioDraft.length}/{MAX_BIO_LENGTH}
+                  {typedBio.length}/{MAX_BIO_LENGTH}
                 </Text>
-                <Button label="やめる" variant="subtle" size="small" onPress={() => setBioDraft(null)} disabled={isBioBusy} />
-                <Button label="保存" size="small" onPress={saveBio} isLoading={isBioBusy} />
+                <Button label="やめる" variant="subtle" size="small" onPress={() => setIsEditingBio(false)} disabled={formState.isSubmitting} />
+                <Button label="保存" size="small" onPress={saveBio} isLoading={formState.isSubmitting} />
               </View>
             </View>
-          )
+          ) : null
         }
       />
-      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
 
       {isLoading && !profilePage ? <ActivityIndicator color={colors.primary} /> : null}
       {profilePage && selectedSection === "proposals" ? (
@@ -183,10 +184,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 11,
     color: colors.onSurfaceVariant,
-  },
-  error: {
-    fontSize: 12,
-    color: colors.error,
-    textAlign: "center",
   },
 });

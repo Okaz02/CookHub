@@ -35,3 +35,10 @@ export const proposalSchema = v.object({
 export const proposalCommentSchema = v.object({
   body: nonBlankString("コメントを入力してください。"),
 });
+
+export const MAX_BIO_LENGTH = 300;
+
+// Blank is allowed: saving an empty bio clears it.
+export const bioSchema = v.object({
+  bio: v.pipe(v.string(), v.maxLength(MAX_BIO_LENGTH, `自己紹介は${MAX_BIO_LENGTH}文字以内にしてください。`)),
+});
