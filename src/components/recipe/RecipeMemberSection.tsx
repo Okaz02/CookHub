@@ -22,17 +22,17 @@ import type { UserSummary } from "../../lib/api-user";
 
 type Props = {
   recipeId: RecipeId;
-  token: string;
+  accessToken: string;
   visibility: Visibility;
   currentUserId: number | null;
   isOwner: boolean;
   onLeft: () => void;
 };
 
-export function RecipeMemberSection({ recipeId, token, visibility, currentUserId, isOwner, onLeft }: Props) {
+export function RecipeMemberSection({ recipeId, accessToken, visibility, currentUserId, isOwner, onLeft }: Props) {
   const fetchMembers = useCallback(
-    () => fetchCollaborators(recipeId, token).then((apiResponse) => apiResponse.data),
-    [recipeId, token]
+    () => fetchCollaborators(recipeId, accessToken).then((apiResponse) => apiResponse.data),
+    [recipeId, accessToken]
   );
   const { data: memberList, error: loadError, isLoading, setData: setMemberList } = useFocusedRequest(fetchMembers);
   const [isBusy, setIsBusy] = useState(false);
@@ -54,14 +54,14 @@ export function RecipeMemberSection({ recipeId, token, visibility, currentUserId
 
   function addMember(user: UserSummary, role: CollaboratorRole) {
     runMemberAction(async () => {
-      const addResponse = await addCollaborator(recipeId, user.username, role, token);
+      const addResponse = await addCollaborator(recipeId, user.username, role, accessToken);
       updateCollaborators((previousCollaborators) => [...previousCollaborators, addResponse.data]);
     }, "メンバーを追加できませんでした。");
   }
 
   function changeMemberRole(member: Member, role: CollaboratorRole) {
     runMemberAction(async () => {
-      await setCollaboratorRole(recipeId, member.user_id, role, token);
+      await setCollaboratorRole(recipeId, member.user_id, role, accessToken);
       updateCollaborators((previousCollaborators) => previousCollaborators.map((collaborator) => (collaborator.user_id === member.user_id ? { ...collaborator, role } : collaborator)));
     }, "役割を変更できませんでした。");
   }
@@ -76,7 +76,7 @@ export function RecipeMemberSection({ recipeId, token, visibility, currentUserId
     if (!isConfirmed) return;
 
     runMemberAction(async () => {
-      await removeCollaborator(recipeId, member.user_id, token);
+      await removeCollaborator(recipeId, member.user_id, accessToken);
       if (isLeaving) {
         onLeft();
         return;

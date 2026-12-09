@@ -14,16 +14,16 @@ import { Section } from "../ui/Section";
 type Props = {
   recipeId: RecipeId;
   parentRecipe: { owner: { username: string } };
-  token: string;
+  accessToken: string;
 };
 
 // Sends this arrangement's changes to the original's author.
-export function ProposeForm({ recipeId, parentRecipe, token }: Props) {
+export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
   const proposalForm = useValidatedForm(proposalSchema, { title: "", reason: "" });
 
   const sendProposal = proposalForm.submitWith(async ({ title, reason }) => {
     try {
-      await createPullRequest(recipeId, { title, content: reason || undefined }, token);
+      await createPullRequest(recipeId, { title, content: reason || undefined }, accessToken);
       toast.success("送りました。返事はプロフィールの「送った提案」で確認できます。");
       proposalForm.reset();
     } catch (error) {

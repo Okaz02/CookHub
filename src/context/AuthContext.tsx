@@ -1,14 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { login as apiLogin, logout as apiLogout, register as apiRegister, fetchSession, type Account } from "../lib/api-login";
 import { ApiError, setUnauthorizedHandler } from "../lib/api";
-import { loadStoredToken, saveToken, deleteStoredToken } from "../lib/token-storage";
+import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";
 
 export type AuthStatus = "loading" | "signedIn" | "signedOut" | "unreachable";
 
 type AuthContextValue = {
   status: AuthStatus;
   account: Account | null;
-  token: string | null;
+  accessToken: string | null;
   isLoading: boolean;
   retrySessionRestore: () => void;
   signIn: (username: string, password: string) => Promise<void>;
@@ -20,18 +20,18 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 type RestoredSession =
-  | { status: "signedIn"; account: Account; token: string }
+  | { status: "signedIn"; account: Account; accessToken: string }
   | { status: "signedOut" | "unreachable" };
 
 // A 401 means the stored session is gone; any other failure leaves it for a retry.
 async function restoreSession(): Promise<RestoredSession> {
-  const token = await loadStoredToken();
-  if (!token) return { status: "signedOut" };
+  const accessToken = await loadStoredAccessToken();
+  if (!accessToken) return { status: "signedOut" };
   try {
-    return { status: "signedIn", account: await fetchSession(token), token };
+    return { status: "signedIn", account: await fetchSession(accessToken), accessToken };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      await deleteStoredToken();
+      await deleteStoredAccessToken();
       return { status: "signedOut" };
     }
     return { status: "unreachable" };
@@ -41,18 +41,18 @@ async function restoreSession(): Promise<RestoredSession> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [account, setAccount] = useState<Account | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
 
   const clearSession = useCallback(async () => {
-    await deleteStoredToken();
+    await deleteStoredAccessToken();
     setAccount(null);
-    setToken(null);
+    setAccessToken(null);
     setStatus("signedOut");
   }, []);
 
   const applyRestoredSession = useCallback((restoredSession: RestoredSession) => {
     setAccount(restoredSession.status === "signedIn" ? restoredSession.account : null);
-    setToken(restoredSession.status === "signedIn" ? restoredSession.token : null);
+    setAccessToken(restoredSession.status === "signedIn" ? restoredSession.accessToken : null);
     setStatus(restoredSession.status);
   }, []);
 
@@ -72,27 +72,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null);
   }, [status, clearSession]);
 
-  function startSession(signedInAccount: Account, newToken: string) {
+  function startSession(signedInAccount: Account, issuedAccessToken: string) {
     setAccount(signedInAccount);
-    setToken(newToken);
+    setAccessToken(issuedAccessToken);
     setStatus("signedIn");
   }
 
   async function signIn(username: string, password: string) {
-    const { account: signedInAccount, token: newToken } = await apiLogin(username, password);
-    await saveToken(newToken);
-    startSession(signedInAccount, newToken);
+    const { account: signedInAccount, accessToken: issuedAccessToken } = await apiLogin(username, password);
+    await saveAccessToken(issuedAccessToken);
+    startSession(signedInAccount, issuedAccessToken);
   }
 
   async function signUp(username: string, email: string, password: string) {
-    const { account: createdAccount, token: newToken } = await apiRegister(username, email, password);
-    await saveToken(newToken);
-    startSession(createdAccount, newToken);
+    const { account: createdAccount, accessToken: issuedAccessToken } = await apiRegister(username, email, password);
+    await saveAccessToken(issuedAccessToken);
+    startSession(createdAccount, issuedAccessToken);
   }
 
   async function signOut() {
-    if (token) {
-      await apiLogout(token).catch(() => undefined);
+    if (accessToken) {
+      await apiLogout(accessToken).catch(() => undefined);
     }
     await clearSession();
   }
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         status,
         account,
-        token,
+        accessToken,
         isLoading: status === "loading",
         retrySessionRestore,
         signIn,

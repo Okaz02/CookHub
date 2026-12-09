@@ -22,15 +22,15 @@ const MY_RECIPE_SECTIONS: { key: keyof MyRecipeGroups; title: string; isShared: 
 
 export default function PostList() {
   const router = useRouter();
-  const { token } = useAuth();
-  const fetchShownRecipeGroups = useMemo(() => (token ? () => fetchMyRecipeGroups(token).then((apiResponse) => apiResponse.data) : null), [token]);
+  const { accessToken } = useAuth();
+  const fetchShownRecipeGroups = useMemo(() => (accessToken ? () => fetchMyRecipeGroups(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
   const { data: myRecipeGroups, isLoading, setData: setMyRecipeGroups } = useFocusedRequest(fetchShownRecipeGroups);
 
   async function confirmAndDeleteRecipe(recipe: Recipe) {
-    if (!token) return;
+    if (!accessToken) return;
     if (!(await confirmAction(`「${recipe.title}」を削除しますか？`, "この操作は取り消せません。", "削除する"))) return;
     try {
-      await deleteRecipe(recipe.id, token);
+      await deleteRecipe(recipe.id, accessToken);
       const withoutDeleted = (recipes: Recipe[]) => recipes.filter((ownRecipe) => ownRecipe.id !== recipe.id);
       setMyRecipeGroups(
         (previousGroups) =>

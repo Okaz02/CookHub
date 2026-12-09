@@ -15,23 +15,23 @@ import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorSc
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const router = useRouter();
-  const { token, account } = useAuth();
+  const { accessToken, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
   const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
 
-  const fetchShownUserPage = useCallback(() => fetchUserPage(username, token).then((apiResponse) => apiResponse.data), [username, token]);
+  const fetchShownUserPage = useCallback(() => fetchUserPage(username, accessToken).then((apiResponse) => apiResponse.data), [username, accessToken]);
   const { data: userPage, error: loadError, isLoading, setData: setUserPage } = useFocusedRequest(fetchShownUserPage);
   const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
-    if (!token || !userPage) {
+    if (!accessToken || !userPage) {
       router.push("/login");
       return;
     }
     const shouldFollow = !userPage.followed_by_viewer;
     setIsFollowBusy(true);
     try {
-      await followOrUnfollowUser(username, shouldFollow, token);
+      await followOrUnfollowUser(username, shouldFollow, accessToken);
       setUserPage(
         (previousUserPage) =>
           previousUserPage && {

@@ -17,17 +17,17 @@ import { LoadingOrErrorScreen } from "../../../../../components/ui/LoadingOrErro
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
   const router = useRouter();
-  const { token } = useAuth();
+  const { accessToken } = useAuth();
 
   const fetchCommit = useCallback(
-    () => fetchRecipeCommitDetail(recipeId, commitId, token).then((apiResponse) => apiResponse.data),
-    [recipeId, commitId, token]
+    () => fetchRecipeCommitDetail(recipeId, commitId, accessToken).then((apiResponse) => apiResponse.data),
+    [recipeId, commitId, accessToken]
   );
   const { data: commit, error: loadError, isLoading } = useFocusedRequest(fetchCommit);
   const [isRestoring, setIsRestoring] = useState(false);
 
   async function confirmAndRestoreCommit() {
-    if (!token || !commit) return;
+    if (!accessToken || !commit) return;
     const isConfirmed = await confirmAction(
       "この時点の作り方に戻しますか？",
       "タイトル・説明・人数・調理器具・材料・手順がこの時点の内容に戻ります。戻したことも変更履歴に残ります。",
@@ -37,7 +37,7 @@ export default function CommitDetailScreen() {
     if (!isConfirmed) return;
     setIsRestoring(true);
     try {
-      await restoreRecipe(recipeId, commit.sha, token);
+      await restoreRecipe(recipeId, commit.sha, accessToken);
       router.replace(`/tabs/recipe/${recipeId}`);
     } catch (error) {
       toast.error("元に戻せませんでした。", { description: errorReason(error) });

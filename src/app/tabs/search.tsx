@@ -25,12 +25,12 @@ export default function Search() {
 }
 
 function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
-  const { token } = useAuth();
+  const { accessToken } = useAuth();
   const [filters, setFilters] = useState(initialFilters);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || countActiveSetupFilters(initialFilters) > 0);
-  const recipeSearch = useRecipeSearch(filters, token);
+  const recipeSearch = useRecipeSearch(filters, accessToken);
 
-  const fetchKitchens = useMemo(() => (token ? () => fetchMyKitchens(token).then((apiResponse) => apiResponse.data) : null), [token]);
+  const fetchKitchens = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
   const { data: kitchens } = useFocusedRequest(fetchKitchens);
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
 
@@ -52,7 +52,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
       <SearchBar
         searchText={filters.searchText}
         onChangeSearchText={(searchText) => updateFilters({ searchText: searchText })}
-        kitchens={token ? kitchens : null}
+        kitchens={accessToken ? kitchens : null}
         activeKitchenId={activeKitchen?.id ?? null}
         onSelectKitchen={selectKitchen}
         activeFilterCount={countActiveSetupFilters(filters)}

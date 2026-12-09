@@ -95,7 +95,7 @@ export default function RecipeEditor() {
   const router = useRouter();
   const { id: recipeIdParam } = useLocalSearchParams<{ id?: string }>();
   const editingRecipeId = recipeIdParam ?? null;
-  const { token, account } = useAuth();
+  const { accessToken, account } = useAuth();
 
   const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
   // Kept so a failed load never opens an empty form that would overwrite the recipe on save.
@@ -125,13 +125,13 @@ export default function RecipeEditor() {
       let isCancelled = false;
       setIsLoading(true);
       setLoadError(null);
-      fetchRecipeDetail(editingRecipeId, token)
+      fetchRecipeDetail(editingRecipeId, accessToken)
         .then(({ data: recipe }) => {
           if (isCancelled) return;
           reset(recipeFormValuesFrom(recipe));
           setIsOwner(recipe.permissions.admin);
           if (recipe.permissions.admin) {
-            fetchCollaborators(recipe.id, token!)
+            fetchCollaborators(recipe.id, accessToken!)
               .then((collaboratorsResponse) => {
                 if (isCancelled) return;
                 setValue("members", collaboratorsResponse.data.collaborators);
@@ -146,7 +146,7 @@ export default function RecipeEditor() {
       return () => {
         isCancelled = true;
       };
-    }, [editingRecipeId, token, reset, setValue])
+    }, [editingRecipeId, accessToken, reset, setValue])
   );
 
   function rememberRegisteredNames(foundNames: string[]) {
@@ -155,7 +155,7 @@ export default function RecipeEditor() {
 
 
   async function saveRecipe(recipeFormValues: RecipeFormValues) {
-    if (!token) {
+    if (!accessToken) {
       router.push("/login");
       return;
     }
@@ -177,8 +177,8 @@ export default function RecipeEditor() {
     };
 
     try {
-      const saveResponse = editingRecipeId ? await updateRecipe(editingRecipeId, recipeInput, token) : await createRecipe(recipeInput, token);
-      if (isOwner) await syncCollaborators(saveResponse.data.id, savedMembers, members, token);
+      const saveResponse = editingRecipeId ? await updateRecipe(editingRecipeId, recipeInput, accessToken) : await createRecipe(recipeInput, accessToken);
+      if (isOwner) await syncCollaborators(saveResponse.data.id, savedMembers, members, accessToken);
       router.replace(`/tabs/recipe/${saveResponse.data.id}`);
     } catch (error) {
       toast.error("レシピを保存できませんでした。", { description: errorReason(error) });
@@ -204,7 +204,7 @@ export default function RecipeEditor() {
     />
   );
 
-  if (isLoading || !token || loadError) {
+  if (isLoading || !accessToken || loadError) {
     return (
       <LoadingOrErrorScreen errorMessage={loadError ? "レシピを読み込めませんでした。" : undefined} errorDetail={errorReason(loadError)}>
         {screenHeader}
@@ -219,7 +219,7 @@ export default function RecipeEditor() {
       <FormScope form={recipeForm}>
         <ScrollView ref={editorScrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.thumbnailRow}>
-            <FormImageField name="thumbnail" token={token} label="写真を追加" width={112} />
+            <FormImageField name="thumbnail" accessToken={accessToken} label="写真を追加" width={112} />
             <View style={styles.thumbnailFields}>
               <View style={styles.field}>
                 <Text style={styles.label}>
@@ -249,7 +249,7 @@ export default function RecipeEditor() {
             onFindRegisteredNames={rememberRegisteredNames}
           />
 
-          <StepEditor steps={steps} onChangeSteps={updateSteps} token={token} />
+          <StepEditor steps={steps} onChangeSteps={updateSteps} accessToken={accessToken} />
 
           <View style={styles.field}>
             <Text style={styles.label}>変更メモ</Text>

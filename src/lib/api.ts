@@ -4,7 +4,8 @@ export const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://coo
 
 export const usesCookieSession = Platform.OS === "web";
 
-export const COOKIE_SESSION_TOKEN = "cookie-session";
+// Stands in for the access token on the web, where the real one is in an HttpOnly cookie and never sent as a header.
+export const ACCESS_TOKEN_IN_COOKIE = "cookie-session";
 
 export class ApiError extends Error {
     status: number;
@@ -32,8 +33,8 @@ export function errorReason(error: unknown): string | undefined {
     return error instanceof ApiError ? error.message : undefined;
 }
 
-export function bearerAuthHeaders(token?: string | null): Record<string, string> {
-    return token && token !== COOKIE_SESSION_TOKEN ? { Authorization: `Bearer ${token}` } : {};
+export function bearerAuthHeaders(accessToken?: string | null): Record<string, string> {
+    return accessToken && accessToken !== ACCESS_TOKEN_IN_COOKIE ? { Authorization: `Bearer ${accessToken}` } : {};
 }
 
 export async function sendApiRequest<T>(path: string, requestInit: RequestInit): Promise<T> {

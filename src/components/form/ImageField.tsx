@@ -12,14 +12,14 @@ import { RemoteImage } from "../ui/RemoteImage";
 type Props = {
   imageUrl: string | null;
   onChangeImageUrl: (url: string | null) => void;
-  token: string;
+  accessToken: string;
   label: string;
   aspect?: [number, number];
   width?: number;
   style?: ViewStyle;
 };
 
-export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = [4, 3], width = 120, style }: Props) {
+export function ImageField({ imageUrl, onChangeImageUrl, accessToken, label, aspect = [4, 3], width = 120, style }: Props) {
   const [isUploading, setIsUploading] = useState(false);
 
   async function pickAndUploadImage() {
@@ -33,7 +33,7 @@ export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = 
 
     setIsUploading(true);
     try {
-      onChangeImageUrl(await uploadImage(pickerResult.assets[0].uri, token));
+      onChangeImageUrl(await uploadImage(pickerResult.assets[0].uri, accessToken));
     } catch (uploadError) {
       toast.error("画像をアップロードできませんでした。", { description: errorReason(uploadError) });
     } finally {

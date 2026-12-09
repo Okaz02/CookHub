@@ -21,7 +21,7 @@ import { useCurrentFormValue, useValidatedForm } from "../../hooks/useValidatedF
 type ProposalDirection = "received" | "sent";
 
 export default function Profile() {
-  const { account, token, replaceAccount } = useAuth();
+  const { account, accessToken, replaceAccount } = useAuth();
   const [selectedSection, setSelectedSection] = useState<ProfileStat | "proposals">("recipes");
   const [proposalDirection, setProposalDirection] = useState<ProposalDirection>("received");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
@@ -29,17 +29,17 @@ export default function Profile() {
   const bioForm = useValidatedForm(bioSchema, { bio: "" });
   const typedBio = useCurrentFormValue(bioForm, "bio");
 
-  const fetchShownOwnPage = useMemo(() => (token ? () => fetchOwnPage(token).then((apiResponse) => apiResponse.data) : null), [token]);
+  const fetchShownOwnPage = useMemo(() => (accessToken ? () => fetchOwnPage(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
   const { data: ownPage, isLoading, setData: setOwnPage } = useFocusedRequest(fetchShownOwnPage);
 
   async function changeAvatar() {
-    if (!token) return;
+    if (!accessToken) return;
     const pickerResult = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
     setIsAvatarBusy(true);
     try {
-      const avatarUrl = await uploadImage(pickerResult.assets[0].uri, token);
-      const updateResponse = await updateProfile({ avatar_url: avatarUrl }, token);
+      const avatarUrl = await uploadImage(pickerResult.assets[0].uri, accessToken);
+      const updateResponse = await updateProfile({ avatar_url: avatarUrl }, accessToken);
       replaceAccount(updateResponse.data);
       setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl });
     } catch (error) {
@@ -55,9 +55,9 @@ export default function Profile() {
   }
 
   const saveBio = bioForm.submitWith(async ({ bio }) => {
-    if (!token) return;
+    if (!accessToken) return;
     try {
-      const updateResponse = await updateProfile({ bio }, token);
+      const updateResponse = await updateProfile({ bio }, accessToken);
       replaceAccount(updateResponse.data);
       setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio: updateResponse.data.bio });
       setIsEditingBio(false);

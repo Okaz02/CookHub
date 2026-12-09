@@ -24,17 +24,17 @@ export default function ProposalDetail() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
   const pullRequestId = Number(prId);
   const router = useRouter();
-  const { token } = useAuth();
+  const { accessToken } = useAuth();
 
   const fetchPullRequest = useCallback(
-    () => fetchPullRequestDetail(pullRequestId, token).then((apiResponse) => apiResponse.data),
-    [pullRequestId, token]
+    () => fetchPullRequestDetail(pullRequestId, accessToken).then((apiResponse) => apiResponse.data),
+    [pullRequestId, accessToken]
   );
   const { data: pullRequest, error: loadError, isLoading, reload } = useFocusedRequest(fetchPullRequest);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function confirmAndMergeProposal() {
-    if (!token || !pullRequest) return;
+    if (!accessToken || !pullRequest) return;
     const isConfirmed = await confirmAction(
       "この提案を取り込みますか？",
       "上の変更があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
@@ -44,7 +44,7 @@ export default function ProposalDetail() {
     if (!isConfirmed) return;
     setIsSubmitting(true);
     try {
-      await mergePullRequest(pullRequest.id, pullRequest.source_head, token);
+      await mergePullRequest(pullRequest.id, pullRequest.source_head, accessToken);
       toast.success("取り込みました。");
       reload();
     } catch (mergeError) {
@@ -57,11 +57,11 @@ export default function ProposalDetail() {
   }
 
   async function confirmAndCloseProposal() {
-    if (!token || !pullRequest) return;
+    if (!accessToken || !pullRequest) return;
     if (!(await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る"))) return;
     setIsSubmitting(true);
     try {
-      await closePullRequest(pullRequest.id, token);
+      await closePullRequest(pullRequest.id, accessToken);
       toast.success("見送りました。");
       reload();
     } catch (closeError) {
@@ -138,7 +138,7 @@ export default function ProposalDetail() {
           <ProposalThread
             pullRequestId={pullRequest.id}
             entries={pullRequest.thread}
-            token={token}
+            accessToken={accessToken}
             canComment={pullRequest.permissions.comment}
             onCommentPosted={reload}
           />

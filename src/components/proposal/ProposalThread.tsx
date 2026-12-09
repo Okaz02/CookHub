@@ -17,19 +17,19 @@ type Props = {
   pullRequestId: number;
   // Comments and the proposer's later edits, oldest first, as the proposal detail returns them.
   entries: ProposalThreadEntry[];
-  token: string | null;
+  accessToken: string | null;
   canComment: boolean;
   onCommentPosted: () => void;
 };
 
-export function ProposalThread({ pullRequestId, entries, token, canComment, onCommentPosted }: Props) {
+export function ProposalThread({ pullRequestId, entries, accessToken, canComment, onCommentPosted }: Props) {
   const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
 
 
   const sendComment = commentForm.submitWith(async ({ body }) => {
-    if (!token) return;
+    if (!accessToken) return;
     try {
-      await postPullRequestComment(pullRequestId, body.trim(), token);
+      await postPullRequestComment(pullRequestId, body.trim(), accessToken);
       commentForm.reset();
       onCommentPosted();
     } catch (error) {

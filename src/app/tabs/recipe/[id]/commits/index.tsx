@@ -16,9 +16,9 @@ import { LoadingOrErrorScreen } from "../../../../../components/ui/LoadingOrErro
 export default function RecipeCommits() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { token } = useAuth();
+  const { accessToken } = useAuth();
 
-  const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
+  const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
   const { data: loadedCommits, error: loadError, isLoading } = useFocusedRequest(fetchCommitList);
   const commits = loadedCommits ?? [];
 

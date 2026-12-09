@@ -12,10 +12,10 @@ import { formStyles } from "./formStyles";
 type Props = {
   steps: StepDraft[];
   onChangeSteps: Dispatch<SetStateAction<StepDraft[]>>;
-  token: string;
+  accessToken: string;
 };
 
-export function StepEditor({ steps, onChangeSteps, token }: Props) {
+export function StepEditor({ steps, onChangeSteps, accessToken }: Props) {
 
   const updateStep = (key: string, changes: Partial<StepDraft>) => onChangeSteps((previousSteps) => updateLine(previousSteps, key, changes));
 
@@ -43,7 +43,7 @@ export function StepEditor({ steps, onChangeSteps, token }: Props) {
               onChangeText={(stepBody) => updateStep(step.key, { body: stepBody })}
               placeholder="手順を入力"
             />
-            <ImageField imageUrl={step.image_url} onChangeImageUrl={(imageUrl) => updateStep(step.key, { image_url: imageUrl })} token={token} label="写真" width={88} />
+            <ImageField imageUrl={step.image_url} onChangeImageUrl={(imageUrl) => updateStep(step.key, { image_url: imageUrl })} accessToken={accessToken} label="写真" width={88} />
           </View>
         </View>
       ))}

@@ -67,9 +67,9 @@ function isConvertible(ingredient: Ingredient): boolean {
 export default function RecipeDetailScreen() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { token, account } = useAuth();
+  const { accessToken, account } = useAuth();
 
-  const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
+  const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
   const { data: recipe, error: loadError, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage);
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
@@ -80,13 +80,13 @@ export default function RecipeDetailScreen() {
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
 
   async function createArrangement() {
-    if (!token || !recipe) {
+    if (!accessToken || !recipe) {
       router.push("/login");
       return;
     }
     setIsForking(true);
     try {
-      const forkResponse = await forkRecipe(recipe.id, token);
+      const forkResponse = await forkRecipe(recipe.id, accessToken);
       router.push({ pathname: "/tabs/post/write", params: { id: String(forkResponse.data.id) } });
     } catch (error) {
       toast.error("アレンジを作れませんでした。", { description: errorReason(error) });
@@ -96,13 +96,13 @@ export default function RecipeDetailScreen() {
   }
 
   async function toggleStar() {
-    if (!token || !recipe) {
+    if (!accessToken || !recipe) {
       router.push("/login");
       return;
     }
     setIsStarring(true);
     try {
-      const starResponse = await starOrUnstarRecipe(recipe.id, !recipe.starred, token);
+      const starResponse = await starOrUnstarRecipe(recipe.id, !recipe.starred, accessToken);
       setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, ...starResponse.data });
     } catch (error) {
       toast.error("いいねできませんでした。", { description: errorReason(error) });
@@ -334,8 +334,8 @@ export default function RecipeDetailScreen() {
 
         {selectedTab === "proposals" ? (
           <View style={styles.history}>
-            {isOwner && recipe.is_fork && recipe.parent && token ? (
-              <ProposeForm recipeId={recipe.id} parentRecipe={recipe.parent} token={token} />
+            {isOwner && recipe.is_fork && recipe.parent && accessToken ? (
+              <ProposeForm recipeId={recipe.id} parentRecipe={recipe.parent} accessToken={accessToken} />
             ) : null}
 
             <Section
@@ -398,11 +398,11 @@ export default function RecipeDetailScreen() {
       <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
         <RecipeSharePanel recipe={recipe} />
       </Sheet>
-      {token ? (
+      {accessToken ? (
         <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
           <RecipeMemberSection
             recipeId={recipe.id}
-            token={token}
+            accessToken={accessToken}
             visibility={recipe.visibility}
             currentUserId={account?.user_id ?? null}
             isOwner={isOwner}

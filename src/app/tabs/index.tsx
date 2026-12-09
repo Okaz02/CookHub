@@ -13,9 +13,9 @@ import { colors, textStyles } from "../../theme";
 
 export default function Home() {
   const router = useRouter();
-  const { token } = useAuth();
+  const { accessToken } = useAuth();
 
-  const fetchShownHomeSections = useCallback(() => fetchHomeSections(token).then((apiResponse) => apiResponse.data), [token]);
+  const fetchShownHomeSections = useCallback(() => fetchHomeSections(accessToken).then((apiResponse) => apiResponse.data), [accessToken]);
   const { data: homeSections, isLoading } = useFocusedRequest(fetchShownHomeSections);
 
   return (

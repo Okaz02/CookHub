@@ -45,11 +45,11 @@ function clampScale(scale: number) {
 export default function RecipeFamily() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { token } = useAuth();
+  const { accessToken } = useAuth();
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [zoomScale, setZoomScale] = useState<number | "fit">("fit");
 
-  const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
+  const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
   const { data: familyTree, error: loadError, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe);
   const currentRecipeId = familyTree?.current_id ?? null;
   const treeLayout = useMemo(() => layoutFamilyTree(familyTree?.nodes ?? []), [familyTree]);

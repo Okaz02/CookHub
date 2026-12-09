@@ -20,8 +20,8 @@ import { colors, textStyles } from "../../theme";
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
-  const { token } = useAuth();
-  const fetchKitchenList = useMemo(() => (token ? () => fetchMyKitchens(token).then((apiResponse) => apiResponse.data) : null), [token]);
+  const { accessToken } = useAuth();
+  const fetchKitchenList = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
   const { data: loadedKitchens, isLoading, setData: setLoadedKitchens } = useFocusedRequest(fetchKitchenList);
   const kitchens = loadedKitchens ?? [];
 
@@ -40,9 +40,9 @@ export default function Kitchens() {
   }
 
   async function saveEditingKitchen(kitchenInput: KitchenInput) {
-    if (!token || editingKitchenId === null) return;
+    if (!accessToken || editingKitchenId === null) return;
     try {
-      const saveResponse = await saveKitchen({ ...kitchenInput, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, token);
+      const saveResponse = await saveKitchen({ ...kitchenInput, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, accessToken);
       setLoadedKitchens((previousKitchens) => {
         const currentKitchens = previousKitchens ?? [];
         return editingKitchenId === "new" ? [...currentKitchens, saveResponse.data] : currentKitchens.map((existingKitchen) => (existingKitchen.id === saveResponse.data.id ? saveResponse.data : existingKitchen));
@@ -54,10 +54,10 @@ export default function Kitchens() {
   }
 
   async function deleteEditingKitchen() {
-    if (!token || typeof editingKitchenId !== "number") return;
+    if (!accessToken || typeof editingKitchenId !== "number") return;
     if (!(await confirmAction("このキッチンを削除しますか？", kitchenForm.getValues("name"), "削除する"))) return;
     try {
-      await deleteKitchen(editingKitchenId, token);
+      await deleteKitchen(editingKitchenId, accessToken);
       setLoadedKitchens((previousKitchens) => (previousKitchens ?? []).filter((existingKitchen) => existingKitchen.id !== editingKitchenId));
       setEditingKitchenId(null);
     } catch (error) {

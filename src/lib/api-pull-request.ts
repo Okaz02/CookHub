@@ -53,41 +53,41 @@ type ApiOkResponseWithCommit<T> = { ok: boolean; commit?: string | null; data: T
 
 export type MergeConflict = { table: string; count: number };
 
-export function createPullRequest(forkRecipeId: RecipeId, pullRequestDraft: { title: string; content?: string }, token: string) {
+export function createPullRequest(forkRecipeId: RecipeId, pullRequestDraft: { title: string; content?: string }, accessToken: string) {
     return sendApiRequest<ApiOkResponseWithCommit<PullRequest>>(`/api/recipes/${forkRecipeId}/pull-request/create`, {
         method: "POST",
-        headers: bearerAuthHeaders(token),
+        headers: bearerAuthHeaders(accessToken),
         body: JSON.stringify(pullRequestDraft),
     });
 }
 
-export function fetchPullRequestDetail(pullRequestId: number, token?: string | null) {
+export function fetchPullRequestDetail(pullRequestId: number, accessToken?: string | null) {
     return sendApiRequest<ApiOkResponseWithCommit<PullRequestDetail>>(`/api/recipes/${pullRequestId}/pull-request`, {
         method: "GET",
-        headers: bearerAuthHeaders(token),
+        headers: bearerAuthHeaders(accessToken),
     });
 }
 
-export function mergePullRequest(pullRequestId: number, expectedHeadCommitHash: string | null, token: string) {
+export function mergePullRequest(pullRequestId: number, expectedHeadCommitHash: string | null, accessToken: string) {
     return sendApiRequest<ApiOkResponseWithCommit<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/merge`, {
         method: "POST",
-        headers: bearerAuthHeaders(token),
+        headers: bearerAuthHeaders(accessToken),
         body: JSON.stringify({ expected_head: expectedHeadCommitHash }),
     });
 }
 
-export function closePullRequest(pullRequestId: number, token: string) {
+export function closePullRequest(pullRequestId: number, accessToken: string) {
     return sendApiRequest<ApiOkResponseWithCommit<PullRequest>>(`/api/recipes/${pullRequestId}/pull-request/close`, {
         method: "POST",
-        headers: bearerAuthHeaders(token),
+        headers: bearerAuthHeaders(accessToken),
     });
 }
 
 // Comments, and the proposer's edits to the arrangement since the proposal was sent.
-export function postPullRequestComment(pullRequestId: number, commentBody: string, token: string) {
+export function postPullRequestComment(pullRequestId: number, commentBody: string, accessToken: string) {
     return sendApiRequest<ApiOkResponseWithCommit<PullRequestComment>>(`/api/recipes/${pullRequestId}/pull-request/comments`, {
         method: "POST",
-        headers: bearerAuthHeaders(token),
+        headers: bearerAuthHeaders(accessToken),
         body: JSON.stringify({ body: commentBody }),
     });
 }

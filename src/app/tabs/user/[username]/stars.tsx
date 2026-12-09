@@ -8,10 +8,10 @@ import { RecipeList } from "../../../../components/recipe/RecipeList";
 // The user's recipes, most liked first. Your own list includes your private recipes.
 export default function Stars() {
   const { username } = useLocalSearchParams<{ username: string }>();
-  const { token } = useAuth();
+  const { accessToken } = useAuth();
   const fetchUserRecipeList = useCallback(
-    () => fetchUserRecipesByStars(username, token).then((apiResponse) => apiResponse.data),
-    [username, token]
+    () => fetchUserRecipesByStars(username, accessToken).then((apiResponse) => apiResponse.data),
+    [username, accessToken]
   );
   return (
     <ProfileListScreen title="いいねが多い順" fetchList={fetchUserRecipeList}>
