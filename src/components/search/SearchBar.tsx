@@ -47,12 +47,12 @@ export function SearchBar({
     if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
   }, []);
 
-  function handleFocus() {
+  function showKitchensWhileFocused() {
     if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
     setIsInputFocused(true);
   }
 
-  function handleBlur() {
+  function hideKitchensAfterBlur() {
     blurTimerRef.current = setTimeout(() => setIsInputFocused(false), KITCHEN_ROW_BLUR_DELAY_MS);
   }
 
@@ -73,8 +73,8 @@ export function SearchBar({
               placeholderTextColor={colors.outline}
               value={searchText}
               onChangeText={onChangeSearchText}
-              onFocus={handleFocus}
-              onBlur={handleBlur}
+              onFocus={showKitchensWhileFocused}
+              onBlur={hideKitchensAfterBlur}
               autoFocus={autoFocus}
               returnKeyType="search"
             />

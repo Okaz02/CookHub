@@ -19,7 +19,7 @@ type Props = {
 
 export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = [4, 3], width = 120, style }: Props) {
   const [isUploading, setIsUploading] = useState(false);
-  const [errorMessage, setError] = useState("");
+  const [uploadErrorMessage, setUploadErrorMessage] = useState("");
 
   async function pickAndUploadImage() {
     const pickerResult = await ImagePicker.launchImageLibraryAsync({
@@ -31,11 +31,11 @@ export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = 
     if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
 
     setIsUploading(true);
-    setError("");
+    setUploadErrorMessage("");
     try {
       onChangeImageUrl(await uploadImage(pickerResult.assets[0].uri, token));
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "画像のアップロードに失敗しました。");
+      setUploadErrorMessage(uploadError instanceof Error ? uploadError.message : "画像のアップロードに失敗しました。");
     } finally {
       setIsUploading(false);
     }
@@ -56,7 +56,7 @@ export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = 
           <MaterialIcons name="close" size={16} color={colors.linenCream} />
         </Pressable>
       ) : null}
-      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+      {uploadErrorMessage ? <Text style={styles.error}>{uploadErrorMessage}</Text> : null}
     </View>
   );
 }

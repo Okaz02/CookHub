@@ -15,11 +15,11 @@ type Props = {
   ingredients: IngredientDraft[];
   onChangeIngredients: Dispatch<SetStateAction<IngredientDraft[]>>;
   // Names found in the food table, marked in the list and the suggestions.
-  knownNames: Set<string>;
-  onFindKnownNames: (names: string[]) => void;
+  registeredNames: Set<string>;
+  onFindRegisteredNames: (names: string[]) => void;
 };
 
-export function IngredientEditor({ ingredients, onChangeIngredients, knownNames, onFindKnownNames }: Props) {
+export function IngredientEditor({ ingredients, onChangeIngredients, registeredNames, onFindRegisteredNames }: Props) {
   const ingredientFocus = useDelayedBlur<FocusedIngredientField>();
   const updateIngredient = (key: string, changes: Partial<IngredientDraft>) => onChangeIngredients((previousIngredients) => updateLine(previousIngredients, key, changes));
   const isFieldFocused = (key: string, field: FocusedIngredientField["field"]) => ingredientFocus.focusedField?.key === key && ingredientFocus.focusedField.field === field;
@@ -35,8 +35,8 @@ export function IngredientEditor({ ingredients, onChangeIngredients, knownNames,
             <View style={styles.nameColumn}>
               <IngredientNameInput
                 value={ingredient.name}
-                isRegistered={knownNames.has(ingredient.name.trim())}
-                isActive={isFieldFocused(ingredient.key, "name")}
+                isRegistered={registeredNames.has(ingredient.name.trim())}
+                isFocused={isFieldFocused(ingredient.key, "name")}
                 onChangeText={(name) => updateIngredient(ingredient.key, { name })}
                 onFocus={() => ingredientFocus.focusField({ key: ingredient.key, field: "name" })}
                 onBlur={ingredientFocus.blurAfterDelay}
@@ -44,8 +44,8 @@ export function IngredientEditor({ ingredients, onChangeIngredients, knownNames,
               {isFieldFocused(ingredient.key, "name") ? (
                 <IngredientSuggestions
                   name={ingredient.name}
-                  registeredNames={knownNames}
-                  onLoad={onFindKnownNames}
+                  registeredNames={registeredNames}
+                  onFindRegisteredNames={onFindRegisteredNames}
                   onPick={(name) => {
                     updateIngredient(ingredient.key, { name });
                     ingredientFocus.clearFocusNow();
@@ -56,7 +56,7 @@ export function IngredientEditor({ ingredients, onChangeIngredients, knownNames,
             <View style={styles.amountColumn}>
               <AmountInput
                 value={ingredient.amount}
-                isActive={isFieldFocused(ingredient.key, "amount")}
+                isFocused={isFieldFocused(ingredient.key, "amount")}
                 onChangeText={(amount) => updateIngredient(ingredient.key, { amount })}
                 onFocus={() => ingredientFocus.focusField({ key: ingredient.key, field: "amount" })}
                 onBlur={ingredientFocus.blurAfterDelay}

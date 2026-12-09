@@ -29,17 +29,17 @@ export default function PostList() {
     [token]
   );
   const { data: myRecipeLists, isLoading, setData: setMyRecipeLists } = useFocusedRequest(fetchMyAndSharedRecipes);
-  const [errorMessage, setMessage] = useState("");
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
 
-  async function handleDelete(recipe: Recipe) {
+  async function confirmAndDeleteRecipe(recipe: Recipe) {
     if (!token) return;
     if (!(await confirmAction(`「${recipe.title}」を削除しますか？`, "この操作は取り消せません。", "削除する"))) return;
-    setMessage("");
+    setDeleteErrorMessage("");
     try {
       await deleteRecipe(recipe.id, token);
       setMyRecipeLists((previousLists) => previousLists && { ...previousLists, ownRecipes: previousLists.ownRecipes.filter((ownRecipe) => ownRecipe.id !== recipe.id) });
     } catch {
-      setMessage("削除に失敗しました。");
+      setDeleteErrorMessage("削除に失敗しました。");
     }
   }
   const recipeGroups = groupMyRecipes(myRecipeLists?.ownRecipes ?? [], myRecipeLists?.sharedRecipes ?? []);
@@ -49,7 +49,7 @@ export default function PostList() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Button label="新しいレシピを書く" icon="add" size="large" onPress={() => router.push("/tabs/post/write")} />
 
-        {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+        {deleteErrorMessage ? <Text style={styles.error}>{deleteErrorMessage}</Text> : null}
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
         {recipeGroups.map((group) => (
@@ -76,7 +76,7 @@ export default function PostList() {
                         variant="tonal"
                         size={36}
                         color={colors.error}
-                        onPress={() => handleDelete(recipe)}
+                        onPress={() => confirmAndDeleteRecipe(recipe)}
                       />
                     )}
                   </View>

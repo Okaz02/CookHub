@@ -32,7 +32,7 @@ import { RecipeMembers } from "../../../../components/recipe/RecipeMembers";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { RemoteImage } from "../../../../components/ui/RemoteImage";
 import { Chip, ChipRow } from "../../../../components/ui/Chip";
-import { OriginMark } from "../../../../components/form/IngredientInput";
+import { RegisteredNameMark } from "../../../../components/form/IngredientInput";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import { AccountButton } from "../../../../components/user/AccountButton";
@@ -113,7 +113,7 @@ export default function RecipeDetailScreen() {
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
 
-  async function handleFork() {
+  async function createArrangement() {
     if (!token || !recipe) {
       router.push("/login");
       return;
@@ -130,7 +130,7 @@ export default function RecipeDetailScreen() {
     }
   }
 
-  async function handleToggleStar() {
+  async function toggleStar() {
     if (!token || !recipe) {
       router.push("/login");
       return;
@@ -206,7 +206,7 @@ export default function RecipeDetailScreen() {
               iconColor={recipe.starred ? colors.error : colors.roastedBean}
               labelStyle={styles.starCount}
               isStacked
-              onPress={handleToggleStar}
+              onPress={toggleStar}
               disabled={isStarring}
               accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
             />
@@ -240,7 +240,7 @@ export default function RecipeDetailScreen() {
             onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
           />
         ) : (
-          <Button label="アレンジして作る" icon="fork-right" onPress={handleFork} isLoading={isForking} />
+          <Button label="アレンジして作る" icon="fork-right" onPress={createArrangement} isLoading={isForking} />
         )}
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
         <ChoiceGroup appearance="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
@@ -294,7 +294,7 @@ export default function RecipeDetailScreen() {
                         <View style={styles.ingredientRow}>
                           <View style={styles.ingredientNameCell}>
                             <Text style={styles.ingredientName}>{ingredient.name}</Text>
-                            {isConvertible(ingredient) ? <OriginMark isRegistered={ingredient.food != null} /> : null}
+                            {isConvertible(ingredient) ? <RegisteredNameMark isRegistered={ingredient.food != null} /> : null}
                           </View>
                           {isConvertible(ingredient) ? (
                             <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}>

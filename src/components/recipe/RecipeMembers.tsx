@@ -39,41 +39,41 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
     () => fetchCollaborators(recipeId, token).then((apiResponse) => apiResponse.data),
     [recipeId, token]
   );
-  const { data: memberList, error: loadError, isLoading, setData } = useFocusedRequest(fetchMembers);
+  const { data: memberList, error: loadError, isLoading, setData: setMemberList } = useFocusedRequest(fetchMembers);
   const [isBusy, setIsBusy] = useState(false);
-  const [actionErrorMessage, setMessage] = useState("");
+  const [actionErrorMessage, setActionErrorMessage] = useState("");
 
-  function updateCollaborators(transform: (previousCollaborators: Collaborator[]) => Collaborator[]) {
-    setData((previousMemberList) => previousMemberList && { ...previousMemberList, collaborators: transform(previousMemberList.collaborators) });
+  function updateCollaborators(nextCollaboratorsFrom: (previousCollaborators: Collaborator[]) => Collaborator[]) {
+    setMemberList((previousMemberList) => previousMemberList && { ...previousMemberList, collaborators: nextCollaboratorsFrom(previousMemberList.collaborators) });
   }
 
   async function runMemberAction(memberAction: () => Promise<void>, failureMessage: (error: unknown) => string) {
     setIsBusy(true);
-    setMessage("");
+    setActionErrorMessage("");
     try {
       await memberAction();
     } catch (actionError) {
-      setMessage(failureMessage(actionError));
+      setActionErrorMessage(failureMessage(actionError));
     } finally {
       setIsBusy(false);
     }
   }
 
-  function handleAdd(user: UserSummary, role: CollaboratorRole) {
+  function addMember(user: UserSummary, role: CollaboratorRole) {
     runMemberAction(async () => {
       const addResponse = await addCollaborator(recipeId, user.username, role, token);
       updateCollaborators((previousCollaborators) => [...previousCollaborators, addResponse.data]);
     }, (error) => apiErrorMessage(error, ADD_MEMBER_ERRORS));
   }
 
-  function handleChangeRole(member: Member, role: CollaboratorRole) {
+  function changeMemberRole(member: Member, role: CollaboratorRole) {
     runMemberAction(async () => {
       await setCollaboratorRole(recipeId, member.user_id, role, token);
       updateCollaborators((previousCollaborators) => previousCollaborators.map((collaborator) => (collaborator.user_id === member.user_id ? { ...collaborator, role } : collaborator)));
     }, () => "変更できませんでした。");
   }
 
-  async function handleRemove(member: Member) {
+  async function confirmAndRemoveMember(member: Member) {
     const isLeaving = member.user_id === currentUserId;
     const isConfirmed = await confirmAction(
       isLeaving ? "このレシピから抜けますか？" : `${member.username}さんを外しますか？`,
@@ -106,9 +106,9 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
           currentUserId={currentUserId}
           canManage={isOwner}
           disabled={isBusy}
-          onAdd={handleAdd}
-          onChangeRole={handleChangeRole}
-          onRemove={handleRemove}
+          onAdd={addMember}
+          onChangeRole={changeMemberRole}
+          onRemove={confirmAndRemoveMember}
         />
       ) : null}
 

@@ -39,7 +39,7 @@ export default function ProposalDetail() {
   const [actionMessage, setActionMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleMerge() {
+  async function confirmAndMergeProposal() {
     if (!token || !pullRequest) return;
     const isConfirmed = await confirmAction(
       "この提案を取り込みますか？",
@@ -62,7 +62,7 @@ export default function ProposalDetail() {
     }
   }
 
-  async function handleClose() {
+  async function confirmAndCloseProposal() {
     if (!token || !pullRequest) return;
     if (!(await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る"))) return;
     setIsSubmitting(true);
@@ -134,10 +134,10 @@ export default function ProposalDetail() {
         {pullRequest.permissions.merge || pullRequest.permissions.close ? (
           <View style={styles.buttonRow}>
             {pullRequest.permissions.close ? (
-              <Button label="見送る" variant="subtle" size="large" onPress={handleClose} disabled={isSubmitting} style={styles.closeButton} />
+              <Button label="見送る" variant="subtle" size="large" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
             ) : null}
             {pullRequest.permissions.merge ? (
-              <Button label="取り込む" size="large" onPress={handleMerge} isLoading={isSubmitting} style={styles.mergeButton} />
+              <Button label="取り込む" size="large" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
             ) : null}
           </View>
         ) : null}

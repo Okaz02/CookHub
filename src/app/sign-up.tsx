@@ -30,7 +30,7 @@ export default function SignUp() {
     defaultValues: { username: "", email: "", password: "" },
   });
 
-  const handleSignUp = handleSubmit(async ({ username, email, password }) => {
+  const submitSignUp = handleSubmit(async ({ username, email, password }) => {
     try {
       await signUp(username, email, password);
       router.replace("/tabs");
@@ -69,7 +69,7 @@ export default function SignUp() {
       </View>
 
 
-      <Button label="登録する" size="large" onPress={handleSignUp} isLoading={isSubmitting} />
+      <Button label="登録する" size="large" onPress={submitSignUp} isLoading={isSubmitting} />
 
       <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.push("/login")} />
     </View>

@@ -31,7 +31,7 @@ export default function CommitDetailScreen() {
   const [restoreMessage, setRestoreMessage] = useState("");
   const [isRestoring, setIsRestoring] = useState(false);
 
-  async function handleRestore() {
+  async function confirmAndRestoreCommit() {
     if (!token || !commit) return;
     const isConfirmed = await confirmAction(
       "この時点の作り方に戻しますか？",
@@ -85,7 +85,7 @@ export default function CommitDetailScreen() {
         {commit.snapshot && recipe?.permissions.push ? (
           <View style={styles.section}>
             {restoreMessage ? <Text style={styles.errorText}>{restoreMessage}</Text> : null}
-            <Button label="この時点の作り方に戻す" size="large" onPress={handleRestore} isLoading={isRestoring} />
+            <Button label="この時点の作り方に戻す" size="large" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
           </View>
         ) : null}
       </ScrollView>

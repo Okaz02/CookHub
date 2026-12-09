@@ -19,7 +19,7 @@ type Props = {
 // Suggests people you follow until a name is typed.
 export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
   const { account } = useAuth();
-  const [typedText, setText] = useState("");
+  const [typedText, setTypedText] = useState("");
   const [followedUsers, setFollowedUsers] = useState<UserSummary[]>([]);
   const [foundUsers, setFoundUsers] = useState<UserSummary[]>([]);
   const trimmedTypedText = typedText.trim();
@@ -55,7 +55,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
 
   function pickUser(user: UserSummary) {
     onPick(user);
-    setText("");
+    setTypedText("");
   }
 
   return (
@@ -65,7 +65,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
         <TextInput
           style={styles.input}
           value={typedText}
-          onChangeText={setText}
+          onChangeText={setTypedText}
           placeholder={placeholder}
           placeholderTextColor={colors.outline}
           autoCapitalize="none"

@@ -104,7 +104,7 @@ export default function RecipeEditor() {
 
   const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
   const [isOwner, setIsOwner] = useState(true);
-  const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
+  const [registeredNames, setRegisteredNames] = useState<Set<string>>(new Set());
   const [savedMembers, setSavedMembers] = useState<Member[]>([]);
   const editorScrollRef = useRef<ScrollView>(null);
 
@@ -139,7 +139,7 @@ export default function RecipeEditor() {
               })
               .catch(() => {});
           }
-          setKnownNames(new Set(recipe.ingredients.filter((ingredient) => ingredient.food?.exact).map((ingredient) => ingredient.name)));
+          setRegisteredNames(new Set(recipe.ingredients.filter((ingredient) => ingredient.food?.exact).map((ingredient) => ingredient.name)));
         })
         .catch(() => !isCancelled && toast.error("レシピの読み込みに失敗しました。"))
         .finally(() => !isCancelled && setIsLoading(false));
@@ -149,8 +149,8 @@ export default function RecipeEditor() {
     }, [editingRecipeId, token, reset, setValue])
   );
 
-  function rememberKnownNames(foundNames: string[]) {
-    setKnownNames((previousNames) => (foundNames.every((name) => previousNames.has(name)) ? previousNames : new Set([...previousNames, ...foundNames])));
+  function rememberRegisteredNames(foundNames: string[]) {
+    setRegisteredNames((previousNames) => (foundNames.every((name) => previousNames.has(name)) ? previousNames : new Set([...previousNames, ...foundNames])));
   }
 
 
@@ -260,8 +260,8 @@ export default function RecipeEditor() {
         <IngredientEditor
           ingredients={ingredients}
           onChangeIngredients={updateIngredients}
-          knownNames={knownNames}
-          onFindKnownNames={rememberKnownNames}
+          registeredNames={registeredNames}
+          onFindRegisteredNames={rememberRegisteredNames}
         />
 
         <StepEditor steps={steps} onChangeSteps={updateSteps} token={token} />

@@ -9,19 +9,19 @@ type Props = {
   onChangeText: (text: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
-  isActive?: boolean;
+  isFocused?: boolean;
   style?: StyleProp<TextStyle>;
 };
 
 // Number and unit are typed together, the way they are read: "200g", "大さじ1", "少々".
 export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
-  { value, onChangeText, onFocus, onBlur, isActive = false, style },
+  { value, onChangeText, onFocus, onBlur, isFocused = false, style },
   ref
 ) {
   return (
     <TextInput
       ref={ref}
-      style={[styles.input, isActive && styles.active, style]}
+      style={[styles.input, isFocused && styles.focused, style]}
       value={value}
       onChangeText={onChangeText}
       onFocus={onFocus}
@@ -56,7 +56,7 @@ type ChipsProps = {
 
 // A shortcut for typing the unit; tapping the unit in use again leaves just the number.
 export function UnitChips({ amountText, onChangeAmountText, onExpand }: ChipsProps) {
-  const [isShowingAllUnits, setShowAll] = useState(false);
+  const [isShowingAllUnits, setIsShowingAllUnits] = useState(false);
   const { amount, unit } = parseAmountText(amountText);
   // Nothing to put a unit on yet: the chips wait until a number or the start of a unit is typed.
   if (amount === null && unit === null) return null;
@@ -74,7 +74,7 @@ export function UnitChips({ amountText, onChangeAmountText, onExpand }: ChipsPro
           iconAtEnd
           onPress={() => {
             onExpand?.();
-            setShowAll((wasShowingAllUnits) => !wasShowingAllUnits);
+            setIsShowingAllUnits((wasShowingAllUnits) => !wasShowingAllUnits);
           }}
         />
       ) : null}
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.onSurface,
   },
-  active: {
+  focused: {
     borderColor: colors.dustyRose,
   },
 });

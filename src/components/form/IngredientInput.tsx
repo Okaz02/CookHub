@@ -9,7 +9,7 @@ import { Chip, ChipRow } from "../ui/Chip";
 const MAX_INGREDIENT_SUGGESTIONS = 8;
 
 // Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do not.
-export function OriginMark({ isRegistered, isInverse = false }: { isRegistered: boolean; isInverse?: boolean }) {
+export function RegisteredNameMark({ isRegistered, isInverse = false }: { isRegistered: boolean; isInverse?: boolean }) {
   return isRegistered ? (
     <MaterialIcons name="verified" size={14} color={isInverse ? colors.linenCream : colors.roastedBean} accessibilityLabel="登録済み" />
   ) : (
@@ -23,16 +23,16 @@ type NameProps = {
   onChangeText: (name: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
-  isActive?: boolean;
+  isFocused?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 export const IngredientNameInput = forwardRef<TextInput, NameProps>(function IngredientNameInput(
-  { value, isRegistered, onChangeText, onFocus, onBlur, isActive = false, style },
+  { value, isRegistered, onChangeText, onFocus, onBlur, isFocused = false, style },
   ref
 ) {
   return (
-    <View style={[styles.box, isActive && styles.boxActive, style]}>
+    <View style={[styles.box, isFocused && styles.boxFocused, style]}>
       <TextInput
         ref={ref}
         style={styles.input}
@@ -43,7 +43,7 @@ export const IngredientNameInput = forwardRef<TextInput, NameProps>(function Ing
         placeholder="材料名"
         placeholderTextColor={colors.outline}
       />
-      {value.trim() ? <OriginMark isRegistered={isRegistered} /> : null}
+      {value.trim() ? <RegisteredNameMark isRegistered={isRegistered} /> : null}
     </View>
   );
 });
@@ -52,15 +52,15 @@ type SuggestionProps = {
   name: string;
   registeredNames: Set<string>;
   onPick: (name: string) => void;
-  onLoad: (registeredNames: string[]) => void;
+  onFindRegisteredNames: (registeredNames: string[]) => void;
 };
 
 // Names from the food table and from other recipes; names in the table are marked.
-export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }: SuggestionProps) {
+export function IngredientSuggestions({ name, registeredNames, onPick, onFindRegisteredNames }: SuggestionProps) {
   const typedName = name.trim();
   const suggestions = useSuggestions("ingredient", typedName, (searchText) =>
     fetchIngredientSuggestions(searchText).then((apiResponse) => {
-      onLoad(apiResponse.data.filter((suggestion) => suggestion.registered).map((suggestion) => suggestion.name));
+      onFindRegisteredNames(apiResponse.data.filter((suggestion) => suggestion.registered).map((suggestion) => suggestion.name));
       return apiResponse.data.map((suggestion) => suggestion.name);
     })
   );
@@ -72,7 +72,7 @@ export function IngredientSuggestions({ name, registeredNames, onPick, onLoad }:
           key={suggestion}
           label={suggestion}
           isSelected={suggestion === typedName}
-          leading={<OriginMark isRegistered={registeredNames.has(suggestion)} isInverse={suggestion === typedName} />}
+          leading={<RegisteredNameMark isRegistered={registeredNames.has(suggestion)} isInverse={suggestion === typedName} />}
           onPress={() => onPick(suggestion)}
         />
       ))}
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
   },
-  boxActive: {
+  boxFocused: {
     borderColor: colors.dustyRose,
   },
   input: {

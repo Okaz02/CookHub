@@ -19,7 +19,7 @@ export function AccountButton() {
     router.push(href);
   }
 
-  async function handleSignOut() {
+  async function signOutToWelcome() {
     setIsMenuOpen(false);
     await signOut();
     router.replace("/welcome");
@@ -43,7 +43,7 @@ export function AccountButton() {
             <MenuItem icon="person" label="プロフィール" onPress={() => navigateFromMenu("/tabs/profile")} />
             <MenuItem icon="kitchen" label="マイキッチン" onPress={() => navigateFromMenu("/tabs/kitchens")} />
             <View style={styles.divider} />
-            <MenuItem icon="logout" label="ログアウト" onPress={handleSignOut} danger />
+            <MenuItem icon="logout" label="ログアウト" onPress={signOutToWelcome} isDanger />
           </Pressable>
         </Pressable>
       </Modal>
@@ -51,7 +51,7 @@ export function AccountButton() {
   );
 }
 
-function MenuItem({ icon, label, onPress, danger: isDanger = false }: { icon: IconName; label: string; onPress: () => void; danger?: boolean }) {
+function MenuItem({ icon, label, onPress, isDanger = false }: { icon: IconName; label: string; onPress: () => void; isDanger?: boolean }) {
   const labelColor = isDanger ? colors.error : colors.onSurface;
   return (
     <Pressable style={styles.item} onPress={onPress} accessibilityRole="button">

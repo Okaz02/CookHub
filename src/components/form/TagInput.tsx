@@ -15,7 +15,7 @@ type Props = {
 
 // Suggestions come from the setup_tags table; typing a new name adds it as a tag.
 export function TagInput({ selectedTags, onChangeTags, placeholder }: Props) {
-  const [typedText, setText] = useState("");
+  const [typedText, setTypedText] = useState("");
   const trimmedTypedText = typedText.trim();
   const suggestedTags = useSuggestions("tool", trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((apiResponse) => apiResponse.data.map((tag) => tag.name)));
 
@@ -24,7 +24,7 @@ export function TagInput({ selectedTags, onChangeTags, placeholder }: Props) {
   function addTag(tag: string) {
     const trimmedTag = tag.trim();
     if (trimmedTag && !selectedTags.includes(trimmedTag)) onChangeTags([...selectedTags, trimmedTag]);
-    setText("");
+    setTypedText("");
   }
 
   return (
@@ -36,7 +36,7 @@ export function TagInput({ selectedTags, onChangeTags, placeholder }: Props) {
         <TextInput
           style={styles.input}
           value={typedText}
-          onChangeText={setText}
+          onChangeText={setTypedText}
           onSubmitEditing={() => addTag(typedText)}
           onKeyPress={({ nativeEvent }) => {
             if (nativeEvent.key === "Backspace" && typedText === "" && selectedTags.length > 0) onChangeTags(selectedTags.slice(0, -1));
