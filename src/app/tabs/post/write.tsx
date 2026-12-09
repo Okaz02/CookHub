@@ -1,12 +1,15 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type SetStateAction } from "react";
+import { Controller, useForm, useWatch, type FieldErrors } from "react-hook-form";
+import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { TextField } from "../../../components/ui/TextField";
+import { FormTextField } from "../../../components/form/FormTextField";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../lib/api";
-import { firstSchemaIssueMessage, recipeSchema } from "../../../lib/form-schemas";
+import { recipeSchema } from "../../../lib/form-schemas";
+import { checkFormWith, notifyFirstFormError } from "../../../lib/form-validation";
 import {
   createRecipe,
   fetchCollaborators,
@@ -42,6 +45,56 @@ const SAVE_RECIPE_ERRORS: ErrorMessagesByHttpStatus = {
   default: "保存に失敗しました。",
 };
 
+type RecipeFormValues = {
+  title: string;
+  description: string;
+  thumbnail: string | null;
+  servings: number | null;
+  tools: string[];
+  ingredients: IngredientDraft[];
+  steps: StepDraft[];
+  commitMessage: string;
+  visibility: Visibility;
+  members: Member[];
+};
+
+// A function, not a constant, so every new recipe starts with fresh draft-line keys.
+function createEmptyRecipeFormValues(): RecipeFormValues {
+  return {
+    title: "",
+    description: "",
+    thumbnail: null,
+    servings: 2,
+    tools: [],
+    ingredients: [createEmptyIngredientDraft()],
+    steps: [createEmptyStepDraft()],
+    commitMessage: "",
+    visibility: "public",
+    members: [],
+  };
+}
+
+function applyListUpdate<Item>(listUpdate: SetStateAction<Item[]>, latestList: Item[]): Item[] {
+  return typeof listUpdate === "function" ? listUpdate(latestList) : listUpdate;
+}
+
+// The saved recipe as form values; the members arrive separately, from the collaborators request.
+function recipeFormValuesFrom(savedRecipe: RecipeContent & { visibility: Visibility }): RecipeFormValues {
+  const ingredientDrafts = savedRecipe.ingredients.map((savedIngredient) => ({ key: nextDraftKey(), id: savedIngredient.id ?? null, name: savedIngredient.name, amount: savedAmountAsText(savedIngredient) }));
+  const stepDrafts = savedRecipe.steps.map((savedStep) => ({ key: nextDraftKey(), id: savedStep.id ?? null, body: savedStep.body, image_url: savedStep.image_url }));
+  return {
+    ...createEmptyRecipeFormValues(),
+    title: savedRecipe.title,
+    description: savedRecipe.description ?? "",
+    thumbnail: savedRecipe.thumbnail,
+    servings: savedRecipe.servings || null,
+    tools: savedRecipe.tools,
+    ingredients: ingredientDrafts.length > 0 ? ingredientDrafts : [createEmptyIngredientDraft()],
+    steps: stepDrafts.length > 0 ? stepDrafts : [createEmptyStepDraft()],
+    visibility: savedRecipe.visibility,
+  };
+}
+
 export default function RecipeEditor() {
   const router = useRouter();
   const { id: recipeIdParam } = useLocalSearchParams<{ id?: string }>();
@@ -49,40 +102,22 @@ export default function RecipeEditor() {
   const { token, account } = useAuth();
 
   const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  // Set once saving was tried without a title, so the empty field is marked.
-  const [isTitleMissing, setIsTitleMissing] = useState(false);
+  const [isOwner, setIsOwner] = useState(true);
+  const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
+  const [savedMembers, setSavedMembers] = useState<Member[]>([]);
   const editorScrollRef = useRef<ScrollView>(null);
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [thumbnail, setThumbnail] = useState<string | null>(null);
-  const [servings, setServings] = useState<number | null>(2);
-  const [tools, setTools] = useState<string[]>([]);
-  const [ingredients, setIngredients] = useState<IngredientDraft[]>([createEmptyIngredientDraft()]);
-  const [steps, setSteps] = useState<StepDraft[]>([createEmptyStepDraft()]);
-  const [visibility, setVisibility] = useState<Visibility>("public");
-  const [isOwner, setIsOwner] = useState(true);
-  const [commitMessage, setCommitMessage] = useState("");
-  const [knownNames, setKnownNames] = useState<Set<string>>(new Set());
-  const [members, setMembers] = useState<Member[]>([]);
-  const [savedMembers, setSavedMembers] = useState<Member[]>([]);
+  const { control, handleSubmit, reset, getValues, setValue, formState } = useForm<RecipeFormValues>({
+    resolver: checkFormWith(recipeSchema),
+    defaultValues: createEmptyRecipeFormValues(),
+  });
+  const [ingredients, steps, members] = useWatch({ control, name: ["ingredients", "steps", "members"] });
 
-  // Fills the form from the saved recipe when the editor opens.
-  const fillFormFromRecipe = useCallback((savedContent: RecipeContent) => {
-    setTitle(savedContent.title);
-    setDescription(savedContent.description ?? "");
-    setThumbnail(savedContent.thumbnail);
-    setServings(savedContent.servings || null);
-    setTools(savedContent.tools);
-    const draftLines = {
-      ingredients: savedContent.ingredients.map((savedIngredient) => ({ key: nextDraftKey(), id: savedIngredient.id ?? null, name: savedIngredient.name, amount: savedAmountAsText(savedIngredient) })),
-      steps: savedContent.steps.map((savedStep) => ({ key: nextDraftKey(), id: savedStep.id ?? null, body: savedStep.body, image_url: savedStep.image_url })),
-    };
-    setIngredients(draftLines.ingredients.length > 0 ? draftLines.ingredients : [createEmptyIngredientDraft()]);
-    setSteps(draftLines.steps.length > 0 ? draftLines.steps : [createEmptyStepDraft()]);
-  }, []);
+  // The list editors pass updates as functions of the latest list: a step photo can finish
+  // uploading after more typing, and must not bring back the list from before it.
+  const updateIngredients = (listUpdate: SetStateAction<IngredientDraft[]>) => setValue("ingredients", applyListUpdate(listUpdate, getValues("ingredients")), { shouldDirty: true });
+  const updateSteps = (listUpdate: SetStateAction<StepDraft[]>) => setValue("steps", applyListUpdate(listUpdate, getValues("steps")), { shouldDirty: true });
+  const updateMembers = (listUpdate: SetStateAction<Member[]>) => setValue("members", applyListUpdate(listUpdate, getValues("members")), { shouldDirty: true });
 
   useFocusEffect(
     useCallback(() => {
@@ -92,26 +127,25 @@ export default function RecipeEditor() {
       fetchRecipeDetail(editingRecipeId, token)
         .then(({ data: recipe }) => {
           if (isCancelled) return;
-          fillFormFromRecipe(recipe);
-          setVisibility(recipe.visibility);
+          reset(recipeFormValuesFrom(recipe));
           setIsOwner(recipe.permissions.admin);
           if (recipe.permissions.admin) {
             fetchCollaborators(recipe.id, token!)
               .then((collaboratorsResponse) => {
                 if (isCancelled) return;
-                setMembers(collaboratorsResponse.data.collaborators);
+                setValue("members", collaboratorsResponse.data.collaborators);
                 setSavedMembers(collaboratorsResponse.data.collaborators);
               })
               .catch(() => {});
           }
           setKnownNames(new Set(recipe.ingredients.filter((ingredient) => ingredient.food?.exact).map((ingredient) => ingredient.name)));
         })
-        .catch(() => !isCancelled && setErrorMessage("レシピの読み込みに失敗しました。"))
+        .catch(() => !isCancelled && toast.error("レシピの読み込みに失敗しました。"))
         .finally(() => !isCancelled && setIsLoading(false));
       return () => {
         isCancelled = true;
       };
-    }, [editingRecipeId, token, fillFormFromRecipe])
+    }, [editingRecipeId, token, reset, setValue])
   );
 
   function rememberKnownNames(foundNames: string[]) {
@@ -119,21 +153,12 @@ export default function RecipeEditor() {
   }
 
 
-  async function saveRecipe() {
+  async function saveRecipe(recipeFormValues: RecipeFormValues) {
     if (!token) {
       router.push("/login");
       return;
     }
-    const titleProblem = firstSchemaIssueMessage(recipeSchema, { title });
-    if (titleProblem) {
-      setErrorMessage(titleProblem);
-      if (!title.trim()) {
-        setIsTitleMissing(true);
-        editorScrollRef.current?.scrollTo({ y: 0, animated: true });
-      }
-      return;
-    }
-
+    const { title, description, thumbnail, servings, tools, ingredients, steps, commitMessage, visibility, members } = recipeFormValues;
     const recipeInput: RecipeInput = {
       title,
       description,
@@ -150,17 +175,24 @@ export default function RecipeEditor() {
       ...(isOwner ? { visibility } : {}),
     };
 
-    setErrorMessage("");
-    setIsSubmitting(true);
     try {
       const saveResponse = editingRecipeId ? await updateRecipe(editingRecipeId, recipeInput, token) : await createRecipe(recipeInput, token);
       if (isOwner) await syncCollaborators(saveResponse.data.id, savedMembers, members, token);
       router.replace(`/tabs/recipe/${saveResponse.data.id}`);
     } catch (error) {
-      setErrorMessage(apiErrorMessage(error, SAVE_RECIPE_ERRORS));
-    } finally {
-      setIsSubmitting(false);
+      toast.error(apiErrorMessage(error, SAVE_RECIPE_ERRORS));
     }
+  }
+
+  function showRecipeFormErrors(recipeFormErrors: FieldErrors<RecipeFormValues>) {
+    notifyFirstFormError(recipeFormErrors);
+    // The title is at the top, out of sight once the editor is scrolled down.
+    if (recipeFormErrors.title) editorScrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
+
+  // Built on press rather than during render, as showRecipeFormErrors uses the scroll view's ref.
+  function submitRecipe() {
+    return handleSubmit(saveRecipe, showRecipeFormErrors)();
   }
 
   const screenHeader = (
@@ -186,28 +218,23 @@ export default function RecipeEditor() {
 
       <ScrollView ref={editorScrollRef} style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.thumbnailRow}>
-          <ImageField imageUrl={thumbnail} onChangeImageUrl={setThumbnail} token={token} label="写真を追加" width={112} />
+          <Controller
+            control={control}
+            name="thumbnail"
+            render={({ field: { value: thumbnail, onChange: changeThumbnail } }) => (
+              <ImageField imageUrl={thumbnail} onChangeImageUrl={changeThumbnail} token={token} label="写真を追加" width={112} />
+            )}
+          />
           <View style={styles.thumbnailFields}>
             <View style={styles.field}>
               <Text style={styles.label}>
                 タイトル <Text style={styles.required}>*</Text>
               </Text>
-              <TextField
-                hasError={isTitleMissing && !title.trim()}
-                value={title}
-                onChangeText={setTitle}
-                placeholder="例: 我が家の煮込みハンバーグ"
-              />
-              {isTitleMissing && !title.trim() ? <Text style={styles.fieldError}>タイトルを入力してください。</Text> : null}
+              <FormTextField control={control} name="title" placeholder="例: 我が家の煮込みハンバーグ" />
             </View>
             <View style={styles.field}>
               <Text style={styles.label}>説明</Text>
-              <TextField
-                multiline
-                value={description}
-                onChangeText={setDescription}
-                placeholder="このレシピのこだわりやポイント"
-              />
+              <FormTextField control={control} name="description" multiline placeholder="このレシピのこだわりやポイント" />
             </View>
           </View>
         </View>
@@ -215,45 +242,57 @@ export default function RecipeEditor() {
         <View style={styles.environment}>
           <Text style={styles.sectionTitle}>作る環境</Text>
           <Text style={styles.label}>何人分</Text>
-          <ServingsStepper servings={servings} onChangeServings={setServings} isEditable buttonSize={36} />
+          <Controller
+            control={control}
+            name="servings"
+            render={({ field: { value: servings, onChange: changeServings } }) => (
+              <ServingsStepper servings={servings} onChangeServings={changeServings} isEditable buttonSize={36} />
+            )}
+          />
           <Text style={styles.label}>器具</Text>
-          <TagInput selectedTags={tools} onChangeTags={setTools} placeholder="IH、フライパン、電子レンジ など" />
+          <Controller
+            control={control}
+            name="tools"
+            render={({ field: { value: tools, onChange: changeTools } }) => (
+              <TagInput selectedTags={tools} onChangeTags={changeTools} placeholder="IH、フライパン、電子レンジ など" />
+            )}
+          />
         </View>
 
         <IngredientEditor
           ingredients={ingredients}
-          onChangeIngredients={setIngredients}
+          onChangeIngredients={updateIngredients}
           knownNames={knownNames}
           onFindKnownNames={rememberKnownNames}
         />
 
-        <StepEditor steps={steps} onChangeSteps={setSteps} token={token} />
+        <StepEditor steps={steps} onChangeSteps={updateSteps} token={token} />
 
         <View style={styles.field}>
           <Text style={styles.label}>変更メモ</Text>
-          <TextField
-            value={commitMessage}
-            onChangeText={setCommitMessage}
-            placeholder="手順を修正"
-          />
+          <FormTextField control={control} name="commitMessage" placeholder="手順を修正" />
         </View>
 
         {isOwner ? (
-          <VisibilityPanel
-            owner={account}
-            visibility={visibility}
-            onChangeVisibility={setVisibility}
-            members={members}
-            onChangeMembers={setMembers}
+          <Controller
+            control={control}
+            name="visibility"
+            render={({ field: { value: visibility, onChange: changeVisibility } }) => (
+              <VisibilityPanel
+                owner={account}
+                visibility={visibility}
+                onChangeVisibility={changeVisibility}
+                members={members}
+                onChangeMembers={updateMembers}
+              />
+            )}
           />
         ) : null}
 
       </ScrollView>
 
-      {/* Next to the button, where the eye is when saving fails. */}
       <View style={styles.bottomBar}>
-        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-        <Button label="保存する" size="large" onPress={saveRecipe} isLoading={isSubmitting} />
+        <Button label="保存する" size="large" onPress={submitRecipe} isLoading={formState.isSubmitting} />
       </View>
     </View>
   );
@@ -277,14 +316,6 @@ const styles = StyleSheet.create({
     gap: 20,
     padding: 16,
     paddingBottom: 40,
-  },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
-  },
-  fieldError: {
-    fontSize: 12,
-    color: colors.error,
   },
   field: {
     gap: 8,

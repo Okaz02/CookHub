@@ -1,11 +1,5 @@
 import * as v from "valibot";
 
-// The first problem's message, in the order the fields are declared; null when the input is fine.
-export function firstSchemaIssueMessage(schema: v.GenericSchema, input: unknown): string | null {
-  const parseResult = v.safeParse(schema, input);
-  return parseResult.success ? null : parseResult.issues[0].message;
-}
-
 const nonBlankString = (message: string) => v.pipe(v.string(), v.trim(), v.minLength(1, message));
 
 const LOGIN_REQUIRED_MESSAGE = "ユーザー名とパスワードを入力してください。";
