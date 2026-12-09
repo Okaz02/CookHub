@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { UserSearch } from "../user/UserSearch";
-import { PillToggle } from "../ui/PillToggle";
+import { ChoiceGroup } from "../ui/ChoiceGroup";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import type { CollaboratorRole, Owner, Visibility } from "../../lib/api-recipe";
@@ -67,7 +67,7 @@ export function MemberAccess({ owner, members, visibility, currentUserId, canMan
                   {youSuffix(member.user_id)}
                 </Text>
                 {canManage ? (
-                  <PillToggle
+                  <ChoiceGroup
                     options={[
                       { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: isPublic },
                       { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },

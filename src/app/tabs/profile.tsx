@@ -13,7 +13,7 @@ import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHe
 import { ProfileStatList } from "../../components/user/ProfileStatList";
 import { ProposalRow } from "../../components/proposal/ProposalRow";
 import { Section } from "../../components/ui/Section";
-import { PillToggle } from "../../components/ui/PillToggle";
+import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
 import { colors } from "../../theme";
 import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
@@ -139,7 +139,7 @@ export default function Profile() {
         <Section
           title="提案"
           action={
-            <PillToggle
+            <ChoiceGroup
               options={[
                 { key: "received", label: `届いた ${receivedProposals.length}` },
                 { key: "sent", label: `送った ${sentProposals.length}` },

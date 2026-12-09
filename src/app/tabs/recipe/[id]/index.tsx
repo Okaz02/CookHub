@@ -41,7 +41,7 @@ import { Button } from "../../../../components/ui/Button";
 import { Section } from "../../../../components/ui/Section";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
-import { SegmentedTabs } from "../../../../components/ui/SegmentedTabs";
+import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
 import { SharePanel } from "../../../../components/recipe/SharePanel";
 import { Sheet } from "../../../../components/ui/Sheet";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
@@ -244,7 +244,7 @@ export default function RecipeDetailScreen() {
           <Button label="アレンジして作る" icon="fork-right" onPress={handleFork} isLoading={isForking} />
         )}
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
-        <SegmentedTabs tabs={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
+        <ChoiceGroup appearance="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 
         {selectedTab === "recipe" ? (
           <>
