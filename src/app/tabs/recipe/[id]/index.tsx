@@ -47,44 +47,44 @@ import { Sheet } from "../../../../components/ui/Sheet";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
 import { ProposeForm } from "../../../../components/proposal/ProposeForm";
 
-type TabKey = "recipe" | "history" | "proposals" | "arrangements";
+type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
-const HISTORY_PREVIEW = 5;
+const HISTORY_PREVIEW_COUNT = 5;
 
-const LOAD_ERRORS: ErrorMessagesByHttpStatus = {
+const LOAD_RECIPE_ERRORS: ErrorMessagesByHttpStatus = {
   403: "このレシピは非公開です。",
   404: "レシピが見つかりませんでした。",
   default: "レシピの取得に失敗しました。",
 };
 
-function weightsOf(item: Ingredient) {
-  return { gramsPerMl: item.grams_per_ml ?? null, gramsPerPiece: item.grams_per_piece ?? null };
+function ingredientWeights(ingredient: Ingredient) {
+  return { gramsPerMl: ingredient.grams_per_ml ?? null, gramsPerPiece: ingredient.grams_per_piece ?? null };
 }
 
 // Where a conversion's weight comes from, shown under the unit choices.
-function weightBasis(item: Ingredient): string {
-  const food = item.food ? `食品成分表の「${item.food.name}」` : "この材料";
-  const parts = [
-    item.grams_per_ml ? `大さじ1 = ${Math.round(item.grams_per_ml * 15 * 10) / 10}g` : null,
-    item.grams_per_piece && item.unit ? `1${item.unit} = ${item.grams_per_piece}g` : null,
+function conversionBasisNote(ingredient: Ingredient): string {
+  const foodLabel = ingredient.food ? `食品成分表の「${ingredient.food.name}」` : "この材料";
+  const weightFacts = [
+    ingredient.grams_per_ml ? `大さじ1 = ${Math.round(ingredient.grams_per_ml * 15 * 10) / 10}g` : null,
+    ingredient.grams_per_piece && ingredient.unit ? `1${ingredient.unit} = ${ingredient.grams_per_piece}g` : null,
   ].filter(Boolean);
-  if (parts.length === 0) return "重さの分からない材料なので、gとの換算はしません。";
-  return `${food}として ${parts.join("、")} で換算します。`;
+  if (weightFacts.length === 0) return "重さの分からない材料なので、gとの換算はしません。";
+  return `${foodLabel}として ${weightFacts.join("、")} で換算します。`;
 }
 
-function convertible(item: Ingredient): boolean {
-  return convertibleUnits(item.unit, weightsOf(item)).length > 1 && parseQuantity(item.amount) !== null;
+function isConvertible(ingredient: Ingredient): boolean {
+  return convertibleUnits(ingredient.unit, ingredientWeights(ingredient)).length > 1 && parseQuantity(ingredient.amount) !== null;
 }
 
 // The most liked version of each other serving size in the family.
-function otherServings(nodes: FamilyNode[], current: { id: RecipeId; servings: number | null }): FamilyNode[] {
-  const best = new Map<number, FamilyNode>();
+function mostLikedOtherServings(nodes: FamilyNode[], currentRecipe: { id: RecipeId; servings: number | null }): FamilyNode[] {
+  const bestByServings = new Map<number, FamilyNode>();
   nodes.forEach((node) => {
-    if (node.id === current.id || node.servings === null || node.servings === current.servings) return;
-    const known = best.get(node.servings);
-    if (!known || node.stars_count > known.stars_count) best.set(node.servings, node);
+    if (node.id === currentRecipe.id || node.servings === null || node.servings === currentRecipe.servings) return;
+    const bestSoFar = bestByServings.get(node.servings);
+    if (!bestSoFar || node.stars_count > bestSoFar.stars_count) bestByServings.set(node.servings, node);
   });
-  return [...best.values()].sort((a, b) => a.servings! - b.servings!);
+  return [...bestByServings.values()].sort((nodeA, nodeB) => nodeA.servings! - nodeB.servings!);
 }
 
 export default function RecipeDetailScreen() {
@@ -92,7 +92,7 @@ export default function RecipeDetailScreen() {
   const router = useRouter();
   const { token, account } = useAuth();
 
-  const fetchDetail = useCallback(
+  const fetchRecipePage = useCallback(
     () =>
       Promise.all([
         fetchRecipeDetail(recipeId, token).then((apiResponse) => apiResponse.data),
@@ -102,14 +102,14 @@ export default function RecipeDetailScreen() {
       ]).then(([recipe, familyNodes, pullRequests, commits]) => ({ recipe, familyNodes, pullRequests, commits })),
     [recipeId, token]
   );
-  const { data, error, isLoading, setData } = useFocusedRequest(fetchDetail);
-  const recipe = data?.recipe ?? null;
+  const { data: recipePage, error: loadError, isLoading, setData: setRecipePage } = useFocusedRequest(fetchRecipePage);
+  const recipe = recipePage?.recipe ?? null;
 
-  const [tab, setTab] = useState<TabKey>("recipe");
+  const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
   const [actionMessage, setActionMessage] = useState("");
   const [isForking, setIsForking] = useState(false);
   const [isStarring, setIsStarring] = useState(false);
-  const [panel, setPanel] = useState<"share" | "members" | null>(null);
+  const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
 
@@ -121,8 +121,8 @@ export default function RecipeDetailScreen() {
     setIsForking(true);
     setActionMessage("");
     try {
-      const res = await forkRecipe(recipe.id, token);
-      router.push({ pathname: "/tabs/post/write", params: { id: String(res.data.id) } });
+      const forkResponse = await forkRecipe(recipe.id, token);
+      router.push({ pathname: "/tabs/post/write", params: { id: String(forkResponse.data.id) } });
     } catch {
       setActionMessage("アレンジを作れませんでした。");
     } finally {
@@ -137,8 +137,8 @@ export default function RecipeDetailScreen() {
     }
     setIsStarring(true);
     try {
-      const res = await starOrUnstarRecipe(recipe.id, !recipe.starred, token);
-      setData((prev) => prev && { ...prev, recipe: { ...prev.recipe, ...res.data } });
+      const starResponse = await starOrUnstarRecipe(recipe.id, !recipe.starred, token);
+      setRecipePage((previousPage) => previousPage && { ...previousPage, recipe: { ...previousPage.recipe, ...starResponse.data } });
     } catch {
       setActionMessage("いいねに失敗しました。");
     } finally {
@@ -154,10 +154,10 @@ export default function RecipeDetailScreen() {
     );
   }
 
-  if (error || !recipe || !data) {
+  if (loadError || !recipe || !recipePage) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>{apiErrorMessage(error, LOAD_ERRORS)}</Text>
+        <Text style={styles.errorText}>{apiErrorMessage(loadError, LOAD_RECIPE_ERRORS)}</Text>
       </View>
     );
   }
@@ -166,18 +166,18 @@ export default function RecipeDetailScreen() {
   const canEdit = recipe.permissions.push;
   // Only members can open a private recipe, so pull there means a view-only member.
   const isMember = canEdit || (recipe.visibility === "private" && recipe.permissions.pull);
-  const arrangements = data.familyNodes.filter((node) => node.tree_parent_id === recipe.id);
+  const arrangements = recipePage.familyNodes.filter((node) => node.tree_parent_id === recipe.id);
   const currentSetup = formatSetup(recipe);
-  const otherSetups = data.familyNodes.filter(
+  const otherSetups = recipePage.familyNodes.filter(
     (node) => node.id !== recipe.id && node.tree_parent_id !== recipe.id && formatSetup(node) !== currentSetup
   );
-  const servingVariants = otherServings(data.familyNodes, recipe);
-  const openCount = data.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
-  const togglePanel = (next: "share" | "members") => setPanel(next);
-  const tabs: { key: TabKey; label: string }[] = [
+  const servingVariants = mostLikedOtherServings(recipePage.familyNodes, recipe);
+  const openProposalCount = recipePage.pullRequests.filter((pullRequest) => pullRequest.status === "open").length;
+  const openSheetPanel = (panelName: "share" | "members") => setShownPanel(panelName);
+  const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
-    { key: "history", label: `歩み ${data.commits.length}` },
-    { key: "proposals", label: openCount > 0 ? `提案 ${openCount}` : "提案" },
+    { key: "history", label: `歩み ${recipePage.commits.length}` },
+    { key: "proposals", label: openProposalCount > 0 ? `提案 ${openProposalCount}` : "提案" },
     { key: "arrangements", label: `アレンジ ${arrangements.length + otherSetups.length}` },
   ];
 
@@ -189,9 +189,9 @@ export default function RecipeDetailScreen() {
           headerRight: () => (
             <View style={styles.headerActions}>
               {isMember ? (
-                <IconButton icon="group" label="メンバー" variant="plain" color={colors.roastedBean} onPress={() => togglePanel("members")} />
+                <IconButton icon="group" label="メンバー" variant="plain" color={colors.roastedBean} onPress={() => openSheetPanel("members")} />
               ) : null}
-              <IconButton icon="ios-share" label="共有" variant="plain" color={colors.roastedBean} onPress={() => togglePanel("share")} />
+              <IconButton icon="ios-share" label="共有" variant="plain" color={colors.roastedBean} onPress={() => openSheetPanel("share")} />
               <AccountButton />
             </View>
           ),
@@ -243,9 +243,9 @@ export default function RecipeDetailScreen() {
           <Button label="アレンジして作る" icon="fork-right" onPress={handleFork} isLoading={isForking} />
         )}
         {actionMessage ? <Text style={styles.errorText}>{actionMessage}</Text> : null}
-        <SegmentedTabs tabs={tabs} selectedKey={tab} onSelect={setTab} />
+        <SegmentedTabs tabs={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 
-        {tab === "recipe" ? (
+        {selectedTab === "recipe" ? (
           <>
             {recipe.servings || recipe.tools.length > 0 ? (
               <View style={styles.environment}>
@@ -283,44 +283,44 @@ export default function RecipeDetailScreen() {
             {recipe.ingredients.length > 0 ? (
               <Section title="材料">
                 <View style={styles.ingredientTable}>
-                  {recipe.ingredients.map((item, index) => {
-                    const key = item.id ?? String(index);
-                    const unit = shownUnits[key] ?? item.unit;
-                    const converted = unit && unit !== item.unit ? convertAmount(item.amount, item.unit!, unit, weightsOf(item)) : null;
-                    const amount = converted ? formatIngredientAmount({ amount: converted, unit }) : formatIngredientAmount(item);
-                    const menuOpen = unitMenuKey === key;
+                  {recipe.ingredients.map((ingredient, index) => {
+                    const ingredientKey = ingredient.id ?? String(index);
+                    const shownUnit = shownUnits[ingredientKey] ?? ingredient.unit;
+                    const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient.amount, ingredient.unit!, shownUnit, ingredientWeights(ingredient)) : null;
+                    const amountText = convertedAmount ? formatIngredientAmount({ amount: convertedAmount, unit: shownUnit }) : formatIngredientAmount(ingredient);
+                    const isUnitMenuOpen = unitMenuKey === ingredientKey;
                     return (
-                      <View key={key} style={styles.ingredientItem}>
+                      <View key={ingredientKey} style={styles.ingredientItem}>
                         <View style={styles.ingredientRow}>
                           <View style={styles.ingredientNameCell}>
-                            <Text style={styles.ingredientName}>{item.name}</Text>
-                            {convertible(item) ? <OriginMark isRegistered={item.food != null} /> : null}
+                            <Text style={styles.ingredientName}>{ingredient.name}</Text>
+                            {isConvertible(ingredient) ? <OriginMark isRegistered={ingredient.food != null} /> : null}
                           </View>
-                          {convertible(item) ? (
-                            <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(menuOpen ? null : key)}>
-                              <Text style={[styles.ingredientAmount, styles.amountInline, converted && styles.convertedAmount]}>{amount}</Text>
-                              <MaterialIcons name={menuOpen ? "expand-less" : "expand-more"} size={16} color={colors.outline} />
+                          {isConvertible(ingredient) ? (
+                            <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}>
+                              <Text style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
+                              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={16} color={colors.outline} />
                             </Pressable>
                           ) : (
-                            <Text style={styles.ingredientAmount}>{amount || "適量"}</Text>
+                            <Text style={styles.ingredientAmount}>{amountText || "適量"}</Text>
                           )}
                         </View>
-                        {menuOpen ? (
+                        {isUnitMenuOpen ? (
                           <ChipRow>
-                            {convertibleUnits(item.unit, weightsOf(item)).map((choice) => (
+                            {convertibleUnits(ingredient.unit, ingredientWeights(ingredient)).map((unitChoice) => (
                               <Chip
-                                key={choice}
-                                label={choice}
-                                isSelected={choice === unit}
+                                key={unitChoice}
+                                label={unitChoice}
+                                isSelected={unitChoice === shownUnit}
                                 onPress={() => {
-                                  setShownUnits((prev) => ({ ...prev, [key]: choice }));
+                                  setShownUnits((previousShownUnits) => ({ ...previousShownUnits, [ingredientKey]: unitChoice }));
                                   setUnitMenuKey(null);
                                 }}
                               />
                             ))}
                           </ChipRow>
                         ) : null}
-                        {menuOpen ? <Text style={styles.hint}>{weightBasis(item)}</Text> : null}
+                        {isUnitMenuOpen ? <Text style={styles.hint}>{conversionBasisNote(ingredient)}</Text> : null}
                       </View>
                     );
                   })}
@@ -352,17 +352,17 @@ export default function RecipeDetailScreen() {
           </>
         ) : null}
 
-        {tab === "history" ? (
+        {selectedTab === "history" ? (
           <Section
             title="変更履歴"
-            count={data.commits.length}
+            count={recipePage.commits.length}
             action={
-              data.commits.length > HISTORY_PREVIEW ? (
+              recipePage.commits.length > HISTORY_PREVIEW_COUNT ? (
                 <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
               ) : null
             }
           >
-            {data.commits.slice(0, HISTORY_PREVIEW).map((commit) => (
+            {recipePage.commits.slice(0, HISTORY_PREVIEW_COUNT).map((commit) => (
               <ListRow
                 key={commit.sha}
                 title={commit.message}
@@ -374,7 +374,7 @@ export default function RecipeDetailScreen() {
           </Section>
         ) : null}
 
-        {tab === "proposals" ? (
+        {selectedTab === "proposals" ? (
           <View style={styles.history}>
             {isOwner && recipe.is_fork && recipe.parent && token ? (
               <ProposeForm recipeId={recipe.id} parentRecipe={recipe.parent} token={token} />
@@ -382,11 +382,11 @@ export default function RecipeDetailScreen() {
 
             <Section
               title={isOwner ? "届いた改良提案" : "改良提案"}
-              count={data.pullRequests.length}
-              action={openCount > 0 ? <Text style={styles.hint}>返事待ち {openCount}</Text> : null}
+              count={recipePage.pullRequests.length}
+              action={openProposalCount > 0 ? <Text style={styles.hint}>返事待ち {openProposalCount}</Text> : null}
               emptyMessage="まだ提案はありません"
             >
-              {data.pullRequests.map((pullRequest) => (
+              {recipePage.pullRequests.map((pullRequest) => (
                 <ListRow
                   key={pullRequest.id}
                   title={pullRequest.title}
@@ -400,7 +400,7 @@ export default function RecipeDetailScreen() {
           </View>
         ) : null}
 
-        {tab === "arrangements" ? (
+        {selectedTab === "arrangements" ? (
           <View style={styles.history}>
             <Button
               label="家系図で見る"
@@ -437,11 +437,11 @@ export default function RecipeDetailScreen() {
         ) : null}
       </ScrollView>
 
-      <Sheet isVisible={panel === "share"} title="共有" onClose={() => setPanel(null)}>
+      <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
         <SharePanel recipe={recipe} />
       </Sheet>
       {token ? (
-        <Sheet isVisible={panel === "members"} title="メンバー" onClose={() => setPanel(null)}>
+        <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
           <RecipeMembers
             recipeId={recipe.id}
             token={token}
