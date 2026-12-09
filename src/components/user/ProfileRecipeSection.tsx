@@ -18,7 +18,7 @@ type Props = {
   recipes: Recipe[];
 };
 
-export function ProfileStatList({ selectedStat, recipes }: Props) {
+export function ProfileRecipeSection({ selectedStat, recipes }: Props) {
   return (
     <Section title={PROFILE_STAT_TITLE[selectedStat]}>
       <RecipeList recipes={recipesForProfile(selectedStat, recipes)} isCompact emptyMessage={PROFILE_STAT_EMPTY_MESSAGE[selectedStat]} />

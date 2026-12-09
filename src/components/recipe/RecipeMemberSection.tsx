@@ -5,7 +5,7 @@ import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { IconLabel } from "../ui/IconLabel";
-import { MemberAccess, type Member } from "./MemberAccess";
+import { MemberList, type Member } from "./MemberList";
 import {
   addCollaborator,
   fetchCollaborators,
@@ -34,7 +34,7 @@ const ADD_MEMBER_ERRORS: ErrorMessagesByHttpStatus = {
   default: "追加に失敗しました。",
 };
 
-export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOwner, onLeft }: Props) {
+export function RecipeMemberSection({ recipeId, token, visibility, currentUserId, isOwner, onLeft }: Props) {
   const fetchMembers = useCallback(
     () => fetchCollaborators(recipeId, token).then((apiResponse) => apiResponse.data),
     [recipeId, token]
@@ -99,7 +99,7 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
       {isLoading ? (
         <ActivityIndicator color={colors.roastedBean} />
       ) : memberList ? (
-        <MemberAccess
+        <MemberList
           owner={memberList.owner}
           members={memberList.collaborators}
           visibility={visibility}

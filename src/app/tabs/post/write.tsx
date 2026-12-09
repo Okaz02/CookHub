@@ -23,7 +23,7 @@ import {
 import { ImageField } from "../../../components/form/ImageField";
 import { TagInput } from "../../../components/form/TagInput";
 import { Button } from "../../../components/ui/Button";
-import type { Member } from "../../../components/recipe/MemberAccess";
+import type { Member } from "../../../components/recipe/MemberList";
 import { VisibilityPanel } from "../../../components/recipe-form/VisibilityPanel";
 import { StepEditor } from "../../../components/recipe-form/StepEditor";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";

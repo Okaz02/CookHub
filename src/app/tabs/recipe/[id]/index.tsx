@@ -28,11 +28,11 @@ import { listPullRequests, PULL_REQUEST_STATUS_LABEL, type PullRequest } from ".
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
-import { RecipeMembers } from "../../../../components/recipe/RecipeMembers";
+import { RecipeMemberSection } from "../../../../components/recipe/RecipeMemberSection";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { RemoteImage } from "../../../../components/ui/RemoteImage";
 import { Chip, ChipRow } from "../../../../components/ui/Chip";
-import { RegisteredNameMark } from "../../../../components/form/IngredientInput";
+import { RegisteredNameMark } from "../../../../components/form/IngredientNameInput";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import { AccountButton } from "../../../../components/user/AccountButton";
@@ -41,7 +41,7 @@ import { Section } from "../../../../components/ui/Section";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
-import { SharePanel } from "../../../../components/recipe/SharePanel";
+import { RecipeSharePanel } from "../../../../components/recipe/RecipeSharePanel";
 import { Sheet } from "../../../../components/ui/Sheet";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
 import { ProposeForm } from "../../../../components/proposal/ProposeForm";
@@ -438,11 +438,11 @@ export default function RecipeDetailScreen() {
       </ScrollView>
 
       <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
-        <SharePanel recipe={recipe} />
+        <RecipeSharePanel recipe={recipe} />
       </Sheet>
       {token ? (
         <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
-          <RecipeMembers
+          <RecipeMemberSection
             recipeId={recipe.id}
             token={token}
             visibility={recipe.visibility}

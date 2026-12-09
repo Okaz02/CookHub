@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { StyleSheet, Switch, View } from "react-native";
 import type { Owner, Visibility } from "../../lib/api-recipe";
-import { MemberAccess, type Member } from "../recipe/MemberAccess";
+import { MemberList, type Member } from "../recipe/MemberList";
 import { SettingRow } from "../ui/SettingRow";
 import { formStyles } from "./formStyles";
 
@@ -25,7 +25,7 @@ export function VisibilityPanel({ owner, visibility, onChangeVisibility, members
         hint={isPublic ? "だれでも見られます。" : "自分と、ここにいる人だけが見られます。"}
         control={<Switch value={isPublic} onValueChange={(shouldBePublic) => onChangeVisibility(shouldBePublic ? "public" : "private")} />}
       />
-      <MemberAccess
+      <MemberList
         owner={owner}
         members={members}
         visibility={visibility}

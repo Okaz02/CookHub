@@ -7,7 +7,7 @@ import { fetchUserProfile, fetchUserRecipes, followOrUnfollowUser } from "../../
 import { apiErrorMessage } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
-import { ProfileStatList } from "../../../../components/user/ProfileStatList";
+import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
 import { colors } from "../../../../theme";
 import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
@@ -88,7 +88,7 @@ export default function UserPage() {
           )
         }
       />
-      <ProfileStatList selectedStat={selectedStat} recipes={userPage.recipes} />
+      <ProfileRecipeSection selectedStat={selectedStat} recipes={userPage.recipes} />
     </ScrollView>
   );
 }

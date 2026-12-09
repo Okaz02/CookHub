@@ -4,7 +4,7 @@ import { moveItem } from "../../lib/api-recipe";
 import { createEmptyIngredientDraft, removeLine, updateLine, type IngredientDraft } from "../../lib/recipe-draft";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { AmountInput, UnitChips } from "../form/AmountInput";
-import { IngredientNameInput, IngredientSuggestions } from "../form/IngredientInput";
+import { IngredientNameInput, IngredientSuggestions } from "../form/IngredientNameInput";
 import { RowControls } from "../ui/RowControls";
 import { Button } from "../ui/Button";
 import { formStyles } from "./formStyles";

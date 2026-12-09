@@ -9,7 +9,7 @@ function nutritionScopeLabel(nutrition: Nutrition) {
 }
 
 // What the totals leave out, so a low number is never read as complete.
-function Caveats({ nutrition }: { nutrition: Nutrition }) {
+function NutritionCaveats({ nutrition }: { nutrition: Nutrition }) {
   const uncountedIngredients = [...nutrition.unknown, ...nutrition.unmeasured];
   return (
     <>
@@ -40,7 +40,7 @@ export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
           {formatGrams(nutrition.sugar)}
         </Text>
       </View>
-      <Caveats nutrition={nutrition} />
+      <NutritionCaveats nutrition={nutrition} />
       <Text style={styles.hint}>{NUTRITION_SOURCE_NOTE}</Text>
     </View>
   );
@@ -69,7 +69,7 @@ export function NutritionChange({ before, after, delta }: NutritionChangeProps) 
         </View>
       ))}
       {before.per_serving !== after.per_serving ? <Text style={styles.hint}>人数の記載が変わるため、単純には比べられません。</Text> : null}
-      <Caveats nutrition={after} />
+      <NutritionCaveats nutrition={after} />
       <Text style={styles.hint}>{NUTRITION_SOURCE_NOTE}</Text>
     </View>
   );

@@ -27,7 +27,7 @@ type Props = {
   onRemove: (member: Member) => void;
 };
 
-export function MemberAccess({ owner, members, visibility, currentUserId, canManage, disabled = false, onAdd, onChangeRole, onRemove }: Props) {
+export function MemberList({ owner, members, visibility, currentUserId, canManage, disabled = false, onAdd, onChangeRole, onRemove }: Props) {
   const isPublic = visibility === "public";
   const youSuffix = (userId: number) => (userId === currentUserId ? "（あなた）" : "");
 

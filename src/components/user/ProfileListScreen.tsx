@@ -12,7 +12,7 @@ type Props<T> = {
 };
 
 // A titled screen that loads one list, for the pages opened from a profile's numbers.
-export function ListScreen<T>({ title, fetchList, children }: Props<T>) {
+export function ProfileListScreen<T>({ title, fetchList, children }: Props<T>) {
   const { data: loadedList, error: loadError, isLoading } = useFocusedRequest(fetchList);
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

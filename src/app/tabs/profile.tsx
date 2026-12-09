@@ -10,7 +10,7 @@ import { fetchMyPullRequests, fetchReceivedPullRequests } from "../../lib/api-pu
 import { fetchUserProfile, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
-import { ProfileStatList } from "../../components/user/ProfileStatList";
+import { ProfileRecipeSection } from "../../components/user/ProfileRecipeSection";
 import { ProposalRow } from "../../components/proposal/ProposalRow";
 import { Section } from "../../components/ui/Section";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
@@ -156,7 +156,7 @@ export default function Profile() {
         </Section>
       ) : null}
       {profilePage && selectedSection !== "proposals" ? (
-        <ProfileStatList selectedStat={selectedSection} recipes={profilePage.recipes} />
+        <ProfileRecipeSection selectedStat={selectedSection} recipes={profilePage.recipes} />
       ) : null}
     </ScrollView>
   );
