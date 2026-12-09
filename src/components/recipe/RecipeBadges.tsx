@@ -1,5 +1,6 @@
 import { VARIANT_LABEL, type Recipe, type Variant } from "../../lib/api-recipe";
-import { Badge, ChipRow } from "../ui/Chip";
+import { Badge } from "../ui/Badge";
+import { ChipRow } from "../ui/ChipRow";
 
 type Props = {
   recipe: Pick<Recipe, "visibility" | "is_fork"> & { variant?: Variant };

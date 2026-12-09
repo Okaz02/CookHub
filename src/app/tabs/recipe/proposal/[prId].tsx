@@ -13,10 +13,10 @@ import { closePullRequest, fetchPullRequestDetail, mergePullRequest, PULL_REQUES
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesView";
 import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
-import { Badge } from "../../../../components/ui/Chip";
+import { Badge } from "../../../../components/ui/Badge";
 import { Button } from "../../../../components/ui/Button";
 import { ListRow } from "../../../../components/ui/ListRow";
-import { NutritionChange } from "../../../../components/recipe/NutritionSummary";
+import { NutritionChange } from "../../../../components/recipe/NutritionChange";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
 import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
 

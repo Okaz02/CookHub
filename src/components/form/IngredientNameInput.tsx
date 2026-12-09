@@ -1,23 +1,9 @@
 import { forwardRef } from "react";
-import { StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors } from "../../theme";
-import { fetchIngredientSuggestions } from "../../lib/api-recipe";
-import { useSuggestions } from "../../hooks/useSuggestions";
-import { Chip, ChipRow } from "../ui/Chip";
+import { RegisteredNameMark } from "./RegisteredNameMark";
 
-const MAX_INGREDIENT_SUGGESTIONS = 8;
-
-// Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do not.
-export function RegisteredNameMark({ isRegistered, isInverse = false }: { isRegistered: boolean; isInverse?: boolean }) {
-  return isRegistered ? (
-    <MaterialIcons name="verified" size={14} color={isInverse ? colors.linenCream : colors.roastedBean} accessibilityLabel="登録済み" />
-  ) : (
-    <Text style={[styles.own, isInverse && styles.ownInverse]}>独自</Text>
-  );
-}
-
-type NameProps = {
+type Props = {
   value: string;
   isRegistered: boolean;
   onChangeText: (name: string) => void;
@@ -27,7 +13,7 @@ type NameProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export const IngredientNameInput = forwardRef<TextInput, NameProps>(function IngredientNameInput(
+export const IngredientNameInput = forwardRef<TextInput, Props>(function IngredientNameInput(
   { value, isRegistered, onChangeText, onFocus, onBlur, isFocused = false, style },
   ref
 ) {
@@ -47,38 +33,6 @@ export const IngredientNameInput = forwardRef<TextInput, NameProps>(function Ing
     </View>
   );
 });
-
-type SuggestionProps = {
-  name: string;
-  registeredNames: Set<string>;
-  onPick: (name: string) => void;
-  onFindRegisteredNames: (registeredNames: string[]) => void;
-};
-
-// Names from the food table and from other recipes; names in the table are marked.
-export function IngredientSuggestions({ name, registeredNames, onPick, onFindRegisteredNames }: SuggestionProps) {
-  const typedName = name.trim();
-  const suggestions = useSuggestions("ingredient", typedName, (searchText) =>
-    fetchIngredientSuggestions(searchText).then((apiResponse) => {
-      onFindRegisteredNames(apiResponse.data.filter((suggestion) => suggestion.registered).map((suggestion) => suggestion.name));
-      return apiResponse.data.map((suggestion) => suggestion.name);
-    })
-  );
-  if (suggestions.length === 0) return null;
-  return (
-    <ChipRow>
-      {suggestions.slice(0, MAX_INGREDIENT_SUGGESTIONS).map((suggestion) => (
-        <Chip
-          key={suggestion}
-          label={suggestion}
-          isSelected={suggestion === typedName}
-          leading={<RegisteredNameMark isRegistered={registeredNames.has(suggestion)} isInverse={suggestion === typedName} />}
-          onPress={() => onPick(suggestion)}
-        />
-      ))}
-    </ChipRow>
-  );
-}
 
 const styles = StyleSheet.create({
   box: {
@@ -101,18 +55,5 @@ const styles = StyleSheet.create({
     height: "100%",
     fontSize: 14,
     color: colors.onSurface,
-  },
-  own: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outline,
-    fontSize: 10,
-    color: colors.onSurfaceVariant,
-  },
-  ownInverse: {
-    borderColor: colors.linenCream,
-    color: colors.linenCream,
   },
 });

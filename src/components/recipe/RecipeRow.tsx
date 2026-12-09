@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useRouter } from "expo-router";
 import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
-import { ListRow, ListThumbnail } from "../ui/ListRow";
+import { ListRow } from "../ui/ListRow";
+import { ListThumbnail } from "../ui/ListThumbnail";
 
 export type RecipeRowOptions = {
   meta?: string;

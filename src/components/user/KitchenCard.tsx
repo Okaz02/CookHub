@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, textStyles } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
-import { Chip, ChipRow } from "../ui/Chip";
+import { Chip } from "../ui/Chip";
+import { ChipRow } from "../ui/ChipRow";
 
 type Props = {
   kitchen: Kitchen;

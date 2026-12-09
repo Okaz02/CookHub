@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
-import { Badge, type BadgeTone } from "../ui/Chip";
+import { Badge, type BadgeTone } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
 
 type ChangeSectionKey = RecipeChanges[number]["section"];

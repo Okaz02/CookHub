@@ -3,7 +3,8 @@ import { StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { Avatar } from "../ui/Avatar";
-import { Chip, ChipRow } from "../ui/Chip";
+import { Chip } from "../ui/Chip";
+import { ChipRow } from "../ui/ChipRow";
 import { useAuth } from "../../context/AuthContext";
 import { fetchFollowedUsers, searchUsers, type UserSummary } from "../../lib/api-user";
 

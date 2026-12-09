@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
-import { Chip, ChipRow } from "../ui/Chip";
+import { Chip } from "../ui/Chip";
+import { ChipRow } from "../ui/ChipRow";
 
 const MAX_TAG_SUGGESTIONS = 10;
 

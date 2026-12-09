@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "./icons";
 import { colors } from "../../theme";
 
-type ChipProps = {
+type Props = {
   label: string;
   onPress?: () => void;
   isSelected?: boolean;
@@ -13,7 +13,7 @@ type ChipProps = {
   iconAtEnd?: boolean;
 };
 
-export function Chip({ label, onPress, isSelected = false, leading, icon, iconAtEnd = false }: ChipProps) {
+export function Chip({ label, onPress, isSelected = false, leading, icon, iconAtEnd = false }: Props) {
   const iconNode = icon ? (
     <MaterialIcons name={icon} size={14} color={isSelected ? colors.linenCream : colors.onSurfaceVariant} />
   ) : null;
@@ -37,26 +37,7 @@ export function Chip({ label, onPress, isSelected = false, leading, icon, iconAt
   );
 }
 
-export function ChipRow({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.row, style]}>{children}</View>;
-}
-
-export type BadgeTone = "muted" | "soft" | "outlined" | "danger";
-
-export function Badge({ label, tone = "muted" }: { label: string; tone?: BadgeTone }) {
-  return (
-    <View style={[styles.badge, styles[tone]]}>
-      <Text style={styles.badgeLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
   chip: {
     maxWidth: "100%",
     flexDirection: "row",
@@ -84,30 +65,5 @@ const styles = StyleSheet.create({
   },
   selectedLabel: {
     color: colors.linenCream,
-  },
-  badge: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  badgeLabel: {
-    fontSize: 11,
-    color: colors.onSurface,
-  },
-  muted: {
-    backgroundColor: colors.surfaceContainerHigh,
-  },
-  soft: {
-    backgroundColor: colors.secondaryContainer,
-  },
-  outlined: {
-    backgroundColor: colors.surfaceContainerHigh,
-    borderColor: colors.outline,
-  },
-  danger: {
-    backgroundColor: "#f5d5d0",
   },
 });

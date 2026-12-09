@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, textStyles } from "../../theme";
-import { PLACEHOLDER_IMAGE, RemoteImage } from "./RemoteImage";
 
 type Props = {
   title: string;
@@ -50,10 +49,6 @@ export function ListRow({ title, overline, meta, leading, trailing, children, on
   );
 }
 
-export function ListThumbnail({ uri }: { uri: string | null }) {
-  return <RemoteImage uri={uri} style={styles.thumbnail} placeholder={PLACEHOLDER_IMAGE.recipe} />;
-}
-
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
@@ -79,9 +74,4 @@ const styles = StyleSheet.create({
   },
   title: textStyles.itemTitle,
   meta: textStyles.meta,
-  thumbnail: {
-    width: 64,
-    height: 64,
-    borderRadius: 12,
-  },
 });
