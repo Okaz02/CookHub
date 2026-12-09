@@ -1,11 +1,6 @@
 import type { FamilyNode, Ingredient, RecipeContent, RecipeId, Variant, Visibility } from "./api-recipe";
+import { stratify, tree } from "d3-hierarchy";
 import { formatAmountText, parseQuantity } from "./units.ts";
-
-export type FamilyTreeRow = {
-  node: FamilyNode;
-  depth: number;
-  childCount: number;
-};
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = {
   public: "公開",
@@ -162,7 +157,7 @@ export function formatRelativeTime(isoDateText: string, nowMs: number = Date.now
 export type FamilyTreeLayoutNode = {
   node: FamilyNode;
   depth: number;
-  /** Column position; a parent sits midway between its children, so this can be fractional. */
+  // Horizontal position of the card's centre, in columns from the left edge; a parent sits between its children.
   column: number;
 };
 
@@ -178,67 +173,30 @@ export type FamilyTreeLayout = {
   depthCount: number;
 };
 
+const FAMILY_TREE_ROOT_ID = "family-tree-root";
+
+// Places each recipe with d3-hierarchy's tidy tree. Recipes whose parent is not in the list hang
+// from one invisible root, so a family cut short still lays out as one tree.
 export function layoutFamilyTree(nodes: FamilyNode[]): FamilyTreeLayout {
-  const rows = flattenFamilyTree(nodes);
-  const childrenById = new Map<RecipeId, RecipeId[]>();
-  const ancestorStack: FamilyTreeRow[] = [];
-
-  rows.forEach((row) => {
-    while (ancestorStack.length > 0 && ancestorStack[ancestorStack.length - 1].depth >= row.depth) ancestorStack.pop();
-    const parent = ancestorStack[ancestorStack.length - 1];
-    if (parent) {
-      const siblings = childrenById.get(parent.node.id) ?? [];
-      siblings.push(row.node.id);
-      childrenById.set(parent.node.id, siblings);
-    }
-    ancestorStack.push(row);
-  });
-
-  const columnById = new Map<RecipeId, number>();
-  let nextColumn = 0;
-  rows.forEach((row) => {
-    if (!childrenById.has(row.node.id)) {
-      columnById.set(row.node.id, nextColumn);
-      nextColumn += 1;
-    }
-  });
-  [...rows].reverse().forEach((row) => {
-    const children = childrenById.get(row.node.id);
-    if (children) {
-      columnById.set(row.node.id, (columnById.get(children[0])! + columnById.get(children[children.length - 1])!) / 2);
-    }
-  });
-
-  return {
-    nodes: rows.map((row) => ({ node: row.node, depth: row.depth, column: columnById.get(row.node.id)! })),
-    links: [...childrenById.entries()].map(([parentId, childIds]) => ({ parentId, childIds })),
-    columnCount: nextColumn,
-    depthCount: rows.reduce((maxDepthCount, row) => Math.max(maxDepthCount, row.depth + 1), 0),
-  };
-}
-
-export function flattenFamilyTree(nodes: FamilyNode[]): FamilyTreeRow[] {
+  if (nodes.length === 0) return { nodes: [], links: [], columnCount: 0, depthCount: 0 };
   const nodeIds = new Set(nodes.map((node) => node.id));
-  const childrenByParent = new Map<RecipeId | null, FamilyNode[]>();
-  nodes.forEach((node) => {
-    const parentId = node.tree_parent_id !== null && nodeIds.has(node.tree_parent_id) ? node.tree_parent_id : null;
-    const siblings = childrenByParent.get(parentId) ?? [];
-    siblings.push(node);
-    childrenByParent.set(parentId, siblings);
-  });
+  const familyTreeRoot = tree<FamilyNode | null>().nodeSize([1, 1])(
+    stratify<FamilyNode | null>()
+      .id((node) => (node ? node.id : FAMILY_TREE_ROOT_ID))
+      .parentId((node) => {
+        if (!node) return null;
+        return node.tree_parent_id !== null && nodeIds.has(node.tree_parent_id) ? node.tree_parent_id : FAMILY_TREE_ROOT_ID;
+      })([null, ...nodes])
+  );
 
-  const rows: FamilyTreeRow[] = [];
-  const pendingNodes = [...(childrenByParent.get(null) ?? [])].reverse().map((node) => ({ node, depth: 0 }));
-  const visited = new Set<RecipeId>();
-
-  while (pendingNodes.length > 0) {
-    const { node, depth } = pendingNodes.pop()!;
-    if (visited.has(node.id)) continue;
-    visited.add(node.id);
-    const children = childrenByParent.get(node.id) ?? [];
-    rows.push({ node, depth, childCount: children.length });
-    [...children].reverse().forEach((child) => pendingNodes.push({ node: child, depth: depth + 1 }));
-  }
-
-  return rows;
+  const recipeNodes = familyTreeRoot.descendants().filter((treeNode) => treeNode.data !== null);
+  const leftmostX = Math.min(...recipeNodes.map((treeNode) => treeNode.x));
+  return {
+    nodes: recipeNodes.map((treeNode) => ({ node: treeNode.data!, depth: treeNode.depth - 1, column: treeNode.x - leftmostX })),
+    links: recipeNodes
+      .filter((treeNode) => treeNode.children)
+      .map((treeNode) => ({ parentId: treeNode.data!.id, childIds: treeNode.children!.map((child) => child.data!.id) })),
+    columnCount: Math.max(...recipeNodes.map((treeNode) => treeNode.x)) - leftmostX + 1,
+    depthCount: familyTreeRoot.height,
+  };
 }
