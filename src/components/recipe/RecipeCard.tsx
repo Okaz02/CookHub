@@ -5,6 +5,7 @@ import type { IconName } from "../ui/icons";
 import { colors, textStyles } from "../../theme";
 import { formatRelativeTime, type Recipe } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
+import { IconLabel } from "../ui/IconLabel";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
@@ -28,12 +29,7 @@ export function RecipeCard({ recipe, width }: Props) {
         <Text style={textStyles.itemTitle} numberOfLines={1}>
           {recipe.title}
         </Text>
-        <View style={styles.change}>
-          <MaterialIcons name="edit-note" size={16} color={colors.mutedForest} />
-          <Text style={styles.changeText} numberOfLines={1}>
-            {recipe.last_change ?? "まだ変更はありません"}
-          </Text>
-        </View>
+        <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} iconSize={16} labelStyle={styles.changeText} numberOfLines={1} />
         <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
           <Avatar user={recipe.owner} size={20} />
           <Text style={styles.ownerText} numberOfLines={1}>
@@ -59,12 +55,7 @@ function CornerMark({ icon, label }: { icon: IconName; label: string }) {
 }
 
 function StatCount({ icon, count, label }: { icon: IconName; count: number; label: string }) {
-  return (
-    <View style={styles.count} accessibilityLabel={`${label} ${count}`}>
-      <MaterialIcons name={icon} size={14} color={colors.muted} />
-      <Text style={styles.countText}>{count}</Text>
-    </View>
-  );
+  return <IconLabel icon={icon} label={String(count)} iconColor={colors.muted} labelStyle={textStyles.meta} accessibilityLabel={`${label} ${count}`} />;
 }
 
 const styles = StyleSheet.create({
@@ -105,11 +96,6 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 14,
   },
-  change: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
   changeText: {
     flex: 1,
     minWidth: 0,
@@ -132,10 +118,4 @@ const styles = StyleSheet.create({
     ...textStyles.meta,
     flexShrink: 1,
   },
-  count: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  countText: textStyles.meta,
 });

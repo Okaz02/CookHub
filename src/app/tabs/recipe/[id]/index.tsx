@@ -34,7 +34,7 @@ import { ListRow } from "../../../../components/ui/ListRow";
 import { RemoteImage } from "../../../../components/ui/RemoteImage";
 import { Chip, ChipRow } from "../../../../components/ui/Chip";
 import { OriginMark } from "../../../../components/form/IngredientInput";
-import { IconAction } from "../../../../components/ui/IconAction";
+import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import { AccountButton } from "../../../../components/user/AccountButton";
 import { Button } from "../../../../components/ui/Button";
@@ -200,12 +200,16 @@ export default function RecipeDetailScreen() {
         <View style={styles.headerBlock}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>{recipe.title}</Text>
-            <IconAction
+            <IconLabel
               icon={recipe.starred ? "favorite" : "favorite-border"}
               label={String(recipe.stars_count)}
+              iconSize={20}
+              iconColor={recipe.starred ? colors.error : colors.roastedBean}
+              labelStyle={styles.starCount}
+              isStacked
               onPress={handleToggleStar}
-              isActive={recipe.starred}
               disabled={isStarring}
+              accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
             />
           </View>
           <Pressable style={styles.ownerRow} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
@@ -454,6 +458,9 @@ export default function RecipeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  starCount: {
+    fontSize: 10,
+  },
   screen: {
     flex: 1,
     backgroundColor: colors.surface,

@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { apiErrorMessage, type ErrorMessagesByHttpStatus } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
+import { IconLabel } from "../ui/IconLabel";
 import { MemberAccess, type Member } from "./MemberAccess";
 import {
   addCollaborator,
@@ -94,10 +94,7 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
 
   return (
     <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <MaterialIcons name="group" size={16} color={colors.mutedForest} />
-        <Text style={styles.sectionTitle}>メンバー</Text>
-      </View>
+      <IconLabel icon="group" label="メンバー" iconSize={16} labelStyle={styles.sectionTitle} />
 
       {isLoading ? (
         <ActivityIndicator color={colors.roastedBean} />
@@ -124,11 +121,6 @@ export function RecipeMembers({ recipeId, token, visibility, currentUserId, isOw
 const styles = StyleSheet.create({
   section: {
     gap: 10,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
   },
   sectionTitle: {
     fontSize: 15,

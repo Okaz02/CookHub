@@ -4,6 +4,7 @@ import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
 import { uploadImage } from "../../lib/api-user";
+import { IconLabel } from "../ui/IconLabel";
 import { RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
@@ -47,10 +48,7 @@ export function ImageField({ imageUrl, onChangeImageUrl, token, label, aspect = 
         {isUploading ? (
           <ActivityIndicator color={colors.roastedBean} />
         ) : imageUrl ? null : (
-          <View style={styles.placeholder}>
-            <MaterialIcons name="add-photo-alternate" size={22} color={colors.outline} />
-            <Text style={styles.placeholderText}>{label}</Text>
-          </View>
+          <IconLabel icon="add-photo-alternate" label={label} iconSize={22} iconColor={colors.outline} isStacked />
         )}
       </Pressable>
       {imageUrl && !isUploading ? (
@@ -74,14 +72,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
     alignItems: "center",
     justifyContent: "center",
-  },
-  placeholder: {
-    alignItems: "center",
-    gap: 4,
-  },
-  placeholderText: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
   remove: {
     position: "absolute",

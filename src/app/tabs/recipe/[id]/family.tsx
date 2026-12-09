@@ -2,12 +2,11 @@ import { Fragment, useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { LegendItem } from "../../../../components/ui/LegendItem";
+import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
 import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
@@ -84,9 +83,9 @@ export default function RecipeFamily() {
           </Text>
           <View style={styles.toolbar}>
             <View style={styles.legend}>
-              <LegendItem icon="restaurant" label={VARIANT_LABEL.original} />
-              <LegendItem icon="fork-right" label={VARIANT_LABEL.arrange} />
-              <LegendItem icon="swap-horiz" label={VARIANT_LABEL.port} />
+              <IconLabel icon="restaurant" label={VARIANT_LABEL.original} />
+              <IconLabel icon="fork-right" label={VARIANT_LABEL.arrange} />
+              <IconLabel icon="swap-horiz" label={VARIANT_LABEL.port} />
             </View>
             <View style={styles.zoomControls}>
               <IconButton icon="zoom-out" label="縮小" size={34} onPress={() => setZoomScale(clampScale(scale / ZOOM_STEP))} />
@@ -151,12 +150,13 @@ export default function RecipeFamily() {
                       style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }, isCurrent && styles.cardCurrent]}
                       onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                     >
-                      <View style={styles.cardHeader}>
-                        <MaterialIcons name={variantIcon(node)} size={14} color={isCurrent ? colors.linenCream : colors.mutedForest} />
-                        <Text style={[styles.cardKind, isCurrent && styles.cardTextCurrent]} numberOfLines={1}>
-                          {isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
-                        </Text>
-                      </View>
+                      <IconLabel
+                        icon={variantIcon(node)}
+                        label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
+                        iconColor={isCurrent ? colors.linenCream : colors.mutedForest}
+                        labelStyle={[styles.cardKind, isCurrent && styles.cardTextCurrent]}
+                        numberOfLines={1}
+                      />
                       <Text style={[styles.cardTitle, isCurrent && styles.cardTextCurrent]} numberOfLines={2}>
                         {node.title}
                       </Text>
@@ -242,11 +242,6 @@ const styles = StyleSheet.create({
   cardCurrent: {
     borderColor: colors.roastedBean,
     backgroundColor: colors.roastedBean,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
   },
   cardKind: {
     flex: 1,
