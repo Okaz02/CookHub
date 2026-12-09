@@ -16,7 +16,7 @@ export default function CommitDetailScreen() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const fetchCommit = useCallback(
+  const fetchCommitAndRecipe = useCallback(
     () =>
       Promise.all([
         fetchRecipeCommitDetail(recipeId, commitId, token).then((apiResponse) => apiResponse.data),
@@ -24,21 +24,21 @@ export default function CommitDetailScreen() {
       ]).then(([commit, recipe]) => ({ commit, recipe })),
     [recipeId, commitId, token]
   );
-  const { data, error, isLoading } = useFocusedRequest(fetchCommit);
-  const commit = data?.commit ?? null;
-  const recipe = data?.recipe ?? null;
+  const { data: commitAndRecipe, error: loadError, isLoading } = useFocusedRequest(fetchCommitAndRecipe);
+  const commit = commitAndRecipe?.commit ?? null;
+  const recipe = commitAndRecipe?.recipe ?? null;
   const [restoreMessage, setRestoreMessage] = useState("");
   const [isRestoring, setIsRestoring] = useState(false);
 
   async function handleRestore() {
     if (!token || !commit) return;
-    const confirmed = await confirmAction(
+    const isConfirmed = await confirmAction(
       "この時点の作り方に戻しますか？",
       "タイトル・説明・人数・調理器具・材料・手順がこの時点の内容に戻ります。戻したことも変更履歴に残ります。",
       "戻す",
       false
     );
-    if (!confirmed) return;
+    if (!isConfirmed) return;
     setIsRestoring(true);
     setRestoreMessage("");
     try {
@@ -59,10 +59,10 @@ export default function CommitDetailScreen() {
     );
   }
 
-  if (error || !commit) {
+  if (loadError || !commit) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorText}>{error ? "変更内容の取得に失敗しました。" : "更新内容が見つかりませんでした。"}</Text>
+        <Text style={styles.errorText}>{loadError ? "変更内容の取得に失敗しました。" : "更新内容が見つかりませんでした。"}</Text>
       </View>
     );
   }

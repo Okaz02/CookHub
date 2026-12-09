@@ -15,10 +15,10 @@ export default function RecipeCommits() {
   const router = useRouter();
   const { token } = useAuth();
 
-  const fetchCommits = useCallback(() => fetchRecipeCommits(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
-  const { data, error, isLoading } = useFocusedRequest(fetchCommits);
-  const commits = data ?? [];
-  const errorMessage = error ? "変更履歴の取得に失敗しました。" : "";
+  const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, token).then((apiResponse) => apiResponse.data), [recipeId, token]);
+  const { data: loadedCommits, error: loadError, isLoading } = useFocusedRequest(fetchCommitList);
+  const commits = loadedCommits ?? [];
+  const errorMessage = loadError ? "変更履歴の取得に失敗しました。" : "";
 
   if (isLoading) {
     return (
@@ -35,25 +35,25 @@ export default function RecipeCommits() {
       <FlatList
         contentContainerStyle={styles.list}
         data={commits}
-        keyExtractor={(item) => item.sha}
+        keyExtractor={(commit) => commit.sha}
         ListEmptyComponent={<EmptyState icon="history" title="まだ変更履歴がありません" />}
-        renderItem={({ item }) => (
+        renderItem={({ item: commit }) => (
           <ListRow
-            title={item.message}
+            title={commit.message}
             leading={<MaterialIcons name="commit" size={18} color={colors.mutedForest} />}
             meta={
               <>
-                {item.author.username ? (
-                  <Text style={styles.authorLink} onPress={() => router.push(`/tabs/user/${item.author.username}`)}>
-                    {item.author.username}
+                {commit.author.username ? (
+                  <Text style={styles.authorLink} onPress={() => router.push(`/tabs/user/${commit.author.username}`)}>
+                    {commit.author.username}
                   </Text>
                 ) : (
                   "unknown"
                 )}{" "}
-                ・ {formatCommitDate(item.date)}
+                ・ {formatCommitDate(commit.date)}
               </>
             }
-            onPress={() => router.push(`/tabs/recipe/${recipeId}/commits/${item.sha}`)}
+            onPress={() => router.push(`/tabs/recipe/${recipeId}/commits/${commit.sha}`)}
           />
         )}
       />
