@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 24,
     height: "100%",
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
 });

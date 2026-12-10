@@ -20,7 +20,7 @@ export function NutritionCaveats({ nutrition }: { nutrition: Nutrition }) {
 
 const styles = StyleSheet.create({
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },

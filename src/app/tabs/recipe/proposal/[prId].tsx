@@ -158,18 +158,18 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   title: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.primary,
   },
   meta: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   body: {
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
-    lineHeight: 20,
+    lineHeight: 16,
   },
   linkRow: {
     gap: 4,
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.outlineVariant,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.roastedBean,
   },

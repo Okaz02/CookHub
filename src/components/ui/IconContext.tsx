@@ -13,7 +13,7 @@ type Props = {
 export function IconContext({ icon, title, children }: Props) {
   return (
     <View style={styles.feature}>
-      <MaterialIcons name={icon} size={18} color={colors.mutedForest} />
+      <MaterialIcons name={icon} size={24} color={colors.mutedForest} />
       <View style={styles.featureText}>
         <Text style={styles.featureTitle}>{title}</Text>
         <Text style={styles.featureBody}>{children}</Text>
@@ -35,12 +35,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   featureTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.onSurface,
   },
   featureBody: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },

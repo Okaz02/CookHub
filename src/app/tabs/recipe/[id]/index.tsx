@@ -385,7 +385,7 @@ export default function RecipeDetailScreen() {
                   <ListRow
                     key={node.id}
                     title={formatSetup(node) || "指定なし"}
-                    leading={<MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />}
+                    leading={<MaterialIcons name="swap-horiz" size={24} color={colors.mutedForest} />}
                     meta={`${node.owner.username}さんの「${node.title}」`}
                     onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                   />
@@ -417,7 +417,7 @@ export default function RecipeDetailScreen() {
 
 const styles = StyleSheet.create({
   starCount: {
-    fontSize: 12,
+    fontSize: 11,
   },
   screen: {
     flex: 1,
@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "700",
     color: colors.onSurface,
   },
@@ -471,17 +471,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ownerName: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     color: colors.onSurface,
   },
   meta: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   description: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.onSurface,
   },
   headerActions: {
@@ -508,12 +508,12 @@ const styles = StyleSheet.create({
   },
   envLabel: {
     width: 36,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   envValue: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
   nutrition: {
@@ -523,12 +523,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
   },
   nutritionTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.onSurfaceVariant,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
@@ -554,12 +554,12 @@ const styles = StyleSheet.create({
   },
   ingredientName: {
     flexShrink: 1,
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
   ingredientAmount: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stepNumberText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
     color: colors.linenCream,
   },
@@ -585,8 +585,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   stepText: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.onSurface,
   },
   stepImage: {

@@ -96,12 +96,12 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   message: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.primary,
   },
   meta: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   section: {
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   nutritionTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.roastedBean,
   },

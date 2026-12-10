@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   },
   compactText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   card: {
@@ -82,12 +82,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   name: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.onSurface,
   },
   acceptance: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.mutedForest,
   },
   stats: {

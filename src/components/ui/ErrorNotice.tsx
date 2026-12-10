@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   detail: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
     textAlign: "center",
   },

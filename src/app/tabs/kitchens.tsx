@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   lead: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   formTitle: textStyles.panelTitle,
   label: {
     marginTop: 4,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     color: colors.onSurface,
   },

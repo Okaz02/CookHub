@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   summary: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   toolbar: {
@@ -229,16 +229,16 @@ const styles = StyleSheet.create({
   },
   cardKind: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.mutedForest,
   },
   cardTitle: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     color: colors.onSurface,
   },
   cardMeta: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   cardTextCurrent: {

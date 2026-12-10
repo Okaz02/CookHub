@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   bioCount: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
 });

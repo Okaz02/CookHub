@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurface,
   },
   selectedLabel: {

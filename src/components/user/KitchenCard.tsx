@@ -15,12 +15,12 @@ export function KitchenCard({ kitchen, isSelected = false, onPress }: Props) {
   return (
     <Pressable style={[styles.card, isSelected && styles.selected]} onPress={onPress}>
       <View style={styles.header}>
-        <MaterialIcons name="kitchen" size={18} color={colors.mutedForest} />
+        <MaterialIcons name="kitchen" size={24} color={colors.mutedForest} />
         <Text style={styles.name} numberOfLines={1}>
           {kitchen.name}
         </Text>
         {kitchen.servings ? <Text style={textStyles.meta}>{kitchen.servings}人分</Text> : null}
-        <MaterialIcons name="chevron-right" size={18} color={colors.outline} />
+        <MaterialIcons name="chevron-right" size={24} color={colors.outline} />
       </View>
       {kitchen.tools.length > 0 ? (
         <ChipRow>

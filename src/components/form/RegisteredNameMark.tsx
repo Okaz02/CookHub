@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outline,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   ownInverse: {

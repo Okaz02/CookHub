@@ -39,12 +39,12 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   count: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.onSurface,
   },
   label: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   selectedText: {

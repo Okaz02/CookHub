@@ -52,18 +52,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   brand: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.dustyRose,
   },
   headline: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "700",
     color: colors.primary,
   },
   lead: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
   features: {

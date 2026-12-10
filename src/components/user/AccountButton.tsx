@@ -56,7 +56,7 @@ function MenuItem({ icon, label, onPress, isDanger = false }: { icon: IconName; 
   const labelColor = isDanger ? colors.error : colors.onSurface;
   return (
     <Pressable style={styles.item} onPress={onPress} accessibilityRole="button">
-      <MaterialIcons name={icon} size={18} color={isDanger ? colors.error : colors.mutedForest} />
+      <MaterialIcons name={icon} size={24} color={isDanger ? colors.error : colors.mutedForest} />
       <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
     </Pressable>
   );
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   },
   name: {
     flexShrink: 1,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.onSurface,
   },
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   label: {
-    fontSize: 14,
+    fontSize: 12,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

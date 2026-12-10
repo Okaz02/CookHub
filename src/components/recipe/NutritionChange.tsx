@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
   },
   scope: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   changeRow: {
@@ -47,24 +47,24 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   from: {
-    fontSize: 14,
+    fontSize: 12,
     color: colors.outline,
   },
   arrow: {
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
   value: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.onSurface,
   },
   delta: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.onSurfaceVariant,
   },
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     color: colors.error,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },

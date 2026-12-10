@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   numberText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
     color: colors.linenCream,
   },

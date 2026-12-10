@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
   },
   previewText: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurface,
   },

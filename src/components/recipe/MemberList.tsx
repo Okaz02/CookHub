@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -132,21 +132,21 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
   ownerLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.outline,
     paddingRight: 4,
   },
   roleLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.mutedForest,
   },
   idleNote: {
     marginLeft: 32,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
 });

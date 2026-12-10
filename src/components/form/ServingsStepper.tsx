@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   value: {
     minWidth: 48,
     textAlign: "center",
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
   unset: {

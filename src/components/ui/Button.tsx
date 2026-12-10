@@ -42,7 +42,7 @@ export function Button({ label, onPress, variant = "primary", size = "medium", i
         <ActivityIndicator size="small" color={contentColor} />
       ) : (
         <>
-          {icon ? <MaterialIcons name={icon} size={18} color={contentColor} /> : null}
+          {icon ? <MaterialIcons name={icon} size={20} color={contentColor} /> : null}
           <Text style={[styles.label, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
         </>
       )}
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   label: {
-    fontSize: 14,
+    fontSize: 12,
   },
   boldLabel: {
     fontWeight: "700",

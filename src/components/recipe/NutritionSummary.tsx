@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLow,
   },
   scope: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   values: {
@@ -41,16 +41,16 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   label: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   value: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.onSurface,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },

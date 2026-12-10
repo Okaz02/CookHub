@@ -32,7 +32,7 @@ export function ListRow({ title, overline, meta, leading, trailing, children, on
           </Text>
         ) : null}
       </View>
-      {trailing === undefined && onPress ? <MaterialIcons name="chevron-right" size={18} color={colors.outline} /> : null}
+      {trailing === undefined && onPress ? <MaterialIcons name="chevron-right" size={24} color={colors.outline} /> : null}
     </>
   );
   return (

@@ -62,7 +62,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.inputRow}>
-        <MaterialIcons name="person-add-alt" size={18} color={colors.outline} />
+        <MaterialIcons name="person-add-alt" size={24} color={colors.outline} />
         <TextInput
           style={styles.input}
           value={typedText}
@@ -111,11 +111,11 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: "100%",
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
 });

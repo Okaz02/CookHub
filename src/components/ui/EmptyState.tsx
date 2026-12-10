@@ -16,7 +16,7 @@ export function EmptyState({ title, body, icon = "inbox", action }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.icon}>
-        <MaterialIcons name={icon} size={18} color={colors.mutedForest} />
+        <MaterialIcons name={icon} size={24} color={colors.mutedForest} />
       </View>
       <Text style={styles.title}>{title}</Text>
       {body ? <Text style={styles.body}>{body}</Text> : null}

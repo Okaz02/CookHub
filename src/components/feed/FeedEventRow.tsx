@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   note: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
 });

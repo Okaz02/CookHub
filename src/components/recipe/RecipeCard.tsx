@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   changeText: {
     flex: 1,
     minWidth: 0,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   footer: {

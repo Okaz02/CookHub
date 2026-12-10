@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   label: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     color: colors.onSurface,
   },

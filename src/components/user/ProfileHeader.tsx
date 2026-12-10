@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     columnGap: 12,
   },
   socialText: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   socialValue: {
@@ -128,13 +128,13 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   name: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "700",
     color: colors.onSurface,
   },
   bio: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.onSurface,
   },
   stats: {

@@ -84,17 +84,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   author: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
     color: colors.onSurface,
   },
   meta: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   body: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.onSurface,
   },
   update: {
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
   updateText: {
     flexShrink: 1,
-    fontSize: 12,
+    fontSize: 11,
     color: colors.mutedForest,
   },
   button: {

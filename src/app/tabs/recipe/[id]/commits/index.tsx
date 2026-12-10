@@ -40,7 +40,7 @@ export default function RecipeCommits() {
         renderItem={({ item: commit }) => (
           <ListRow
             title={commit.message}
-            leading={<MaterialIcons name="commit" size={18} color={colors.mutedForest} />}
+            leading={<MaterialIcons name="commit" size={24} color={colors.mutedForest} />}
             meta={
               <>
                 {commit.author.username ? (

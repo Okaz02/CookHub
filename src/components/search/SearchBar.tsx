@@ -61,12 +61,12 @@ export function SearchBar({
       <View style={styles.row}>
         {onPressInput ? (
           <Pressable style={styles.box} onPress={onPressInput} accessibilityRole="search">
-            <MaterialIcons name="search" size={18} color={colors.outline} />
+            <MaterialIcons name="search" size={24} color={colors.outline} />
             <Text style={styles.placeholder}>{SEARCH_PLACEHOLDER}</Text>
           </Pressable>
         ) : (
           <View style={styles.box}>
-            <MaterialIcons name="search" size={18} color={colors.outline} />
+            <MaterialIcons name="search" size={24} color={colors.outline} />
             <TextInput
               style={styles.input}
               placeholder={SEARCH_PLACEHOLDER}
@@ -138,13 +138,13 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 12,
     color: colors.outline,
   },
   input: {
     flex: 1,
     height: "100%",
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
   filterCount: {
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: "hidden",
     textAlign: "center",
-    fontSize: 12,
+    fontSize: 11,
     color: colors.linenCream,
     backgroundColor: colors.dustyRose,
   },

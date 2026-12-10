@@ -12,7 +12,7 @@ export default function TabsLayout() {
 
 function createTabIcon(iconName: IconName) {
   return function TabIcon({ color }: { color: ColorValue }) {
-    return <MaterialIcons name={iconName} size={18} color={color} />;
+    return <MaterialIcons name={iconName} size={24} color={color} />;
   };
 }
 
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   label: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
   },
 });

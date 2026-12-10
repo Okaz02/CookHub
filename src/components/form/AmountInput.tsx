@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
-    fontSize: 14,
+    fontSize: 12,
     color: colors.onSurface,
   },
   focused: {

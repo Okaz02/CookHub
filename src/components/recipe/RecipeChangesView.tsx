@@ -139,12 +139,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.roastedBean,
   },
   empty: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   row: {
@@ -162,12 +162,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   subject: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.onSurface,
   },
   fieldLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   change: {
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   fieldValue: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurface,
   },
   from: {
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   note: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
     color: colors.mutedForest,
   },

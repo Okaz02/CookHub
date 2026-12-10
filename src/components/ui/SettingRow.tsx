@@ -21,7 +21,7 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
   return (
     <View style={[styles.setting, hasTopDivider && styles.topDivider]}>
       <View style={styles.header}>
-        {icon ? <MaterialIcons name={icon} size={18} color={colors.mutedForest} /> : null}
+        {icon ? <MaterialIcons name={icon} size={24} color={colors.mutedForest} /> : null}
         <View style={styles.text}>
           <Text style={styles.title}>{title}</Text>
           {hint ? <Text style={styles.hint}>{hint}</Text> : null}
@@ -52,12 +52,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.onSurface,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
 });

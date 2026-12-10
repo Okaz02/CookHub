@@ -7,7 +7,7 @@ export const formStyles = StyleSheet.create({
     gap: 8,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 11,
     color: colors.onSurfaceVariant,
   },
   sectionTitle: textStyles.panelTitle,

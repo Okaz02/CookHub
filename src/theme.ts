@@ -45,19 +45,19 @@ export const componentStyles = {
 
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
-  title: { fontSize: 22, fontWeight: "700", color: colors.onSurface },
-  heading: { fontSize: 16, fontWeight: "700", color: colors.roastedBean },
+  title: { fontSize: 20, fontWeight: "700", color: colors.onSurface },
+  heading: { fontSize: 14, fontWeight: "700", color: colors.roastedBean },
   // The title of a panel or sheet, smaller than a page heading.
-  panelTitle: { fontSize: 16, fontWeight: "700", color: colors.roastedBean },
-  itemTitle: { fontSize: 16, fontWeight: "700", color: colors.onSurface },
-  body: { fontSize: 14, lineHeight: 20, color: colors.onSurface },
-  meta: { fontSize: 12, color: colors.muted },
+  panelTitle: { fontSize: 14, fontWeight: "700", color: colors.roastedBean },
+  itemTitle: { fontSize: 14, fontWeight: "700", color: colors.onSurface },
+  body: { fontSize: 12, lineHeight: 16, color: colors.onSurface },
+  meta: { fontSize: 11, color: colors.muted },
 } satisfies Record<string, TextStyle>;
 
 export const headerOptions = {
   headerStyle: { backgroundColor: colors.surface },
   headerTintColor: colors.roastedBean,
-  headerTitleStyle: { fontSize: 16, fontWeight: "700", color: colors.roastedBean },
+  headerTitleStyle: { fontSize: 14, fontWeight: "700", color: colors.roastedBean },
   headerTitleAlign: "center",
   headerShadowVisible: false,
 } as const;
