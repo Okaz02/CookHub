@@ -74,8 +74,8 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
 const styles = StyleSheet.create({
   comment: {
     gap: 4,
-    padding: 8,
-    borderRadius: 8,
+    padding: 12,
+    borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },
   header: {

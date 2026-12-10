@@ -90,8 +90,8 @@ export function ProfileHeader<K extends string = never>({
 const styles = StyleSheet.create({
   card: {
     gap: 16,
-    padding: 16,
-    borderRadius: 16,
+    padding: 12,
+    borderRadius: 12,
     backgroundColor: colors.surfaceContainerLowest,
   },
   main: {

@@ -26,8 +26,8 @@ const styles = StyleSheet.create({
   feature: {
     flexDirection: "row",
     gap: 12,
-    padding: 16,
-    borderRadius: 16,
+    padding: 12,
+    borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },
   featureText: {

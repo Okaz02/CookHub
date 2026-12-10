@@ -150,8 +150,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: 8,
-    padding: 8,
-    borderRadius: 8,
+    padding: 12,
+    borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },
   fields: {
