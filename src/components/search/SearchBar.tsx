@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     gap: 4,
     height: 40,
     paddingHorizontal: 12,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,

@@ -73,6 +73,6 @@ const styles = StyleSheet.create({
   input: {
     height: 40,
     paddingHorizontal: 12,
-    borderRadius: 8,
+    borderRadius: 12,
   },
 });
