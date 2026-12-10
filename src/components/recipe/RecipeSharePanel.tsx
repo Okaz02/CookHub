@@ -55,22 +55,22 @@ export function RecipeSharePanel({ recipe }: Props) {
 
 const styles = StyleSheet.create({
   panel: {
-    gap: 10,
+    gap: 8,
   },
   hint: {
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
   preview: {
     maxHeight: 220,
-    padding: 10,
+    padding: 8,
     borderRadius: 8,
     backgroundColor: colors.surfaceContainerLow,
   },
   previewText: {
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
     color: colors.onSurface,
   },
   actions: {

@@ -31,7 +31,7 @@ export function NutritionChange({ before, after, delta }: { before: Nutrition; a
 
 const styles = StyleSheet.create({
   box: {
-    gap: 6,
+    gap: 4,
     padding: 12,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "baseline",
     flexWrap: "wrap",
-    gap: 6,
+    gap: 4,
   },
   label: {
     fontSize: 12,
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     color: colors.error,
   },
   hint: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },

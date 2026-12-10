@@ -258,7 +258,7 @@ export default function RecipeDetailScreen() {
                           {isConvertible(ingredient) ? (
                             <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}>
                               <Text style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
-                              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={16} color={colors.outline} />
+                              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={18} color={colors.outline} />
                             </Pressable>
                           ) : (
                             <Text style={styles.ingredientAmount}>{amountText || "適量"}</Text>
@@ -372,7 +372,7 @@ export default function RecipeDetailScreen() {
                 <ListRow
                   key={node.id}
                   title={node.title}
-                  leading={<Avatar user={node.owner} size={32} />}
+                  leading={<Avatar user={node.owner} size={40} />}
                   meta={`${node.owner.username} ・ ${VARIANT_LABEL[node.variant]} ・ ♥ ${node.stars_count}`}
                   onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                 />
@@ -417,7 +417,7 @@ export default function RecipeDetailScreen() {
 
 const styles = StyleSheet.create({
   starCount: {
-    fontSize: 10,
+    fontSize: 11,
   },
   screen: {
     flex: 1,
@@ -428,13 +428,13 @@ const styles = StyleSheet.create({
   },
   content: {
     gap: 16,
-    padding: 16,
+    padding: 20,
     paddingBottom: 40,
   },
   thumbnail: {
     width: "100%",
     height: 200,
-    borderRadius: 16,
+    borderRadius: 12,
   },
 
   history: {
@@ -461,17 +461,17 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: "700",
     color: colors.onSurface,
   },
   ownerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
   ownerName: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
     color: colors.onSurface,
   },
   headerActions: {
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 8,
   },
   envLabel: {
     width: 36,
@@ -517,19 +517,19 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   nutrition: {
-    gap: 6,
+    gap: 4,
     padding: 12,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },
   nutritionTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: colors.onSurfaceVariant,
   },
   hint: {
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
   ingredientTable: {
@@ -550,33 +550,33 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
   ingredientName: {
     flexShrink: 1,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.onSurface,
   },
   ingredientAmount: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
     color: colors.onSurface,
   },
   stepRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
   },
   stepNumber: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 999,
     backgroundColor: colors.roastedBean,
     alignItems: "center",
     justifyContent: "center",
   },
   stepNumberText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "700",
     color: colors.linenCream,
   },
@@ -585,19 +585,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   stepText: {
-    fontSize: 15,
-    lineHeight: 23,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.onSurface,
   },
   stepImage: {
     width: "100%",
     aspectRatio: 4 / 3,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   timelineDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 8,
+    height: 8,
+    borderRadius: 999,
     backgroundColor: colors.mutedForest,
   },
 });

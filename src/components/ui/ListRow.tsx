@@ -58,14 +58,14 @@ const styles = StyleSheet.create({
   },
   // The content's own padding spaces it from the trailing buttons; this keeps the same space on their right.
   withTrailing: {
-    paddingRight: 12,
+    paddingRight: 16,
   },
   content: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 12,
+    padding: 16,
   },
   body: {
     flex: 1,

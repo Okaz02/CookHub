@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   header: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingTop: 12,
     gap: 8,
   },
@@ -196,12 +196,12 @@ const styles = StyleSheet.create({
   legend: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 8,
     flex: 1,
   },
   zoomControls: {
     flexDirection: "row",
-    gap: 6,
+    gap: 4,
   },
   viewport: {
     flex: 1,
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 8,
     borderRadius: 12,
     borderWidth: 1,
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   },
   cardKind: {
     flex: 1,
-    fontSize: 10,
+    fontSize: 12,
     color: colors.mutedForest,
   },
   cardTitle: {
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   cardMeta: {
-    fontSize: 10,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
   cardTextCurrent: {

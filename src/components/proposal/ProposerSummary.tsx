@@ -23,7 +23,7 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
   if (isCompact) {
     return (
       <View style={styles.compact}>
-        <Avatar user={proposer} size={18} />
+        <Avatar user={proposer} size={24} />
         <Text style={styles.compactText} numberOfLines={1}>
           {proposer.username}
           {proposerStats ? ` ・ ${acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}` : ""}
@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   compact: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
   compactText: {
     flex: 1,
@@ -68,8 +68,8 @@ const styles = StyleSheet.create({
   },
   card: {
     gap: 12,
-    padding: 14,
-    borderRadius: 14,
+    padding: 12,
+    borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },
   header: {

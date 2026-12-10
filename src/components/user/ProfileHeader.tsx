@@ -57,7 +57,7 @@ export function ProfileHeader<K extends string = never>({
               {isAvatarBusy ? (
                 <ActivityIndicator size="small" color={colors.linenCream} />
               ) : (
-                <MaterialIcons name="photo-camera" size={14} color={colors.linenCream} />
+                <MaterialIcons name="photo-camera" size={18} color={colors.linenCream} />
               )}
             </View>
           ) : null}
@@ -90,8 +90,8 @@ export function ProfileHeader<K extends string = never>({
 const styles = StyleSheet.create({
   card: {
     gap: 16,
-    padding: 20,
-    borderRadius: 20,
+    padding: 16,
+    borderRadius: 16,
     backgroundColor: colors.surfaceContainerLowest,
   },
   main: {
@@ -103,9 +103,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: -2,
     bottom: -2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 999,
     backgroundColor: colors.roastedBean,
     alignItems: "center",
     justifyContent: "center",
@@ -128,13 +128,13 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   name: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "700",
     color: colors.onSurface,
   },
   bio: {
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
     color: colors.onSurface,
   },
   stats: {

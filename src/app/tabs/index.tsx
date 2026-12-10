@@ -54,10 +54,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    gap: 28,
+    gap: 16,
     padding: 20,
   },
   section: {
-    gap: 12,
+    gap: 8,
   },
 });

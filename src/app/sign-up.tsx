@@ -64,12 +64,12 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     justifyContent: "center",
-    gap: 24,
-    padding: 24,
+    gap: 16,
+    padding: 20,
     backgroundColor: colors.surface,
   },
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "700",
     color: colors.primary,
     textAlign: "center",
@@ -78,8 +78,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   input: {
-    height: 48,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: 8,
   },
 });

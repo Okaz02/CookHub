@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    padding: 16,
+    padding: 20,
     gap: 16,
   },
   message: {

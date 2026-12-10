@@ -12,8 +12,8 @@ export const formStyles = StyleSheet.create({
   },
   sectionTitle: textStyles.panelTitle,
   panel: {
-    gap: 10,
-    padding: 14,
+    gap: 8,
+    padding: 12,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },

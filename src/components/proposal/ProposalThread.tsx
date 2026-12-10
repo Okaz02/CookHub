@@ -43,7 +43,7 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
         entry.kind === "comment" ? (
           <View key={`c${entry.comment.id}`} style={styles.comment}>
             <View style={styles.header}>
-              <Avatar user={entry.comment.author} size={22} />
+              <Avatar user={entry.comment.author} size={24} />
               <Text style={styles.author}>{entry.comment.author.username}</Text>
               <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
             </View>
@@ -74,17 +74,17 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
 const styles = StyleSheet.create({
   comment: {
     gap: 4,
-    padding: 10,
-    borderRadius: 10,
+    padding: 8,
+    borderRadius: 8,
     backgroundColor: colors.surfaceContainerLow,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
   author: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -94,19 +94,19 @@ const styles = StyleSheet.create({
   },
   body: {
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
     color: colors.onSurface,
   },
   update: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 6,
+    gap: 4,
     paddingHorizontal: 4,
   },
   updateText: {
     flexShrink: 1,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.mutedForest,
   },
   button: {

@@ -55,8 +55,8 @@ const pillStyles = StyleSheet.create({
     overflow: "hidden",
   },
   option: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     backgroundColor: colors.surfaceContainerLowest,
   },
   selectedOption: {
@@ -81,7 +81,7 @@ const tabStyles = StyleSheet.create({
   option: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },
@@ -89,7 +89,7 @@ const tabStyles = StyleSheet.create({
     borderBottomColor: colors.primary,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.outline,
   },
   selectedLabel: {

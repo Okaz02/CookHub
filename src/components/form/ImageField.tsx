@@ -48,12 +48,12 @@ export function ImageField({ imageUrl, onChangeImageUrl, accessToken, label, asp
         {isUploading ? (
           <ActivityIndicator color={colors.roastedBean} />
         ) : imageUrl ? null : (
-          <IconLabel icon="add-photo-alternate" label={label} iconSize={22} iconColor={colors.outline} isStacked />
+          <IconLabel icon="add-photo-alternate" label={label} iconSize={20} iconColor={colors.outline} isStacked />
         )}
       </Pressable>
       {imageUrl && !isUploading ? (
         <Pressable style={styles.remove} onPress={() => onChangeImageUrl(null)}>
-          <MaterialIcons name="close" size={16} color={colors.linenCream} />
+          <MaterialIcons name="close" size={18} color={colors.linenCream} />
         </Pressable>
       ) : null}
     </View>
@@ -76,9 +76,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 4,
     right: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 999,
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
     justifyContent: "center",

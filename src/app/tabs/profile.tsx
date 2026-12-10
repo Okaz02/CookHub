@@ -155,13 +155,13 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   bioForm: {
-    gap: 6,
+    gap: 4,
   },
   bioActions: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
-    gap: 14,
+    gap: 12,
   },
   bioCount: {
     flex: 1,

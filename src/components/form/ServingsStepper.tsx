@@ -60,11 +60,11 @@ const styles = StyleSheet.create({
   typed: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
   input: {
     width: 52,
-    height: 36,
+    height: 40,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.outlineVariant,

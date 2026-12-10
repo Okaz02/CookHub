@@ -33,6 +33,6 @@ export function UserList({ users, emptyMessage, trailing }: Props) {
 
 const styles = StyleSheet.create({
   list: {
-    gap: 10,
+    gap: 8,
   },
 });

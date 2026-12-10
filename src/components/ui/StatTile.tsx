@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 3,
     marginTop: 4,
-    borderRadius: 2,
+    borderRadius: 999,
   },
   selectedIndicator: {
     backgroundColor: colors.roastedBean,

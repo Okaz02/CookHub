@@ -48,7 +48,7 @@ export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
 const styles = StyleSheet.create({
   hint: {
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
   button: {

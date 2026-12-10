@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   },
   title: textStyles.panelTitle,
   content: {
-    gap: 10,
+    gap: 8,
     paddingHorizontal: 20,
     paddingBottom: 32,
   },

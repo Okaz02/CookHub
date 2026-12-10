@@ -35,10 +35,10 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
 
 const styles = StyleSheet.create({
   setting: {
-    gap: 10,
+    gap: 8,
   },
   topDivider: {
-    paddingTop: 14,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
   },

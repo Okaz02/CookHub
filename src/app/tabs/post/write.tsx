@@ -285,15 +285,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 20,
-    padding: 16,
+    gap: 16,
+    padding: 20,
     paddingBottom: 40,
   },
   field: {
     gap: 8,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -302,8 +302,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: textStyles.panelTitle,
   environment: {
-    gap: 10,
-    padding: 14,
+    gap: 8,
+    padding: 12,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
   },

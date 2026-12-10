@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   compact: {
-    gap: 10,
+    gap: 8,
   },
 });

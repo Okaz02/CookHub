@@ -116,15 +116,15 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   lead: {
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
   cards: {
-    gap: 10,
+    gap: 8,
   },
   form: {
-    gap: 10,
+    gap: 8,
     padding: 16,
     borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   formTitle: textStyles.panelTitle,
   label: {
     marginTop: 4,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: 8,
-    marginTop: 6,
+    marginTop: 4,
   },
   deleteButton: {
     marginRight: "auto",

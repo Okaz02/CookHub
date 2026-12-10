@@ -30,7 +30,7 @@ export function RecipeCard({ recipe, width }: Props) {
           <Text style={textStyles.itemTitle} numberOfLines={1}>
             {recipe.title}
           </Text>
-          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} iconSize={16} labelStyle={styles.changeText} numberOfLines={1} />
+          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} iconSize={18} labelStyle={styles.changeText} numberOfLines={1} />
           <View style={styles.footer}>
             <StatCount icon="favorite-border" count={recipe.stars_count} label="いいね" />
             <StatCount icon="history" count={recipe.changes_count} label="改良" />
@@ -39,7 +39,7 @@ export function RecipeCard({ recipe, width }: Props) {
         </View>
       </Pressable>
       <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} accessibilityRole="link">
-        <Avatar user={recipe.owner} size={20} />
+        <Avatar user={recipe.owner} size={24} />
         <Text style={styles.ownerText} numberOfLines={1}>
           {recipe.owner.username} ・ {formatRelativeTime(recipe.updated_at)}
         </Text>
@@ -51,7 +51,7 @@ export function RecipeCard({ recipe, width }: Props) {
 function CornerMark({ icon, label }: { icon: IconName; label: string }) {
   return (
     <View style={styles.mark} accessibilityLabel={label}>
-      <MaterialIcons name={icon} size={14} color={colors.linenCream} />
+      <MaterialIcons name={icon} size={18} color={colors.linenCream} />
     </View>
   );
 }
@@ -63,13 +63,13 @@ function StatCount({ icon, count, label }: { icon: IconName; count: number; labe
 const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
-    borderRadius: 20,
+    borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
   },
   // The photo stays inside its frame, whatever size the file is, so it never covers the title.
   image: {
     width: "100%",
-    height: 150,
+    height: 148,
     overflow: "hidden",
   },
   photo: {
@@ -81,29 +81,29 @@ const styles = StyleSheet.create({
   },
   marks: {
     position: "absolute",
-    top: 10,
-    left: 10,
+    top: 8,
+    left: 8,
     flexDirection: "row",
-    gap: 6,
+    gap: 4,
   },
   mark: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(62,39,35,0.75)",
   },
   body: {
     gap: 8,
-    paddingTop: 14,
-    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingHorizontal: 12,
     paddingBottom: 8,
   },
   changeText: {
     flex: 1,
     minWidth: 0,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
   footer: {
@@ -116,9 +116,9 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingBottom: 14,
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingBottom: 12,
   },
   ownerText: {
     ...textStyles.meta,

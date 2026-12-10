@@ -19,7 +19,7 @@ type Props = {
 export function IconLabel({
   icon,
   label,
-  iconSize = 14,
+  iconSize = 18,
   iconColor = colors.mutedForest,
   labelStyle,
   isStacked = false,
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   stacked: {
     alignItems: "center",
     gap: 2,
-    paddingVertical: 6,
+    paddingVertical: 4,
     paddingHorizontal: 8,
   },
   label: {

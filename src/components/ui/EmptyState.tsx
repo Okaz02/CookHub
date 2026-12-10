@@ -28,7 +28,7 @@ export function EmptyState({ title, body, icon = "inbox", action }: Props) {
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     paddingVertical: 24,
     paddingHorizontal: 16,
   },
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     marginBottom: 4,
-    borderRadius: 24,
+    borderRadius: 999,
     backgroundColor: colors.secondaryContainer,
   },
   title: {
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   },
   body: {
     ...textStyles.meta,
-    lineHeight: 18,
+    lineHeight: 16,
     textAlign: "center",
   },
 });

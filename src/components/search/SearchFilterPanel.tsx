@@ -40,7 +40,7 @@ export function SearchFilterPanel({ filters, onChangeFilters, onClear, kitchenNa
 
 const styles = StyleSheet.create({
   panel: {
-    gap: 14,
+    gap: 12,
     padding: 16,
     borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,

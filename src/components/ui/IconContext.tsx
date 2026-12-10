@@ -25,7 +25,7 @@ export function IconContext({ icon, title, children }: Props) {
 const styles = StyleSheet.create({
   feature: {
     flexDirection: "row",
-    gap: 14,
+    gap: 12,
     padding: 16,
     borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
@@ -35,13 +35,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   featureTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.onSurface,
   },
   featureBody: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12,
+    lineHeight: 16,
     color: colors.onSurfaceVariant,
   },
 });

@@ -87,7 +87,7 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
 
   return (
     <View style={styles.section}>
-      <IconLabel icon="group" label="メンバー" iconSize={16} labelStyle={styles.sectionTitle} />
+      <IconLabel icon="group" label="メンバー" iconSize={18} labelStyle={styles.sectionTitle} />
 
       {isLoading ? (
         <ActivityIndicator color={colors.roastedBean} />
@@ -112,7 +112,7 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
 
 const styles = StyleSheet.create({
   section: {
-    gap: 10,
+    gap: 8,
   },
   sectionTitle: textStyles.panelTitle,
 });

@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 24,
+    gap: 16,
     padding: 20,
   },
   actions: {

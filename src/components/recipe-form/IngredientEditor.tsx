@@ -90,21 +90,21 @@ export function IngredientEditor({ ingredients, onChangeIngredients, registeredN
 
 const styles = StyleSheet.create({
   ingredient: {
-    gap: 6,
+    gap: 4,
   },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 6,
+    gap: 4,
   },
   nameColumn: {
     flex: 3,
     width: 0,
-    gap: 6,
+    gap: 4,
   },
   amountColumn: {
     flex: 2,
     width: 0,
-    gap: 6,
+    gap: 4,
   },
 });

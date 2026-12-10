@@ -15,7 +15,7 @@ type Props = {
 
 export function Chip({ label, onPress, isSelected = false, leading, icon, iconAtEnd = false }: Props) {
   const iconNode = icon ? (
-    <MaterialIcons name={icon} size={14} color={isSelected ? colors.linenCream : colors.onSurfaceVariant} />
+    <MaterialIcons name={icon} size={18} color={isSelected ? colors.linenCream : colors.onSurfaceVariant} />
   ) : null;
   const chipStyle = [styles.chip, leading ? styles.withLeading : null, isSelected && styles.selected];
   const content = (
@@ -43,8 +43,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outlineVariant,

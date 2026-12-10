@@ -10,7 +10,7 @@ export function FeedEventRow({ event }: { event: FeedEvent }) {
   return (
     <View style={styles.row}>
       <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)} accessibilityRole="link" accessibilityLabel={event.actor.username}>
-        <Avatar user={event.actor} size={36} />
+        <Avatar user={event.actor} size={40} />
       </Pressable>
       <Pressable style={styles.text} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)} accessibilityRole="link">
         <Text style={textStyles.meta}>
@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: 12,
-    padding: 14,
+    padding: 16,
     borderRadius: 16,
     backgroundColor: colors.surfaceContainerLow,
   },
@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   note: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
 });

@@ -154,11 +154,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    padding: 16,
-    gap: 12,
+    padding: 20,
+    gap: 16,
   },
   title: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "700",
     color: colors.primary,
   },
@@ -167,12 +167,12 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
   },
   body: {
-    fontSize: 13,
+    fontSize: 14,
     color: colors.onSurface,
     lineHeight: 20,
   },
   linkRow: {
-    gap: 6,
+    gap: 4,
   },
   linkArrow: {
     alignSelf: "center",
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
   },
   closeButton: {
     flex: 1,

@@ -56,12 +56,12 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     justifyContent: "center",
-    gap: 24,
-    padding: 24,
+    gap: 16,
+    padding: 20,
     backgroundColor: colors.surface,
   },
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "700",
     color: colors.primary,
     textAlign: "center",
@@ -71,8 +71,8 @@ const styles = StyleSheet.create({
   },
   // A little larger than the default field, as the only thing on the screen.
   input: {
-    height: 48,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    height: 40,
+    paddingHorizontal: 12,
+    borderRadius: 8,
   },
 });

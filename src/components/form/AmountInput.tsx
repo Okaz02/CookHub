@@ -38,9 +38,9 @@ export const AmountInput = forwardRef<TextInput, Props>(function AmountInput(
 
 const styles = StyleSheet.create({
   input: {
-    minHeight: 42,
+    minHeight: 40,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,

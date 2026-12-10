@@ -24,10 +24,10 @@ export const colors = {
 // Shared looks of form parts; TextField applies them, so screens rarely need these directly.
 export const componentStyles = {
   input: {
-    minHeight: 42,
+    minHeight: 40,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
@@ -45,18 +45,18 @@ export const componentStyles = {
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
   title: { fontSize: 22, fontWeight: "700", color: colors.onSurface },
-  heading: { fontSize: 18, fontWeight: "700", color: colors.roastedBean },
+  heading: { fontSize: 16, fontWeight: "700", color: colors.roastedBean },
   // The title of a panel or sheet, smaller than a page heading.
   panelTitle: { fontSize: 16, fontWeight: "700", color: colors.roastedBean },
   itemTitle: { fontSize: 16, fontWeight: "700", color: colors.onSurface },
-  body: { fontSize: 14, lineHeight: 21, color: colors.onSurface },
+  body: { fontSize: 14, lineHeight: 20, color: colors.onSurface },
   meta: { fontSize: 12, color: colors.muted },
 } satisfies Record<string, TextStyle>;
 
 export const headerOptions = {
   headerStyle: { backgroundColor: colors.surface },
   headerTintColor: colors.roastedBean,
-  headerTitleStyle: { fontSize: 18, fontWeight: "700", color: colors.roastedBean },
+  headerTitleStyle: { fontSize: 16, fontWeight: "700", color: colors.roastedBean },
   headerTitleAlign: "center",
   headerShadowVisible: false,
 } as const;

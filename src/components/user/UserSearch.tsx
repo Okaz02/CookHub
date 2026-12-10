@@ -62,7 +62,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.inputRow}>
-        <MaterialIcons name="person-add-alt" size={16} color={colors.outline} />
+        <MaterialIcons name="person-add-alt" size={18} color={colors.outline} />
         <TextInput
           style={styles.input}
           value={typedText}
@@ -79,7 +79,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
             <Chip
               key={user.user_id}
               label={user.username}
-              leading={<Avatar user={user} size={18} />}
+              leading={<Avatar user={user} size={24} />}
               icon="add"
               iconAtEnd
               onPress={() => pickUser(user)}
@@ -100,10 +100,10 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
     height: 40,
-    paddingHorizontal: 10,
-    borderRadius: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     height: "100%",
-    fontSize: 13,
+    fontSize: 14,
     color: colors.onSurface,
   },
   hint: {

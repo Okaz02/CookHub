@@ -72,6 +72,6 @@ const styles = StyleSheet.create({
   },
   list: {
     padding: 20,
-    gap: 10,
+    gap: 8,
   },
 });

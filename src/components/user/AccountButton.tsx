@@ -28,7 +28,7 @@ export function AccountButton() {
   return (
     <>
       <Pressable style={styles.button} onPress={() => setIsMenuOpen(true)} accessibilityRole="button" accessibilityLabel="アカウント">
-        <Avatar user={account} size={30} />
+        <Avatar user={account} size={32} />
       </Pressable>
       <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => setIsMenuOpen(false)}>
         <View style={styles.overlay}>
@@ -36,7 +36,7 @@ export function AccountButton() {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityLabel="閉じる" />
           <View style={styles.menu}>
             <View style={styles.who}>
-              <Avatar user={account} size={36} />
+              <Avatar user={account} size={32} />
               <Text style={styles.name} numberOfLines={1}>
                 {account.username}
               </Text>
@@ -75,8 +75,8 @@ const styles = StyleSheet.create({
   },
   menu: {
     minWidth: 220,
-    paddingVertical: 6,
-    borderRadius: 14,
+    paddingVertical: 4,
+    borderRadius: 12,
     backgroundColor: colors.surfaceContainerLowest,
     shadowColor: "#000",
     shadowOpacity: 0.15,
@@ -87,13 +87,13 @@ const styles = StyleSheet.create({
   who: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   name: {
     flexShrink: 1,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
     color: colors.onSurface,
   },
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   label: {
-    fontSize: 15,
+    fontSize: 14,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

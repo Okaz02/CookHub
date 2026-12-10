@@ -31,7 +31,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 16,
-    padding: 24,
+    padding: 20,
     backgroundColor: colors.surface,
   },
 });

@@ -149,14 +149,14 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    gap: 10,
-    padding: 10,
-    borderRadius: 10,
+    gap: 8,
+    padding: 8,
+    borderRadius: 8,
     backgroundColor: colors.surfaceContainerLow,
   },
   fields: {
     flex: 1,
-    gap: 6,
+    gap: 4,
   },
   field: {
     gap: 2,
@@ -174,10 +174,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
   fieldValue: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.onSurface,
   },
   from: {
@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
   },
   image: {
     width: 72,
-    height: 54,
-    borderRadius: 6,
+    height: 52,
+    borderRadius: 12,
     backgroundColor: colors.surfaceContainerHigh,
   },
 });

@@ -47,7 +47,7 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
       <View style={styles.list}>
         {owner ? (
           <View style={styles.row}>
-            <Avatar user={owner} size={28} />
+            <Avatar user={owner} size={24} />
             <Text style={styles.name} numberOfLines={1}>
               {owner.username}
               {youSuffix(owner.user_id)}
@@ -61,7 +61,7 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
           return (
             <View key={member.user_id} style={styles.memberBlock}>
               <View style={[styles.row, isIdleViewer && styles.idle]}>
-                <Avatar user={member} size={28} />
+                <Avatar user={member} size={24} />
                 <Text style={styles.name} numberOfLines={1}>
                   {member.username}
                   {youSuffix(member.user_id)}
@@ -108,10 +108,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   add: {
-    gap: 6,
+    gap: 4,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "600",
     color: colors.onSurface,
   },
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
   name: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.onSurface,
   },
   ownerLabel: {
@@ -145,8 +145,8 @@ const styles = StyleSheet.create({
     color: colors.mutedForest,
   },
   idleNote: {
-    marginLeft: 36,
-    fontSize: 11,
+    marginLeft: 32,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
 });

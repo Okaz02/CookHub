@@ -42,7 +42,7 @@ export function Button({ label, onPress, variant = "primary", size = "medium", i
         <ActivityIndicator size="small" color={contentColor} />
       ) : (
         <>
-          {icon ? <MaterialIcons name={icon} size={size === "large" ? 20 : 16} color={contentColor} /> : null}
+          {icon ? <MaterialIcons name={icon} size={size === "large" ? 20 : 18} color={contentColor} /> : null}
           <Text style={[styles.label, size === "large" ? styles.largeLabel : null, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
         </>
       )}
@@ -55,22 +55,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 4,
   },
   large: {
     height: 48,
     paddingHorizontal: 24,
-    borderRadius: 24,
+    borderRadius: 999,
   },
   medium: {
     height: 40,
-    paddingHorizontal: 18,
-    borderRadius: 20,
+    paddingHorizontal: 16,
+    borderRadius: 999,
   },
   small: {
     height: 32,
-    paddingHorizontal: 14,
-    borderRadius: 16,
+    paddingHorizontal: 12,
+    borderRadius: 999,
   },
   primary: {
     backgroundColor: colors.roastedBean,
@@ -99,10 +99,10 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   label: {
-    fontSize: 13,
+    fontSize: 12,
   },
   largeLabel: {
-    fontSize: 15,
+    fontSize: 14,
   },
   boldLabel: {
     fontWeight: "700",

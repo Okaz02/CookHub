@@ -45,8 +45,8 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    gap: 32,
-    padding: 24,
+    gap: 16,
+    padding: 20,
   },
   hero: {
     gap: 12,
@@ -62,8 +62,8 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   lead: {
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.onSurfaceVariant,
   },
   features: {

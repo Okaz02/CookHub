@@ -27,7 +27,7 @@ export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
 
 const styles = StyleSheet.create({
   box: {
-    gap: 6,
+    gap: 4,
     padding: 12,
     borderRadius: 12,
     backgroundColor: colors.surfaceContainerLow,
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   hint: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     color: colors.onSurfaceVariant,
   },

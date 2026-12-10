@@ -74,7 +74,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    gap: 12,
+    gap: 16,
     padding: 20,
     backgroundColor: colors.surface,
   },

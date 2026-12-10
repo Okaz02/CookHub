@@ -31,7 +31,7 @@ export function Section({ title, count, action, emptyMessage, children }: Props)
 
 const styles = StyleSheet.create({
   section: {
-    gap: 10,
+    gap: 8,
   },
   header: {
     flexDirection: "row",

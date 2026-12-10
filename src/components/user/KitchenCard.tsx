@@ -37,8 +37,8 @@ export function KitchenCard({ kitchen, isSelected = false, onPress }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    gap: 10,
-    padding: 14,
+    gap: 8,
+    padding: 16,
     borderRadius: 16,
     borderWidth: 2,
     borderColor: "transparent",

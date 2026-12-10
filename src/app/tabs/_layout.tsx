@@ -48,9 +48,9 @@ const styles = StyleSheet.create({
     borderTopColor: colors.surfaceContainerHigh,
   },
   item: {
-    marginHorizontal: 6,
+    marginHorizontal: 4,
     marginVertical: 4,
-    borderRadius: 14,
+    borderRadius: 12,
   },
   label: {
     fontSize: 11,
