@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   card: {
     gap: 12,
     padding: 12,
-    borderRadius: 20,
+    borderRadius: 32,
     backgroundColor: colors.surfaceContainerLow,
   },
   header: {

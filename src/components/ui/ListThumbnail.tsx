@@ -10,6 +10,6 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: 64,
     height: 64,
-    borderRadius: 8,
+    borderRadius: 20,
   },
 });

@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
   environment: {
     gap: 8,
     padding: 12,
-    borderRadius: 20,
+    borderRadius: 32,
     backgroundColor: colors.surfaceContainerLow,
   },
   envRow: {
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   nutrition: {
     gap: 4,
     padding: 12,
-    borderRadius: 20,
+    borderRadius: 32,
     backgroundColor: colors.surfaceContainerLow,
   },
   nutritionTitle: {

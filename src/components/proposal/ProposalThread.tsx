@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   comment: {
     gap: 4,
     padding: 12,
-    borderRadius: 20,
+    borderRadius: 32,
     backgroundColor: colors.surfaceContainerLow,
   },
   header: {

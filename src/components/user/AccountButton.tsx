@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   menu: {
     minWidth: 220,
     paddingVertical: 4,
-    borderRadius: 20,
+    borderRadius: 32,
     backgroundColor: colors.surfaceContainerLowest,
     shadowColor: "#000",
     shadowOpacity: 0.15,

@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   form: {
     gap: 8,
     padding: 12,
-    borderRadius: 20,
+    borderRadius: 32,
     backgroundColor: colors.surfaceContainerLow,
   },
   formTitle: textStyles.panelTitle,
