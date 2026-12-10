@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   // The content's own padding spaces it from the trailing buttons; this keeps the same space on their right.

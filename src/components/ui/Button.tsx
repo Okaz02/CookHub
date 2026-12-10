@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   dashed: {
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.outlineVariant,

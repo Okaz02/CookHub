@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   item: {
     marginHorizontal: 4,
     marginVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
   },
   label: {
     fontSize: 12,

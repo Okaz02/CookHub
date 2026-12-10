@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,

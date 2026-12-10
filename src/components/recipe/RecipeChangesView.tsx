@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   fields: {
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   image: {
     width: 72,
     height: 52,
-    borderRadius: 12,
+    borderRadius: 8,
     backgroundColor: colors.surfaceContainerHigh,
   },
 });

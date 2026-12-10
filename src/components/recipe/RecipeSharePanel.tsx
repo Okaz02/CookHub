@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   preview: {
     maxHeight: 220,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   previewText: {

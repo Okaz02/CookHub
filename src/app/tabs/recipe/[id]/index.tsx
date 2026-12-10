@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: "100%",
     height: 200,
-    borderRadius: 12,
+    borderRadius: 20,
   },
 
   history: {
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
   environment: {
     gap: 8,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   envRow: {
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
   nutrition: {
     gap: 4,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   nutritionTitle: {
@@ -592,7 +592,7 @@ const styles = StyleSheet.create({
   stepImage: {
     width: "100%",
     aspectRatio: 4 / 3,
-    borderRadius: 12,
+    borderRadius: 20,
   },
   timelineDot: {
     width: 8,

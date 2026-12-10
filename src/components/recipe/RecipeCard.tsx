@@ -63,7 +63,7 @@ function StatCount({ icon, count, label }: { icon: IconName; count: number; labe
 const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   // The photo stays inside its frame, whatever size the file is, so it never covers the title.

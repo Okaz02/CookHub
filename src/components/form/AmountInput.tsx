@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 40,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,

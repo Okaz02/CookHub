@@ -42,7 +42,7 @@ const styles = StyleSheet.create({
   panel: {
     gap: 12,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   header: {

@@ -27,7 +27,7 @@ export const componentStyles = {
     minHeight: 40,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
@@ -35,6 +35,7 @@ export const componentStyles = {
   },
   multiline: {
     minHeight: 72,
+    borderRadius: 20,
     textAlignVertical: "top",
   },
   inputError: {

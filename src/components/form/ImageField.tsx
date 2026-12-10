@@ -63,7 +63,7 @@ export function ImageField({ imageUrl, onChangeImageUrl, accessToken, label, asp
 const styles = StyleSheet.create({
   frame: {
     width: "100%",
-    borderRadius: 12,
+    borderRadius: 20,
     overflow: "hidden",
     borderWidth: 1,
     borderStyle: "dashed",

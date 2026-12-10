@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
   card: {
     gap: 8,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     borderWidth: 2,
     borderColor: "transparent",
     backgroundColor: colors.surfaceContainerLow,

@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   input: {
     width: 52,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     textAlign: "center",

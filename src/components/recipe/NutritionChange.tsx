@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   box: {
     gap: 4,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   scope: {

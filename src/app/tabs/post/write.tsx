@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   environment: {
     gap: 8,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: 20,
     backgroundColor: colors.surfaceContainerLow,
   },
   thumbnailRow: {
