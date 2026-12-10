@@ -28,7 +28,7 @@ export function AccountButton() {
   return (
     <>
       <Pressable style={styles.button} onPress={() => setIsMenuOpen(true)} accessibilityRole="button" accessibilityLabel="アカウント">
-        <Avatar user={account} size={32} />
+        <Avatar user={account} size={24} />
       </Pressable>
       <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => setIsMenuOpen(false)}>
         <View style={styles.overlay}>
@@ -36,7 +36,7 @@ export function AccountButton() {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityLabel="閉じる" />
           <View style={styles.menu}>
             <View style={styles.who}>
-              <Avatar user={account} size={32} />
+              <Avatar user={account} size={24} />
               <Text style={styles.name} numberOfLines={1}>
                 {account.username}
               </Text>
@@ -56,7 +56,7 @@ function MenuItem({ icon, label, onPress, isDanger = false }: { icon: IconName; 
   const labelColor = isDanger ? colors.error : colors.onSurface;
   return (
     <Pressable style={styles.item} onPress={onPress} accessibilityRole="button">
-      <MaterialIcons name={icon} size={20} color={isDanger ? colors.error : colors.mutedForest} />
+      <MaterialIcons name={icon} size={18} color={isDanger ? colors.error : colors.mutedForest} />
       <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
     </Pressable>
   );
@@ -100,8 +100,8 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 44,
+    gap: 8,
+    minHeight: 40,
     paddingHorizontal: 16,
   },
   label: {

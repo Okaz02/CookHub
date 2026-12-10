@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   badgeLabel: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.onSurface,
   },
   muted: {

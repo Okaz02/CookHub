@@ -21,7 +21,7 @@ export function UserList({ users, emptyMessage, trailing }: Props) {
           key={user.user_id}
           title={user.username}
           meta={user.bio ?? undefined}
-          leading={<Avatar user={user} size={40} />}
+          leading={<Avatar user={user} size={24} />}
           trailing={trailing?.(user)}
           onPress={() => router.push(`/tabs/user/${user.username}`)}
         />

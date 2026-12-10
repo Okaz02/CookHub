@@ -6,7 +6,6 @@ import type { IconName } from "./icons";
 type Props = {
   icon: IconName;
   label: string;
-  iconSize?: number;
   iconColor?: string;
   labelStyle?: StyleProp<TextStyle>;
   isStacked?: boolean;
@@ -19,7 +18,6 @@ type Props = {
 export function IconLabel({
   icon,
   label,
-  iconSize = 18,
   iconColor = colors.mutedForest,
   labelStyle,
   isStacked = false,
@@ -30,7 +28,7 @@ export function IconLabel({
 }: Props) {
   const iconAndLabel = (
     <>
-      <MaterialIcons name={icon} size={iconSize} color={iconColor} />
+      <MaterialIcons name={icon} size={18} color={iconColor} />
       <Text style={[styles.label, labelStyle]} numberOfLines={numberOfLines}>
         {label}
       </Text>
@@ -65,7 +63,7 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
 });

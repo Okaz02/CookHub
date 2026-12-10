@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     color: colors.dustyRose,
   },
   headline: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: "700",
     color: colors.primary,
   },

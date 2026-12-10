@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: "hidden",
     textAlign: "center",
-    fontSize: 11,
+    fontSize: 12,
     color: colors.linenCream,
     backgroundColor: colors.dustyRose,
   },

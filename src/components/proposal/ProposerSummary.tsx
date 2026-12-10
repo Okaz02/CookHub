@@ -35,7 +35,7 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
   return (
     <Pressable style={styles.card} onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
       <View style={styles.header}>
-        <Avatar user={proposer} size={40} />
+        <Avatar user={proposer} size={24} />
         <View style={styles.headerText}>
           <Text style={styles.name}>{proposer.username}さんからの提案</Text>
           {proposerStats ? (
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
   },
   headerText: {
     flex: 1,

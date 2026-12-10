@@ -30,7 +30,7 @@ export function RecipeCard({ recipe, width }: Props) {
           <Text style={textStyles.itemTitle} numberOfLines={1}>
             {recipe.title}
           </Text>
-          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} iconSize={18} labelStyle={styles.changeText} numberOfLines={1} />
+          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} labelStyle={styles.changeText} numberOfLines={1} />
           <View style={styles.footer}>
             <StatCount icon="favorite-border" count={recipe.stars_count} label="いいね" />
             <StatCount icon="history" count={recipe.changes_count} label="改良" />
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 8,
     paddingHorizontal: 12,
     paddingBottom: 12,
   },

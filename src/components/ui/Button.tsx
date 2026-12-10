@@ -42,8 +42,8 @@ export function Button({ label, onPress, variant = "primary", size = "medium", i
         <ActivityIndicator size="small" color={contentColor} />
       ) : (
         <>
-          {icon ? <MaterialIcons name={icon} size={size === "large" ? 20 : 18} color={contentColor} /> : null}
-          <Text style={[styles.label, size === "large" ? styles.largeLabel : null, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
+          {icon ? <MaterialIcons name={icon} size={18} color={contentColor} /> : null}
+          <Text style={[styles.label, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
         </>
       )}
     </Pressable>
@@ -99,9 +99,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   label: {
-    fontSize: 12,
-  },
-  largeLabel: {
     fontSize: 14,
   },
   boldLabel: {

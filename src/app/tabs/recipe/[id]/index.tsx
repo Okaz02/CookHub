@@ -162,7 +162,7 @@ export default function RecipeDetailScreen() {
             <IconLabel
               icon={recipe.starred ? "favorite" : "favorite-border"}
               label={String(recipe.stars_count)}
-              iconSize={20}
+             
               iconColor={recipe.starred ? colors.error : colors.roastedBean}
               labelStyle={styles.starCount}
               isStacked
@@ -372,7 +372,7 @@ export default function RecipeDetailScreen() {
                 <ListRow
                   key={node.id}
                   title={node.title}
-                  leading={<Avatar user={node.owner} size={40} />}
+                  leading={<Avatar user={node.owner} size={24} />}
                   meta={`${node.owner.username} ・ ${VARIANT_LABEL[node.variant]} ・ ♥ ${node.stars_count}`}
                   onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                 />
@@ -385,7 +385,7 @@ export default function RecipeDetailScreen() {
                   <ListRow
                     key={node.id}
                     title={formatSetup(node) || "指定なし"}
-                    leading={<MaterialIcons name="swap-horiz" size={20} color={colors.mutedForest} />}
+                    leading={<MaterialIcons name="swap-horiz" size={18} color={colors.mutedForest} />}
                     meta={`${node.owner.username}さんの「${node.title}」`}
                     onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                   />
@@ -417,7 +417,7 @@ export default function RecipeDetailScreen() {
 
 const styles = StyleSheet.create({
   starCount: {
-    fontSize: 11,
+    fontSize: 12,
   },
   screen: {
     flex: 1,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   ownerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 8,
   },
   ownerName: {
     fontSize: 12,

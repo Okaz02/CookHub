@@ -63,7 +63,7 @@ const pillStyles = StyleSheet.create({
     backgroundColor: colors.roastedBean,
   },
   label: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
   selectedLabel: {

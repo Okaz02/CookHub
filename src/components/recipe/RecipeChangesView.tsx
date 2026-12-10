@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
   },
   fieldLabel: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.onSurfaceVariant,
   },
   change: {
