@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useController } from "react-hook-form";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, textStyles, componentStyles, radii, spacing } from "../../theme";
+import { StyleSheet, TextInput, View } from "react-native";
+import { colors, controlHeight, textStyles, componentStyles, radii, spacing } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
+import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { SuggestionRow } from "../ui/SuggestionRow";
 
@@ -35,7 +36,7 @@ export function TagInput({ name, placeholder }: Props) {
     <View style={styles.container}>
       <View style={styles.box}>
         {selectedTags.map((tag) => (
-          <Chip key={tag} label={tag} isSelected icon="close" iconAtEnd onPress={() => onChangeTags(selectedTags.filter((selectedTag) => selectedTag !== tag))} />
+          <Chip key={tag} label={tag} isSelected trailingIcon="close" onPress={() => onChangeTags(selectedTags.filter((selectedTag) => selectedTag !== tag))} />
         ))}
         <TextInput
           style={styles.input}
@@ -50,11 +51,7 @@ export function TagInput({ name, placeholder }: Props) {
           returnKeyType="done"
           submitBehavior="submit"
         />
-        {trimmedTypedText ? (
-          <Pressable onPress={() => addTag(typedText)} hitSlop={8} accessibilityRole="button">
-            <Text style={styles.addText}>追加</Text>
-          </Pressable>
-        ) : null}
+        {trimmedTypedText ? <Button label="追加" variant="text" size="sm" onPress={() => addTag(typedText)} /> : null}
       </View>
       {unselectedSuggestions.length > 0 ? (
         <SuggestionRow>
@@ -85,13 +82,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 80,
     minWidth: 80,
-    height: 28,
+    height: controlHeight.sm,
     paddingHorizontal: spacing.xs,
     paddingVertical: 0,
-  },
-  addText: {
-    ...textStyles.metaStrong,
-    paddingHorizontal: spacing.xs,
-    color: colors.roastedBean,
   },
 });

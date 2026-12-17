@@ -12,6 +12,6 @@ export function SuggestionRow({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   row: {
-    gap: spacing.xs,
+    gap: spacing.sm,
   },
 });

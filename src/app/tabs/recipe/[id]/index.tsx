@@ -218,8 +218,7 @@ export default function RecipeDetailScreen() {
                           <Chip
                             key={node.id}
                             label={`${node.servings}人分`}
-                            icon="chevron-right"
-                            iconAtEnd
+                            trailingIcon="chevron-right"
                             onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                           />
                         ))}
