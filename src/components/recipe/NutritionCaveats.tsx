@@ -19,8 +19,5 @@ export function NutritionCaveats({ nutrition }: { nutrition: Nutrition }) {
 }
 
 const styles = StyleSheet.create({
-  hint: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  hint: textStyles.hint,
 });

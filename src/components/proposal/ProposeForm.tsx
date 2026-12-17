@@ -46,10 +46,7 @@ export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
 }
 
 const styles = StyleSheet.create({
-  hint: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  hint: textStyles.hint,
   button: {
     alignSelf: "flex-start",
   },

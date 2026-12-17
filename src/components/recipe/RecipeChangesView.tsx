@@ -141,10 +141,7 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
   },
-  sectionTitle: {
-    ...textStyles.bodyStrong,
-    color: colors.roastedBean,
-  },
+  sectionTitle: textStyles.subheading,
   empty: textStyles.meta,
   row: {
     flexDirection: "row",

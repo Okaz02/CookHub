@@ -64,12 +64,14 @@ export const pressedStyles = {
 export const textStyles = {
   title: { fontSize: 20, fontWeight: "700", color: colors.onSurface },
   heading: { fontSize: 14, fontWeight: "700", color: colors.roastedBean },
+  subheading: { fontSize: 12, fontWeight: "700", color: colors.roastedBean },
   itemTitle: { fontSize: 14, fontWeight: "700", color: colors.onSurface },
   bodyStrong: { fontSize: 12, fontWeight: "700", color: colors.onSurface },
   body: { fontSize: 12, lineHeight: 16, color: colors.onSurface },
   input: { fontSize: 12, color: colors.onSurface },
   metaStrong: { fontSize: 11, fontWeight: "700", color: colors.onSurface },
   meta: { fontSize: 11, color: colors.onSurfaceVariant },
+  hint: { fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
 } satisfies Record<string, TextStyle>;
 
 const inputBox = {

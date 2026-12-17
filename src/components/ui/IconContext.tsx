@@ -35,8 +35,5 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   featureTitle: textStyles.bodyStrong,
-  featureBody: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  featureBody: textStyles.hint,
 });

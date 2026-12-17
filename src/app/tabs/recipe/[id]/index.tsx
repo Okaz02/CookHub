@@ -481,10 +481,7 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     flex: 1,
   },
-  hint: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  hint: textStyles.hint,
   ingredientTable: {
     maxWidth: 480,
   },

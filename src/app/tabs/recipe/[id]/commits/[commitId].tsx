@@ -100,8 +100,5 @@ const styles = StyleSheet.create({
   nutrition: {
     gap: spacing.sm,
   },
-  nutritionTitle: {
-    ...textStyles.bodyStrong,
-    color: colors.roastedBean,
-  },
+  nutritionTitle: textStyles.subheading,
 });

@@ -60,16 +60,12 @@ const styles = StyleSheet.create({
   panel: {
     gap: spacing.sm,
   },
-  hint: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  hint: textStyles.hint,
   preview: {
     maxHeight: 196,
   },
   previewText: {
-    ...textStyles.meta,
-    lineHeight: 16,
+    ...textStyles.hint,
     color: colors.onSurface,
   },
   actions: {

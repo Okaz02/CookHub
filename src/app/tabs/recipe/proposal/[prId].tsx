@@ -166,10 +166,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
   },
-  sectionTitle: {
-    ...textStyles.bodyStrong,
-    color: colors.roastedBean,
-  },
+  sectionTitle: textStyles.subheading,
   buttonRow: {
     flexDirection: "row",
     gap: spacing.sm,

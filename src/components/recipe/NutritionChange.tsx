@@ -60,10 +60,7 @@ const styles = StyleSheet.create({
   up: {
     color: colors.error,
   },
-  hint: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  hint: textStyles.hint,
   nutritionChangeLines: {
     gap: spacing.xs,
   },

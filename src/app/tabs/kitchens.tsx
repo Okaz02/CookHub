@@ -118,10 +118,7 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     padding: spacing.xl,
   },
-  lead: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  lead: textStyles.hint,
   cards: {
     gap: spacing.sm,
   },

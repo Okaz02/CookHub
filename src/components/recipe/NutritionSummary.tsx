@@ -36,10 +36,7 @@ const styles = StyleSheet.create({
   },
   label: textStyles.meta,
   value: textStyles.itemTitle,
-  hint: {
-    ...textStyles.meta,
-    lineHeight: 16,
-  },
+  hint: textStyles.hint,
   nutritionLines: {
     gap: spacing.xs,
   },
