@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii } from "../../theme";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -13,10 +13,9 @@ type Props = {
 };
 
 export function IconButton({ icon, onPress, label, size = "md", disabled = false, style }: Props) {
-  const iconColor = disabled ? colors.outlineVariant : colors.roastedBean;
   return (
     <Pressable
-      style={({ pressed }) => [styles.button, styles[size], pressed && pressedStyles.highlight, style]}
+      style={({ pressed }) => [styles.button, styles[size], pressed && pressedStyles.highlight, disabled && disabledStyle, style]}
       onPress={onPress}
       disabled={disabled}
       hitSlop={hitSlopFor(controlHeight[size])}
@@ -24,7 +23,7 @@ export function IconButton({ icon, onPress, label, size = "md", disabled = false
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
     >
-      <MaterialIcons name={icon} size={iconSize[size]} color={iconColor} />
+      <MaterialIcons name={icon} size={iconSize[size]} color={colors.roastedBean} />
     </Pressable>
   );
 }

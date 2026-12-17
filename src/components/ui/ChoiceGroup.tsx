@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, controlHeight, hitSlopFor, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, textStyles, radii, spacing } from "../../theme";
 
 export type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
@@ -25,14 +25,14 @@ export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, 
         return (
           <Pressable
             key={option.key}
-            style={({ pressed }) => [look.option, isSelected && look.selectedOption, pressed && pressedStyles.dim]}
+            style={({ pressed }) => [look.option, isSelected && look.selectedOption, pressed && pressedStyles.dim, (disabled || isBlocked) && disabledStyle]}
             onPress={() => !isSelected && onSelect(option.key)}
             disabled={disabled || isBlocked}
             hitSlop={hitSlopFor(variant === "tabs" ? controlHeight.md : controlHeight.sm)}
             accessibilityRole={variant === "tabs" ? "tab" : "radio"}
             accessibilityState={{ selected: isSelected, disabled: disabled || isBlocked }}
           >
-            <Text style={[look.label, isSelected && look.selectedLabel, isBlocked && styles.blockedLabel]} numberOfLines={1}>
+            <Text style={[look.label, isSelected && look.selectedLabel]} numberOfLines={1}>
               {option.label}
             </Text>
           </Pressable>
@@ -41,12 +41,6 @@ export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, 
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  blockedLabel: {
-    color: colors.outlineVariant,
-  },
-});
 
 const pillStyles = StyleSheet.create({
   group: {

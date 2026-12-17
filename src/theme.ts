@@ -61,6 +61,8 @@ export const shadows = {
   raised: "0 4px 12px rgba(0, 0, 0, 0.10)",
 };
 
+export const disabledStyle = { opacity: 0.5 } satisfies ViewStyle;
+
 export const pressedStyles = {
   dim: { opacity: 0.7 },
   highlight: { backgroundColor: colors.pressedTint },

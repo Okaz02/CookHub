@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, disabledStyle, textStyles, spacing } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { UserSearch } from "../user/UserSearch";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
@@ -60,7 +60,7 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
           const isCurrentUser = member.user_id === currentUserId;
           return (
             <View key={member.user_id} style={styles.memberBlock}>
-              <View style={[styles.row, isIdleViewer && styles.idle]}>
+              <View style={[styles.row, isIdleViewer && disabledStyle]}>
                 <Avatar user={member} />
                 <Text style={styles.name} numberOfLines={1}>
                   {member.username}
@@ -120,9 +120,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     minHeight: 40,
-  },
-  idle: {
-    opacity: 0.45,
   },
   name: {
     ...textStyles.body,

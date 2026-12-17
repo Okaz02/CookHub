@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
 import type { IconName } from "./icons";
 
 // primary: filled. secondary: outlined. subtle: quiet outline for "cancel".
@@ -34,7 +34,7 @@ export function Button({ label, onPress, variant = "primary", size = "md", icon,
   const contentColor = CONTENT_COLOR_BY_VARIANT[variant];
   return (
     <Pressable
-      style={({ pressed }) => [styles.base, styles[size], styles[variant], pressed && pressedStyles.dim, isBlocked && styles.disabled, style]}
+      style={({ pressed }) => [styles.base, styles[size], styles[variant], pressed && pressedStyles.dim, isBlocked && disabledStyle, style]}
       onPress={onPress}
       disabled={isBlocked}
       hitSlop={hitSlopFor(controlHeight[size])}
@@ -95,9 +95,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.outlineVariant,
-  },
-  disabled: {
-    opacity: 0.5,
   },
   label: textStyles.body,
   boldLabel: {
