@@ -36,7 +36,8 @@ import { AccountButton } from "../../../../components/user/AccountButton";
 import { Button } from "../../../../components/ui/Button";
 import { Section } from "../../../../components/ui/Section";
 import { Avatar } from "../../../../components/ui/Avatar";
-import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
+import { Byline } from "../../../../components/ui/Byline";
+import { ProposerByline } from "../../../../components/proposal/ProposerSummary";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
 import { RecipeSharePanel } from "../../../../components/recipe/RecipeSharePanel";
 import { Sheet } from "../../../../components/ui/Sheet";
@@ -164,13 +165,9 @@ export default function RecipeDetailScreen() {
               accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
             />
           </View>
-          <Pressable style={styles.ownerRow} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
-            <Avatar user={recipe.owner} />
-            <Text style={styles.ownerName}>{recipe.owner.username}</Text>
-            <Text style={styles.meta}>
-              ・ {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
-            </Text>
-          </Pressable>
+          <Byline user={recipe.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
+            {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
+          </Byline>
           <RecipeBadges recipe={recipe} />
           {recipe.is_fork ? (
             recipe.parent ? (
@@ -345,7 +342,7 @@ export default function RecipeDetailScreen() {
                   meta={`${formatRelativeTime(pullRequest.created_at)} ・ ${PULL_REQUEST_STATUS_LABEL[pullRequest.status]}`}
                   onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
                 >
-                  <ProposerSummary proposer={pullRequest.proposer} isCompact />
+                  <ProposerByline proposer={pullRequest.proposer} />
                 </ListRow>
               ))}
             </Section>
@@ -453,12 +450,6 @@ const styles = StyleSheet.create({
     ...textStyles.title,
     flex: 1,
   },
-  ownerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  ownerName: textStyles.metaStrong,
   meta: textStyles.meta,
   description: textStyles.body,
   headerActions: {

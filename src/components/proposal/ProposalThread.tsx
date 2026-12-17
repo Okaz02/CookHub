@@ -9,7 +9,7 @@ import { errorReason } from "../../lib/api";
 import { postPullRequestComment, type ProposalThreadEntry } from "../../lib/api-pull-request";
 import { proposalCommentSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
-import { Avatar } from "../ui/Avatar";
+import { Byline } from "../ui/Byline";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
 import { Card } from "../ui/Card";
@@ -44,11 +44,7 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
         entry.kind === "comment" ? (
           <Card key={`c${entry.comment.id}`}>
             <View style={styles.comment}>
-              <View style={styles.header}>
-                <Avatar user={entry.comment.author} />
-                <Text style={styles.author}>{entry.comment.author.username}</Text>
-                <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
-              </View>
+              <Byline user={entry.comment.author}>{formatRelativeTime(entry.occurred_at)}</Byline>
               <Text style={styles.body}>{entry.comment.body}</Text>
             </View>
           </Card>
@@ -75,12 +71,6 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  author: textStyles.metaStrong,
   meta: textStyles.meta,
   body: textStyles.body,
   update: {

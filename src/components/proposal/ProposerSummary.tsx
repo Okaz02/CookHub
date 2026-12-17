@@ -3,13 +3,10 @@ import { useRouter } from "expo-router";
 import { colors, textStyles, spacing } from "../../theme";
 import type { Proposer } from "../../lib/api-pull-request";
 import { Avatar } from "../ui/Avatar";
+import { Byline } from "../ui/Byline";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
 
-type Props = {
-  proposer: Proposer;
-  isCompact?: boolean;
-};
 
 function acceptanceText(mergedCount: number, closedCount: number) {
   const decidedCount = mergedCount + closedCount;
@@ -17,21 +14,14 @@ function acceptanceText(mergedCount: number, closedCount: number) {
   return `取り込まれた提案 ${mergedCount}/${decidedCount}件`;
 }
 
-export function ProposerSummary({ proposer, isCompact = false }: Props) {
+export function ProposerByline({ proposer }: { proposer: Proposer }) {
+  const proposerStats = proposer.stats;
+  return <Byline user={proposer}>{proposerStats ? acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed) : null}</Byline>;
+}
+
+export function ProposerSummary({ proposer }: { proposer: Proposer }) {
   const router = useRouter();
   const proposerStats = proposer.stats;
-
-  if (isCompact) {
-    return (
-      <View style={styles.compact}>
-        <Avatar user={proposer} />
-        <Text style={styles.compactText} numberOfLines={1}>
-          {proposer.username}
-          {proposerStats ? ` ・ ${acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}` : ""}
-        </Text>
-      </View>
-    );
-  }
 
   return (
     <Card onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
@@ -59,15 +49,6 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
 }
 
 const styles = StyleSheet.create({
-  compact: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  compactText: {
-    ...textStyles.meta,
-    flex: 1,
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",

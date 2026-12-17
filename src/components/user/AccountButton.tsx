@@ -6,6 +6,7 @@ import { colors, textStyles, radii, spacing } from "../../theme";
 import { useAuth } from "../../context/AuthContext";
 import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
+import { Byline } from "../ui/Byline";
 
 // The signed-in user's icon at the top right of every screen; it opens the account menu.
 export function AccountButton() {
@@ -35,12 +36,7 @@ export function AccountButton() {
           {/* The backdrop lies behind the menu, so taps on the menu never reach it. */}
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityLabel="閉じる" />
           <View style={styles.menu}>
-            <View style={styles.who}>
-              <Avatar user={account} />
-              <Text style={styles.name} numberOfLines={1}>
-                {account.username}
-              </Text>
-            </View>
+            <Byline user={account} style={styles.who} />
             <MenuItem icon="person" label="プロフィール" onPress={() => navigateFromMenu("/tabs/profile")} />
             <MenuItem icon="kitchen" label="マイキッチン" onPress={() => navigateFromMenu("/tabs/kitchens")} />
             <View style={styles.divider} />
@@ -81,15 +77,8 @@ const styles = StyleSheet.create({
     boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
   },
   who: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-  },
-  name: {
-    ...textStyles.bodyStrong,
-    flexShrink: 1,
   },
   item: {
     flexDirection: "row",

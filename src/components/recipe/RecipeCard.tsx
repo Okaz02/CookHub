@@ -4,7 +4,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "../ui/icons";
 import { colors, textStyles, radii, spacing } from "../../theme";
 import { formatRelativeTime, type Recipe } from "../../lib/api-recipe";
-import { Avatar } from "../ui/Avatar";
+import { Byline } from "../ui/Byline";
 import { IconLabel } from "../ui/IconLabel";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
@@ -38,12 +38,9 @@ export function RecipeCard({ recipe, width }: Props) {
           </View>
         </View>
       </Pressable>
-      <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} accessibilityRole="link">
-        <Avatar user={recipe.owner} />
-        <Text style={styles.ownerText} numberOfLines={1}>
-          {recipe.owner.username} ・ {formatRelativeTime(recipe.updated_at)}
-        </Text>
-      </Pressable>
+      <Byline user={recipe.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} style={styles.owner}>
+        {formatRelativeTime(recipe.updated_at)}
+      </Byline>
     </View>
   );
 }
@@ -108,14 +105,7 @@ const styles = StyleSheet.create({
   owner: {
     alignSelf: "flex-start",
     maxWidth: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
-  },
-  ownerText: {
-    ...textStyles.meta,
-    flexShrink: 1,
   },
 });
