@@ -86,7 +86,7 @@ export default function RecipeEditor() {
     }
   }
 
-  if (savedRecipe.isLoading) {
+  if (savedRecipe.isLoading && !savedRecipe.data) {
     return <LoadingScreen />;
   }
 

@@ -85,9 +85,7 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
 
   return (
     <View style={styles.section}>
-      {isLoading ? (
-        <ActivityIndicator color={colors.roastedBean} />
-      ) : memberList ? (
+      {memberList ? (
         <MemberList
           owner={memberList.owner}
           members={memberList.collaborators}
@@ -99,6 +97,8 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
           onChangeRole={changeMemberRole}
           onRemove={confirmAndRemoveMember}
         />
+      ) : isLoading ? (
+        <ActivityIndicator color={colors.roastedBean} />
       ) : null}
 
     </View>

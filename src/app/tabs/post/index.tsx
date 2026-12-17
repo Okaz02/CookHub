@@ -50,7 +50,7 @@ export default function PostList() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Button label="新しいレシピを書く" icon="add" size="lg" onPress={() => router.push("/tabs/post/write")} />
 
-        {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
+        {isLoading && !myRecipeGroups ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
         {recipeGroups.map((group) => (
           <Section key={group.title} title={group.title} count={group.recipes.length}>
