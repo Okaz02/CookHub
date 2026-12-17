@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors, textStyles, spacing } from "../../theme";
 import type { Proposer } from "../../lib/api-pull-request";
@@ -34,29 +34,27 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
   }
 
   return (
-    <Pressable onPress={() => router.push(`/tabs/user/${proposer.username}`)} accessibilityRole="button">
-      <Card>
-        <View style={styles.proposerSummary}>
-          <View style={styles.header}>
-            <Avatar user={proposer} size={24} />
-            <View style={styles.headerText}>
-              <Text style={styles.name}>{proposer.username}さんからの提案</Text>
-              {proposerStats ? (
-                <Text style={styles.acceptance}>{acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}</Text>
-              ) : null}
-            </View>
+    <Card onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
+      <View style={styles.proposerSummary}>
+        <View style={styles.header}>
+          <Avatar user={proposer} size={24} />
+          <View style={styles.headerText}>
+            <Text style={styles.name}>{proposer.username}さんからの提案</Text>
+            {proposerStats ? (
+              <Text style={styles.acceptance}>{acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}</Text>
+            ) : null}
           </View>
-          {proposerStats ? (
-            <View style={styles.stats}>
-              <StatTile label="公開レシピ" count={proposerStats.recipes_count + proposerStats.arrangements_count} />
-              <StatTile label="もらったいいね" count={proposerStats.stars_received} />
-              <StatTile label="フォロワー" count={proposerStats.followers_count} />
-              <StatTile label="見送られた提案" count={proposerStats.proposals_closed} />
-            </View>
-          ) : null}
         </View>
-      </Card>
-    </Pressable>
+        {proposerStats ? (
+          <View style={styles.stats}>
+            <StatTile label="公開レシピ" count={proposerStats.recipes_count + proposerStats.arrangements_count} />
+            <StatTile label="もらったいいね" count={proposerStats.stars_received} />
+            <StatTile label="フォロワー" count={proposerStats.followers_count} />
+            <StatTile label="見送られた提案" count={proposerStats.proposals_closed} />
+          </View>
+        ) : null}
+      </View>
+    </Card>
   );
 }
 

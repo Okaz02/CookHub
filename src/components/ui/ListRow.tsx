@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { colors, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
 
 type Props = {
   title: string;
@@ -12,11 +12,12 @@ type Props = {
   trailing?: ReactNode;
   children?: ReactNode;
   onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
 };
 
 // One row; `children` go between the title and the meta line. With onPress the row's content is one button,
 // and `trailing` (often its own buttons) sits beside that button rather than inside it.
-export function ListRow({ title, overline, meta, leading, trailing, children, onPress }: Props) {
+export function ListRow({ title, overline, meta, leading, trailing, children, onPress, style }: Props) {
   const content = (
     <>
       {leading}
@@ -32,13 +33,13 @@ export function ListRow({ title, overline, meta, leading, trailing, children, on
           </Text>
         ) : null}
       </View>
-      {trailing === undefined && onPress ? <MaterialIcons name="chevron-right" size={24} color={colors.outline} /> : null}
+      {trailing === undefined && onPress ? <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} /> : null}
     </>
   );
   return (
-    <View style={[styles.row, trailing === undefined ? null : styles.withTrailing]}>
+    <View style={[styles.row, trailing === undefined ? null : styles.withTrailing, style]}>
       {onPress ? (
-        <Pressable style={styles.content} onPress={onPress} accessibilityRole="button">
+        <Pressable style={({ pressed }) => [styles.content, pressed && pressedStyles.highlight]} onPress={onPress} accessibilityRole="button">
           {content}
         </Pressable>
       ) : (
@@ -53,6 +54,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    overflow: "hidden",
     borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLow,
   },
