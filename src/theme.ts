@@ -81,18 +81,12 @@ const inputBox = {
   backgroundColor: colors.surfaceContainerLowest,
 } satisfies TextStyle;
 
-// Shared looks of form parts; TextField applies them, so screens rarely need these directly.
+// Shared looks of form parts; InputBox applies them, so screens rarely need these directly.
 export const componentStyles = {
   inputBox,
-  input: {
-    ...inputBox,
-    paddingVertical: spacing.sm,
-    ...textStyles.input,
-  },
   multiline: {
     minHeight: 72,
     borderRadius: radii.inner,
-    textAlignVertical: "top",
   },
   inputFocused: {
     borderColor: colors.dustyRose,

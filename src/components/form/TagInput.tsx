@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useController } from "react-hook-form";
-import { StyleSheet, TextInput, View } from "react-native";
-import { colors, controlHeight, textStyles, componentStyles, radii, spacing } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { controlHeight, radii, spacing } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
+import { InputBox } from "../ui/InputBox";
 import { ChipRow } from "../ui/ChipRow";
 
 const MAX_TAG_SUGGESTIONS = 10;
@@ -34,25 +35,23 @@ export function TagInput({ name, placeholder }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.box}>
-        {selectedTags.map((tag) => (
+      <InputBox
+        style={styles.box}
+        inputStyle={styles.input}
+        leading={selectedTags.map((tag) => (
           <Chip key={tag} label={tag} isSelected trailingIcon="close" onPress={() => onChangeTags(selectedTags.filter((selectedTag) => selectedTag !== tag))} />
         ))}
-        <TextInput
-          style={styles.input}
-          value={typedText}
-          onChangeText={setTypedText}
-          onSubmitEditing={() => addTag(typedText)}
-          onKeyPress={({ nativeEvent }) => {
-            if (nativeEvent.key === "Backspace" && typedText === "" && selectedTags.length > 0) onChangeTags(selectedTags.slice(0, -1));
-          }}
-          placeholder={selectedTags.length > 0 ? "" : placeholder}
-          placeholderTextColor={colors.outline}
-          returnKeyType="done"
-          submitBehavior="submit"
-        />
-        {trimmedTypedText ? <Button label="追加" variant="text" size="sm" onPress={() => addTag(typedText)} /> : null}
-      </View>
+        trailing={trimmedTypedText ? <Button label="追加" variant="text" size="sm" onPress={() => addTag(typedText)} /> : null}
+        value={typedText}
+        onChangeText={setTypedText}
+        onSubmitEditing={() => addTag(typedText)}
+        onKeyPress={({ nativeEvent }) => {
+          if (nativeEvent.key === "Backspace" && typedText === "" && selectedTags.length > 0) onChangeTags(selectedTags.slice(0, -1));
+        }}
+        placeholder={selectedTags.length > 0 ? "" : placeholder}
+        returnKeyType="done"
+        submitBehavior="submit"
+      />
       {unselectedSuggestions.length > 0 ? (
         <ChipRow layout="scroll">
           {unselectedSuggestions.map((tag) => (
@@ -69,16 +68,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   box: {
-    flexDirection: "row",
     flexWrap: "wrap",
-    alignItems: "center",
-    gap: spacing.xs,
-    ...componentStyles.inputBox,
     paddingVertical: spacing.xs,
     borderRadius: radii.inner,
   },
   input: {
-    ...textStyles.input,
     flexGrow: 1,
     flexBasis: 80,
     minWidth: 80,

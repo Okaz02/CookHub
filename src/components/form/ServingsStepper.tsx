@@ -1,8 +1,9 @@
 import { useController } from "react-hook-form";
-import { StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, componentStyles, textStyles, spacing } from "../../theme";
+import { StyleSheet, Text, View } from "react-native";
+import { colors, textStyles, spacing } from "../../theme";
 import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
 import { IconButton } from "../ui/IconButton";
+import { InputBox } from "../ui/InputBox";
 
 type Props = {
   name: string;
@@ -29,15 +30,15 @@ export function ServingsStepper({ name, isClearable = false, isEditable = false 
       <IconButton icon="remove" label="1人減らす" onPress={decreaseServings} disabled={!isClearable && servings === 1} />
       {isEditable ? (
         <View style={styles.typed}>
-          <TextInput
-            style={styles.input}
+          <InputBox
+            style={styles.typedBox}
+            inputStyle={styles.typedInput}
             value={servings === null ? "" : String(servings)}
             onChangeText={(text) => {
               const typedDigits = text.replace(/[^0-9]/g, "").slice(0, String(MAX_SERVINGS).length);
               onChangeServings(typedDigits ? clampServings(Number(typedDigits)) : null);
             }}
             placeholder="-"
-            placeholderTextColor={colors.outline}
             keyboardType="number-pad"
           />
           <Text style={styles.value}>人分</Text>
@@ -64,10 +65,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
   },
-  input: {
-    ...componentStyles.input,
+  typedBox: {
     width: 52,
-    height: 40,
+  },
+  typedInput: {
     textAlign: "center",
   },
   value: {

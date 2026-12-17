@@ -1,33 +1,15 @@
 import { useController } from "react-hook-form";
-import { StyleSheet, TextInput, type TextInputProps } from "react-native";
-import { colors, componentStyles } from "../../theme";
+import { InputBox, type InputBoxProps } from "./InputBox";
 
-type Props = Omit<TextInputProps, "value" | "onChangeText" | "onBlur"> & {
+type Props = Omit<InputBoxProps, "ref" | "value" | "onChangeText" | "onBlur" | "hasError"> & {
   name: string;
 };
 
 // A TextInput with the app's look and placeholder colour; every other prop passes straight through.
-export function TextField({ name, style, multiline, ...textInputProps }: Props) {
+export function TextField({ name, ...inputBoxProps }: Props) {
   const {
     field: { ref, value, onChange, onBlur },
     fieldState: { error },
   } = useController<Record<string, string>>({ name });
-  return (
-    <TextInput
-      ref={ref}
-      value={value}
-      onChangeText={onChange}
-      onBlur={onBlur}
-      placeholderTextColor={colors.outline}
-      multiline={multiline}
-      style={[styles.input, multiline && styles.multiline, error && styles.error, style]}
-      {...textInputProps}
-    />
-  );
+  return <InputBox ref={ref} value={value} onChangeText={onChange} onBlur={onBlur} hasError={!!error} {...inputBoxProps} />;
 }
-
-const styles = StyleSheet.create({
-  input: componentStyles.input,
-  multiline: componentStyles.multiline,
-  error: componentStyles.inputError,
-});
