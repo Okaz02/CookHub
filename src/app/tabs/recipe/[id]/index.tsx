@@ -139,9 +139,9 @@ export default function RecipeDetailScreen() {
           headerRight: () => (
             <View style={styles.headerActions}>
               {isMember ? (
-                <IconButton icon="group" label="メンバー" variant="plain" color={colors.roastedBean} onPress={() => openSheetPanel("members")} />
+                <IconButton icon="group" label="メンバー" onPress={() => openSheetPanel("members")} />
               ) : null}
-              <IconButton icon="ios-share" label="共有" variant="plain" color={colors.roastedBean} onPress={() => openSheetPanel("share")} />
+              <IconButton icon="ios-share" label="共有" onPress={() => openSheetPanel("share")} />
               <AccountButton />
             </View>
           ),

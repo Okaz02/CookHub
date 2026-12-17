@@ -22,7 +22,6 @@ type Props = {
   activeKitchenId?: number | null;
   onSelectKitchen?: (kitchen: Kitchen) => void;
   activeFilterCount?: number;
-  isFilterPanelOpen?: boolean;
   autoFocus?: boolean;
 };
 
@@ -35,7 +34,6 @@ export function SearchBar({
   activeKitchenId = null,
   onSelectKitchen,
   activeFilterCount = 0,
-  isFilterPanelOpen = false,
   autoFocus = false,
 }: Props) {
   const router = useRouter();
@@ -79,13 +77,13 @@ export function SearchBar({
               returnKeyType="search"
             />
             {searchText ? (
-              <IconButton icon="cancel" label="入力を消す" variant="plain" color={colors.outline} onPress={() => onChangeSearchText?.("")} />
+              <IconButton icon="cancel" label="入力を消す" onPress={() => onChangeSearchText?.("")} />
             ) : null}
           </View>
         )}
         {onPressFilters ? (
           <View>
-            <IconButton icon="tune" label="絞り込み" size={44} variant={isFilterPanelOpen ? "filled" : "outlined"} onPress={onPressFilters} />
+            <IconButton icon="tune" label="絞り込み" onPress={onPressFilters} />
             {activeFilterCount > 0 ? <Text style={styles.filterCount}>{activeFilterCount}</Text> : null}
           </View>
         ) : null}

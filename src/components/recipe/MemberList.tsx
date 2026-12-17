@@ -86,8 +86,6 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
                     <IconButton
                       icon="close"
                       label={`${member.username}さんを外す`}
-                      variant="plain"
-                      color={colors.outline}
                       onPress={() => onRemove(member)}
                       disabled={disabled}
                     />

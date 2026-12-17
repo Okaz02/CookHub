@@ -19,7 +19,7 @@ export function Sheet({ isVisible, title, onClose, children }: Props) {
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
-            <IconButton icon="close" label="閉じる" variant="plain" color={colors.outline} onPress={onClose} />
+            <IconButton icon="close" label="閉じる" onPress={onClose} />
           </View>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             {children}

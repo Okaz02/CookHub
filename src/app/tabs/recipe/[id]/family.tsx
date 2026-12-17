@@ -88,15 +88,9 @@ export default function RecipeFamily() {
               <IconLabel icon="swap-horiz" label={VARIANT_LABEL.port} />
             </View>
             <View style={styles.zoomControls}>
-              <IconButton icon="zoom-out" label="縮小" size={34} onPress={() => setZoomScale(clampScale(scale / ZOOM_STEP))} />
-              <IconButton
-                icon="fit-screen"
-                label="全体を表示"
-                size={34}
-                variant={zoomScale === "fit" ? "filled" : "outlined"}
-                onPress={() => setZoomScale("fit")}
-              />
-              <IconButton icon="zoom-in" label="拡大" size={34} onPress={() => setZoomScale(clampScale(scale * ZOOM_STEP))} />
+              <IconButton icon="zoom-out" label="縮小" onPress={() => setZoomScale(clampScale(scale / ZOOM_STEP))} />
+              <IconButton icon="fit-screen" label="全体を表示" onPress={() => setZoomScale("fit")} />
+              <IconButton icon="zoom-in" label="拡大" onPress={() => setZoomScale(clampScale(scale * ZOOM_STEP))} />
             </View>
           </View>
         </View>

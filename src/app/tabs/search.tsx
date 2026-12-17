@@ -56,7 +56,6 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
         activeKitchenId={activeKitchen?.id ?? null}
         onSelectKitchen={selectKitchen}
         activeFilterCount={countActiveSetupFilters(filters)}
-        isFilterPanelOpen={isFilterPanelOpen}
         onPressFilters={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)}
         autoFocus={!recipeSearch.isSearchActive}
       />

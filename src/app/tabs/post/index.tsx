@@ -64,8 +64,6 @@ export default function PostList() {
                     <IconButton
                       icon="edit"
                       label="編集"
-                      variant="tonal"
-                      size={36}
                       onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
                     />
                     {/* Only the owner can delete; shared recipes only get the pen. */}
@@ -73,9 +71,6 @@ export default function PostList() {
                       <IconButton
                         icon="delete-outline"
                         label="削除"
-                        variant="tonal"
-                        size={36}
-                        color={colors.error}
                         onPress={() => confirmAndDeleteRecipe(recipe)}
                       />
                     )}

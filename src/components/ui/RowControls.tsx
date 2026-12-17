@@ -1,5 +1,4 @@
 import { StyleSheet, View } from "react-native";
-import { colors } from "../../theme";
 import { IconButton } from "./IconButton";
 
 type Props = {
@@ -13,16 +12,14 @@ type Props = {
 export function RowControls({ rowIndex, rowCount, onMove, onRemove }: Props) {
   return (
     <View style={styles.controls}>
-      <IconButton icon="arrow-upward" label="上へ" variant="plain" color={colors.outline} onPress={() => onMove(-1)} disabled={rowIndex === 0} />
+      <IconButton icon="arrow-upward" label="上へ" onPress={() => onMove(-1)} disabled={rowIndex === 0} />
       <IconButton
         icon="arrow-downward"
         label="下へ"
-        variant="plain"
-        color={colors.outline}
         onPress={() => onMove(1)}
         disabled={rowIndex === rowCount - 1}
       />
-      <IconButton icon="close" label="削除" variant="plain" color={colors.outline} onPress={onRemove} />
+      <IconButton icon="close" label="削除" onPress={onRemove} />
     </View>
   );
 }

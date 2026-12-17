@@ -10,7 +10,6 @@ type Props = {
   isClearable?: boolean;
   // The number can also be typed, for large batches.
   isEditable?: boolean;
-  buttonSize?: number;
 };
 
 // − / ＋ for a number of people. From unset, either button starts at 1.
@@ -24,7 +23,7 @@ export function ServingsStepper({ servings, onChangeServings, isClearable = fals
 
   return (
     <View style={styles.stepper}>
-      <IconButton icon="remove" label="1人減らす" size={buttonSize} onPress={decreaseServings} disabled={!isClearable && servings === 1} />
+      <IconButton icon="remove" label="1人減らす" onPress={decreaseServings} disabled={!isClearable && servings === 1} />
       {isEditable ? (
         <View style={styles.typed}>
           <TextInput
@@ -43,9 +42,9 @@ export function ServingsStepper({ servings, onChangeServings, isClearable = fals
       ) : (
         <Text style={[styles.value, servings === null && styles.unset]}>{servings === null ? "指定なし" : `${servings}人分`}</Text>
       )}
-      <IconButton icon="add" label="1人増やす" size={buttonSize} onPress={increaseServings} />
+      <IconButton icon="add" label="1人増やす" onPress={increaseServings} />
       {isClearable && servings !== null ? (
-        <IconButton icon="close" label="人数の指定をやめる" variant="plain" color={colors.outline} onPress={() => onChangeServings(null)} />
+        <IconButton icon="close" label="人数の指定をやめる" onPress={() => onChangeServings(null)} />
       ) : null}
     </View>
   );
