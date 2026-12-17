@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../../../theme";
+import { colors, textStyles, spacing } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { errorReason, httpStatusOfError } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -148,21 +148,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    padding: 20,
-    gap: 16,
+    padding: spacing.xl,
+    gap: spacing.lg,
   },
   title: textStyles.itemTitle,
   meta: textStyles.meta,
   body: textStyles.body,
   linkRow: {
-    gap: 4,
+    gap: spacing.xs,
   },
   linkArrow: {
     alignSelf: "center",
   },
   section: {
-    gap: 8,
-    paddingTop: 8,
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
   },
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
   closeButton: {
     flex: 1,

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
-import { colors, textStyles, radii } from "../../../theme";
+import { colors, textStyles, radii, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import {
@@ -258,33 +258,33 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 16,
-    padding: 20,
-    paddingBottom: 40,
+    gap: spacing.lg,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxxl,
   },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 12,
+    gap: spacing.md,
   },
   column: {
     flex: 1,
-    gap: 12,
+    gap: spacing.md,
   },
   stepText: {
     flex: 1,
   },
   bottomBar: {
-    padding: 12,
+    padding: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
     backgroundColor: colors.surface,
   },
   ingredientRows: {
-    gap: 8,
+    gap: spacing.sm,
   },
   editableRow: {
-    gap: 4,
+    gap: spacing.xs,
   },
   rowHeader: {
     flexDirection: "row",
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   rowContent: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
+    gap: spacing.sm,
   },
   stepNumberCircle: {
     width: 40,
@@ -305,6 +305,6 @@ const styles = StyleSheet.create({
   },
   stepNumber: textStyles.itemTitle,
   setupRows: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });

@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "../components/ui/Button";
 import { IconContext } from "../components/ui/IconContext";
-import { colors, textStyles } from "../theme";
+import { colors, textStyles, spacing } from "../theme";
 
 export default function Welcome() {
   const router = useRouter();
@@ -56,11 +56,11 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
   hero: {
-    gap: 12,
+    gap: spacing.md,
   },
   brand: {
     ...textStyles.bodyStrong,
@@ -72,9 +72,9 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
   },
   features: {
-    gap: 16,
+    gap: spacing.lg,
   },
   actions: {
-    gap: 12,
+    gap: spacing.md,
   },
 });

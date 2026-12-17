@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
-import { colors, textStyles, radii } from "../theme";
+import { colors, textStyles, radii, spacing } from "../theme";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { FormScope } from "../components/form/FormScope";
@@ -56,8 +56,8 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     justifyContent: "center",
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
     backgroundColor: colors.surface,
   },
   title: {
@@ -65,12 +65,12 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   form: {
-    gap: 12,
+    gap: spacing.md,
   },
   // A little larger than the default field, as the only thing on the screen.
   input: {
     height: 40,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
   },
 });

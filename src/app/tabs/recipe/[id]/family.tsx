@@ -3,7 +3,7 @@ import Svg, { Path } from "react-native-svg";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, textStyles, radii } from "../../../../theme";
+import { colors, textStyles, radii, spacing } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -168,12 +168,12 @@ const styles = StyleSheet.create({
   emptyText: {
     textAlign: "center",
     color: colors.onSurfaceVariant,
-    padding: 24,
+    padding: spacing.xxl,
   },
   header: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    gap: 8,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
   },
   summary: textStyles.meta,
   toolbar: {
@@ -184,12 +184,12 @@ const styles = StyleSheet.create({
   legend: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: spacing.sm,
     flex: 1,
   },
   zoomControls: {
     flexDirection: "row",
-    gap: 4,
+    gap: spacing.xs,
   },
   viewport: {
     flex: 1,
@@ -203,13 +203,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
     borderRadius: radii.box,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
-    gap: 2,
+    gap: spacing.xxs,
   },
   cardCurrent: {
     borderColor: colors.roastedBean,

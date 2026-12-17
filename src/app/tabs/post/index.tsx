@@ -3,7 +3,7 @@ import { errorReason } from "../../../lib/api";
 import { useMemo } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors } from "../../../theme";
+import { colors, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { deleteRecipe, formatRelativeTime, fetchMyRecipeGroups, type MyRecipeGroups, type Recipe } from "../../../lib/api-recipe";
 import { confirmAction } from "../../../lib/confirm";
@@ -99,11 +99,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
   actions: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
 });

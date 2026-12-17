@@ -3,7 +3,7 @@ import { Text, View, FlatList, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../../../../theme";
+import { colors, spacing } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   list: {
-    padding: 20,
-    gap: 8,
+    padding: spacing.xl,
+    gap: spacing.sm,
   },
 });

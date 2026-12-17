@@ -8,7 +8,7 @@ import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
 import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
-import { colors } from "../../../../theme";
+import { colors, spacing } from "../../../../theme";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 
 export default function UserPage() {
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
 });

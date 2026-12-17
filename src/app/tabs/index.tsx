@@ -15,7 +15,7 @@ import { Section } from "../../components/ui/Section";
 import { FeedEventRow } from "../../components/feed/FeedEventRow";
 import { SearchBar } from "../../components/search/SearchBar";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 
 export default function Home() {
   const router = useRouter();
@@ -81,10 +81,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
   section: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });

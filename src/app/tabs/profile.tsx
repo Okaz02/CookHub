@@ -14,7 +14,7 @@ import { ProposalRow } from "../../components/proposal/ProposalRow";
 import { Section } from "../../components/ui/Section";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
 import { useCurrentFormValue, useValidatedForm } from "../../hooks/useValidatedForm";
 
@@ -151,17 +151,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
   bioForm: {
-    gap: 4,
+    gap: spacing.xs,
   },
   bioActions: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
-    gap: 12,
+    gap: spacing.md,
   },
   bioCount: {
     ...textStyles.meta,

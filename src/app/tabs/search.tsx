@@ -19,7 +19,7 @@ import { SearchBar } from "../../components/search/SearchBar";
 import { SearchFilterPanel } from "../../components/search/SearchFilterPanel";
 import { SearchResults } from "../../components/search/SearchResults";
 import { FormScope } from "../../components/form/FormScope";
-import { colors } from "../../theme";
+import { colors, spacing } from "../../theme";
 
 export default function Search() {
   const searchUrlParams = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
@@ -74,15 +74,15 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
     backgroundColor: colors.surface,
   },
   results: {
     flex: 1,
   },
   resultList: {
-    gap: 16,
-    paddingBottom: 24,
+    gap: spacing.lg,
+    paddingBottom: spacing.xxl,
   },
 });

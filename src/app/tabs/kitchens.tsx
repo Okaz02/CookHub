@@ -15,7 +15,7 @@ import { KitchenCard } from "../../components/user/KitchenCard";
 import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { Card } from "../../components/ui/Card";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
@@ -115,31 +115,31 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
   lead: {
     ...textStyles.meta,
     lineHeight: 16,
   },
   cards: {
-    gap: 8,
+    gap: spacing.sm,
   },
   formTitle: textStyles.heading,
   label: {
     ...textStyles.metaStrong,
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   buttons: {
     flexDirection: "row",
     justifyContent: "flex-end",
-    gap: 8,
-    marginTop: 4,
+    gap: spacing.sm,
+    marginTop: spacing.xs,
   },
   deleteButton: {
     marginRight: "auto",
   },
   kitchenFields: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });

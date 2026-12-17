@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../../../theme";
+import { colors, textStyles, radii, spacing } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import {
   convertAmount,
@@ -424,9 +424,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    gap: 16,
-    padding: 20,
-    paddingBottom: 40,
+    gap: spacing.lg,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxxl,
   },
   thumbnail: {
     width: "100%",
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   },
 
   history: {
-    gap: 28,
+    gap: spacing.xxl,
   },
   servingLinks: {
     flex: 1,
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   amountInline: {
     flexGrow: 0,
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
     color: colors.mutedForest,
   },
   headerBlock: {
-    gap: 8,
+    gap: spacing.sm,
   },
   title: {
     ...textStyles.title,
@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
   ownerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   ownerName: textStyles.metaStrong,
   meta: textStyles.meta,
@@ -471,18 +471,18 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: spacing.lg,
   },
   titleRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
+    gap: spacing.sm,
   },
   envRow: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 8,
+    gap: spacing.sm,
   },
   envLabel: {
     ...textStyles.meta,
@@ -504,21 +504,21 @@ const styles = StyleSheet.create({
     maxWidth: 480,
   },
   ingredientItem: {
-    gap: 8,
-    paddingVertical: 8,
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.surfaceContainerHigh,
   },
   ingredientRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: spacing.md,
   },
   ingredientNameCell: {
     flexBasis: "55%",
     flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   ingredientName: {
     ...textStyles.body,
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
   },
   stepRow: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
   stepNumber: {
     width: 24,
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
   },
   stepBody: {
     flex: 1,
-    gap: 8,
+    gap: spacing.sm,
   },
   stepText: textStyles.body,
   stepImage: {
@@ -561,9 +561,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.mutedForest,
   },
   nutritionLines: {
-    gap: 4,
+    gap: spacing.xs,
   },
   environmentRows: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });
