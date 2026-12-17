@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 import { StatTile } from "../ui/StatTile";
@@ -119,24 +119,13 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     columnGap: 12,
   },
-  socialText: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  socialText: textStyles.meta,
   socialValue: {
     fontWeight: "700",
     color: colors.onSurface,
   },
-  name: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  bio: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.onSurface,
-  },
+  name: textStyles.title,
+  bio: textStyles.body,
   stats: {
     flexDirection: "row",
   },

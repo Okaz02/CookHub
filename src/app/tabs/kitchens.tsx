@@ -119,19 +119,16 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   lead: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
-    color: colors.onSurfaceVariant,
   },
   cards: {
     gap: 8,
   },
   formTitle: textStyles.panelTitle,
   label: {
+    ...textStyles.metaStrong,
     marginTop: 4,
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.onSurface,
   },
   buttons: {
     flexDirection: "row",

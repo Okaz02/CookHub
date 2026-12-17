@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
-import { colors } from "../theme";
+import { colors, textStyles } from "../theme";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { FormScope } from "../components/form/FormScope";
@@ -69,9 +69,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   title: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.primary,
+    ...textStyles.title,
     textAlign: "center",
   },
   form: {

@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors, textStyles } from "../../theme";
+import { textStyles } from "../../theme";
 import { feedActionLabel, formatRelativeTime, type FeedEvent } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
 import { Card } from "../ui/Card";
@@ -41,8 +41,5 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
-  note: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  note: textStyles.meta,
 });

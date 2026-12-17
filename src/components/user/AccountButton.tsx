@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { useAuth } from "../../context/AuthContext";
 import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
@@ -92,10 +92,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   name: {
+    ...textStyles.bodyStrong,
     flexShrink: 1,
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.onSurface,
   },
   item: {
     flexDirection: "row",
@@ -104,9 +102,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 16,
   },
-  label: {
-    fontSize: 12,
-  },
+  label: textStyles.body,
   divider: {
     height: StyleSheet.hairlineWidth,
     marginVertical: 4,

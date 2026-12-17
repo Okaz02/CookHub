@@ -1,7 +1,7 @@
 import { Redirect, Tabs } from "expo-router";
 import { StyleSheet, type ColorValue } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, headerOptions } from "../../theme";
+import { colors, headerOptions, textStyles } from "../../theme";
 import type { IconName } from "../../components/ui/icons";
 import { AuthGate } from "../../components/user/AuthGate";
 import { AccountButton } from "../../components/user/AccountButton";
@@ -51,8 +51,5 @@ const styles = StyleSheet.create({
     marginVertical: 4,
     borderRadius: 999,
   },
-  label: {
-    fontSize: 11,
-    fontWeight: "700",
-  },
+  label: textStyles.metaStrong,
 });

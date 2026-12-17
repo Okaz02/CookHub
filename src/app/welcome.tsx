@@ -2,7 +2,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "../components/ui/Button";
 import { IconContext } from "../components/ui/IconContext";
-import { colors } from "../theme";
+import { colors, textStyles } from "../theme";
 
 export default function Welcome() {
   const router = useRouter();
@@ -63,18 +63,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   brand: {
-    fontSize: 12,
-    fontWeight: "700",
+    ...textStyles.bodyStrong,
     color: colors.dustyRose,
   },
-  headline: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.primary,
-  },
+  headline: textStyles.title,
   lead: {
-    fontSize: 12,
-    lineHeight: 16,
+    ...textStyles.body,
     color: colors.onSurfaceVariant,
   },
   features: {

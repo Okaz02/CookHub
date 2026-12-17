@@ -2,7 +2,7 @@ import { StyleSheet, Text } from "react-native";
 import { toast } from "sonner-native";
 import { FormScope } from "../form/FormScope";
 import { TextField } from "../ui/TextField";
-import { colors } from "../../theme";
+import { textStyles } from "../../theme";
 import { errorReason } from "../../lib/api";
 import type { RecipeId } from "../../lib/api-recipe";
 import { createPullRequest } from "../../lib/api-pull-request";
@@ -47,9 +47,8 @@ export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
 
 const styles = StyleSheet.create({
   hint: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
-    color: colors.onSurfaceVariant,
   },
   button: {
     alignSelf: "flex-start",

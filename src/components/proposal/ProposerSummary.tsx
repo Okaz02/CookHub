@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import type { Proposer } from "../../lib/api-pull-request";
 import { Avatar } from "../ui/Avatar";
 import { StatTile } from "../ui/StatTile";
@@ -67,9 +67,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   compactText: {
+    ...textStyles.meta,
     flex: 1,
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
   header: {
     flexDirection: "row",
@@ -80,13 +79,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  name: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
+  name: textStyles.bodyStrong,
   acceptance: {
-    fontSize: 11,
+    ...textStyles.meta,
     color: colors.mutedForest,
   },
   stats: {
