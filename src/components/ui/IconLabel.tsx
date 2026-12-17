@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -62,8 +62,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   label: {
+    ...textStyles.meta,
     flexShrink: 1,
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
 });

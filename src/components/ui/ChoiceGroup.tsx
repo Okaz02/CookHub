@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 
 export type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
@@ -62,10 +62,7 @@ const pillStyles = StyleSheet.create({
   selectedOption: {
     backgroundColor: colors.roastedBean,
   },
-  label: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  label: textStyles.meta,
   selectedLabel: {
     color: colors.linenCream,
     fontWeight: "700",
@@ -89,7 +86,7 @@ const tabStyles = StyleSheet.create({
     borderBottomColor: colors.primary,
   },
   label: {
-    fontSize: 11,
+    ...textStyles.meta,
     color: colors.outline,
   },
   selectedLabel: {

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 
 export type BadgeTone = "muted" | "soft" | "outlined" | "danger";
 
@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   badgeLabel: {
-    fontSize: 11,
+    ...textStyles.meta,
     color: colors.onSurface,
   },
   muted: {

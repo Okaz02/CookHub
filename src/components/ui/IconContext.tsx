@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Text, View, StyleSheet } from "react-native";
 import type { IconName } from "./icons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { Card } from "./Card";
 
 type Props = {
@@ -34,14 +34,9 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
-  featureTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
+  featureTitle: textStyles.bodyStrong,
   featureBody: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
-    color: colors.onSurfaceVariant,
   },
 });

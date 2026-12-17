@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { CornerAvoidingView } from "./CornerAvoidingView";
 import type { IconName } from "./icons";
 
@@ -60,13 +60,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  title: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  hint: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  title: textStyles.bodyStrong,
+  hint: textStyles.meta,
 });

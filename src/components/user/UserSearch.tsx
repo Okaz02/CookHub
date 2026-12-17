@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chip";
 import { SuggestionRow } from "../ui/SuggestionRow";
@@ -107,13 +107,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerLowest,
   },
   input: {
+    ...textStyles.input,
     flex: 1,
     height: "100%",
-    fontSize: 12,
-    color: colors.onSurface,
   },
-  hint: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  hint: textStyles.meta,
 });

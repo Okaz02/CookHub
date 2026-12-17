@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import type { IconName } from "./icons";
 
 // primary: filled. secondary: outlined. subtle: quiet outline for "cancel".
@@ -98,9 +98,7 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.5,
   },
-  label: {
-    fontSize: 12,
-  },
+  label: textStyles.body,
   boldLabel: {
     fontWeight: "700",
   },

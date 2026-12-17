@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 
 type Props = {
   label: string;
@@ -38,15 +38,8 @@ const styles = StyleSheet.create({
   tab: {
     paddingTop: 4,
   },
-  count: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  label: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  count: textStyles.itemTitle,
+  label: textStyles.meta,
   selectedText: {
     color: colors.roastedBean,
     fontWeight: "700",

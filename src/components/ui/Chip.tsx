@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "./icons";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 
 type Props = {
   label: string;
@@ -59,8 +59,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.roastedBean,
   },
   label: {
+    ...textStyles.meta,
     flexShrink: 1,
-    fontSize: 11,
     color: colors.onSurface,
   },
   selectedLabel: {

@@ -1,5 +1,5 @@
 import { StyleSheet, TextInput, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { UnitChips } from "./UnitChips";
 import { useController } from "react-hook-form";
@@ -48,14 +48,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   input: {
+    ...textStyles.input,
     minHeight: 40,
     paddingHorizontal: 12,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
-    fontSize: 12,
-    color: colors.onSurface,
   },
   focused: {
     borderColor: colors.dustyRose,

@@ -3,7 +3,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import type { EditableRecipe } from "../../lib/api-recipe";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { IngredientSuggestions } from "./IngredientSuggestions";
@@ -81,10 +81,9 @@ const styles = StyleSheet.create({
     borderColor: colors.dustyRose,
   },
   input: {
+    ...textStyles.input,
     flex: 1,
     minWidth: 24,
     height: "100%",
-    fontSize: 12,
-    color: colors.onSurface,
   },
 });
