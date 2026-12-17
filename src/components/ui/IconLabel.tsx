@@ -1,49 +1,66 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, spacing } from "../../theme";
 import type { IconName } from "./icons";
+
+export type IconLabelVariant = "accent" | "quiet" | "inverse" | "favorite";
 
 type Props = {
   icon: IconName;
   label: string;
-  iconColor?: string;
-  labelStyle?: StyleProp<TextStyle>;
-  isStacked?: boolean;
+  variant?: IconLabelVariant;
+  layout?: "inline" | "stacked";
   numberOfLines?: number;
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
+  style?: StyleProp<ViewStyle>;
+};
+
+const ICON_COLOR_BY_VARIANT: Record<IconLabelVariant, string> = {
+  accent: colors.mutedForest,
+  quiet: colors.outline,
+  inverse: colors.linenCream,
+  favorite: colors.error,
 };
 
 export function IconLabel({
   icon,
   label,
-  iconColor = colors.mutedForest,
-  labelStyle,
-  isStacked = false,
+  variant = "accent",
+  layout = "inline",
   numberOfLines,
   onPress,
   disabled = false,
   accessibilityLabel,
+  style,
 }: Props) {
   const iconAndLabel = (
     <>
-      <MaterialIcons name={icon} size={18} color={iconColor} />
-      <Text style={[styles.label, labelStyle]} numberOfLines={numberOfLines}>
+      <MaterialIcons name={icon} size={iconSize.sm} color={ICON_COLOR_BY_VARIANT[variant]} />
+      <Text style={[styles.label, variant === "inverse" && styles.inverseLabel]} numberOfLines={numberOfLines}>
         {label}
       </Text>
     </>
   );
-  const containerStyle = isStacked ? styles.stacked : styles.inline;
+  const layoutStyle = layout === "stacked" ? styles.stacked : styles.inline;
   if (onPress) {
     return (
-      <Pressable style={containerStyle} onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
+      <Pressable
+        style={({ pressed }) => [layoutStyle, styles.pressable, pressed && pressedStyles.dim, style]}
+        onPress={onPress}
+        disabled={disabled}
+        hitSlop={hitSlopFor(controlHeight.md)}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ disabled }}
+      >
         {iconAndLabel}
       </Pressable>
     );
   }
   return (
-    <View style={containerStyle} accessibilityLabel={accessibilityLabel}>
+    <View style={[layoutStyle, style]} accessibilityLabel={accessibilityLabel}>
       {iconAndLabel}
     </View>
   );
@@ -61,8 +78,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,
   },
+  pressable: {
+    minHeight: controlHeight.md,
+    justifyContent: "center",
+  },
   label: {
     ...textStyles.meta,
     flexShrink: 1,
+  },
+  inverseLabel: {
+    color: colors.linenCream,
   },
 });

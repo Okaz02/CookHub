@@ -58,7 +58,7 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 
         {isUploading ? (
           <ActivityIndicator color={colors.roastedBean} />
         ) : imageUrl ? null : (
-          <IconLabel icon="add-photo-alternate" label={label} iconColor={colors.outline} isStacked />
+          <IconLabel icon="add-photo-alternate" label={label} variant="quiet" layout="stacked" />
         )}
       </Pressable>
       {imageUrl && !isUploading ? (

@@ -30,7 +30,7 @@ export function RecipeCard({ recipe, width }: Props) {
           <Text style={textStyles.itemTitle} numberOfLines={1}>
             {recipe.title}
           </Text>
-          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} labelStyle={styles.changeText} numberOfLines={1} />
+          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} numberOfLines={1} />
           <View style={styles.footer}>
             <StatCount icon="favorite-border" count={recipe.stars_count} label="いいね" />
             <StatCount icon="history" count={recipe.changes_count} label="改良" />
@@ -57,7 +57,7 @@ function CornerMark({ icon, label }: { icon: IconName; label: string }) {
 }
 
 function StatCount({ icon, count, label }: { icon: IconName; count: number; label: string }) {
-  return <IconLabel icon={icon} label={String(count)} iconColor={colors.outline} labelStyle={textStyles.meta} accessibilityLabel={`${label} ${count}`} />;
+  return <IconLabel icon={icon} label={String(count)} variant="quiet" accessibilityLabel={`${label} ${count}`} />;
 }
 
 const styles = StyleSheet.create({
@@ -99,11 +99,6 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.sm,
-  },
-  changeText: {
-    ...textStyles.meta,
-    flex: 1,
-    minWidth: 0,
   },
   footer: {
     flexDirection: "row",

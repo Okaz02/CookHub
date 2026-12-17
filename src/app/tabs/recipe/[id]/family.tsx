@@ -139,8 +139,7 @@ export default function RecipeFamily() {
                       <IconLabel
                         icon={variantIcon(node)}
                         label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
-                        iconColor={isCurrent ? colors.linenCream : colors.mutedForest}
-                        labelStyle={[styles.cardKind, isCurrent && styles.cardTextCurrent]}
+                        variant={isCurrent ? "inverse" : "accent"}
                         numberOfLines={1}
                       />
                       <Text style={[styles.cardTitle, isCurrent && styles.cardTextCurrent]} numberOfLines={2}>
@@ -215,11 +214,6 @@ const styles = StyleSheet.create({
   cardCurrent: {
     borderColor: colors.roastedBean,
     backgroundColor: colors.roastedBean,
-  },
-  cardKind: {
-    ...textStyles.meta,
-    flex: 1,
-    color: colors.mutedForest,
   },
   cardTitle: textStyles.metaStrong,
   cardMeta: textStyles.meta,

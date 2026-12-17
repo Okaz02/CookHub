@@ -157,10 +157,8 @@ export default function RecipeDetailScreen() {
             <IconLabel
               icon={recipe.starred ? "favorite" : "favorite-border"}
               label={String(recipe.stars_count)}
-             
-              iconColor={recipe.starred ? colors.error : colors.roastedBean}
-              labelStyle={styles.starCount}
-              isStacked
+              variant={recipe.starred ? "favorite" : "accent"}
+              layout="stacked"
               onPress={toggleStar}
               disabled={isStarring}
               accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
@@ -411,7 +409,6 @@ export default function RecipeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  starCount: textStyles.meta,
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
