@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -13,7 +13,16 @@ export function AccountButton() {
   const router = useRouter();
   const { account, signOut } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuTop, setMenuTop] = useState(0);
+  const accountButtonRef = useRef<View>(null);
   if (!account) return null;
+
+  function openMenuUnderButton() {
+    accountButtonRef.current?.measureInWindow((_buttonLeft, buttonTop, _buttonWidth, buttonHeight) => {
+      setMenuTop(buttonTop + buttonHeight + spacing.xs);
+      setIsMenuOpen(true);
+    });
+  }
 
   function navigateFromMenu(href: Href) {
     setIsMenuOpen(false);
@@ -29,8 +38,9 @@ export function AccountButton() {
   return (
     <>
       <Pressable
+        ref={accountButtonRef}
         style={({ pressed }) => [styles.button, pressed && pressedStyles.dim]}
-        onPress={() => setIsMenuOpen(true)}
+        onPress={openMenuUnderButton}
         hitSlop={hitSlopFor(iconSize.md)}
         accessibilityRole="button"
         accessibilityLabel="アカウント"
@@ -41,7 +51,7 @@ export function AccountButton() {
         <View style={styles.overlay}>
           {/* The backdrop lies behind the menu, so taps on the menu never reach it. */}
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityRole="button" accessibilityLabel="閉じる" />
-          <View style={styles.menu}>
+          <View style={[styles.menu, { marginTop: menuTop }]}>
             <Byline user={account} style={styles.who} />
             <MenuItem icon="person" label="プロフィール" onPress={() => navigateFromMenu("/tabs/profile")} />
             <MenuItem icon="kitchen" label="マイキッチン" onPress={() => navigateFromMenu("/tabs/kitchens")} />
@@ -76,7 +86,6 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     alignItems: "flex-end",
-    paddingTop: 52,
     paddingRight: spacing.sm,
     backgroundColor: colors.menuScrim,
   },
