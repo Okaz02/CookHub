@@ -37,12 +37,7 @@ export function InputBox({ ref, leading, trailing, hasError = false, style, inpu
 }
 
 const styles = StyleSheet.create({
-  box: {
-    ...componentStyles.inputBox,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
+  box: componentStyles.inputBox,
   multilineBox: {
     ...componentStyles.multiline,
     alignItems: "stretch",

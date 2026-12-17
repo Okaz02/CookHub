@@ -73,6 +73,9 @@ export const textStyles = {
 } satisfies Record<string, TextStyle>;
 
 const inputBox = {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: spacing.xs,
   minHeight: controlHeight.md,
   paddingHorizontal: spacing.md,
   borderRadius: radii.pill,

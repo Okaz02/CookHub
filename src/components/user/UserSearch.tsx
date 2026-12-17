@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, componentStyles, spacing } from "../../theme";
+import { StyleSheet, Text, View } from "react-native";
+import { textStyles, spacing } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
+import { SearchInput } from "../ui/SearchInput";
 import { useAuth } from "../../context/AuthContext";
 import { fetchFollowedUsers, searchUsers, type UserSummary } from "../../lib/api-user";
 
@@ -61,18 +61,14 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.inputRow}>
-        <MaterialIcons name="person-add-alt" size={24} color={colors.outline} />
-        <TextInput
-          style={styles.input}
-          value={typedText}
-          onChangeText={setTypedText}
-          placeholder={placeholder}
-          placeholderTextColor={colors.outline}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-      </View>
+      <SearchInput
+        icon="person-add-alt"
+        value={typedText}
+        onChangeText={setTypedText}
+        placeholder={placeholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
       {userSuggestions.length > 0 ? (
         <ChipRow layout="scroll">
           {userSuggestions.map((user) => (
@@ -94,18 +90,6 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
 const styles = StyleSheet.create({
   container: {
     gap: spacing.sm,
-  },
-  inputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    ...componentStyles.inputBox,
-    height: 40,
-  },
-  input: {
-    ...textStyles.input,
-    flex: 1,
-    height: "100%",
   },
   hint: textStyles.meta,
 });

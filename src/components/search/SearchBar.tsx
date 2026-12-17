@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, componentStyles, radii, spacing } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
 import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
 import { IconButton } from "../ui/IconButton";
+import { SearchInput } from "../ui/SearchInput";
+import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 
-// Lets a tap on a kitchen chip land before the blur hides the row.
-const KITCHEN_ROW_BLUR_DELAY_MS = 200;
 const SEARCH_PLACEHOLDER = "レシピ名・材料・作者で検索";
 
 type Props = {
@@ -38,50 +36,24 @@ export function SearchBar({
   autoFocus = false,
 }: Props) {
   const router = useRouter();
-  const [isInputFocused, setIsInputFocused] = useState(autoFocus);
-  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shouldShowKitchens = !!kitchens && !!onSelectKitchen && (isInputFocused || searchText !== "" || activeKitchenId !== null);
-
-  useEffect(() => () => {
-    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-  }, []);
-
-  function showKitchensWhileFocused() {
-    if (blurTimerRef.current) clearTimeout(blurTimerRef.current);
-    setIsInputFocused(true);
-  }
-
-  function hideKitchensAfterBlur() {
-    blurTimerRef.current = setTimeout(() => setIsInputFocused(false), KITCHEN_ROW_BLUR_DELAY_MS);
-  }
+  const searchFocus = useDelayedBlur(autoFocus);
+  const shouldShowKitchens = !!kitchens && !!onSelectKitchen && (searchFocus.isFocused || searchText !== "" || activeKitchenId !== null);
 
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        {onPressInput ? (
-          <Pressable style={styles.box} onPress={onPressInput} accessibilityRole="search">
-            <MaterialIcons name="search" size={24} color={colors.outline} />
-            <Text style={styles.placeholder}>{SEARCH_PLACEHOLDER}</Text>
-          </Pressable>
-        ) : (
-          <View style={styles.box}>
-            <MaterialIcons name="search" size={24} color={colors.outline} />
-            <TextInput
-              style={styles.input}
-              placeholder={SEARCH_PLACEHOLDER}
-              placeholderTextColor={colors.outline}
-              value={searchText}
-              onChangeText={onChangeSearchText}
-              onFocus={showKitchensWhileFocused}
-              onBlur={hideKitchensAfterBlur}
-              autoFocus={autoFocus}
-              returnKeyType="search"
-            />
-            {searchText ? (
-              <IconButton icon="cancel" label="入力を消す" onPress={() => onChangeSearchText?.("")} />
-            ) : null}
-          </View>
-        )}
+        <SearchInput
+          icon="search"
+          style={styles.searchInput}
+          placeholder={SEARCH_PLACEHOLDER}
+          onPress={onPressInput}
+          value={searchText}
+          onChangeText={onChangeSearchText}
+          onFocus={searchFocus.focus}
+          onBlur={searchFocus.blurAfterDelay}
+          autoFocus={autoFocus}
+          returnKeyType="search"
+        />
         {onPressFilters ? (
           <View>
             <IconButton icon="tune" label="絞り込み" onPress={onPressFilters} />
@@ -123,29 +95,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: spacing.sm,
   },
-  box: {
+  searchInput: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    ...componentStyles.inputBox,
-    height: 40,
-  },
-  placeholder: {
-    ...textStyles.body,
-    flex: 1,
-    color: colors.outline,
-  },
-  input: {
-    ...textStyles.input,
-    flex: 1,
-    height: "100%",
   },
   filterCount: {
     ...textStyles.meta,
     position: "absolute",
-    top: -4,
-    right: -4,
+    top: -spacing.xs,
+    right: -spacing.xs,
     minWidth: 16,
     height: 16,
     borderRadius: radii.pill,
