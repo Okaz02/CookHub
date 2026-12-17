@@ -11,8 +11,8 @@ export default function TabsLayout() {
 }
 
 function createTabIcon(iconName: IconName) {
-  return function TabIcon({ color }: { color: ColorValue }) {
-    return <MaterialIcons name={iconName} size={24} color={color} />;
+  return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <MaterialIcons name={iconName} size={size} color={color} />;
   };
 }
 

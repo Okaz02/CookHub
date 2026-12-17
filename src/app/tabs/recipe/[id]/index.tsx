@@ -380,7 +380,7 @@ export default function RecipeDetailScreen() {
                   <ListRow
                     key={node.id}
                     title={formatSetup(node) || "指定なし"}
-                    leading={<MaterialIcons name="swap-horiz" size={24} color={colors.mutedForest} />}
+                    leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
                     meta={`${node.owner.username}さんの「${node.title}」`}
                     onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                   />

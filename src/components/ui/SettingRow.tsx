@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, textStyles, spacing, iconSize } from "../../theme";
 import { CornerAvoidingView } from "./CornerAvoidingView";
 import type { IconName } from "./icons";
 
@@ -23,7 +23,7 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
     <View style={[styles.setting, hasTopDivider && styles.topDivider]}>
       <View style={styles.header}>
         <CornerAvoidingView style={styles.label}>
-          {icon ? <MaterialIcons name={icon} size={24} color={colors.mutedForest} /> : null}
+          {icon ? <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} /> : null}
           <View style={styles.text}>
             <Text style={styles.title}>{title}</Text>
             {hint ? <Text style={styles.hint}>{hint}</Text> : null}

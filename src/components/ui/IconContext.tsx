@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Text, View, StyleSheet } from "react-native";
 import type { IconName } from "./icons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, textStyles, spacing, iconSize } from "../../theme";
 import { Card } from "./Card";
 
 type Props = {
@@ -15,7 +15,7 @@ export function IconContext({ icon, title, children }: Props) {
   return (
     <Card>
       <View style={styles.feature}>
-        <MaterialIcons name={icon} size={24} color={colors.mutedForest} />
+        <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} />
         <View style={styles.featureText}>
           <Text style={styles.featureTitle}>{title}</Text>
           <Text style={styles.featureBody}>{children}</Text>

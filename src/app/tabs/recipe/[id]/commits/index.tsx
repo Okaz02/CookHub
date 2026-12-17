@@ -3,7 +3,7 @@ import { Text, View, FlatList, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, spacing } from "../../../../../theme";
+import { colors, spacing, iconSize } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
@@ -37,7 +37,7 @@ export default function RecipeCommits() {
         renderItem={({ item: commit }) => (
           <ListRow
             title={commit.message}
-            leading={<MaterialIcons name="commit" size={24} color={colors.mutedForest} />}
+            leading={<MaterialIcons name="commit" size={iconSize.md} color={colors.mutedForest} />}
             meta={
               <>
                 {commit.author.username ? (

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, spacing } from "../../../../theme";
+import { colors, textStyles, spacing, iconSize } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { errorReason, httpStatusOfError } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -94,7 +94,7 @@ export default function ProposalDetail() {
             title={pullRequest.source_title ?? "非公開のアレンジ"}
             onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}
           />
-          <MaterialIcons name="arrow-downward" size={18} color={colors.outline} style={styles.linkArrow} />
+          <MaterialIcons name="arrow-downward" size={iconSize.sm} color={colors.outline} style={styles.linkArrow} />
           <ListRow
             overline="取り込み先のレシピ"
             title={pullRequest.target_title ?? "非公開のレシピ"}
