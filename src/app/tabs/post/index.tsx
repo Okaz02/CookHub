@@ -56,7 +56,7 @@ export default function PostList() {
           <Section key={group.title} title={group.title} count={group.recipes.length}>
             <RecipeList
               recipes={group.recipes}
-              isCompact
+              layout="rows"
               rowOptionsFor={(recipe) => ({
                 // The row opens the recipe; only the pen opens the editor.
                 trailing: (

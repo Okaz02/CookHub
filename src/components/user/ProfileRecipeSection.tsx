@@ -22,7 +22,7 @@ export function ProfileRecipeSection({ selectedStat, page }: Props) {
   const shownRecipes = selectedStat === "recipes" ? page.original_recipes : page.arrangements;
   return (
     <Section title={PROFILE_STAT_TITLE[selectedStat]}>
-      <RecipeList recipes={shownRecipes} isCompact emptyMessage={PROFILE_STAT_EMPTY_MESSAGE[selectedStat]} />
+      <RecipeList recipes={shownRecipes} layout="rows" emptyMessage={PROFILE_STAT_EMPTY_MESSAGE[selectedStat]} />
     </Section>
   );
 }

@@ -15,7 +15,7 @@ export default function Stars() {
   );
   return (
     <ProfileListScreen title="いいねが多い順" fetchList={fetchUserRecipeList}>
-      {(recipes) => <RecipeList recipes={recipes} isCompact emptyMessage="まだレシピがありません" />}
+      {(recipes) => <RecipeList recipes={recipes} layout="rows" emptyMessage="まだレシピがありません" />}
     </ProfileListScreen>
   );
 }

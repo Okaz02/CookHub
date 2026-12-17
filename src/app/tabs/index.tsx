@@ -58,14 +58,14 @@ export default function Home() {
           <Section title="いま改良が進んでいるレシピ">
             <RecipeList
               recipes={homeSections.active_recipes}
-              isHorizontal
+              layout="carousel"
               emptyMessage="まだ改良中のレシピがありません"
             />
           </Section>
           <Section title="人気のレシピ">
             <RecipeList
               recipes={homeSections.popular_recipes}
-              isHorizontal
+              layout="carousel"
               emptyMessage="まだ公開されたレシピがありません"
             />
           </Section>
