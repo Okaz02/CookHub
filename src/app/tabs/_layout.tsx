@@ -22,8 +22,7 @@ function SignedInTabs() {
       screenOptions={{
         ...headerOptions,
         tabBarActiveTintColor: colors.roastedBean,
-        tabBarInactiveTintColor: colors.outline,
-        tabBarActiveBackgroundColor: colors.secondaryContainer,
+        tabBarInactiveTintColor: colors.outlineVariant,
         tabBarItemStyle: styles.item,
         tabBarLabelStyle: styles.label,
         tabBarStyle: styles.bar,
