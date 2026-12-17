@@ -1,5 +1,3 @@
-import { errorReason } from "../../../../../lib/api";
-import { ErrorNotice } from "../../../../../components/ui/ErrorNotice";
 import { useCallback } from "react";
 import { Text, View, FlatList, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -11,7 +9,7 @@ import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-rec
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { ListRow } from "../../../../../components/ui/ListRow";
 import { EmptyState } from "../../../../../components/ui/EmptyState";
-import { LoadingOrErrorScreen } from "../../../../../components/ui/LoadingOrErrorScreen";
+import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
 
 export default function RecipeCommits() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
@@ -19,19 +17,18 @@ export default function RecipeCommits() {
   const { accessToken } = useAuth();
 
   const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
-  const { data: loadedCommits, error: loadError, isLoading } = useFocusedRequest(fetchCommitList);
+  const { data: loadedCommits, isLoading } = useFocusedRequest(fetchCommitList, "変更履歴を読み込めませんでした。");
   const commits = loadedCommits ?? [];
 
   if (isLoading) {
     return (
-      <LoadingOrErrorScreen />
+      <LoadingScreen />
     );
   }
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "変更履歴" }} />
-      {loadError ? <ErrorNotice message="変更履歴を読み込めませんでした。" detail={errorReason(loadError)} /> : null}
       <FlatList
         contentContainerStyle={styles.list}
         data={commits}

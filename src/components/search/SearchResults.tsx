@@ -2,8 +2,6 @@ import { ActivityIndicator } from "react-native";
 import { colors } from "../../theme";
 import type { RecipeAndUserSearchResults } from "../../lib/api-recipe";
 import { EmptyState } from "../ui/EmptyState";
-import { ErrorNotice } from "../ui/ErrorNotice";
-import { errorReason } from "../../lib/api";
 import { RecipeList } from "../recipe/RecipeList";
 import { UserList } from "../user/UserList";
 
@@ -11,10 +9,9 @@ type Props = {
   isSearchActive: boolean;
   searchResults: RecipeAndUserSearchResults | null;
   isLoading: boolean;
-  searchError: unknown;
 };
 
-export function SearchResults({ isSearchActive, searchResults, isLoading, searchError }: Props) {
+export function SearchResults({ isSearchActive, searchResults, isLoading }: Props) {
   if (!isSearchActive) {
     return <EmptyState icon="search" title="レシピを探す" body="料理名や材料を入れるか、マイキッチンを選んでください" />;
   }
@@ -22,7 +19,6 @@ export function SearchResults({ isSearchActive, searchResults, isLoading, search
   return (
     <>
       {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
-      {searchError ? <ErrorNotice message="検索できませんでした。" detail={errorReason(searchError)} /> : null}
       {searchResults && searchResults.users.length > 0 ? <UserList users={searchResults.users} /> : null}
       {searchResults ? <RecipeList recipes={searchResults.recipes} /> : null}
       {hasNoMatches && !isLoading ? (

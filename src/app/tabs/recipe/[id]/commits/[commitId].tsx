@@ -12,7 +12,7 @@ import { confirmAction } from "../../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../../components/recipe/RecipeChangesView";
 import { Button } from "../../../../../components/ui/Button";
 import { NutritionSummary } from "../../../../../components/recipe/NutritionSummary";
-import { LoadingOrErrorScreen } from "../../../../../components/ui/LoadingOrErrorScreen";
+import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
@@ -23,7 +23,7 @@ export default function CommitDetailScreen() {
     () => fetchRecipeCommitDetail(recipeId, commitId, accessToken).then((apiResponse) => apiResponse.data),
     [recipeId, commitId, accessToken]
   );
-  const { data: commit, error: loadError, isLoading } = useFocusedRequest(fetchCommit);
+  const { data: commit } = useFocusedRequest(fetchCommit, "変更内容を読み込めませんでした。");
   const [isRestoring, setIsRestoring] = useState(false);
 
   async function confirmAndRestoreCommit() {
@@ -46,15 +46,9 @@ export default function CommitDetailScreen() {
     }
   }
 
-  if (isLoading && !commit) {
+  if (!commit) {
     return (
-      <LoadingOrErrorScreen />
-    );
-  }
-
-  if (loadError || !commit) {
-    return (
-      <LoadingOrErrorScreen errorMessage="変更内容を読み込めませんでした。" errorDetail={errorReason(loadError)} />
+      <LoadingScreen />
     );
   }
 

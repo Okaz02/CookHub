@@ -15,8 +15,15 @@ export default function Home() {
   const router = useRouter();
   const { accessTmmoken } = useAuth();
 
-  const fetchShownHomeSections = useCallback(() => fetchHomeSections(accessToken).then((apiResponse) => apiResponse.data), [accessToken]);
-  const { data: homeSections, isLoading } = useFocusedRequest(fetchShownHomeSections);
+  const fetchShownHomeSections = useCallback(
+    () =>
+      fetchHomeSections(accessToken).then((apiResponse) => apiResponse.data),
+    [accessToken],
+  );
+  const { data: homeSections, isLoading } = useFocusedRequest(
+    fetchShownHomeSections,
+    "ホームを読み込めませんでした。",
+  );
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">

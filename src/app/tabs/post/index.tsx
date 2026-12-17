@@ -24,7 +24,7 @@ export default function PostList() {
   const router = useRouter();
   const { accessToken } = useAuth();
   const fetchShownRecipeGroups = useMemo(() => (accessToken ? () => fetchMyRecipeGroups(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
-  const { data: myRecipeGroups, isLoading, setData: setMyRecipeGroups } = useFocusedRequest(fetchShownRecipeGroups);
+  const { data: myRecipeGroups, isLoading, setData: setMyRecipeGroups } = useFocusedRequest(fetchShownRecipeGroups, "自分のレシピを読み込めませんでした。");
 
   async function confirmAndDeleteRecipe(recipe: Recipe) {
     if (!accessToken) return;

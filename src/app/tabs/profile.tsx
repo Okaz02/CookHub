@@ -30,7 +30,7 @@ export default function Profile() {
   const typedBio = useCurrentFormValue(bioForm, "bio");
 
   const fetchShownOwnPage = useMemo(() => (accessToken ? () => fetchOwnPage(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
-  const { data: ownPage, isLoading, setData: setOwnPage } = useFocusedRequest(fetchShownOwnPage);
+  const { data: ownPage, isLoading, setData: setOwnPage } = useFocusedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
 
   async function changeAvatar() {
     if (!accessToken) return;

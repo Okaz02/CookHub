@@ -1,5 +1,3 @@
-import { errorReason } from "../../../../lib/api";
-import { ErrorNotice } from "../../../../components/ui/ErrorNotice";
 import { useCallback, useMemo, useState } from "react";
 import Svg, { Path } from "react-native-svg";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
@@ -12,7 +10,7 @@ import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
-import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
+import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 
 const CARD_WIDTH = 148;
 const CARD_HEIGHT = 96;
@@ -51,7 +49,7 @@ export default function RecipeFamily() {
   const [zoomScale, setZoomScale] = useState<number | "fit">("fit");
 
   const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
-  const { data: familyTree, error: loadError, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe);
+  const { data: familyTree, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe, "家系図を読み込めませんでした。");
   const currentRecipeId = familyTree?.current_id ?? null;
   const treeLayout = useMemo(() => layoutFamilyTree(familyTree?.nodes ?? []), [familyTree]);
   const layoutNodeById = useMemo(() => new Map(treeLayout.nodes.map((layoutNode) => [layoutNode.node.id, layoutNode])), [treeLayout]);
@@ -69,14 +67,13 @@ export default function RecipeFamily() {
 
   if (isLoading && !familyTree) {
     return (
-      <LoadingOrErrorScreen />
+      <LoadingScreen />
     );
   }
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "家系図" }} />
-      {loadError ? <ErrorNotice message="家系図を読み込めませんでした。" detail={errorReason(loadError)} /> : null}
 
       {treeLayout.nodes.length > 0 ? (
         <View style={styles.header}>
@@ -103,7 +100,7 @@ export default function RecipeFamily() {
             </View>
           </View>
         </View>
-      ) : loadError ? null : (
+      ) : !familyTree ? null : (
         <Text style={styles.emptyText}>表示できるレシピがありません。</Text>
       )}
 

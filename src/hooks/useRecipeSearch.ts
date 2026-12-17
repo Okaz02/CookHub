@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner-native";
+import { errorReason } from "../lib/api";
 import { hasSearchCriteria, searchRecipes, type RecipeAndUserSearchResults, type SearchFilters } from "../lib/api-recipe";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -8,17 +10,15 @@ export function useRecipeSearch(filters: SearchFilters, accessToken: string | nu
   const isSearchActive = hasSearchCriteria(filters);
   const [searchResults, setResults] = useState<RecipeAndUserSearchResults | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchError, setSearchError] = useState<unknown>(null);
 
   useEffect(() => {
     if (!isSearchActive) return;
     let isCancelled = false;
     const debounceTimer = setTimeout(() => {
       setIsLoading(true);
-      setSearchError(null);
       searchRecipes(filters, accessToken)
         .then((apiResponse) => !isCancelled && setResults(apiResponse.data))
-        .catch((error: unknown) => !isCancelled && setSearchError(error))
+        .catch((error: unknown) => !isCancelled && toast.error("検索できませんでした。", { description: errorReason(error) }))
         .finally(() => !isCancelled && setIsLoading(false));
     }, SEARCH_DEBOUNCE_MS);
     return () => {
@@ -27,5 +27,5 @@ export function useRecipeSearch(filters: SearchFilters, accessToken: string | nu
     };
   }, [isSearchActive, filters, accessToken]);
 
-  return { isSearchActive, searchResults: isSearchActive ? searchResults : null, isLoading, searchError: isSearchActive ? searchError : null };
+  return { isSearchActive, searchResults: isSearchActive ? searchResults : null, isLoading };
 }

@@ -3,7 +3,6 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { colors, textStyles } from "../../theme";
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
-import { ErrorNotice } from "../ui/ErrorNotice";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { IconLabel } from "../ui/IconLabel";
@@ -34,7 +33,7 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
     () => fetchCollaborators(recipeId, accessToken).then((apiResponse) => apiResponse.data),
     [recipeId, accessToken]
   );
-  const { data: memberList, error: loadError, isLoading, setData: setMemberList } = useFocusedRequest(fetchMembers);
+  const { data: memberList, isLoading, setData: setMemberList } = useFocusedRequest(fetchMembers, "メンバーを読み込めませんでした。");
   const [isBusy, setIsBusy] = useState(false);
 
   function updateCollaborators(nextCollaboratorsFrom: (previousCollaborators: Collaborator[]) => Collaborator[]) {
@@ -105,7 +104,6 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
         />
       ) : null}
 
-      {loadError ? <ErrorNotice message="メンバーを読み込めませんでした。" detail={errorReason(loadError)} /> : null}
     </View>
   );
 }

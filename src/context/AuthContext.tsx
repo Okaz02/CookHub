@@ -1,16 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { login as apiLogin, logout as apiLogout, register as apiRegister, fetchSession, type Account } from "../lib/api-login";
-import { ApiError, setUnauthorizedHandler } from "../lib/api";
+import { toast } from "sonner-native";
+import { ApiError, errorReason, setUnauthorizedHandler } from "../lib/api";
 import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";
 
-export type AuthStatus = "loading" | "signedIn" | "signedOut" | "unreachable";
+export type AuthStatus = "loading" | "signedIn" | "signedOut";
 
 type AuthContextValue = {
   status: AuthStatus;
   account: Account | null;
   accessToken: string | null;
   isLoading: boolean;
-  retrySessionRestore: () => void;
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (username: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -21,7 +21,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 type RestoredSession =
   | { status: "signedIn"; account: Account; accessToken: string }
-  | { status: "signedOut" | "unreachable" };
+  | { status: "signedOut" };
 
 // A 401 means the stored session is gone; any other failure leaves it for a retry.
 async function restoreSession(): Promise<RestoredSession> {
@@ -34,7 +34,7 @@ async function restoreSession(): Promise<RestoredSession> {
       await deleteStoredAccessToken();
       return { status: "signedOut" };
     }
-    return { status: "unreachable" };
+    throw error;
   }
 }
 
@@ -57,13 +57,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    restoreSession().then(applyRestoredSession);
+    function restoreAndApplySession() {
+      restoreSession()
+        .then(applyRestoredSession)
+        .catch((error: unknown) =>
+          toast.error("サーバーに接続できませんでした。", { description: errorReason(error), duration: Infinity, action: { label: "再試行", onClick: restoreAndApplySession } })
+        );
+    }
+    restoreAndApplySession();
   }, [applyRestoredSession]);
-
-  function retrySessionRestore() {
-    setStatus("loading");
-    restoreSession().then(applyRestoredSession);
-  }
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -104,7 +106,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         account,
         accessToken,
         isLoading: status === "loading",
-        retrySessionRestore,
         signIn,
         signUp,
         signOut,

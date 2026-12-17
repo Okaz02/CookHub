@@ -1,35 +1,38 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
+import { toast } from "sonner-native";
+import { errorReason } from "../lib/api";
 
 type RequestState<T> = {
   data: T | null;
-  error: unknown;
   isLoading: boolean;
 };
 
-export function useFocusedRequest<T>(requestOnFocus: (() => Promise<T>) | null) {
-  const [requestState, setState] = useState<RequestState<T>>({ data: null, error: null, isLoading: requestOnFocus !== null });
+export function useFocusedRequest<T>(requestOnFocus: (() => Promise<T>) | null, failureMessage: string) {
+  const [requestState, setState] = useState<RequestState<T>>({ data: null, isLoading: requestOnFocus !== null });
 
   const runRequest = useCallback(() => {
     if (!requestOnFocus) {
-      setState({ data: null, error: null, isLoading: false });
+      setState({ data: null, isLoading: false });
       return undefined;
     }
 
     let isCancelled = false;
-    setState((previousState) => ({ ...previousState, error: null, isLoading: true }));
+    setState((previousState) => ({ ...previousState, isLoading: true }));
     requestOnFocus()
       .then((fetchedData) => {
-        if (!isCancelled) setState({ data: fetchedData, error: null, isLoading: false });
+        if (!isCancelled) setState({ data: fetchedData, isLoading: false });
       })
       .catch((error: unknown) => {
-        if (!isCancelled) setState({ data: null, error, isLoading: false });
+        if (isCancelled) return;
+        setState({ data: null, isLoading: false });
+        toast.error(failureMessage, { description: errorReason(error) });
       });
 
     return () => {
       isCancelled = true;
     };
-  }, [requestOnFocus]);
+  }, [requestOnFocus, failureMessage]);
 
   useFocusEffect(runRequest);
 

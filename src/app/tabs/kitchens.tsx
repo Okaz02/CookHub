@@ -22,7 +22,7 @@ const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 export default function Kitchens() {
   const { accessToken } = useAuth();
   const fetchKitchenList = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
-  const { data: loadedKitchens, isLoading, setData: setLoadedKitchens } = useFocusedRequest(fetchKitchenList);
+  const { data: loadedKitchens, isLoading, setData: setLoadedKitchens } = useFocusedRequest(fetchKitchenList, "マイキッチンを読み込めませんでした。");
   const kitchens = loadedKitchens ?? [];
 
   const [editingKitchenId, setEditingKitchenId] = useState<number | "new" | null>(null);

@@ -4,13 +4,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
-import { errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
 import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
 import { colors } from "../../../../theme";
-import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
+import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
@@ -20,7 +19,7 @@ export default function UserPage() {
   const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
 
   const fetchShownUserPage = useCallback(() => fetchUserPage(username, accessToken).then((apiResponse) => apiResponse.data), [username, accessToken]);
-  const { data: userPage, error: loadError, isLoading, setData: setUserPage } = useFocusedRequest(fetchShownUserPage);
+  const { data: userPage, setData: setUserPage } = useFocusedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
   const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
@@ -45,15 +44,9 @@ export default function UserPage() {
     }
   }
 
-  if (isLoading && !userPage) {
+  if (!userPage) {
     return (
-      <LoadingOrErrorScreen />
-    );
-  }
-
-  if (loadError || !userPage) {
-    return (
-      <LoadingOrErrorScreen errorMessage="ユーザーを読み込めませんでした。" errorDetail={errorReason(loadError)} />
+      <LoadingScreen />
     );
   }
 

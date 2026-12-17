@@ -18,7 +18,7 @@ import { Button } from "../../../../components/ui/Button";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { NutritionChange } from "../../../../components/recipe/NutritionChange";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
-import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
+import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 
 export default function ProposalDetail() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
@@ -30,7 +30,7 @@ export default function ProposalDetail() {
     () => fetchPullRequestDetail(pullRequestId, accessToken).then((apiResponse) => apiResponse.data),
     [pullRequestId, accessToken]
   );
-  const { data: pullRequest, error: loadError, isLoading, reload } = useFocusedRequest(fetchPullRequest);
+  const { data: pullRequest, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function confirmAndMergeProposal() {
@@ -71,15 +71,9 @@ export default function ProposalDetail() {
     }
   }
 
-  if (isLoading && !pullRequest) {
+  if (!pullRequest) {
     return (
-      <LoadingOrErrorScreen />
-    );
-  }
-
-  if (loadError || !pullRequest) {
-    return (
-      <LoadingOrErrorScreen errorMessage="提案を読み込めませんでした。" errorDetail={errorReason(loadError)} />
+      <LoadingScreen />
     );
   }
 

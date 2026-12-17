@@ -42,7 +42,7 @@ import { RecipeSharePanel } from "../../../../components/recipe/RecipeSharePanel
 import { Sheet } from "../../../../components/ui/Sheet";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
 import { ProposeForm } from "../../../../components/proposal/ProposeForm";
-import { LoadingOrErrorScreen } from "../../../../components/ui/LoadingOrErrorScreen";
+import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
@@ -71,7 +71,7 @@ export default function RecipeDetailScreen() {
   const { accessToken, account } = useAuth();
 
   const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
-  const { data: recipe, error: loadError, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage);
+  const { data: recipe, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
   const [isForking, setIsForking] = useState(false);
@@ -112,15 +112,9 @@ export default function RecipeDetailScreen() {
     }
   }
 
-  if (isLoading && !recipe) {
+  if (!recipe) {
     return (
-      <LoadingOrErrorScreen />
-    );
-  }
-
-  if (loadError || !recipe) {
-    return (
-      <LoadingOrErrorScreen errorMessage="レシピを読み込めませんでした。" errorDetail={errorReason(loadError)} />
+      <LoadingScreen />
     );
   }
 

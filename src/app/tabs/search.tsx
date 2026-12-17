@@ -31,7 +31,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const recipeSearch = useRecipeSearch(filters, accessToken);
 
   const fetchKitchens = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
-  const { data: kitchens } = useFocusedRequest(fetchKitchens);
+  const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
 
   function updateFilters(filterChanges: Partial<SearchFilters>) {
