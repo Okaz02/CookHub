@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "../ui/icons";
 import { colors, textStyles, radii, spacing } from "../../theme";
 import { formatRelativeTime, type Recipe } from "../../lib/api-recipe";
 import { Byline } from "../ui/Byline";
 import { IconLabel } from "../ui/IconLabel";
+import { ImageBadge } from "../ui/ImageBadge";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
@@ -22,8 +22,8 @@ export function RecipeCard({ recipe, width }: Props) {
         <View style={styles.image}>
           <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
           <View style={styles.marks}>
-            {recipe.is_fork ? <CornerMark icon="fork-right" label="アレンジ" /> : null}
-            {recipe.visibility === "private" ? <CornerMark icon="lock" label="非公開" /> : null}
+            {recipe.is_fork ? <ImageBadge icon="fork-right" label="アレンジ" /> : null}
+            {recipe.visibility === "private" ? <ImageBadge icon="lock" label="非公開" /> : null}
           </View>
         </View>
         <View style={styles.body}>
@@ -41,14 +41,6 @@ export function RecipeCard({ recipe, width }: Props) {
       <Byline user={recipe.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} style={styles.owner}>
         {formatRelativeTime(recipe.updated_at)}
       </Byline>
-    </View>
-  );
-}
-
-function CornerMark({ icon, label }: { icon: IconName; label: string }) {
-  return (
-    <View style={styles.mark} accessibilityLabel={label}>
-      <MaterialIcons name={icon} size={18} color={colors.linenCream} />
     </View>
   );
 }
@@ -78,18 +70,10 @@ const styles = StyleSheet.create({
   },
   marks: {
     position: "absolute",
-    top: 8,
-    left: 8,
+    top: spacing.sm,
+    left: spacing.sm,
     flexDirection: "row",
     gap: spacing.xs,
-  },
-  mark: {
-    width: 24,
-    height: 24,
-    borderRadius: radii.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(62,39,35,0.75)",
   },
   body: {
     gap: spacing.sm,

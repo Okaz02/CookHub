@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { colors, pressedStyles, textStyles, spacing } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
+import { ImageBadge } from "../ui/ImageBadge";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
 
@@ -52,18 +52,21 @@ export function ProfileHeader<K extends string = never>({
     <Card>
       <View style={styles.profileSummary}>
         <View style={styles.main}>
-          <Pressable onPress={onPressAvatar} disabled={!onPressAvatar || isAvatarBusy}>
+          {onPressAvatar ? (
+            <Pressable
+              style={({ pressed }) => pressed && pressedStyles.dim}
+              onPress={onPressAvatar}
+              disabled={isAvatarBusy}
+              accessibilityRole="button"
+              accessibilityLabel="アイコンを変更"
+              accessibilityState={{ disabled: isAvatarBusy, busy: isAvatarBusy }}
+            >
+              <Avatar user={profile} size="lg" />
+              <ImageBadge icon="photo-camera" isBusy={isAvatarBusy} style={styles.avatarBadge} />
+            </Pressable>
+          ) : (
             <Avatar user={profile} size="lg" />
-            {onPressAvatar ? (
-              <View style={styles.avatarBadge}>
-                {isAvatarBusy ? (
-                  <ActivityIndicator size="small" color={colors.linenCream} />
-                ) : (
-                  <MaterialIcons name="photo-camera" size={18} color={colors.linenCream} />
-                )}
-              </View>
-            ) : null}
-          </Pressable>
+          )}
           <View style={styles.identity}>
             <Text style={styles.name}>{profile.username}</Text>
             <View style={styles.social}>
@@ -101,14 +104,8 @@ const styles = StyleSheet.create({
   },
   avatarBadge: {
     position: "absolute",
-    right: -2,
-    bottom: -2,
-    width: 24,
-    height: 24,
-    borderRadius: radii.pill,
-    backgroundColor: colors.roastedBean,
-    alignItems: "center",
-    justifyContent: "center",
+    right: -spacing.xxs,
+    bottom: -spacing.xxs,
   },
   identity: {
     flex: 1,

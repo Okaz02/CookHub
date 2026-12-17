@@ -2,12 +2,12 @@ import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
 import { useState } from "react";
 import { useController } from "react-hook-form";
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, radii } from "../../theme";
+import { colors, pressedStyles, radii, spacing } from "../../theme";
 import { uploadImage } from "../../lib/api-user";
 import { IconLabel } from "../ui/IconLabel";
+import { ImageBadge } from "../ui/ImageBadge";
 import { RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
@@ -15,11 +15,10 @@ type Props = {
   accessToken: string;
   label: string;
   aspect?: [number, number];
-  width?: number;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 120, style }: Props) {
+export function ImageField({ name, accessToken, label, aspect = [4, 3], style }: Props) {
   const {
     field: { value: imageUrl, onChange: onChangeImageUrl },
   } = useController<Record<string, string | null>>({ name });
@@ -45,9 +44,9 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 
   }
 
   return (
-    <View style={[{ width }, style]}>
+    <View style={[styles.field, style]}>
       <Pressable
-        style={[styles.frame, { aspectRatio: aspect[0] / aspect[1] }]}
+        style={({ pressed }) => [styles.frame, { aspectRatio: aspect[0] / aspect[1] }, pressed && pressedStyles.dim]}
         onPress={pickAndUploadImage}
         disabled={isUploading}
         accessibilityRole="button"
@@ -62,15 +61,16 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 
         )}
       </Pressable>
       {imageUrl && !isUploading ? (
-        <Pressable style={styles.remove} onPress={() => onChangeImageUrl(null)} accessibilityRole="button" accessibilityLabel="写真を外す">
-          <MaterialIcons name="close" size={18} color={colors.linenCream} />
-        </Pressable>
+        <ImageBadge icon="close" label="写真を外す" onPress={() => onChangeImageUrl(null)} style={styles.remove} />
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  field: {
+    width: 120,
+  },
   frame: {
     width: "100%",
     borderRadius: radii.inner,
@@ -84,13 +84,7 @@ const styles = StyleSheet.create({
   },
   remove: {
     position: "absolute",
-    top: 4,
-    right: 4,
-    width: 24,
-    height: 24,
-    borderRadius: radii.pill,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center",
-    justifyContent: "center",
+    top: spacing.xs,
+    right: spacing.xs,
   },
 });

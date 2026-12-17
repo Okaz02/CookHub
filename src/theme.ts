@@ -17,6 +17,7 @@ export const colors = {
   error: "#ba1a1a",
   errorContainer: "#f5d5d0",
   pressedTint: "#3E272329",
+  badgeOnImage: "#3E2723BF",
 };
 
 export const spacing = {

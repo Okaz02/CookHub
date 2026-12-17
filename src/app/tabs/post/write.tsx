@@ -106,7 +106,7 @@ export default function RecipeEditor() {
               name="thumbnail"
               accessToken={accessToken}
               label="写真を追加"
-              width={112}
+              style={styles.thumbnailField}
             />
             <View style={styles.column}>
               <SettingRow title="タイトル*">
@@ -192,7 +192,7 @@ export default function RecipeEditor() {
                       name={`steps.${index}.image_url`}
                       accessToken={accessToken}
                       label="写真"
-                      width={88}
+                      style={styles.stepImageField}
                     />
                   </View>
                 </View>
@@ -270,8 +270,14 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.md,
   },
+  thumbnailField: {
+    width: 112,
+  },
   stepText: {
     flex: 1,
+  },
+  stepImageField: {
+    width: 88,
   },
   bottomBar: {
     padding: spacing.md,
