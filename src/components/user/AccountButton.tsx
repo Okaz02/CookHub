@@ -78,11 +78,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 32,
     backgroundColor: colors.surfaceContainerLowest,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
   },
   who: {
     flexDirection: "row",
