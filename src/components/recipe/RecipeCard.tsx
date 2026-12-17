@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { IconName } from "../ui/icons";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { colors, pressedStyles, textStyles, radii, spacing } from "../../theme";
 import { formatRelativeTime, type Recipe } from "../../lib/api-recipe";
 import { Byline } from "../ui/Byline";
 import { IconLabel } from "../ui/IconLabel";
@@ -18,7 +18,7 @@ export function RecipeCard({ recipe, width }: Props) {
 
   return (
     <View style={[styles.card, width !== undefined && { width }]}>
-      <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
+      <Pressable style={({ pressed }) => pressed && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
         <View style={styles.image}>
           <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
           <View style={styles.marks}>

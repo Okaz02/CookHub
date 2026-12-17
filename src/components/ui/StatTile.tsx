@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { colors, pressedStyles, textStyles, radii, spacing } from "../../theme";
 
 type Props = {
   label: string;
@@ -22,7 +22,12 @@ export function StatTile({ label, count, onPress, isSelected = false }: Props) {
   );
   if (!onPress) return <View style={styles.tile}>{countAndLabel}</View>;
   return (
-    <Pressable style={[styles.tile, styles.tab]} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: isSelected }}>
+    <Pressable
+      style={({ pressed }) => [styles.tile, styles.tab, pressed && pressedStyles.dim]}
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: isSelected }}
+    >
       {countAndLabel}
       <View style={[styles.indicator, isSelected && styles.selectedIndicator]} />
     </Pressable>

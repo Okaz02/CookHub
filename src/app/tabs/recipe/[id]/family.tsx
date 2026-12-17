@@ -3,7 +3,7 @@ import Svg, { Path } from "react-native-svg";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, textStyles, radii, spacing } from "../../../../theme";
+import { colors, pressedStyles, textStyles, radii, spacing } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -132,7 +132,7 @@ export default function RecipeFamily() {
                   return (
                     <Pressable
                       key={node.id}
-                      style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }, isCurrent && styles.cardCurrent]}
+                      style={({ pressed }) => [styles.card, { left: cardLeft(column), top: cardTop(depth) }, isCurrent && styles.cardCurrent, pressed && pressedStyles.dim]}
                       onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                       accessibilityRole="button"
                     >

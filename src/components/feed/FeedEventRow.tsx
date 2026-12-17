@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { textStyles, spacing } from "../../theme";
+import { hitSlopFor, iconSize, pressedStyles, textStyles, spacing } from "../../theme";
 import { feedActionLabel, formatRelativeTime, type FeedEvent } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
 import { Card } from "../ui/Card";
@@ -11,10 +11,16 @@ export function FeedEventRow({ event }: { event: FeedEvent }) {
   return (
     <Card>
       <View style={styles.row}>
-        <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)} accessibilityRole="link" accessibilityLabel={event.actor.username}>
+        <Pressable
+          style={({ pressed }) => pressed && pressedStyles.dim}
+          onPress={() => router.push(`/tabs/user/${event.actor.username}`)}
+          hitSlop={hitSlopFor(iconSize.md)}
+          accessibilityRole="link"
+          accessibilityLabel={event.actor.username}
+        >
           <Avatar user={event.actor} />
         </Pressable>
-        <Pressable style={styles.text} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)} accessibilityRole="link">
+        <Pressable style={({ pressed }) => [styles.text, pressed && pressedStyles.dim]} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)} accessibilityRole="link">
           <Text style={textStyles.meta}>
             {event.actor.username}さんが{feedActionLabel(event.kind)} ・ {formatRelativeTime(event.created_at)}
           </Text>

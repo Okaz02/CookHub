@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
 import { useAuth } from "../../context/AuthContext";
 import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
@@ -28,19 +28,25 @@ export function AccountButton() {
 
   return (
     <>
-      <Pressable style={styles.button} onPress={() => setIsMenuOpen(true)} accessibilityRole="button" accessibilityLabel="アカウント">
+      <Pressable
+        style={({ pressed }) => [styles.button, pressed && pressedStyles.dim]}
+        onPress={() => setIsMenuOpen(true)}
+        hitSlop={hitSlopFor(iconSize.md)}
+        accessibilityRole="button"
+        accessibilityLabel="アカウント"
+      >
         <Avatar user={account} />
       </Pressable>
       <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => setIsMenuOpen(false)}>
         <View style={styles.overlay}>
           {/* The backdrop lies behind the menu, so taps on the menu never reach it. */}
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityLabel="閉じる" />
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityRole="button" accessibilityLabel="閉じる" />
           <View style={styles.menu}>
             <Byline user={account} style={styles.who} />
             <MenuItem icon="person" label="プロフィール" onPress={() => navigateFromMenu("/tabs/profile")} />
             <MenuItem icon="kitchen" label="マイキッチン" onPress={() => navigateFromMenu("/tabs/kitchens")} />
             <View style={styles.divider} />
-            <MenuItem icon="logout" label="ログアウト" onPress={signOutToWelcome} isDanger />
+            <MenuItem icon="logout" label="ログアウト" onPress={signOutToWelcome} isDestructive />
           </View>
         </View>
       </Modal>
@@ -48,11 +54,16 @@ export function AccountButton() {
   );
 }
 
-function MenuItem({ icon, label, onPress, isDanger = false }: { icon: IconName; label: string; onPress: () => void; isDanger?: boolean }) {
-  const labelColor = isDanger ? colors.error : colors.onSurface;
+function MenuItem({ icon, label, onPress, isDestructive = false }: { icon: IconName; label: string; onPress: () => void; isDestructive?: boolean }) {
+  const labelColor = isDestructive ? colors.error : colors.onSurface;
   return (
-    <Pressable style={styles.item} onPress={onPress} accessibilityRole="button">
-      <MaterialIcons name={icon} size={24} color={isDanger ? colors.error : colors.mutedForest} />
+    <Pressable
+      style={({ pressed }) => [styles.item, pressed && pressedStyles.highlight]}
+      onPress={onPress}
+      hitSlop={hitSlopFor(controlHeight.md)}
+      accessibilityRole="button"
+    >
+      <MaterialIcons name={icon} size={iconSize.md} color={isDestructive ? colors.error : colors.mutedForest} />
       <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
     </Pressable>
   );
@@ -84,7 +95,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 40,
+    minHeight: controlHeight.md,
     paddingHorizontal: spacing.lg,
   },
   label: textStyles.body,

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii, spacing } from "../../../../theme";
+import { colors, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import {
   convertAmount,
@@ -248,9 +248,15 @@ export default function RecipeDetailScreen() {
                             {isConvertible(ingredient) ? <RegisteredNameMark isRegistered={ingredient.food != null} /> : null}
                           </View>
                           {isConvertible(ingredient) ? (
-                            <Pressable style={styles.amountButton} onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}>
+                            <Pressable
+                              style={({ pressed }) => [styles.amountButton, pressed && pressedStyles.dim]}
+                              onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
+                              hitSlop={hitSlopFor(iconSize.md)}
+                              accessibilityRole="button"
+                              accessibilityState={{ expanded: isUnitMenuOpen }}
+                            >
                               <Text style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
-                              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={18} color={colors.outline} />
+                              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
                             </Pressable>
                           ) : (
                             <Text style={styles.ingredientAmount}>{amountText || "適量"}</Text>

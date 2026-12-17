@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { colors, pressedStyles, textStyles, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, pressedStyles, textStyles, spacing } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 import { ImageBadge } from "../ui/ImageBadge";
@@ -71,7 +71,13 @@ export function ProfileHeader<K extends string = never>({
             <Text style={styles.name}>{profile.username}</Text>
             <View style={styles.social}>
               {socialLinks.map((socialLink) => (
-                <Pressable key={socialLink.label} onPress={() => router.push(socialLink.href)} hitSlop={4} accessibilityRole="link">
+                <Pressable
+                    key={socialLink.label}
+                    style={({ pressed }) => [styles.socialLink, pressed && pressedStyles.dim]}
+                    onPress={() => router.push(socialLink.href)}
+                    hitSlop={hitSlopFor(controlHeight.sm)}
+                    accessibilityRole="link"
+                  >
                   <Text style={styles.socialText}>
                     <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
                   </Text>
@@ -115,6 +121,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     columnGap: spacing.md,
+  },
+  socialLink: {
+    minHeight: controlHeight.sm,
+    justifyContent: "center",
   },
   socialText: textStyles.meta,
   socialValue: {
