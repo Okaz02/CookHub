@@ -1,9 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useFieldArray } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
+import { useBottomTabBarHeight } from "expo-router/tabs";
 import { toast } from "sonner-native";
 import { colors, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
@@ -75,6 +76,8 @@ export default function RecipeEditor() {
     name: "steps",
   });
   const visibility = useCurrentFormValue(recipeForm, "visibility");
+  const tabBarHeight = useBottomTabBarHeight();
+  const [saveBarHeight, setSaveBarHeight] = useState(0);
 
   async function sendRecipe(recipe: EditableRecipe) {
     try {
@@ -101,7 +104,7 @@ export default function RecipeEditor() {
           style={styles.scroll}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          bottomOffset={spacing.xxxl}
+          bottomOffset={saveBarHeight + spacing.xxxl}
         >
           <View style={styles.row}>
             <ImageField
@@ -238,14 +241,18 @@ export default function RecipeEditor() {
           ) : null}
         </KeyboardAwareScrollView>
       </FormScope>
-      <View style={styles.bottomBar}>
+      <KeyboardStickyView
+        offset={{ opened: tabBarHeight }}
+        onLayout={(layoutEvent) => setSaveBarHeight(layoutEvent.nativeEvent.layout.height)}
+        style={styles.bottomBar}
+      >
         <Button
           label="保存する"
           size="lg"
           onPress={recipeForm.submitWith(sendRecipe)}
           isLoading={recipeForm.isSubmitting}
         />
-      </View>
+      </KeyboardStickyView>
     </View>
   );
 }
