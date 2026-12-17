@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { colors, textStyles, radii, spacing } from "../../theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
-import { Badge, type BadgeTone } from "../ui/Badge";
+import { Badge, type BadgeVariant } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
 import { Card } from "../ui/Card";
 
@@ -13,10 +13,10 @@ const DIFF_TYPE_LABEL: Record<ChangeRow["diff_type"], string> = {
   removed: "削除",
 };
 
-const DIFF_TYPE_BADGE_TONE: Record<ChangeRow["diff_type"], BadgeTone> = {
+const DIFF_TYPE_BADGE_VARIANT: Record<ChangeRow["diff_type"], BadgeVariant> = {
   added: "soft",
   modified: "muted",
-  removed: "danger",
+  removed: "destructive",
 };
 
 const CHANGE_SECTION_LABEL: Record<ChangeSectionKey, string> = {
@@ -86,7 +86,7 @@ function DiffRowView({ row, section }: { row: ChangeRow; section: ChangeSectionK
   return (
     <Card>
       <View style={styles.row}>
-      <Badge label={DIFF_TYPE_LABEL[row.diff_type]} tone={DIFF_TYPE_BADGE_TONE[row.diff_type]} />
+      <Badge label={DIFF_TYPE_LABEL[row.diff_type]} variant={DIFF_TYPE_BADGE_VARIANT[row.diff_type]} />
       <View style={styles.fields}>
         {rowSubjectLabel ? <Text style={styles.subject}>{rowSubjectLabel}</Text> : null}
         {row.fields.map((field) => {

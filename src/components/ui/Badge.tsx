@@ -1,12 +1,12 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, textStyles, radii, spacing } from "../../theme";
 
-export type BadgeTone = "muted" | "soft" | "outlined" | "danger";
+export type BadgeVariant = "muted" | "soft" | "outlined" | "destructive";
 
 // A small label that is never pressed: a status, a kind.
-export function Badge({ label, tone = "muted" }: { label: string; tone?: BadgeTone }) {
+export function Badge({ label, variant = "muted", style }: { label: string; variant?: BadgeVariant; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[styles.badge, styles[tone]]}>
+    <View style={[styles.badge, styles[variant], style]}>
       <Text style={styles.badgeLabel}>{label}</Text>
     </View>
   );
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainerHigh,
     borderColor: colors.outline,
   },
-  danger: {
+  destructive: {
     backgroundColor: colors.errorContainer,
   },
 });

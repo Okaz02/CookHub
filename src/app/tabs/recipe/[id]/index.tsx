@@ -197,7 +197,7 @@ export default function RecipeDetailScreen() {
         ) : (
           <Button label="アレンジして作る" icon="fork-right" onPress={createArrangement} isLoading={isForking} />
         )}
-        <ChoiceGroup appearance="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
+        <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 
         {selectedTab === "recipe" ? (
           <>

@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { colors, controlHeight, hitSlopFor, pressedStyles, textStyles, radii, spacing } from "../../theme";
 
 export type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
@@ -9,25 +9,27 @@ type Props<K extends string> = {
   onSelect: (key: K) => void;
   // pills: a small rounded switch that sits beside other things.
   // tabs: full-width tabs underlined at the selected one, above the content they switch.
-  appearance?: "pills" | "tabs";
+  variant?: "pills" | "tabs";
   disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 // One choice out of a few options.
-export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, appearance = "pills", disabled = false }: Props<K>) {
-  const look = appearance === "tabs" ? tabStyles : pillStyles;
+export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, variant = "pills", disabled = false, style }: Props<K>) {
+  const look = variant === "tabs" ? tabStyles : pillStyles;
   return (
-    <View style={look.group} accessibilityRole={appearance === "tabs" ? "tablist" : "radiogroup"}>
+    <View style={[look.group, style]} accessibilityRole={variant === "tabs" ? "tablist" : "radiogroup"}>
       {options.map((option) => {
         const isSelected = option.key === selectedKey;
         const isBlocked = !isSelected && option.disabled;
         return (
           <Pressable
             key={option.key}
-            style={[look.option, isSelected && look.selectedOption]}
+            style={({ pressed }) => [look.option, isSelected && look.selectedOption, pressed && pressedStyles.dim]}
             onPress={() => !isSelected && onSelect(option.key)}
             disabled={disabled || isBlocked}
-            accessibilityRole={appearance === "tabs" ? "tab" : "radio"}
+            hitSlop={hitSlopFor(variant === "tabs" ? controlHeight.md : controlHeight.sm)}
+            accessibilityRole={variant === "tabs" ? "tab" : "radio"}
             accessibilityState={{ selected: isSelected, disabled: disabled || isBlocked }}
           >
             <Text style={[look.label, isSelected && look.selectedLabel, isBlocked && styles.blockedLabel]} numberOfLines={1}>
@@ -52,12 +54,13 @@ const pillStyles = StyleSheet.create({
     borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
-    overflow: "hidden",
+    backgroundColor: colors.surfaceContainerLowest,
   },
   option: {
+    height: controlHeight.sm,
+    justifyContent: "center",
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    backgroundColor: colors.surfaceContainerLowest,
+    borderRadius: radii.pill,
   },
   selectedOption: {
     backgroundColor: colors.roastedBean,
@@ -77,8 +80,9 @@ const tabStyles = StyleSheet.create({
   },
   option: {
     flex: 1,
+    height: controlHeight.md,
     alignItems: "center",
-    paddingVertical: spacing.sm,
+    justifyContent: "center",
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },

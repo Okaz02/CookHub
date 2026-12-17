@@ -7,12 +7,12 @@ type Props = {
 };
 
 export function RecipeBadges({ recipe }: Props) {
-  const variant = recipe.variant ?? (recipe.is_fork ? "arrange" : "original");
-  if (recipe.visibility !== "private" && variant === "original") return null;
+  const recipeVariant = recipe.variant ?? (recipe.is_fork ? "arrange" : "original");
+  if (recipe.visibility !== "private" && recipeVariant === "original") return null;
   return (
     <ChipRow>
-      {recipe.visibility === "private" ? <Badge label="非公開" tone="outlined" /> : null}
-      {variant !== "original" ? <Badge label={VARIANT_LABEL[variant]} tone="soft" /> : null}
+      {recipe.visibility === "private" ? <Badge label="非公開" variant="outlined" /> : null}
+      {recipeVariant !== "original" ? <Badge label={VARIANT_LABEL[recipeVariant]} variant="soft" /> : null}
     </ChipRow>
   );
 }
