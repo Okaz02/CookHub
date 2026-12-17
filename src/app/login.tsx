@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { colors, textStyles, spacing } from "../theme";
@@ -25,7 +26,13 @@ export default function Login() {
   });
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAwareScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={spacing.xxxl}
+      mode="layout"
+    >
       <Text style={styles.title}>ログイン</Text>
 
       <FormScope form={loginForm}>
@@ -46,17 +53,20 @@ export default function Login() {
       <Button label="ログイン" size="lg" onPress={submitLogin} isLoading={loginForm.isSubmitting} />
 
       <Button label="アカウントをお持ちでない方はこちら" variant="text" onPress={() => router.push("/sign-up")} />
-    </View>
+    </KeyboardAwareScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    backgroundColor: colors.surface,
+  },
+  content: {
+    flexGrow: 1,
     justifyContent: "center",
     gap: spacing.lg,
     padding: spacing.xl,
-    backgroundColor: colors.surface,
   },
   title: {
     ...textStyles.title,

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner-native";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
 import { FormScope } from "../../components/form/FormScope";
 import * as ImagePicker from "expo-image-picker";
@@ -74,7 +75,7 @@ export default function Profile() {
   const shownProposals = proposalDirection === "received" ? receivedProposals : sentProposals;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
       <ProfileHeader
         profile={isEditingBio ? { ...displayedProfile, bio: null } : displayedProfile}
         onPressAvatar={changeAvatar}
@@ -141,7 +142,7 @@ export default function Profile() {
       {ownPage && selectedSection !== "proposals" ? (
         <ProfileRecipeSection selectedStat={selectedSection} page={ownPage} />
       ) : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

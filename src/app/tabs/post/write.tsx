@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useFieldArray } from "react-hook-form";
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
@@ -96,10 +97,11 @@ export default function RecipeEditor() {
         options={{ title: editingRecipeId ? "レシピを編集" : "レシピを書く" }}
       />
       <FormScope form={recipeForm}>
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
+          bottomOffset={spacing.xxxl}
         >
           <View style={styles.row}>
             <ImageField
@@ -234,7 +236,7 @@ export default function RecipeEditor() {
               />
             </Card>
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </FormScope>
       <View style={styles.bottomBar}>
         <Button

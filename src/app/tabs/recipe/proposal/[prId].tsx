@@ -1,6 +1,7 @@
 import { toast } from "sonner-native";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -80,7 +81,7 @@ export default function ProposalDetail() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "改良提案" }} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
         <Badge label={PULL_REQUEST_STATUS_LABEL[pullRequest.status]} />
         <Text style={styles.title}>{pullRequest.title}</Text>
         <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
@@ -137,7 +138,7 @@ export default function ProposalDetail() {
             onCommentPosted={reload}
           />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

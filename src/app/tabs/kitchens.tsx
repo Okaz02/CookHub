@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner-native";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
 import { FormScope } from "../../components/form/FormScope";
 import { Stack } from "expo-router/stack";
@@ -67,7 +68,7 @@ export default function Kitchens() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
       <Stack.Screen options={{ title: "マイキッチン" }} />
       <Text style={styles.lead}>登録した環境を検索で選ぶと、その環境で作れるレシピだけが出ます。</Text>
 
@@ -105,7 +106,7 @@ export default function Kitchens() {
           </Card>
         </FormScope>
       ) : null}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
