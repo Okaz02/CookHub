@@ -16,6 +16,7 @@ import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { colors, textStyles } from "../../theme";
+import { Card } from "../../components/ui/Card";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
@@ -80,8 +81,9 @@ export default function Kitchens() {
 
       {editingKitchenId !== null ? (
         <FormScope form={kitchenForm}>
-          <View style={styles.form}>
-            <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
+          <Card>
+            <View style={styles.kitchenFields}>
+              <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
               <Text style={styles.label}>名前</Text>
               <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
@@ -92,14 +94,15 @@ export default function Kitchens() {
               <Text style={styles.label}>持っている器具</Text>
               <TagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
 
-            <View style={styles.buttons}>
-              {typeof editingKitchenId === "number" ? (
-                <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
-              ) : null}
-              <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
-              <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
+              <View style={styles.buttons}>
+                {typeof editingKitchenId === "number" ? (
+                  <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
+                ) : null}
+                <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
+                <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
+              </View>
             </View>
-          </View>
+          </Card>
         </FormScope>
       ) : null}
     </ScrollView>
@@ -123,12 +126,6 @@ const styles = StyleSheet.create({
   cards: {
     gap: 8,
   },
-  form: {
-    gap: 8,
-    padding: 12,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceContainerLow,
-  },
   formTitle: textStyles.panelTitle,
   label: {
     marginTop: 4,
@@ -144,5 +141,8 @@ const styles = StyleSheet.create({
   },
   deleteButton: {
     marginRight: "auto",
+  },
+  kitchenFields: {
+    gap: 8,
   },
 });

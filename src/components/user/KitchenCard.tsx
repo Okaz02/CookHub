@@ -4,6 +4,7 @@ import { colors, textStyles } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
 import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
+import { Card } from "../ui/Card";
 
 type Props = {
   kitchen: Kitchen;
@@ -13,36 +14,37 @@ type Props = {
 
 export function KitchenCard({ kitchen, isSelected = false, onPress }: Props) {
   return (
-    <Pressable style={[styles.card, isSelected && styles.selected]} onPress={onPress}>
-      <View style={styles.header}>
-        <MaterialIcons name="kitchen" size={24} color={colors.mutedForest} />
-        <Text style={styles.name} numberOfLines={1}>
-          {kitchen.name}
-        </Text>
-        {kitchen.servings ? <Text style={textStyles.meta}>{kitchen.servings}人分</Text> : null}
-        <MaterialIcons name="chevron-right" size={24} color={colors.outline} />
-      </View>
-      {kitchen.tools.length > 0 ? (
-        <ChipRow>
-          {kitchen.tools.map((toolName) => (
-            <Chip key={toolName} label={toolName} />
-          ))}
-        </ChipRow>
-      ) : (
-        <Text style={textStyles.meta}>持っている器具を登録してください</Text>
-      )}
+    <Pressable style={[styles.frame, isSelected && styles.selected]} onPress={onPress}>
+      <Card>
+        <View style={styles.kitchenSummary}>
+          <View style={styles.header}>
+            <MaterialIcons name="kitchen" size={24} color={colors.mutedForest} />
+            <Text style={styles.name} numberOfLines={1}>
+              {kitchen.name}
+            </Text>
+            {kitchen.servings ? <Text style={textStyles.meta}>{kitchen.servings}人分</Text> : null}
+            <MaterialIcons name="chevron-right" size={24} color={colors.outline} />
+          </View>
+          {kitchen.tools.length > 0 ? (
+            <ChipRow>
+              {kitchen.tools.map((toolName) => (
+                <Chip key={toolName} label={toolName} />
+              ))}
+            </ChipRow>
+          ) : (
+            <Text style={textStyles.meta}>持っている器具を登録してください</Text>
+          )}
+        </View>
+      </Card>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: 8,
-    padding: 12,
+  frame: {
     borderRadius: 32,
     borderWidth: 2,
     borderColor: "transparent",
-    backgroundColor: colors.surfaceContainerLow,
   },
   selected: {
     borderColor: colors.roastedBean,
@@ -56,5 +58,8 @@ const styles = StyleSheet.create({
     ...textStyles.itemTitle,
     flex: 1,
     minWidth: 0,
+  },
+  kitchenSummary: {
+    gap: 8,
   },
 });

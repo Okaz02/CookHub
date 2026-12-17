@@ -5,6 +5,7 @@ import * as Linking from "expo-linking";
 import { colors } from "../../theme";
 import { formatRecipeForSharing, type RecipeDetail } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 
 type Props = {
   recipe: RecipeDetail;
@@ -34,11 +35,13 @@ export function RecipeSharePanel({ recipe }: Props) {
       <Text style={styles.hint}>
         投稿サイトの入力欄に合わせた形で書き出しました。コピーして貼り付けるか、共有メニューから送れます。写真はレシピの写真をそのまま使ってください。
       </Text>
-      <ScrollView style={styles.preview} nestedScrollEnabled>
-        <Text style={styles.previewText} selectable>
-          {sharingText}
-        </Text>
-      </ScrollView>
+      <Card>
+        <ScrollView style={styles.preview} nestedScrollEnabled>
+          <Text style={styles.previewText} selectable>
+            {sharingText}
+          </Text>
+        </ScrollView>
+      </Card>
       <View style={styles.actions}>
         <Button
           label={isCopied ? "コピーしました" : "テキストをコピー"}
@@ -63,10 +66,7 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
   },
   preview: {
-    maxHeight: 220,
-    padding: 12,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceContainerLow,
+    maxHeight: 196,
   },
   previewText: {
     fontSize: 11,

@@ -43,6 +43,7 @@ import { Sheet } from "../../../../components/ui/Sheet";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
 import { ProposeForm } from "../../../../components/proposal/ProposeForm";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
+import { Card } from "../../../../components/ui/Card";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
@@ -201,36 +202,38 @@ export default function RecipeDetailScreen() {
         {selectedTab === "recipe" ? (
           <>
             {recipe.servings || recipe.tools.length > 0 ? (
-              <View style={styles.environment}>
-                {recipe.servings ? (
-                  <View style={styles.envRow}>
-                    <Text style={styles.envLabel}>人数</Text>
-                    <Text style={styles.envValue}>{recipe.servings}人分</Text>
-                  </View>
-                ) : null}
-                {servingVariants.length > 0 ? (
-                  <View style={styles.envRow}>
-                    <Text style={styles.envLabel}>ほか</Text>
-                    <ChipRow style={styles.servingLinks}>
-                      {servingVariants.map((node) => (
-                        <Chip
-                          key={node.id}
-                          label={`${node.servings}人分`}
-                          icon="chevron-right"
-                          iconAtEnd
-                          onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                        />
-                      ))}
-                    </ChipRow>
-                  </View>
-                ) : null}
-                {recipe.tools.length > 0 ? (
-                  <View style={styles.envRow}>
-                    <Text style={styles.envLabel}>器具</Text>
-                    <Text style={styles.envValue}>{recipe.tools.join("・")}</Text>
-                  </View>
-                ) : null}
-              </View>
+              <Card>
+                <View style={styles.environmentRows}>
+                  {recipe.servings ? (
+                    <View style={styles.envRow}>
+                      <Text style={styles.envLabel}>人数</Text>
+                      <Text style={styles.envValue}>{recipe.servings}人分</Text>
+                    </View>
+                  ) : null}
+                  {servingVariants.length > 0 ? (
+                    <View style={styles.envRow}>
+                      <Text style={styles.envLabel}>ほか</Text>
+                      <ChipRow style={styles.servingLinks}>
+                        {servingVariants.map((node) => (
+                          <Chip
+                            key={node.id}
+                            label={`${node.servings}人分`}
+                            icon="chevron-right"
+                            iconAtEnd
+                            onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                          />
+                        ))}
+                      </ChipRow>
+                    </View>
+                  ) : null}
+                  {recipe.tools.length > 0 ? (
+                    <View style={styles.envRow}>
+                      <Text style={styles.envLabel}>器具</Text>
+                      <Text style={styles.envValue}>{recipe.tools.join("・")}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </Card>
             ) : null}
 
             {recipe.ingredients.length > 0 ? (
@@ -297,10 +300,12 @@ export default function RecipeDetailScreen() {
               </Section>
             ) : null}
             {recipe.ingredients.length > 0 ? (
-              <View style={styles.nutrition}>
-                <Text style={styles.nutritionTitle}>塩分・糖質の目安</Text>
-                <NutritionSummary nutrition={recipe.nutrition} />
-              </View>
+              <Card>
+                <View style={styles.nutritionLines}>
+                  <Text style={styles.nutritionTitle}>塩分・糖質の目安</Text>
+                  <NutritionSummary nutrition={recipe.nutrition} />
+                </View>
+              </Card>
             ) : null}
           </>
         ) : null}
@@ -488,12 +493,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: 8,
   },
-  environment: {
-    gap: 8,
-    padding: 12,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceContainerLow,
-  },
   envRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -509,12 +508,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     color: colors.onSurface,
-  },
-  nutrition: {
-    gap: 4,
-    padding: 12,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceContainerLow,
   },
   nutritionTitle: {
     fontSize: 12,
@@ -593,5 +586,11 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 999,
     backgroundColor: colors.mutedForest,
+  },
+  nutritionLines: {
+    gap: 4,
+  },
+  environmentRows: {
+    gap: 8,
   },
 });

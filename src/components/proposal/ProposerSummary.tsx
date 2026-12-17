@@ -4,6 +4,7 @@ import { colors } from "../../theme";
 import type { Proposer } from "../../lib/api-pull-request";
 import { Avatar } from "../ui/Avatar";
 import { StatTile } from "../ui/StatTile";
+import { Card } from "../ui/Card";
 
 type Props = {
   proposer: Proposer;
@@ -33,24 +34,28 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
   }
 
   return (
-    <Pressable style={styles.card} onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
-      <View style={styles.header}>
-        <Avatar user={proposer} size={24} />
-        <View style={styles.headerText}>
-          <Text style={styles.name}>{proposer.username}さんからの提案</Text>
+    <Pressable onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
+      <Card>
+        <View style={styles.proposerSummary}>
+          <View style={styles.header}>
+            <Avatar user={proposer} size={24} />
+            <View style={styles.headerText}>
+              <Text style={styles.name}>{proposer.username}さんからの提案</Text>
+              {proposerStats ? (
+                <Text style={styles.acceptance}>{acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}</Text>
+              ) : null}
+            </View>
+          </View>
           {proposerStats ? (
-            <Text style={styles.acceptance}>{acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}</Text>
+            <View style={styles.stats}>
+              <StatTile label="公開レシピ" count={proposerStats.recipes_count + proposerStats.arrangements_count} />
+              <StatTile label="もらったいいね" count={proposerStats.stars_received} />
+              <StatTile label="フォロワー" count={proposerStats.followers_count} />
+              <StatTile label="見送られた提案" count={proposerStats.proposals_closed} />
+            </View>
           ) : null}
         </View>
-      </View>
-      {proposerStats ? (
-        <View style={styles.stats}>
-          <StatTile label="公開レシピ" count={proposerStats.recipes_count + proposerStats.arrangements_count} />
-          <StatTile label="もらったいいね" count={proposerStats.stars_received} />
-          <StatTile label="フォロワー" count={proposerStats.followers_count} />
-          <StatTile label="見送られた提案" count={proposerStats.proposals_closed} />
-        </View>
-      ) : null}
+      </Card>
     </Pressable>
   );
 }
@@ -65,12 +70,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 11,
     color: colors.onSurfaceVariant,
-  },
-  card: {
-    gap: 12,
-    padding: 12,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceContainerLow,
   },
   header: {
     flexDirection: "row",
@@ -93,5 +92,8 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: "row",
     justifyContent: "space-between",
+  },
+  proposerSummary: {
+    gap: 12,
   },
 });

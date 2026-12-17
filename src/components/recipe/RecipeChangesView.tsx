@@ -3,6 +3,7 @@ import { colors } from "../../theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeTone } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
+import { Card } from "../ui/Card";
 
 type ChangeSectionKey = RecipeChanges[number]["section"];
 
@@ -83,7 +84,8 @@ function DiffRowView({ row, section }: { row: ChangeRow; section: ChangeSectionK
   const rowSubjectLabel = subjectLabel(row.subject);
 
   return (
-    <View style={styles.row}>
+    <Card>
+      <View style={styles.row}>
       <Badge label={DIFF_TYPE_LABEL[row.diff_type]} tone={DIFF_TYPE_BADGE_TONE[row.diff_type]} />
       <View style={styles.fields}>
         {rowSubjectLabel ? <Text style={styles.subject}>{rowSubjectLabel}</Text> : null}
@@ -108,7 +110,8 @@ function DiffRowView({ row, section }: { row: ChangeRow; section: ChangeSectionK
           );
         })}
       </View>
-    </View>
+      </View>
+    </Card>
   );
 }
 
@@ -150,9 +153,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: 8,
-    padding: 12,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceContainerLow,
   },
   fields: {
     flex: 1,

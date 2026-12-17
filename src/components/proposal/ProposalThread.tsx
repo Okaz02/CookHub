@@ -12,6 +12,7 @@ import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
+import { Card } from "../ui/Card";
 
 type Props = {
   pullRequestId: number;
@@ -41,14 +42,16 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
     <Section title="やり取り" emptyMessage="まだやり取りはありません">
       {entries.map((entry) =>
         entry.kind === "comment" ? (
-          <View key={`c${entry.comment.id}`} style={styles.comment}>
-            <View style={styles.header}>
-              <Avatar user={entry.comment.author} size={24} />
-              <Text style={styles.author}>{entry.comment.author.username}</Text>
-              <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
+          <Card key={`c${entry.comment.id}`}>
+            <View style={styles.comment}>
+              <View style={styles.header}>
+                <Avatar user={entry.comment.author} size={24} />
+                <Text style={styles.author}>{entry.comment.author.username}</Text>
+                <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
+              </View>
+              <Text style={styles.body}>{entry.comment.body}</Text>
             </View>
-            <Text style={styles.body}>{entry.comment.body}</Text>
-          </View>
+          </Card>
         ) : (
           <View key={`u${entry.commit.sha}`} style={styles.update}>
             <MaterialIcons name="edit-note" size={18} color={colors.mutedForest} />
@@ -72,12 +75,6 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
 }
 
 const styles = StyleSheet.create({
-  comment: {
-    gap: 4,
-    padding: 12,
-    borderRadius: 32,
-    backgroundColor: colors.surfaceContainerLow,
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -111,5 +108,8 @@ const styles = StyleSheet.create({
   },
   button: {
     alignSelf: "flex-start",
+  },
+  comment: {
+    gap: 4,
   },
 });
