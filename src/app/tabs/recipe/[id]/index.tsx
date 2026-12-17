@@ -368,7 +368,7 @@ export default function RecipeDetailScreen() {
                   key={node.id}
                   title={node.title}
                   leading={<Avatar user={node.owner} />}
-                  meta={`${node.owner.username} ・ ${VARIANT_LABEL[node.variant]} ・ ♥ ${node.stars_count}`}
+                  meta={`${node.owner.username} ・ ${VARIANT_LABEL[node.variant]} ・ いいね ${node.stars_count}`}
                   onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                 />
               ))}

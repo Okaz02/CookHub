@@ -17,7 +17,7 @@ function recipeMetaLine(recipe: Recipe): string {
   return [
     recipe.visibility === "private" ? "非公開" : null,
     recipe.is_fork ? VARIANT_LABEL.arrange : null,
-    `♥ ${recipe.stars_count}`,
+    `いいね ${recipe.stars_count}`,
     formatRelativeTime(recipe.updated_at),
   ]
     .filter(Boolean)
