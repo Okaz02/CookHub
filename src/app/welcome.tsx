@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "../components/ui/Button";
-import { IconContext } from "../components/ui/IconContext"
+import { IconContext } from "../components/ui/IconContext";
 import { colors } from "../theme";
 
 export default function Welcome() {
@@ -12,7 +12,9 @@ export default function Welcome() {
       <View style={styles.hero}>
         <Text style={styles.brand}>CookHub</Text>
         <Text style={styles.headline}>世界のレシピを、みんなで改良。</Text>
-        <Text style={styles.lead}>レシピの更新を記録し、自分に合うようにアレンジし、良いアレンジを元のレシピに取り込む。</Text>
+        <Text style={styles.lead}>
+          レシピの更新を記録し、自分に合うようにアレンジし、良いアレンジを元のレシピに取り込む。
+        </Text>
       </View>
 
       <View style={styles.features}>
@@ -30,8 +32,17 @@ export default function Welcome() {
       </View>
 
       <View style={styles.actions}>
-        <Button label="はじめる" size="large" onPress={() => router.push("/sign-up")} />
-        <Button label="ログイン" size="large" variant="secondary" onPress={() => router.push("/login")} />
+        <Button
+          label="はじめる"
+          size="large"
+          onPress={() => router.push("/sign-up")}
+        />
+        <Button
+          label="ログイン"
+          size="large"
+          variant="secondary"
+          onPress={() => router.push("/login")}
+        />
       </View>
     </ScrollView>
   );

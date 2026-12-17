@@ -1,5 +1,11 @@
 import { useCallback } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { fetchHomeSections } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
@@ -26,10 +32,16 @@ export default function Home() {
   );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
       <SearchBar onPressInput={() => router.push("/tabs/search")} />
 
-      {isLoading && !homeSections ? <ActivityIndicator color={colors.roastedBean} /> : null}
+      {isLoading && !homeSections ? (
+        <ActivityIndicator color={colors.roastedBean} />
+      ) : null}
 
       {homeSections ? (
         <>
@@ -44,10 +56,18 @@ export default function Home() {
           </View>
 
           <Section title="いま改良が進んでいるレシピ">
-            <RecipeList recipes={homeSections.active_recipes} isHorizontal emptyMessage="まだ改良中のレシピがありません" />
+            <RecipeList
+              recipes={homeSections.active_recipes}
+              isHorizontal
+              emptyMessage="まだ改良中のレシピがありません"
+            />
           </Section>
           <Section title="人気のレシピ">
-            <RecipeList recipes={homeSections.popular_recipes} isHorizontal emptyMessage="まだ公開されたレシピがありません" />
+            <RecipeList
+              recipes={homeSections.popular_recipes}
+              isHorizontal
+              emptyMessage="まだ公開されたレシピがありません"
+            />
           </Section>
         </>
       ) : null}
