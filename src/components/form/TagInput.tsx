@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useController } from "react-hook-form";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, componentStyles } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip } from "../ui/Chip";
@@ -76,13 +76,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 4,
-    minHeight: 40,
-    paddingHorizontal: 12,
+    ...componentStyles.inputBox,
     paddingVertical: 4,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
   },
   input: {
     ...textStyles.input,

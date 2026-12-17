@@ -21,28 +21,6 @@ export const colors = {
   error: "#ba1a1a",
 };
 
-// Shared looks of form parts; TextField applies them, so screens rarely need these directly.
-export const componentStyles = {
-  input: {
-    minHeight: 40,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    color: colors.onSurface,
-  },
-  multiline: {
-    minHeight: 72,
-    borderRadius: 20,
-    textAlignVertical: "top",
-  },
-  inputError: {
-    borderColor: colors.error,
-  },
-} satisfies Record<string, TextStyle>;
-
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
   title: { fontSize: 20, fontWeight: "700", color: colors.onSurface },
@@ -55,6 +33,36 @@ export const textStyles = {
   input: { fontSize: 12, color: colors.onSurface },
   metaStrong: { fontSize: 11, fontWeight: "700", color: colors.onSurface },
   meta: { fontSize: 11, color: colors.onSurfaceVariant },
+} satisfies Record<string, TextStyle>;
+
+const inputBox = {
+  minHeight: 40,
+  paddingHorizontal: 12,
+  borderRadius: 999,
+  borderWidth: 1,
+  borderColor: colors.outlineVariant,
+  backgroundColor: colors.surfaceContainerLowest,
+} satisfies TextStyle;
+
+// Shared looks of form parts; TextField applies them, so screens rarely need these directly.
+export const componentStyles = {
+  inputBox,
+  input: {
+    ...inputBox,
+    paddingVertical: 8,
+    ...textStyles.input,
+  },
+  multiline: {
+    minHeight: 72,
+    borderRadius: 20,
+    textAlignVertical: "top",
+  },
+  inputFocused: {
+    borderColor: colors.dustyRose,
+  },
+  inputError: {
+    borderColor: colors.error,
+  },
 } satisfies Record<string, TextStyle>;
 
 export const headerOptions = {

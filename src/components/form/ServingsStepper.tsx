@@ -1,6 +1,6 @@
 import { useController } from "react-hook-form";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, componentStyles, textStyles } from "../../theme";
 import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
 import { IconButton } from "../ui/IconButton";
 
@@ -65,13 +65,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   input: {
+    ...componentStyles.input,
     width: 52,
     height: 40,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
     textAlign: "center",
-    color: colors.onSurface,
   },
   value: {
     ...textStyles.body,

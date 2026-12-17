@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, componentStyles } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chip";
 import { SuggestionRow } from "../ui/SuggestionRow";
@@ -99,12 +99,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+    ...componentStyles.inputBox,
     height: 40,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
   },
   input: {
     ...textStyles.input,

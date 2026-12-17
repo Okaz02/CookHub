@@ -3,7 +3,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, componentStyles } from "../../theme";
 import type { EditableRecipe } from "../../lib/api-recipe";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { IngredientSuggestions } from "./IngredientSuggestions";
@@ -70,16 +70,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
+    ...componentStyles.inputBox,
   },
-  boxFocused: {
-    borderColor: colors.dustyRose,
-  },
+  boxFocused: componentStyles.inputFocused,
   input: {
     ...textStyles.input,
     flex: 1,
