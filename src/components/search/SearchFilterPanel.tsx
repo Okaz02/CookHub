@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  title: textStyles.panelTitle,
+  title: textStyles.heading,
   filterRows: {
     gap: 12,
   },

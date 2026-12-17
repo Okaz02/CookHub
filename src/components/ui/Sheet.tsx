@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 8,
   },
-  title: textStyles.panelTitle,
+  title: textStyles.heading,
   content: {
     gap: 8,
     paddingHorizontal: 20,

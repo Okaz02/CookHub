@@ -112,5 +112,5 @@ const styles = StyleSheet.create({
   section: {
     gap: 8,
   },
-  sectionTitle: textStyles.panelTitle,
+  sectionTitle: textStyles.heading,
 });

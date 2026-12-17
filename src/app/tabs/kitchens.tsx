@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   cards: {
     gap: 8,
   },
-  formTitle: textStyles.panelTitle,
+  formTitle: textStyles.heading,
   label: {
     ...textStyles.metaStrong,
     marginTop: 4,
