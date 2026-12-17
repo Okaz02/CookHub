@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../../../theme";
+import { colors, textStyles } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import {
   convertAmount,
@@ -415,9 +415,7 @@ export default function RecipeDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  starCount: {
-    fontSize: 11,
-  },
+  starCount: textStyles.meta,
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
@@ -459,30 +457,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    ...textStyles.title,
     flex: 1,
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.onSurface,
   },
   ownerRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  ownerName: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  meta: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  description: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.onSurface,
-  },
+  ownerName: textStyles.metaStrong,
+  meta: textStyles.meta,
+  description: textStyles.body,
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
@@ -500,24 +485,20 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   envLabel: {
+    ...textStyles.meta,
     width: 36,
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
   envValue: {
+    ...textStyles.body,
     flex: 1,
-    fontSize: 12,
-    color: colors.onSurface,
   },
   nutritionTitle: {
-    fontSize: 12,
-    fontWeight: "600",
+    ...textStyles.bodyStrong,
     color: colors.onSurfaceVariant,
   },
   hint: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
-    color: colors.onSurfaceVariant,
   },
   ingredientTable: {
     maxWidth: 480,
@@ -540,15 +521,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   ingredientName: {
+    ...textStyles.body,
     flexShrink: 1,
-    fontSize: 12,
-    color: colors.onSurface,
   },
   ingredientAmount: {
+    ...textStyles.bodyStrong,
     flex: 1,
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.onSurface,
   },
   stepRow: {
     flexDirection: "row",
@@ -563,19 +541,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stepNumberText: {
-    fontSize: 11,
-    fontWeight: "700",
+    ...textStyles.metaStrong,
     color: colors.linenCream,
   },
   stepBody: {
     flex: 1,
     gap: 8,
   },
-  stepText: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.onSurface,
-  },
+  stepText: textStyles.body,
   stepImage: {
     width: "100%",
     aspectRatio: 4 / 3,

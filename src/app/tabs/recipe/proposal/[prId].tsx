@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../../../theme";
+import { colors, textStyles } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { errorReason, httpStatusOfError } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -151,20 +151,9 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 16,
   },
-  title: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-  meta: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  body: {
-    fontSize: 12,
-    color: colors.onSurface,
-    lineHeight: 16,
-  },
+  title: textStyles.itemTitle,
+  meta: textStyles.meta,
+  body: textStyles.body,
   linkRow: {
     gap: 4,
   },
@@ -178,8 +167,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.outlineVariant,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: "700",
+    ...textStyles.bodyStrong,
     color: colors.roastedBean,
   },
   buttonRow: {

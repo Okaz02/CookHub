@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors } from "../../../../../theme";
+import { colors, textStyles } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, fetchRecipeCommitDetail, restoreRecipe } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
@@ -89,15 +89,8 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 16,
   },
-  message: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-  meta: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  message: textStyles.itemTitle,
+  meta: textStyles.meta,
   section: {
     gap: 8,
     paddingTop: 8,
@@ -108,8 +101,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   nutritionTitle: {
-    fontSize: 12,
-    fontWeight: "700",
+    ...textStyles.bodyStrong,
     color: colors.roastedBean,
   },
 });

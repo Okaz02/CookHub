@@ -3,7 +3,7 @@ import Svg, { Path } from "react-native-svg";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors } from "../../../../theme";
+import { colors, textStyles } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -175,10 +175,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     gap: 8,
   },
-  summary: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  summary: textStyles.meta,
   toolbar: {
     flexDirection: "row",
     alignItems: "center",
@@ -219,19 +216,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.roastedBean,
   },
   cardKind: {
+    ...textStyles.meta,
     flex: 1,
-    fontSize: 11,
     color: colors.mutedForest,
   },
-  cardTitle: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  cardMeta: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  cardTitle: textStyles.metaStrong,
+  cardMeta: textStyles.meta,
   cardTextCurrent: {
     color: colors.linenCream,
   },
