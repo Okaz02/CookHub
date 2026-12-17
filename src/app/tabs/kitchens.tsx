@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { FormTextField } from "../../components/form/FormTextField";
+import { TextField } from "../../components/ui/TextField";
 import { FormScope } from "../../components/form/FormScope";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
@@ -12,9 +12,9 @@ import { kitchenSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { KitchenCard } from "../../components/user/KitchenCard";
-import { FormTagInput } from "../../components/form/FormTagInput";
+import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
-import { FormServingsStepper } from "../../components/form/FormServingsStepper";
+import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { colors, textStyles } from "../../theme";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
@@ -83,14 +83,14 @@ export default function Kitchens() {
           <View style={styles.form}>
             <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
-            <Text style={styles.label}>名前</Text>
-            <FormTextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
+              <Text style={styles.label}>名前</Text>
+              <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
-            <Text style={styles.label}>ふだん作る人数</Text>
-            <FormServingsStepper name="servings" />
+              <Text style={styles.label}>ふだん作る人数</Text>
+              <ServingsStepper name="servings" />
 
-            <Text style={styles.label}>持っている器具</Text>
-            <FormTagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
+              <Text style={styles.label}>持っている器具</Text>
+              <TagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
 
             <View style={styles.buttons}>
               {typeof editingKitchenId === "number" ? (

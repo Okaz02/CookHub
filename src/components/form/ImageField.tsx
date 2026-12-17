@@ -1,6 +1,7 @@
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
 import { useState } from "react";
+import { useController } from "react-hook-form";
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -10,8 +11,7 @@ import { IconLabel } from "../ui/IconLabel";
 import { RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
-  imageUrl: string | null;
-  onChangeImageUrl: (url: string | null) => void;
+  name: string;
   accessToken: string;
   label: string;
   aspect?: [number, number];
@@ -19,7 +19,10 @@ type Props = {
   style?: ViewStyle;
 };
 
-export function ImageField({ imageUrl, onChangeImageUrl, accessToken, label, aspect = [4, 3], width = 120, style }: Props) {
+export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 120, style }: Props) {
+  const {
+    field: { value: imageUrl, onChange: onChangeImageUrl },
+  } = useController<Record<string, string | null>>({ name });
   const [isUploading, setIsUploading] = useState(false);
 
   async function pickAndUploadImage() {

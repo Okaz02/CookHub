@@ -1,11 +1,11 @@
+import { useController } from "react-hook-form";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "../../theme";
 import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
 import { IconButton } from "../ui/IconButton";
 
 type Props = {
-  servings: number | null;
-  onChangeServings: (servings: number | null) => void;
+  name: string;
   // Unset is a choice of its own ("指定なし"): going below 1 unsets, and × clears.
   isClearable?: boolean;
   // The number can also be typed, for large batches.
@@ -13,7 +13,10 @@ type Props = {
 };
 
 // − / ＋ for a number of people. From unset, either button starts at 1.
-export function ServingsStepper({ servings, onChangeServings, isClearable = false, isEditable = false, buttonSize = 32 }: Props) {
+export function ServingsStepper({ name, isClearable = false, isEditable = false }: Props) {
+  const {
+    field: { value: servings, onChange: onChangeServings },
+  } = useController<Record<string, number | null>>({ name });
   const decreaseServings = () => {
     if (servings === null) onChangeServings(1);
     else if (servings > 1) onChangeServings(clampServings(servings - 1));

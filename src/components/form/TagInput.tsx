@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useController } from "react-hook-form";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
@@ -9,13 +10,15 @@ import { ChipRow } from "../ui/ChipRow";
 const MAX_TAG_SUGGESTIONS = 10;
 
 type Props = {
-  selectedTags: string[];
-  onChangeTags: (selected: string[]) => void;
+  name: string;
   placeholder: string;
 };
 
 // Suggestions come from the setup_tags table; typing a new name adds it as a tag.
-export function TagInput({ selectedTags, onChangeTags, placeholder }: Props) {
+export function TagInput({ name, placeholder }: Props) {
+  const {
+    field: { value: selectedTags, onChange: onChangeTags },
+  } = useController<Record<string, string[]>>({ name });
   const [typedText, setTypedText] = useState("");
   const trimmedTypedText = typedText.trim();
   const suggestedTags = useSuggestions("tool", trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((apiResponse) => apiResponse.data.map((tag) => tag.name)));

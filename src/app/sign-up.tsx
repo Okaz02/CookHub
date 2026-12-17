@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
 import { colors } from "../theme";
 import { Button } from "../components/ui/Button";
-import { FormTextField } from "../components/form/FormTextField";
+import { TextField } from "../components/ui/TextField";
 import { FormScope } from "../components/form/FormScope";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
@@ -30,20 +30,20 @@ export default function SignUp() {
 
       <FormScope form={signUpForm}>
         <View style={styles.form}>
-          <FormTextField
+          <TextField
             name="username"
             style={styles.input}
             placeholder="ユーザー名"
             autoCapitalize="none"
           />
-          <FormTextField
+          <TextField
             name="email"
             style={styles.input}
             placeholder="メールアドレス"
             autoCapitalize="none"
             keyboardType="email-address"
           />
-          <FormTextField
+          <TextField
             name="password"
             style={styles.input}
             placeholder="パスワード・8文字以上"

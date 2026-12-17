@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner-native";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { FormTextField } from "../../components/form/FormTextField";
+import { TextField } from "../../components/ui/TextField";
 import { FormScope } from "../../components/form/FormScope";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
@@ -97,7 +97,7 @@ export default function Profile() {
           isEditingBio ? (
             <FormScope form={bioForm}>
               <View style={styles.bioForm}>
-                <FormTextField
+                <TextField
                   name="bio"
                   maxLength={MAX_BIO_LENGTH}
                   multiline

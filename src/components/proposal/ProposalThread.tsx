@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { toast } from "sonner-native";
-import { FormTextField } from "../form/FormTextField";
+import { TextField } from "../ui/TextField";
 import { FormScope } from "../form/FormScope";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
@@ -61,7 +61,7 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
       )}
       {canComment ? (
         <FormScope form={commentForm}>
-          <FormTextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
+          <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
           <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.button} />
         </FormScope>
       ) : (
