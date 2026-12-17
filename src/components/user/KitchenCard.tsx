@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
 import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   name: {
     ...textStyles.itemTitle,
@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   kitchenSummary: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });

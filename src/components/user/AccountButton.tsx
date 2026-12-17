@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import { useAuth } from "../../context/AuthContext";
 import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
@@ -64,18 +64,18 @@ function MenuItem({ icon, label, onPress, isDanger = false }: { icon: IconName; 
 
 const styles = StyleSheet.create({
   button: {
-    marginHorizontal: 12,
+    marginHorizontal: spacing.md,
   },
   overlay: {
     flex: 1,
     alignItems: "flex-end",
     paddingTop: 52,
-    paddingRight: 8,
+    paddingRight: spacing.sm,
     backgroundColor: "rgba(0,0,0,0.08)",
   },
   menu: {
     minWidth: 220,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
     borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLowest,
     boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
@@ -83,9 +83,9 @@ const styles = StyleSheet.create({
   who: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
   },
   name: {
     ...textStyles.bodyStrong,
@@ -94,14 +94,14 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
     minHeight: 40,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
   },
   label: textStyles.body,
   divider: {
     height: StyleSheet.hairlineWidth,
-    marginVertical: 4,
+    marginVertical: spacing.xs,
     backgroundColor: colors.outlineVariant,
   },
 });

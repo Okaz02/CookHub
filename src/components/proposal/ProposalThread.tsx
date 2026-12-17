@@ -3,7 +3,7 @@ import { toast } from "sonner-native";
 import { TextField } from "../ui/TextField";
 import { FormScope } from "../form/FormScope";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
 import { errorReason } from "../../lib/api";
 import { postPullRequestComment, type ProposalThreadEntry } from "../../lib/api-pull-request";
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   author: textStyles.metaStrong,
   meta: textStyles.meta,
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: 4,
-    paddingHorizontal: 4,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
   },
   updateText: {
     ...textStyles.meta,
@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   comment: {
-    gap: 4,
+    gap: spacing.xs,
   },
 });

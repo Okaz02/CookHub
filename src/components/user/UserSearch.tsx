@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, componentStyles } from "../../theme";
+import { colors, textStyles, componentStyles, spacing } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chip";
 import { SuggestionRow } from "../ui/SuggestionRow";
@@ -93,12 +93,12 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
+    gap: spacing.sm,
   },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
     ...componentStyles.inputBox,
     height: 40,
   },

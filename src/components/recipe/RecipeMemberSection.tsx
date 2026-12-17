@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
@@ -110,7 +110,7 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
 
 const styles = StyleSheet.create({
   section: {
-    gap: 8,
+    gap: spacing.sm,
   },
   sectionTitle: textStyles.heading,
 });

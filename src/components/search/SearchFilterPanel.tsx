@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { textStyles } from "../../theme";
+import { textStyles, spacing } from "../../theme";
 import { countActiveSetupFilters, type SearchFilters } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
   },
   title: textStyles.heading,
   filterRows: {
-    gap: 12,
+    gap: spacing.md,
   },
 });

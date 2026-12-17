@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import type { Proposer } from "../../lib/api-pull-request";
 import { Avatar } from "../ui/Avatar";
 import { StatTile } from "../ui/StatTile";
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   compact: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   compactText: {
     ...textStyles.meta,
@@ -73,11 +73,11 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   headerText: {
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   name: textStyles.bodyStrong,
   acceptance: {
@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   proposerSummary: {
-    gap: 12,
+    gap: spacing.md,
   },
 });

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 import { StatTile } from "../ui/StatTile";
@@ -89,15 +89,15 @@ export function ProfileHeader<K extends string = never>({
 
 const styles = StyleSheet.create({
   card: {
-    gap: 16,
-    padding: 12,
+    gap: spacing.lg,
+    padding: spacing.md,
     borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLowest,
   },
   main: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: spacing.lg,
   },
   avatarBadge: {
     position: "absolute",
@@ -112,12 +112,12 @@ const styles = StyleSheet.create({
   },
   identity: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
   },
   social: {
     flexDirection: "row",
     flexWrap: "wrap",
-    columnGap: 12,
+    columnGap: spacing.md,
   },
   socialText: textStyles.meta,
   socialValue: {

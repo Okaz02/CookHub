@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "../ui/icons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import { formatRelativeTime, type Recipe } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
 import { IconLabel } from "../ui/IconLabel";
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     top: 8,
     left: 8,
     flexDirection: "row",
-    gap: 4,
+    gap: spacing.xs,
   },
   mark: {
     width: 24,
@@ -95,10 +95,10 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(62,39,35,0.75)",
   },
   body: {
-    gap: 8,
-    paddingTop: 12,
-    paddingHorizontal: 12,
-    paddingBottom: 8,
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
   },
   changeText: {
     ...textStyles.meta,
@@ -108,16 +108,16 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
   },
   owner: {
     alignSelf: "flex-start",
     maxWidth: "100%",
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingBottom: 12,
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
   },
   ownerText: {
     ...textStyles.meta,

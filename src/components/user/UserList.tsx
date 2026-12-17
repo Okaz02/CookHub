@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { spacing } from "../../theme";
 import { useRouter } from "expo-router";
 import type { UserSummary } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
@@ -33,6 +34,6 @@ export function UserList({ users, emptyMessage, trailing }: Props) {
 
 const styles = StyleSheet.create({
   list: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });

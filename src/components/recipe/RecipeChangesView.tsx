@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeTone } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
@@ -136,10 +136,10 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
 
 const styles = StyleSheet.create({
   sections: {
-    gap: 16,
+    gap: spacing.lg,
   },
   section: {
-    gap: 8,
+    gap: spacing.sm,
   },
   sectionTitle: {
     ...textStyles.bodyStrong,
@@ -148,14 +148,14 @@ const styles = StyleSheet.create({
   empty: textStyles.meta,
   row: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
   fields: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
   },
   field: {
-    gap: 2,
+    gap: spacing.xxs,
   },
   subject: textStyles.bodyStrong,
   fieldLabel: textStyles.meta,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   fieldValue: {
     ...textStyles.meta,

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router/stack";
-import { colors } from "../../theme";
+import { colors, spacing } from "../../theme";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 
 type Props<T> = {
@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   content: {
-    gap: 16,
-    padding: 20,
+    gap: spacing.lg,
+    padding: spacing.xl,
   },
 });

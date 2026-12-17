@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { UserSearch } from "../user/UserSearch";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
@@ -103,22 +103,22 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
 
 const styles = StyleSheet.create({
   container: {
-    gap: 12,
+    gap: spacing.md,
   },
   add: {
-    gap: 4,
+    gap: spacing.xs,
   },
   label: textStyles.metaStrong,
   list: {
-    gap: 4,
+    gap: spacing.xs,
   },
   memberBlock: {
-    gap: 2,
+    gap: spacing.xxs,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
     minHeight: 40,
   },
   idle: {
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   ownerLabel: {
     ...textStyles.meta,
     color: colors.outline,
-    paddingRight: 4,
+    paddingRight: spacing.xs,
   },
   roleLabel: {
     ...textStyles.meta,
@@ -139,6 +139,6 @@ const styles = StyleSheet.create({
   },
   idleNote: {
     ...textStyles.meta,
-    marginLeft: 32,
+    marginLeft: spacing.xxxl,
   },
 });

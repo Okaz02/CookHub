@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { formatRecipeForSharing, type RecipeDetail } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -58,7 +58,7 @@ export function RecipeSharePanel({ recipe }: Props) {
 
 const styles = StyleSheet.create({
   panel: {
-    gap: 8,
+    gap: spacing.sm,
   },
   hint: {
     ...textStyles.meta,
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
   action: {
     flex: 1,

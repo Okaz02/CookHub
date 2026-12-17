@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, componentStyles, radii } from "../../theme";
+import { colors, textStyles, componentStyles, radii, spacing } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
 import { Chip } from "../ui/Chip";
 import { IconButton } from "../ui/IconButton";
@@ -116,17 +116,17 @@ export function SearchBar({
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
+    gap: spacing.sm,
   },
   row: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
   box: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
     ...componentStyles.inputBox,
     height: 40,
   },
@@ -154,6 +154,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dustyRose,
   },
   kitchens: {
-    gap: 4,
+    gap: spacing.xs,
   },
 });

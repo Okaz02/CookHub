@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet, View } from "react-native";
+import { spacing } from "../../theme";
 import type { Recipe } from "../../lib/api-recipe";
 import { EmptyState } from "../ui/EmptyState";
 import { RecipeCard } from "./RecipeCard";
@@ -45,12 +46,12 @@ export function RecipeList({ recipes, isHorizontal = false, isCompact = false, e
 
 const styles = StyleSheet.create({
   horizontal: {
-    gap: 16,
+    gap: spacing.lg,
   },
   vertical: {
-    gap: 16,
+    gap: spacing.lg,
   },
   compact: {
-    gap: 8,
+    gap: spacing.sm,
   },
 });

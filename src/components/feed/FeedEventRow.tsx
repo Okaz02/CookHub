@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { textStyles } from "../../theme";
+import { textStyles, spacing } from "../../theme";
 import { feedActionLabel, formatRelativeTime, type FeedEvent } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
 import { Card } from "../ui/Card";
@@ -35,11 +35,11 @@ export function FeedEventRow({ event }: { event: FeedEvent }) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    gap: 8,
+    gap: spacing.sm,
   },
   text: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
   },
   note: textStyles.meta,
 });
