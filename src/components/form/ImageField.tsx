@@ -74,6 +74,7 @@ const styles = StyleSheet.create({
   frame: {
     width: "100%",
     borderRadius: radii.inner,
+    borderCurve: "continuous",
     overflow: "hidden",
     borderWidth: 1,
     borderStyle: "dashed",

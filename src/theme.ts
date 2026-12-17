@@ -100,6 +100,7 @@ export const componentStyles = {
   multiline: {
     minHeight: 72,
     borderRadius: radii.inner,
+    borderCurve: "continuous",
   },
   inputFocused: {
     borderColor: colors.dustyRose,

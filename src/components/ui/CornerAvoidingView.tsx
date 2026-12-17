@@ -24,7 +24,7 @@ export function RoundedFrame({ radius, padding, style, children }: RoundedFrameP
     <RoundedFrameContext.Provider value={{ frameRef, frameSize, radius, padding }}>
       <View
         ref={frameRef}
-        style={[{ borderRadius: radius, padding }, style]}
+        style={[{ borderRadius: radius, borderCurve: "continuous", padding }, style]}
         onLayout={(layoutEvent) => setFrameSize({ width: layoutEvent.nativeEvent.layout.width, height: layoutEvent.nativeEvent.layout.height })}
       >
         {children}

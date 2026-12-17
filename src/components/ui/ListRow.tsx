@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     overflow: "hidden",
     borderRadius: radii.box,
+    borderCurve: "continuous",
     backgroundColor: colors.surfaceContainerLow,
   },
   // The content's own padding spaces it from the trailing buttons; this keeps the same space on their right.

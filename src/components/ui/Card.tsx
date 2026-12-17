@@ -51,6 +51,7 @@ const styles = StyleSheet.create({
   },
   pressableFrame: {
     borderRadius: radii.box,
+    borderCurve: "continuous",
   },
   selected: {
     outlineWidth: 2,

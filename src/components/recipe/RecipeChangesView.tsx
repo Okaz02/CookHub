@@ -181,6 +181,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 52,
     borderRadius: radii.inner,
+    borderCurve: "continuous",
     backgroundColor: colors.surfaceContainerHigh,
   },
 });

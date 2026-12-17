@@ -71,6 +71,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     paddingVertical: spacing.xs,
     borderRadius: radii.inner,
+    borderCurve: "continuous",
   },
   input: {
     flexGrow: 1,

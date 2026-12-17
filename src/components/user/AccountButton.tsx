@@ -93,6 +93,7 @@ const styles = StyleSheet.create({
     minWidth: 220,
     paddingVertical: spacing.xs,
     borderRadius: radii.box,
+    borderCurve: "continuous",
     backgroundColor: colors.surfaceContainerLowest,
     boxShadow: shadows.raised,
   },

@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
     borderRadius: radii.box,
+    borderCurve: "continuous",
     backgroundColor: colors.surfaceContainerLow,
   },
   // The photo stays inside its frame, whatever size the file is, so it never covers the title.

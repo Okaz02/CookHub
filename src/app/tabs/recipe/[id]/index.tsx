@@ -427,6 +427,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 200,
     borderRadius: radii.inner,
+    borderCurve: "continuous",
   },
 
   history: {
@@ -523,6 +524,7 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 4 / 3,
     borderRadius: radii.inner,
+    borderCurve: "continuous",
   },
   timelineDot: {
     width: 8,

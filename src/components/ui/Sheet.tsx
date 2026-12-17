@@ -48,6 +48,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     borderTopLeftRadius: radii.inner,
     borderTopRightRadius: radii.inner,
+    borderCurve: "continuous",
     backgroundColor: colors.surface,
   },
   header: {
