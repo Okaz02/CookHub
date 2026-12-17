@@ -33,5 +33,5 @@ export function useDelayedBlur<T>() {
 
   useEffect(() => cancelPendingBlur, [cancelPendingBlur]);
 
-  return { focusedField, focusField, blurAfterDelay, cancelPendingBlur, clearFocusNow };
+  return { focusedField, focusField, blurAfterDelay, clearFocusNow };
 }

@@ -122,14 +122,6 @@ export function formatRecipeForSharing(
   return textLines.join("\n");
 }
 
-export function moveItem<T>(items: T[], index: number, offset: number): T[] {
-  const targetIndex = index + offset;
-  if (targetIndex < 0 || targetIndex >= items.length) return items;
-  const reorderedItems = [...items];
-  [reorderedItems[index], reorderedItems[targetIndex]] = [reorderedItems[targetIndex], reorderedItems[index]];
-  return reorderedItems;
-}
-
 export function isHttpUrl(text: string): boolean {
   return /^https?:\/\//i.test(text);
 }

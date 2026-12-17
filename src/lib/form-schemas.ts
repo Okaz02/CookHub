@@ -18,8 +18,6 @@ export const signUpSchema = v.object({
   password: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.minLength(8, "パスワードは8文字以上にしてください。")),
 });
 
-// Amounts are saved as typed; ones that are not a number with a listed unit ("1〜2個") are
-// kept as text and just left out of conversions and 塩分・糖質.
 export const recipeSchema = v.object({
   title: nonBlankString("レシピのタイトルを入力してください。"),
 });

@@ -5,22 +5,24 @@ import { checkFormWith, notifyFirstFormError } from "../lib/form-validation";
 // The problems found in a form, by field.
 export type FormErrors<FormValues extends FieldValues> = FieldErrors<FormValues>;
 
-type Options = {
+type Options<FormValues> = {
   // submit: fields are first checked when the form is sent. touched: also when a field is left.
   checkWhen?: "submit" | "touched";
+  loadedValues?: FormValues | null;
 };
 
 // A form whose values are checked with a valibot schema; problems are shown as a notification.
-// react-hook-form's own names stay in here and in components/form.
 export function useValidatedForm<FormValues extends FieldValues>(
   schema: v.GenericSchema<FieldValues>,
   initialValues: FormValues,
-  { checkWhen = "submit" }: Options = {}
+  { checkWhen = "submit", loadedValues }: Options<FormValues> = {}
 ) {
   const form = useForm<FormValues>({
     mode: checkWhen === "touched" ? "onTouched" : "onSubmit",
     resolver: checkFormWith<FormValues>(schema),
     defaultValues: initialValues as DefaultValues<FormValues>,
+    values: loadedValues ?? undefined,
+    resetOptions: { keepDirtyValues: true },
   });
 
   // Returns the press handler that checks the form and, when it passes, saves its values.

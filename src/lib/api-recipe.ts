@@ -152,12 +152,20 @@ export type RecipePage = RecipeDetail & {
 
 type ApiOkResponseWithCommit<T> = { ok: boolean; commit?: string | null; data: T };
 
-export type RecipeInput = Partial<RecipeContent> & {
-    visibility?: Visibility;
-    commit_message?: string;
-};
-
 export type CollaboratorRole = "editor" | "viewer";
+
+export type EditableRecipe = {
+    id: RecipeId | null;
+    title: string;
+    description: string;
+    thumbnail: string | null;
+    servings: number | null;
+    tools: string[];
+    ingredients: { id: string | null; name: string; amount: string; registered: boolean }[];
+    steps: { id: string | null; body: string; image_url: string | null }[];
+    visibility: Visibility | null;
+    commit_message: string;
+};
 
 export type Collaborator = Owner & {
     role: CollaboratorRole;
@@ -235,10 +243,9 @@ export const fetchRecipeFamilyTree = (recipeId: RecipeId, accessToken?: string |
 export const starOrUnstarRecipe = (recipeId: RecipeId, shouldStar: boolean, accessToken: string) =>
     sendApiMutation<{ starred: boolean; stars_count: number }>(shouldStar ? "POST" : "DELETE", `/api/recipes/${recipeId}/star`, accessToken);
 
-export const createRecipe = (recipeInput: RecipeInput, accessToken: string) => sendApiMutation<RecipeDetail>("POST", "/api/recipes", accessToken, recipeInput);
+export const fetchEditableRecipe = (recipeId: RecipeId, accessToken: string) => fetchApiData<EditableRecipe>(`/api/recipes/${recipeId}/edit`, accessToken);
 
-export const updateRecipe = (recipeId: RecipeId, recipeInput: RecipeInput, accessToken: string) =>
-    sendApiMutation<RecipeDetail>("PATCH", `/api/recipes/${recipeId}`, accessToken, recipeInput);
+export const saveRecipe = (recipe: EditableRecipe, accessToken: string) => sendApiMutation<RecipeDetail>("PUT", "/api/recipes", accessToken, recipe);
 
 export const deleteRecipe = (recipeId: RecipeId, accessToken: string) => sendApiMutation<{ id: RecipeId }>("DELETE", `/api/recipes/${recipeId}`, accessToken);
 
@@ -255,19 +262,3 @@ export const setCollaboratorRole = (recipeId: RecipeId, userId: number, role: Co
 
 export const removeCollaborator = (recipeId: RecipeId, userId: number, accessToken: string) =>
     sendApiMutation<{ user_id: number }>("DELETE", `/api/recipes/${recipeId}/collaborators/${userId}`, accessToken);
-
-type MemberWithRole = { user_id: number; username: string; role: CollaboratorRole };
-
-// Sends what changed between the saved members and the edited ones: added, re-roled, removed.
-export async function syncCollaborators(recipeId: RecipeId, savedMembers: MemberWithRole[], editedMembers: MemberWithRole[], accessToken: string) {
-    const findSameUser = (members: MemberWithRole[], member: MemberWithRole) => members.find((candidate) => candidate.user_id === member.user_id);
-    await Promise.allSettled([
-        ...editedMembers.map((member) => {
-            const savedMember = findSameUser(savedMembers, member);
-            if (!savedMember) return addCollaborator(recipeId, member.username, member.role, accessToken);
-            if (savedMember.role !== member.role) return setCollaboratorRole(recipeId, member.user_id, member.role, accessToken);
-            return null;
-        }),
-        ...savedMembers.filter((member) => !findSameUser(editedMembers, member)).map((member) => removeCollaborator(recipeId, member.user_id, accessToken)),
-    ]);
-}
