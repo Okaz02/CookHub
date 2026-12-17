@@ -13,7 +13,7 @@ import { colors, textStyles } from "../../theme";
 
 export default function Home() {
   const router = useRouter();
-  const { accessTmmoken } = useAuth();
+  const { accessToken } = useAuth();
 
   const fetchShownHomeSections = useCallback(
     () =>
