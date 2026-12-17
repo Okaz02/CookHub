@@ -5,7 +5,7 @@ import { colors } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip } from "../ui/Chip";
-import { ChipRow } from "../ui/ChipRow";
+import { SuggestionRow } from "../ui/SuggestionRow";
 
 const MAX_TAG_SUGGESTIONS = 10;
 
@@ -57,11 +57,11 @@ export function TagInput({ name, placeholder }: Props) {
         ) : null}
       </View>
       {unselectedSuggestions.length > 0 ? (
-        <ChipRow>
+        <SuggestionRow>
           {unselectedSuggestions.map((tag) => (
-            <Chip key={tag} label={tag} icon="add" onPress={() => addTag(tag)} />
+            <Chip key={tag} label={tag} onPress={() => addTag(tag)} />
           ))}
-        </ChipRow>
+        </SuggestionRow>
       ) : null}
     </View>
   );

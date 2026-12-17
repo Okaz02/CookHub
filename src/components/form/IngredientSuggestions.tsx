@@ -1,7 +1,7 @@
 import { fetchIngredientSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip } from "../ui/Chip";
-import { ChipRow } from "../ui/ChipRow";
+import { SuggestionRow } from "../ui/SuggestionRow";
 import { RegisteredNameMark } from "./RegisteredNameMark";
 
 const MAX_INGREDIENT_SUGGESTIONS = 8;
@@ -24,7 +24,7 @@ export function IngredientSuggestions({ name, registeredNames, onPick, onFindReg
   );
   if (suggestions.length === 0) return null;
   return (
-    <ChipRow>
+    <SuggestionRow>
       {suggestions.slice(0, MAX_INGREDIENT_SUGGESTIONS).map((suggestion) => (
         <Chip
           key={suggestion}
@@ -34,6 +34,6 @@ export function IngredientSuggestions({ name, registeredNames, onPick, onFindReg
           onPress={() => onPick(suggestion)}
         />
       ))}
-    </ChipRow>
+    </SuggestionRow>
   );
 }
