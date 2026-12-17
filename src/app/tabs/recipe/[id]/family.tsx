@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import Svg, { Path } from "react-native-svg";
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, pressedStyles, textStyles, radii, spacing } from "../../../../theme";
+import { colors, textStyles, spacing } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -11,6 +11,7 @@ import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
+import { Card } from "../../../../components/ui/Card";
 
 const CARD_WIDTH = 148;
 const CARD_HEIGHT = 96;
@@ -130,25 +131,27 @@ export default function RecipeFamily() {
                 {treeLayout.nodes.map(({ node, depth, column }) => {
                   const isCurrent = node.id === currentRecipeId;
                   return (
-                    <Pressable
+                    <Card
                       key={node.id}
-                      style={({ pressed }) => [styles.card, { left: cardLeft(column), top: cardTop(depth) }, isCurrent && styles.cardCurrent, pressed && pressedStyles.dim]}
+                      variant={isCurrent ? "inverse" : "default"}
                       onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                      accessibilityRole="button"
+                      style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }]}
                     >
-                      <IconLabel
-                        icon={variantIcon(node)}
-                        label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
-                        variant={isCurrent ? "inverse" : "accent"}
-                        numberOfLines={1}
-                      />
-                      <Text style={[styles.cardTitle, isCurrent && styles.cardTextCurrent]} numberOfLines={2}>
-                        {node.title}
-                      </Text>
-                      <Text style={[styles.cardMeta, isCurrent && styles.cardTextCurrent]} numberOfLines={1}>
-                        {node.owner.username} ・ いいね {node.stars_count}
-                      </Text>
-                    </Pressable>
+                      <View style={styles.cardContent}>
+                        <IconLabel
+                          icon={variantIcon(node)}
+                          label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
+                          variant={isCurrent ? "inverse" : "accent"}
+                          numberOfLines={1}
+                        />
+                        <Text style={[styles.cardTitle, isCurrent && styles.cardTextCurrent]} numberOfLines={2}>
+                          {node.title}
+                        </Text>
+                        <Text style={[styles.cardMeta, isCurrent && styles.cardTextCurrent]} numberOfLines={1}>
+                          {node.owner.username} ・ いいね {node.stars_count}
+                        </Text>
+                      </View>
+                    </Card>
                   );
                 })}
               </View>
@@ -203,17 +206,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderRadius: radii.box,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    gap: spacing.xxs,
   },
-  cardCurrent: {
-    borderColor: colors.roastedBean,
-    backgroundColor: colors.roastedBean,
+  cardContent: {
+    gap: spacing.xxs,
   },
   cardTitle: textStyles.metaStrong,
   cardMeta: textStyles.meta,

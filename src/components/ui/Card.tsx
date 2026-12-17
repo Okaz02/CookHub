@@ -5,15 +5,16 @@ import { RoundedFrame } from "./CornerAvoidingView";
 
 type Props = {
   children: ReactNode;
+  variant?: "default" | "inverse";
   onPress?: () => void;
   isSelected?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Card({ children, onPress, isSelected, style }: Props) {
+export function Card({ children, variant = "default", onPress, isSelected, style }: Props) {
   if (!onPress) {
     return (
-      <RoundedFrame radius={radii.box} padding={spacing.md} style={[styles.card, style]}>
+      <RoundedFrame radius={radii.box} padding={spacing.md} style={[styles[variant], style]}>
         {children}
       </RoundedFrame>
     );
@@ -26,7 +27,11 @@ export function Card({ children, onPress, isSelected, style }: Props) {
       accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
     >
       {({ pressed }) => (
-        <RoundedFrame radius={radii.box} padding={spacing.md} style={[styles.card, pressed && pressedStyles.highlight]}>
+        <RoundedFrame
+          radius={radii.box}
+          padding={spacing.md}
+          style={[styles[variant], styles.fill, pressed && (variant === "inverse" ? pressedStyles.dim : pressedStyles.highlight)]}
+        >
           {children}
         </RoundedFrame>
       )}
@@ -35,8 +40,14 @@ export function Card({ children, onPress, isSelected, style }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: {
+  default: {
     backgroundColor: colors.surfaceContainerLow,
+  },
+  inverse: {
+    backgroundColor: colors.roastedBean,
+  },
+  fill: {
+    flexGrow: 1,
   },
   pressableFrame: {
     borderRadius: radii.box,
