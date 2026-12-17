@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { UserSearch } from "../user/UserSearch";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
@@ -108,11 +108,7 @@ const styles = StyleSheet.create({
   add: {
     gap: 4,
   },
-  label: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
+  label: textStyles.metaStrong,
   list: {
     gap: 4,
   },
@@ -129,22 +125,20 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   name: {
+    ...textStyles.body,
     flex: 1,
-    fontSize: 12,
-    color: colors.onSurface,
   },
   ownerLabel: {
-    fontSize: 11,
+    ...textStyles.meta,
     color: colors.outline,
     paddingRight: 4,
   },
   roleLabel: {
-    fontSize: 11,
+    ...textStyles.meta,
     color: colors.mutedForest,
   },
   idleNote: {
+    ...textStyles.meta,
     marginLeft: 32,
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
 });

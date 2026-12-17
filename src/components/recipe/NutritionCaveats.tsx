@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from "react-native";
-import { colors } from "../../theme";
+import { textStyles } from "../../theme";
 import type { Nutrition } from "../../lib/api-recipe";
 
 // What the totals leave out, so a low number is never read as complete, and where the numbers come from.
@@ -20,8 +20,7 @@ export function NutritionCaveats({ nutrition }: { nutrition: Nutrition }) {
 
 const styles = StyleSheet.create({
   hint: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
-    color: colors.onSurfaceVariant,
   },
 });

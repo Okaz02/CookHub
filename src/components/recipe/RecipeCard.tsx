@@ -101,10 +101,9 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   changeText: {
+    ...textStyles.meta,
     flex: 1,
     minWidth: 0,
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
   },
   footer: {
     flexDirection: "row",

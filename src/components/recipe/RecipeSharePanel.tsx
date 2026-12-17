@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { formatRecipeForSharing, type RecipeDetail } from "../../lib/api-recipe";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -61,15 +61,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   hint: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
-    color: colors.onSurfaceVariant,
   },
   preview: {
     maxHeight: 196,
   },
   previewText: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
     color: colors.onSurface,
   },

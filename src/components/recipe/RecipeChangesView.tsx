@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { colors, textStyles } from "../../theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeTone } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
@@ -142,14 +142,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: "700",
+    ...textStyles.bodyStrong,
     color: colors.roastedBean,
   },
-  empty: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  empty: textStyles.meta,
   row: {
     flexDirection: "row",
     gap: 8,
@@ -161,15 +157,8 @@ const styles = StyleSheet.create({
   field: {
     gap: 2,
   },
-  subject: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
-  fieldLabel: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  subject: textStyles.bodyStrong,
+  fieldLabel: textStyles.meta,
   change: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -177,7 +166,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   fieldValue: {
-    fontSize: 11,
+    ...textStyles.meta,
     color: colors.onSurface,
   },
   from: {
@@ -188,8 +177,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   note: {
-    fontSize: 11,
-    fontWeight: "700",
+    ...textStyles.metaStrong,
     color: colors.mutedForest,
   },
   image: {

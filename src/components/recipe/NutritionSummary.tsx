@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors } from "../../theme";
+import { textStyles } from "../../theme";
 import { formatGrams, type Nutrition } from "../../lib/api-recipe";
 import { NutritionCaveats } from "./NutritionCaveats";
 import { Card } from "../ui/Card";
@@ -29,27 +29,16 @@ export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
 }
 
 const styles = StyleSheet.create({
-  scope: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
+  scope: textStyles.meta,
   values: {
     flexDirection: "row",
     gap: 20,
   },
-  label: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  value: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.onSurface,
-  },
+  label: textStyles.meta,
+  value: textStyles.itemTitle,
   hint: {
-    fontSize: 11,
+    ...textStyles.meta,
     lineHeight: 16,
-    color: colors.onSurfaceVariant,
   },
   nutritionLines: {
     gap: 4,
