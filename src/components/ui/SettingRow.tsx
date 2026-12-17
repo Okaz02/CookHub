@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors } from "../../theme";
+import { CornerAvoidingView } from "./CornerAvoidingView";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -21,11 +22,13 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
   return (
     <View style={[styles.setting, hasTopDivider && styles.topDivider]}>
       <View style={styles.header}>
-        {icon ? <MaterialIcons name={icon} size={24} color={colors.mutedForest} /> : null}
-        <View style={styles.text}>
-          <Text style={styles.title}>{title}</Text>
-          {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-        </View>
+        <CornerAvoidingView style={styles.label}>
+          {icon ? <MaterialIcons name={icon} size={24} color={colors.mutedForest} /> : null}
+          <View style={styles.text}>
+            <Text style={styles.title}>{title}</Text>
+            {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+          </View>
+        </CornerAvoidingView>
         {control}
       </View>
       {children}
@@ -43,6 +46,12 @@ const styles = StyleSheet.create({
     borderTopColor: colors.outlineVariant,
   },
   header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  label: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
