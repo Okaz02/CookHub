@@ -299,12 +299,9 @@ export default function RecipeDetailScreen() {
               </Section>
             ) : null}
             {recipe.ingredients.length > 0 ? (
-              <Card>
-                <View style={styles.nutritionLines}>
-                  <Text style={styles.nutritionTitle}>塩分・糖質の目安</Text>
-                  <NutritionSummary nutrition={recipe.nutrition} />
-                </View>
-              </Card>
+              <Section title="塩分・糖質の目安">
+                <NutritionSummary nutrition={recipe.nutrition} />
+              </Section>
             ) : null}
           </>
         ) : null}
@@ -491,10 +488,6 @@ const styles = StyleSheet.create({
     ...textStyles.body,
     flex: 1,
   },
-  nutritionTitle: {
-    ...textStyles.bodyStrong,
-    color: colors.onSurfaceVariant,
-  },
   hint: {
     ...textStyles.meta,
     lineHeight: 16,
@@ -558,9 +551,6 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: radii.pill,
     backgroundColor: colors.mutedForest,
-  },
-  nutritionLines: {
-    gap: spacing.xs,
   },
   environmentRows: {
     gap: spacing.sm,

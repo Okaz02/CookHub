@@ -6,6 +6,7 @@ import { colors, textStyles, radii, spacing } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 import { StatTile } from "../ui/StatTile";
+import { Card } from "../ui/Card";
 
 // What this user made, switched below the header. Likes and follows open pages of their own.
 export type ProfileStat = "recipes" | "arrangements";
@@ -48,51 +49,50 @@ export function ProfileHeader<K extends string = never>({
   ];
 
   return (
-    <View style={styles.card}>
-      <View style={styles.main}>
-        <Pressable onPress={onPressAvatar} disabled={!onPressAvatar || isAvatarBusy}>
-          <Avatar user={profile} size={72} />
-          {onPressAvatar ? (
-            <View style={styles.avatarBadge}>
-              {isAvatarBusy ? (
-                <ActivityIndicator size="small" color={colors.linenCream} />
-              ) : (
-                <MaterialIcons name="photo-camera" size={18} color={colors.linenCream} />
-              )}
+    <Card>
+      <View style={styles.profileSummary}>
+        <View style={styles.main}>
+          <Pressable onPress={onPressAvatar} disabled={!onPressAvatar || isAvatarBusy}>
+            <Avatar user={profile} size={72} />
+            {onPressAvatar ? (
+              <View style={styles.avatarBadge}>
+                {isAvatarBusy ? (
+                  <ActivityIndicator size="small" color={colors.linenCream} />
+                ) : (
+                  <MaterialIcons name="photo-camera" size={18} color={colors.linenCream} />
+                )}
+              </View>
+            ) : null}
+          </Pressable>
+          <View style={styles.identity}>
+            <Text style={styles.name}>{profile.username}</Text>
+            <View style={styles.social}>
+              {socialLinks.map((socialLink) => (
+                <Pressable key={socialLink.label} onPress={() => router.push(socialLink.href)} hitSlop={4} accessibilityRole="link">
+                  <Text style={styles.socialText}>
+                    <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
-          ) : null}
-        </Pressable>
-        <View style={styles.identity}>
-          <Text style={styles.name}>{profile.username}</Text>
-          <View style={styles.social}>
-            {socialLinks.map((socialLink) => (
-              <Pressable key={socialLink.label} onPress={() => router.push(socialLink.href)} hitSlop={4} accessibilityRole="link">
-                <Text style={styles.socialText}>
-                  <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
-                </Text>
-              </Pressable>
-            ))}
           </View>
+          {action}
         </View>
-        {action}
+        {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+        {bioFooter}
+        <View style={styles.stats}>
+          {recipeStats.map((stat) => (
+            <StatTile key={stat.key} label={stat.label} count={stat.count} isSelected={stat.key === selectedStat} onPress={() => onSelect(stat.key)} />
+          ))}
+        </View>
       </View>
-      {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-      {bioFooter}
-      <View style={styles.stats}>
-        {recipeStats.map((stat) => (
-          <StatTile key={stat.key} label={stat.label} count={stat.count} isSelected={stat.key === selectedStat} onPress={() => onSelect(stat.key)} />
-        ))}
-      </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  profileSummary: {
     gap: spacing.lg,
-    padding: spacing.md,
-    borderRadius: radii.box,
-    backgroundColor: colors.surfaceContainerLowest,
   },
   main: {
     flexDirection: "row",

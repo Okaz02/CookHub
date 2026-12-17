@@ -1,11 +1,10 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, spacing } from "../../theme";
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { IconLabel } from "../ui/IconLabel";
 import { MemberList, type Member } from "./MemberList";
 import {
   addCollaborator,
@@ -86,8 +85,6 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
 
   return (
     <View style={styles.section}>
-      <IconLabel icon="group" label="メンバー" labelStyle={styles.sectionTitle} />
-
       {isLoading ? (
         <ActivityIndicator color={colors.roastedBean} />
       ) : memberList ? (
@@ -112,5 +109,4 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
   },
-  sectionTitle: textStyles.heading,
 });

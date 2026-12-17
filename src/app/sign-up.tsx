@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
-import { colors, textStyles, radii, spacing } from "../theme";
+import { colors, textStyles, spacing } from "../theme";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { FormScope } from "../components/form/FormScope";
@@ -32,20 +32,17 @@ export default function SignUp() {
         <View style={styles.form}>
           <TextField
             name="username"
-            style={styles.input}
             placeholder="ユーザー名"
             autoCapitalize="none"
           />
           <TextField
             name="email"
-            style={styles.input}
             placeholder="メールアドレス"
             autoCapitalize="none"
             keyboardType="email-address"
           />
           <TextField
             name="password"
-            style={styles.input}
             placeholder="パスワード・8文字以上"
             secureTextEntry
           />
@@ -74,10 +71,5 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-  },
-  input: {
-    height: 40,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
   },
 });
