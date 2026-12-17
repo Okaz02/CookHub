@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 
 // Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do not.
 export function RegisteredNameMark({ isRegistered, isInverse = false }: { isRegistered: boolean; isInverse?: boolean }) {
@@ -14,8 +14,8 @@ export function RegisteredNameMark({ isRegistered, isInverse = false }: { isRegi
 const styles = StyleSheet.create({
   own: {
     ...textStyles.meta,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
     borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.outline,

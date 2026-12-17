@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 
 type Props = {
   label: string;
@@ -33,10 +33,10 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     alignItems: "center",
-    gap: 2,
+    gap: spacing.xxs,
   },
   tab: {
-    paddingTop: 4,
+    paddingTop: spacing.xs,
   },
   count: textStyles.itemTitle,
   label: textStyles.meta,
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   indicator: {
     width: 24,
     height: 3,
-    marginTop: 4,
+    marginTop: spacing.xs,
     borderRadius: radii.pill,
   },
   selectedIndicator: {

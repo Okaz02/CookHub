@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import type { IconName } from "./icons";
 
 // primary: filled. secondary: outlined. subtle: quiet outline for "cancel".
@@ -55,21 +55,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   large: {
     height: 48,
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xxl,
     borderRadius: radii.pill,
   },
   medium: {
     height: 40,
-    paddingHorizontal: 16,
+    paddingHorizontal: spacing.lg,
     borderRadius: radii.pill,
   },
   small: {
     height: 32,
-    paddingHorizontal: 12,
+    paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
   },
   primary: {
@@ -84,10 +84,10 @@ const styles = StyleSheet.create({
     borderColor: colors.outlineVariant,
   },
   text: {
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   danger: {
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
   },
   dashed: {
     borderRadius: radii.pill,

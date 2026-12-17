@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useController } from "react-hook-form";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, textStyles, componentStyles, radii } from "../../theme";
+import { colors, textStyles, componentStyles, radii, spacing } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip } from "../ui/Chip";
@@ -69,15 +69,15 @@ export function TagInput({ name, placeholder }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: 8,
+    gap: spacing.sm,
   },
   box: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
     ...componentStyles.inputBox,
-    paddingVertical: 4,
+    paddingVertical: spacing.xs,
     borderRadius: radii.inner,
   },
   input: {
@@ -86,12 +86,12 @@ const styles = StyleSheet.create({
     flexBasis: 80,
     minWidth: 80,
     height: 28,
-    paddingHorizontal: 4,
+    paddingHorizontal: spacing.xs,
     paddingVertical: 0,
   },
   addText: {
     ...textStyles.metaStrong,
-    paddingHorizontal: 4,
+    paddingHorizontal: spacing.xs,
     color: colors.roastedBean,
   },
 });

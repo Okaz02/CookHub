@@ -1,6 +1,6 @@
 import { useController } from "react-hook-form";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, componentStyles, textStyles } from "../../theme";
+import { colors, componentStyles, textStyles, spacing } from "../../theme";
 import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
 import { IconButton } from "../ui/IconButton";
 
@@ -57,12 +57,12 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   typed: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: spacing.xs,
   },
   input: {
     ...componentStyles.input,

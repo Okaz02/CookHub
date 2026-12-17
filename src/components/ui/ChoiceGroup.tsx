@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 
 export type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
@@ -55,8 +55,8 @@ const pillStyles = StyleSheet.create({
     overflow: "hidden",
   },
   option: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     backgroundColor: colors.surfaceContainerLowest,
   },
   selectedOption: {
@@ -78,7 +78,7 @@ const tabStyles = StyleSheet.create({
   option: {
     flex: 1,
     alignItems: "center",
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },

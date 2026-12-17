@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { CornerAvoidingView } from "./CornerAvoidingView";
 import type { IconName } from "./icons";
 
@@ -38,27 +38,27 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
 
 const styles = StyleSheet.create({
   setting: {
-    gap: 8,
+    gap: spacing.sm,
   },
   topDivider: {
-    paddingTop: 12,
+    paddingTop: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   label: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   text: {
     flex: 1,
-    gap: 2,
+    gap: spacing.xxs,
   },
   title: textStyles.bodyStrong,
   hint: textStyles.meta,

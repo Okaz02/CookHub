@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -23,16 +23,16 @@ export function EmptyState({ icon, children }: Props) {
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    gap: 4,
-    paddingVertical: 24,
-    paddingHorizontal: 16,
+    gap: spacing.xs,
+    paddingVertical: spacing.xxl,
+    paddingHorizontal: spacing.lg,
   },
   icon: {
     alignItems: "center",
     justifyContent: "center",
     width: 48,
     height: 48,
-    marginBottom: 4,
+    marginBottom: spacing.xs,
     borderRadius: radii.pill,
     backgroundColor: colors.secondaryContainer,
   },

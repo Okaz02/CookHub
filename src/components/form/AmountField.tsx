@@ -1,5 +1,5 @@
 import { StyleSheet, TextInput, View } from "react-native";
-import { colors, textStyles, componentStyles } from "../../theme";
+import { colors, textStyles, componentStyles, spacing } from "../../theme";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { UnitChips } from "./UnitChips";
 import { useController } from "react-hook-form";
@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   field: {
     flex: 2,
     width: 0,
-    gap: 4,
+    gap: spacing.xs,
   },
   input: {
     ...componentStyles.inputBox,

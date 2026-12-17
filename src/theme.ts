@@ -22,6 +22,18 @@ export const colors = {
   errorContainer: "#f5d5d0",
 };
 
+export const spacing = {
+  xxs: 2,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+  xxxxl: 40,
+};
+
 export const radii = {
   pill: 999,
   inner: 20,
@@ -42,7 +54,7 @@ export const textStyles = {
 
 const inputBox = {
   minHeight: 40,
-  paddingHorizontal: 12,
+  paddingHorizontal: spacing.md,
   borderRadius: radii.pill,
   borderWidth: 1,
   borderColor: colors.outlineVariant,
@@ -54,7 +66,7 @@ export const componentStyles = {
   inputBox,
   input: {
     ...inputBox,
-    paddingVertical: 8,
+    paddingVertical: spacing.sm,
     ...textStyles.input,
   },
   multiline: {

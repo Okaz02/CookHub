@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { EmptyState } from "./EmptyState";
 
 type Props = {
@@ -31,14 +31,14 @@ export function Section({ title, count, action, emptyMessage, children }: Props)
 
 const styles = StyleSheet.create({
   section: {
-    gap: 8,
+    gap: spacing.sm,
   },
   header: {
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "baseline",
     justifyContent: "space-between",
-    gap: 8,
+    gap: spacing.sm,
   },
   title: {
     ...textStyles.heading,

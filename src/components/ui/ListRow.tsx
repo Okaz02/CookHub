@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii } from "../../theme";
+import { colors, textStyles, radii, spacing } from "../../theme";
 
 type Props = {
   title: string;
@@ -58,19 +58,19 @@ const styles = StyleSheet.create({
   },
   // The content's own padding spaces it from the trailing buttons; this keeps the same space on their right.
   withTrailing: {
-    paddingRight: 12,
+    paddingRight: spacing.md,
   },
   content: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    padding: 12,
+    gap: spacing.sm,
+    padding: spacing.md,
   },
   body: {
     flex: 1,
     minWidth: 0,
-    gap: 4,
+    gap: spacing.xs,
   },
   title: textStyles.itemTitle,
   meta: textStyles.meta,

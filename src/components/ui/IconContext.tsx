@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Text, View, StyleSheet } from "react-native";
 import type { IconName } from "./icons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, spacing } from "../../theme";
 import { Card } from "./Card";
 
 type Props = {
@@ -28,11 +28,11 @@ export function IconContext({ icon, title, children }: Props) {
 const styles = StyleSheet.create({
   feature: {
     flexDirection: "row",
-    gap: 12,
+    gap: spacing.md,
   },
   featureText: {
     flex: 1,
-    gap: 4,
+    gap: spacing.xs,
   },
   featureTitle: textStyles.bodyStrong,
   featureBody: {
