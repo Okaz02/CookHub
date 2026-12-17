@@ -13,7 +13,7 @@ type Props = {
 
 export function SearchResults({ isSearchActive, searchResults, isLoading }: Props) {
   if (!isSearchActive) {
-    return <EmptyState icon="search" title="レシピを探す" body="料理名や材料を入れるか、マイキッチンを選んでください" />;
+    return <EmptyState icon="search">レシピを探す</EmptyState>;
   }
   const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
   return (
@@ -22,7 +22,7 @@ export function SearchResults({ isSearchActive, searchResults, isLoading }: Prop
       {searchResults && searchResults.users.length > 0 ? <UserList users={searchResults.users} /> : null}
       {searchResults ? <RecipeList recipes={searchResults.recipes} /> : null}
       {hasNoMatches && !isLoading ? (
-        <EmptyState icon="search-off" title="見つかりませんでした" body="言葉を変えるか、条件を減らしてみてください" />
+        <EmptyState icon="search-off">見つかりませんでした</EmptyState>
       ) : null}
     </>
   );

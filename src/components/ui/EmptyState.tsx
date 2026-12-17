@@ -5,22 +5,17 @@ import { colors, textStyles } from "../../theme";
 import type { IconName } from "./icons";
 
 type Props = {
-  title: string;
-  body?: string;
-  icon?: IconName;
-  action?: ReactNode;
+  icon: IconName;
+  children: ReactNode;
 };
 
-// What is missing in a few words, then one line on what to do about it.
-export function EmptyState({ title, body, icon = "inbox", action }: Props) {
+export function EmptyState({ icon, children }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.icon}>
         <MaterialIcons name={icon} size={24} color={colors.mutedForest} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      {body ? <Text style={styles.body}>{body}</Text> : null}
-      {action}
+      <Text style={styles.title}>{children}</Text>
     </View>
   );
 }
@@ -38,16 +33,11 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     marginBottom: 4,
-    borderRadius: 999,
+    borderRadius: 24,
     backgroundColor: colors.secondaryContainer,
   },
   title: {
     ...textStyles.itemTitle,
-    textAlign: "center",
-  },
-  body: {
-    ...textStyles.meta,
-    lineHeight: 16,
     textAlign: "center",
   },
 });

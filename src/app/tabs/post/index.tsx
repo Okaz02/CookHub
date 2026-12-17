@@ -83,7 +83,7 @@ export default function PostList() {
         ))}
 
         {myRecipeGroups && recipeGroups.length === 0 ? (
-          <EmptyState icon="edit-note" title="まだレシピがありません" body="最初のレシピを書いてみましょう" />
+          <EmptyState icon="edit-note">まだレシピがありません</EmptyState>
         ) : null}
       </ScrollView>
     </View>

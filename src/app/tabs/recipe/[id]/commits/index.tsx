@@ -33,7 +33,7 @@ export default function RecipeCommits() {
         contentContainerStyle={styles.list}
         data={commits}
         keyExtractor={(commit) => commit.sha}
-        ListEmptyComponent={<EmptyState icon="history" title="まだ変更履歴がありません" />}
+        ListEmptyComponent={<EmptyState icon="history">まだ変更履歴がありません</EmptyState>}
         renderItem={({ item: commit }) => (
           <ListRow
             title={commit.message}

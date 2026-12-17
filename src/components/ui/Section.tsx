@@ -24,7 +24,7 @@ export function Section({ title, count, action, emptyMessage, children }: Props)
         {action}
       </View>
       {children}
-      {!hasContent && emptyMessage ? <EmptyState title={emptyMessage} /> : null}
+      {!hasContent && emptyMessage ? <EmptyState icon="inbox">{emptyMessage}</EmptyState> : null}
     </View>
   );
 }

@@ -39,7 +39,7 @@ export default function Home() {
               <FeedEventRow key={event.id} event={event} />
             ))}
             {homeSections.feed_events.length === 0 ? (
-              <EmptyState icon="group" title="まだ動きはありません" body="気になる作者をフォローすると、ここに更新が届きます" />
+              <EmptyState icon="group">まだ動きはありません</EmptyState>
             ) : null}
           </View>
 

@@ -26,7 +26,7 @@ export function UserList({ users, emptyMessage, trailing }: Props) {
           onPress={() => router.push(`/tabs/user/${user.username}`)}
         />
       ))}
-      {users.length === 0 && emptyMessage ? <EmptyState icon="group" title={emptyMessage} /> : null}
+      {users.length === 0 && emptyMessage ? <EmptyState icon="group">{emptyMessage}</EmptyState> : null}
     </View>
   );
 }

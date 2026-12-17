@@ -20,7 +20,7 @@ type Props = {
 
 export function RecipeList({ recipes, isHorizontal = false, isCompact = false, emptyMessage, rowOptionsFor }: Props) {
   if (recipes.length === 0) {
-    return emptyMessage ? <EmptyState icon="restaurant" title={emptyMessage} /> : null;
+    return emptyMessage ? <EmptyState icon="restaurant">{emptyMessage}</EmptyState> : null;
   }
 
   const recipeItems = recipes.map((recipe) =>
