@@ -4,7 +4,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, textStyles, componentStyles, spacing } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chip";
-import { SuggestionRow } from "../ui/SuggestionRow";
+import { ChipRow } from "../ui/ChipRow";
 import { useAuth } from "../../context/AuthContext";
 import { fetchFollowedUsers, searchUsers, type UserSummary } from "../../lib/api-user";
 
@@ -74,7 +74,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
         />
       </View>
       {userSuggestions.length > 0 ? (
-        <SuggestionRow>
+        <ChipRow layout="scroll">
           {userSuggestions.map((user) => (
             <Chip
               key={user.user_id}
@@ -83,7 +83,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
               onPress={() => pickUser(user)}
             />
           ))}
-        </SuggestionRow>
+        </ChipRow>
       ) : trimmedTypedText ? (
         <Text style={styles.hint}>見つかりませんでした。</Text>
       ) : null}

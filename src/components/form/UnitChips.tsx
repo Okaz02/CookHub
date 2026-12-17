@@ -1,6 +1,6 @@
 import { isKnownUnit, parseAmountText, UNITS, amountTextWithUnit } from "../../lib/units";
 import { Chip } from "../ui/Chip";
-import { SuggestionRow } from "../ui/SuggestionRow";
+import { ChipRow } from "../ui/ChipRow";
 
 const COMMON_UNITS = ["g", "大さじ", "小さじ", "個", "mL", "少々", "適量"];
 
@@ -26,10 +26,10 @@ export function UnitChips({ amountText, onChangeAmountText }: Props) {
   const matchingUnits = unitsStartingWithTyped(unit);
   const unitChoices = matchingUnits.length > 0 ? matchingUnits : COMMON_UNITS_FIRST;
   return (
-    <SuggestionRow>
+    <ChipRow layout="scroll">
       {unitChoices.map((name) => (
         <Chip key={name} label={name} isSelected={name === unit} onPress={() => onChangeAmountText(amountTextWithUnit(amountText, name === unit ? "" : name))} />
       ))}
-    </SuggestionRow>
+    </ChipRow>
   );
 }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, textStyles, componentStyles, radii, spacing } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
 import { Chip } from "../ui/Chip";
+import { ChipRow } from "../ui/ChipRow";
 import { IconButton } from "../ui/IconButton";
 
 // Lets a tap on a kitchen chip land before the blur hides the row.
@@ -90,7 +91,7 @@ export function SearchBar({
       </View>
 
       {shouldShowKitchens ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.kitchens}>
+        <ChipRow layout="scroll">
           {kitchens.map((kitchen) => {
             const isSelectedKitchen = kitchen.id === activeKitchenId;
             return (
@@ -108,7 +109,7 @@ export function SearchBar({
             icon={kitchens.length > 0 ? "edit" : "add"}
             onPress={() => router.push("/tabs/kitchens")}
           />
-        </ScrollView>
+        </ChipRow>
       ) : null}
     </View>
   );
@@ -152,8 +153,5 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: colors.linenCream,
     backgroundColor: colors.dustyRose,
-  },
-  kitchens: {
-    gap: spacing.xs,
   },
 });

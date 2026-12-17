@@ -6,7 +6,7 @@ import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
-import { SuggestionRow } from "../ui/SuggestionRow";
+import { ChipRow } from "../ui/ChipRow";
 
 const MAX_TAG_SUGGESTIONS = 10;
 
@@ -54,11 +54,11 @@ export function TagInput({ name, placeholder }: Props) {
         {trimmedTypedText ? <Button label="追加" variant="text" size="sm" onPress={() => addTag(typedText)} /> : null}
       </View>
       {unselectedSuggestions.length > 0 ? (
-        <SuggestionRow>
+        <ChipRow layout="scroll">
           {unselectedSuggestions.map((tag) => (
             <Chip key={tag} label={tag} onPress={() => addTag(tag)} />
           ))}
-        </SuggestionRow>
+        </ChipRow>
       ) : null}
     </View>
   );
