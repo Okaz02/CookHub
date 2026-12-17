@@ -1,7 +1,7 @@
 import { Redirect, Tabs } from "expo-router";
 import { StyleSheet, type ColorValue } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, headerOptions, textStyles, radii, spacing } from "../../theme";
+import { colors, headerOptions, textStyles } from "../../theme";
 import type { IconName } from "../../components/ui/icons";
 import { AuthGate } from "../../components/user/AuthGate";
 import { AccountButton } from "../../components/user/AccountButton";
@@ -23,7 +23,6 @@ function SignedInTabs() {
         ...headerOptions,
         tabBarActiveTintColor: colors.roastedBean,
         tabBarInactiveTintColor: colors.outlineVariant,
-        tabBarItemStyle: styles.item,
         tabBarLabelStyle: styles.label,
         tabBarStyle: styles.bar,
         headerRight: () => <AccountButton />,
@@ -45,11 +44,6 @@ const styles = StyleSheet.create({
   bar: {
     backgroundColor: colors.surface,
     borderTopColor: colors.surfaceContainerHigh,
-  },
-  item: {
-    marginHorizontal: spacing.xs,
-    marginVertical: spacing.xs,
-    borderRadius: radii.pill,
   },
   label: textStyles.metaStrong,
 });
