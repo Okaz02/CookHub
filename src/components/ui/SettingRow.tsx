@@ -61,5 +61,5 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
   },
   title: textStyles.bodyStrong,
-  hint: textStyles.meta,
+  hint: textStyles.hint,
 });

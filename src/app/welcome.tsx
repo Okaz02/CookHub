@@ -1,7 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "../components/ui/Button";
-import { IconContext } from "../components/ui/IconContext";
+import { Card } from "../components/ui/Card";
+import { SettingRow } from "../components/ui/SettingRow";
 import { colors, textStyles, spacing } from "../theme";
 
 export default function Welcome() {
@@ -18,17 +19,17 @@ export default function Welcome() {
       </View>
 
       <View style={styles.features}>
-        <IconContext icon="history" title="変更はすべて残る">
-          レシピは直すたびに履歴が残り、いつでも前の作り方に戻せます。
-        </IconContext>
+        <Card>
+          <SettingRow icon="history" title="変更はすべて残る" hint="レシピは直すたびに履歴が残り、いつでも前の作り方に戻せます。" />
+        </Card>
 
-        <IconContext icon="fork-right" title="自分好みにアレンジ">
-          気に入ったレシピをコピーして、人数や調理器具に合わせて作り変えられます。
-        </IconContext>
+        <Card>
+          <SettingRow icon="fork-right" title="自分好みにアレンジ" hint="気に入ったレシピをコピーして、人数や調理器具に合わせて作り変えられます。" />
+        </Card>
 
-        <IconContext icon="call-merge" title="改良を元のレシピへ">
-          アレンジでうまく行った変更を、元のレシピの作者に提案できます。
-        </IconContext>
+        <Card>
+          <SettingRow icon="call-merge" title="改良を元のレシピへ" hint="アレンジでうまく行った変更を、元のレシピの作者に提案できます。" />
+        </Card>
       </View>
 
       <View style={styles.actions}>
