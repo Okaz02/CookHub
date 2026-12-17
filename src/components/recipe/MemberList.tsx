@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, disabledStyle, textStyles, spacing } from "../../theme";
+import { colors, controlHeight, disabledStyle, textStyles, spacing } from "../../theme";
 import { Avatar } from "../ui/Avatar";
 import { UserSearch } from "../user/UserSearch";
 import { ChoiceGroup } from "../ui/ChoiceGroup";
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 40,
+    minHeight: controlHeight.md,
   },
   name: {
     ...textStyles.body,
