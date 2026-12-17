@@ -1,14 +1,9 @@
-import {
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
-import { colors, textStyles, componentStyles, spacing } from "../../theme";
-import type { EditableRecipe } from "../../lib/api-recipe";
-import { useDelayedBlur } from "../../hooks/useDelayedBlur";
-import { IngredientSuggestions } from "./IngredientSuggestions";
-import { RegisteredNameMark } from "./RegisteredNameMark";
+import { StyleSheet } from "react-native";
 import { useController } from "react-hook-form";
+import type { EditableRecipe } from "../../lib/api-recipe";
+import { IngredientSuggestions } from "./IngredientSuggestions";
+import { InputWithSuggestions } from "./InputWithSuggestions";
+import { RegisteredNameMark } from "./RegisteredNameMark";
 
 type Props = {
   name: string;
@@ -18,32 +13,21 @@ export function IngredientNameField({ name }: Props) {
   const {
     field: { value: ingredient, onChange: changeIngredient },
   } = useController<Record<string, EditableRecipe["ingredients"][number]>>({ name });
-  const nameFocus = useDelayedBlur<true>();
-  const isFocused = nameFocus.focusedField !== null;
 
   return (
-    <View style={styles.field}>
-      <View style={[styles.box, isFocused && styles.boxFocused]}>
-        <TextInput
-          style={styles.input}
-          value={ingredient.name}
-          onChangeText={(typedName) =>
-            changeIngredient({
-              ...ingredient,
-              name: typedName,
-              registered: false,
-            })
-          }
-          onFocus={() => nameFocus.focusField(true)}
-          onBlur={nameFocus.blurAfterDelay}
-          placeholder="材料名"
-          placeholderTextColor={colors.outline}
-        />
-        {ingredient.name.trim() ? (
-          <RegisteredNameMark isRegistered={ingredient.registered} />
-        ) : null}
-      </View>
-      {isFocused ? (
+    <InputWithSuggestions
+      style={styles.field}
+      value={ingredient.name}
+      onChangeText={(typedName) =>
+        changeIngredient({
+          ...ingredient,
+          name: typedName,
+          registered: false,
+        })
+      }
+      placeholder="材料名"
+      trailing={ingredient.name.trim() ? <RegisteredNameMark isRegistered={ingredient.registered} /> : null}
+      renderSuggestions={(closeSuggestions) => (
         <IngredientSuggestions
           name={ingredient.name}
           onPick={(pickedName, isRegistered) => {
@@ -52,11 +36,11 @@ export function IngredientNameField({ name }: Props) {
               name: pickedName,
               registered: isRegistered,
             });
-            nameFocus.clearFocusNow();
+            closeSuggestions();
           }}
         />
-      ) : null}
-    </View>
+      )}
+    />
   );
 }
 
@@ -64,19 +48,5 @@ const styles = StyleSheet.create({
   field: {
     flex: 3,
     width: 0,
-    gap: spacing.xs,
-  },
-  box: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    ...componentStyles.inputBox,
-  },
-  boxFocused: componentStyles.inputFocused,
-  input: {
-    ...textStyles.input,
-    flex: 1,
-    minWidth: 24,
-    height: "100%",
   },
 });

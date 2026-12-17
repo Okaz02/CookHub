@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // Lets a tap on a suggestion land before the blur hides the list.
 const BLUR_DELAY_MS = 200;
 
-// Which field is focused, cleared a moment after blur so taps on its chips still register.
-export function useDelayedBlur<T>() {
-  const [focusedField, setFocusedField] = useState<T | null>(null);
+// Whether a field is focused, cleared a moment after blur so taps on its chips still register.
+export function useDelayedBlur(isInitiallyFocused = false) {
+  const [isFocused, setIsFocused] = useState(isInitiallyFocused);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelPendingBlur = useCallback(() => {
@@ -13,25 +13,22 @@ export function useDelayedBlur<T>() {
     blurTimerRef.current = null;
   }, []);
 
-  const focusField = useCallback(
-    (field: T) => {
-      cancelPendingBlur();
-      setFocusedField(field);
-    },
-    [cancelPendingBlur]
-  );
+  const focus = useCallback(() => {
+    cancelPendingBlur();
+    setIsFocused(true);
+  }, [cancelPendingBlur]);
 
   const blurAfterDelay = useCallback(() => {
     cancelPendingBlur();
-    blurTimerRef.current = setTimeout(() => setFocusedField(null), BLUR_DELAY_MS);
+    blurTimerRef.current = setTimeout(() => setIsFocused(false), BLUR_DELAY_MS);
   }, [cancelPendingBlur]);
 
   const clearFocusNow = useCallback(() => {
     cancelPendingBlur();
-    setFocusedField(null);
+    setIsFocused(false);
   }, [cancelPendingBlur]);
 
   useEffect(() => cancelPendingBlur, [cancelPendingBlur]);
 
-  return { focusedField, focusField, blurAfterDelay, clearFocusNow };
+  return { isFocused, focus, blurAfterDelay, clearFocusNow };
 }
