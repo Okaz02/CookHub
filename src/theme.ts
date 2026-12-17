@@ -110,7 +110,7 @@ export const componentStyles = {
 export const headerOptions = {
   headerStyle: { backgroundColor: colors.surface },
   headerTintColor: colors.roastedBean,
-  headerTitleStyle: { fontSize: 14, fontWeight: "700", color: colors.roastedBean },
+  headerTitleStyle: textStyles.heading,
   headerTitleAlign: "center",
   headerShadowVisible: false,
 } as const;
