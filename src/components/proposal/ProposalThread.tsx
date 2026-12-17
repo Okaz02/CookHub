@@ -45,7 +45,7 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
           <Card key={`c${entry.comment.id}`}>
             <View style={styles.comment}>
               <View style={styles.header}>
-                <Avatar user={entry.comment.author} size={24} />
+                <Avatar user={entry.comment.author} />
                 <Text style={styles.author}>{entry.comment.author.username}</Text>
                 <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
               </View>

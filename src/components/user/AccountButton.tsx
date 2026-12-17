@@ -28,7 +28,7 @@ export function AccountButton() {
   return (
     <>
       <Pressable style={styles.button} onPress={() => setIsMenuOpen(true)} accessibilityRole="button" accessibilityLabel="アカウント">
-        <Avatar user={account} size={24} />
+        <Avatar user={account} />
       </Pressable>
       <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => setIsMenuOpen(false)}>
         <View style={styles.overlay}>
@@ -36,7 +36,7 @@ export function AccountButton() {
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMenuOpen(false)} accessibilityLabel="閉じる" />
           <View style={styles.menu}>
             <View style={styles.who}>
-              <Avatar user={account} size={24} />
+              <Avatar user={account} />
               <Text style={styles.name} numberOfLines={1}>
                 {account.username}
               </Text>

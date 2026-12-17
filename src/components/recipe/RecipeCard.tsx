@@ -39,7 +39,7 @@ export function RecipeCard({ recipe, width }: Props) {
         </View>
       </Pressable>
       <Pressable style={styles.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} accessibilityRole="link">
-        <Avatar user={recipe.owner} size={24} />
+        <Avatar user={recipe.owner} />
         <Text style={styles.ownerText} numberOfLines={1}>
           {recipe.owner.username} ・ {formatRelativeTime(recipe.updated_at)}
         </Text>

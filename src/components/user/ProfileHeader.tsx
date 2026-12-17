@@ -53,7 +53,7 @@ export function ProfileHeader<K extends string = never>({
       <View style={styles.profileSummary}>
         <View style={styles.main}>
           <Pressable onPress={onPressAvatar} disabled={!onPressAvatar || isAvatarBusy}>
-            <Avatar user={profile} size={72} />
+            <Avatar user={profile} size="lg" />
             {onPressAvatar ? (
               <View style={styles.avatarBadge}>
                 {isAvatarBusy ? (

@@ -12,7 +12,7 @@ export function FeedEventRow({ event }: { event: FeedEvent }) {
     <Card>
       <View style={styles.row}>
         <Pressable onPress={() => router.push(`/tabs/user/${event.actor.username}`)} accessibilityRole="link" accessibilityLabel={event.actor.username}>
-          <Avatar user={event.actor} size={24} />
+          <Avatar user={event.actor} />
         </Pressable>
         <Pressable style={styles.text} onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)} accessibilityRole="link">
           <Text style={textStyles.meta}>

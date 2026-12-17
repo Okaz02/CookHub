@@ -79,7 +79,7 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
             <Chip
               key={user.user_id}
               label={user.username}
-              leading={<Avatar user={user} size={24} />}
+              leading={<Avatar user={user} />}
               onPress={() => pickUser(user)}
             />
           ))}

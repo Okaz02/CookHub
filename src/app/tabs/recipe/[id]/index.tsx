@@ -165,7 +165,7 @@ export default function RecipeDetailScreen() {
             />
           </View>
           <Pressable style={styles.ownerRow} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
-            <Avatar user={recipe.owner} size={24} />
+            <Avatar user={recipe.owner} />
             <Text style={styles.ownerName}>{recipe.owner.username}</Text>
             <Text style={styles.meta}>
               ・ {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
@@ -365,7 +365,7 @@ export default function RecipeDetailScreen() {
                 <ListRow
                   key={node.id}
                   title={node.title}
-                  leading={<Avatar user={node.owner} size={24} />}
+                  leading={<Avatar user={node.owner} />}
                   meta={`${node.owner.username} ・ ${VARIANT_LABEL[node.variant]} ・ ♥ ${node.stars_count}`}
                   onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                 />

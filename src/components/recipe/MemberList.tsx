@@ -47,7 +47,7 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
       <View style={styles.list}>
         {owner ? (
           <View style={styles.row}>
-            <Avatar user={owner} size={24} />
+            <Avatar user={owner} />
             <Text style={styles.name} numberOfLines={1}>
               {owner.username}
               {youSuffix(owner.user_id)}
@@ -61,7 +61,7 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
           return (
             <View key={member.user_id} style={styles.memberBlock}>
               <View style={[styles.row, isIdleViewer && styles.idle]}>
-                <Avatar user={member} size={24} />
+                <Avatar user={member} />
                 <Text style={styles.name} numberOfLines={1}>
                   {member.username}
                   {youSuffix(member.user_id)}

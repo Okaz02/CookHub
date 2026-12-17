@@ -24,7 +24,7 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
   if (isCompact) {
     return (
       <View style={styles.compact}>
-        <Avatar user={proposer} size={24} />
+        <Avatar user={proposer} />
         <Text style={styles.compactText} numberOfLines={1}>
           {proposer.username}
           {proposerStats ? ` ・ ${acceptanceText(proposerStats.proposals_merged, proposerStats.proposals_closed)}` : ""}
@@ -37,7 +37,7 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
     <Card onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
       <View style={styles.proposerSummary}>
         <View style={styles.header}>
-          <Avatar user={proposer} size={24} />
+          <Avatar user={proposer} />
           <View style={styles.headerText}>
             <Text style={styles.name}>{proposer.username}さんからの提案</Text>
             {proposerStats ? (
