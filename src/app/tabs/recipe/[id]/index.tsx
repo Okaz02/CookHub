@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../../../theme";
+import { colors, textStyles, radii } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import {
   convertAmount,
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: "100%",
     height: 200,
-    borderRadius: 20,
+    borderRadius: radii.inner,
   },
 
   history: {
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   stepNumber: {
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     backgroundColor: colors.roastedBean,
     alignItems: "center",
     justifyContent: "center",
@@ -552,12 +552,12 @@ const styles = StyleSheet.create({
   stepImage: {
     width: "100%",
     aspectRatio: 4 / 3,
-    borderRadius: 20,
+    borderRadius: radii.inner,
   },
   timelineDot: {
     width: 8,
     height: 8,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     backgroundColor: colors.mutedForest,
   },
   nutritionLines: {

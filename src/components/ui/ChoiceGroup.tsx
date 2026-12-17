@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 
 export type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
 const pillStyles = StyleSheet.create({
   group: {
     flexDirection: "row",
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     overflow: "hidden",

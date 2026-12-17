@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
 import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
@@ -42,7 +42,7 @@ export function KitchenCard({ kitchen, isSelected = false, onPress }: Props) {
 
 const styles = StyleSheet.create({
   frame: {
-    borderRadius: 32,
+    borderRadius: radii.box,
     borderWidth: 2,
     borderColor: "transparent",
   },

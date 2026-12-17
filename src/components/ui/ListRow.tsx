@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 
 type Props = {
   title: string;
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 32,
+    borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLow,
   },
   // The content's own padding spaces it from the trailing buttons; this keeps the same space on their right.

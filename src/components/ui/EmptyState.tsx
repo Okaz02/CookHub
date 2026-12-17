@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     marginBottom: 4,
-    borderRadius: 24,
+    borderRadius: radii.pill,
     backgroundColor: colors.secondaryContainer,
   },
   title: {

@@ -22,6 +22,12 @@ export const colors = {
   errorContainer: "#f5d5d0",
 };
 
+export const radii = {
+  pill: 999,
+  inner: 20,
+  box: 32,
+};
+
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
   title: { fontSize: 20, fontWeight: "700", color: colors.onSurface },
@@ -37,7 +43,7 @@ export const textStyles = {
 const inputBox = {
   minHeight: 40,
   paddingHorizontal: 12,
-  borderRadius: 999,
+  borderRadius: radii.pill,
   borderWidth: 1,
   borderColor: colors.outlineVariant,
   backgroundColor: colors.surfaceContainerLowest,
@@ -53,7 +59,7 @@ export const componentStyles = {
   },
   multiline: {
     minHeight: 72,
-    borderRadius: 20,
+    borderRadius: radii.inner,
     textAlignVertical: "top",
   },
   inputFocused: {

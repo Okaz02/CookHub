@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
-import { colors, textStyles } from "../../../theme";
+import { colors, textStyles, radii } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import {
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   stepNumberCircle: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: radii.pill,
     alignItems: "center",
     justifyContent: "center",
   },

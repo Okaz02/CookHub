@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, radii } from "../../theme";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
   button: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: radii.pill,
     alignItems: "center",
     justifyContent: "center",
   },

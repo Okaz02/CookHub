@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 import { useAuth } from "../../context/AuthContext";
 import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   menu: {
     minWidth: 220,
     paddingVertical: 4,
-    borderRadius: 32,
+    borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLowest,
     boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
   },

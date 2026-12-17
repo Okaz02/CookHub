@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useController } from "react-hook-form";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { colors, textStyles, componentStyles } from "../../theme";
+import { colors, textStyles, componentStyles, radii } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Chip } from "../ui/Chip";
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     gap: 4,
     ...componentStyles.inputBox,
     paddingVertical: 4,
-    borderRadius: 20,
+    borderRadius: radii.inner,
   },
   input: {
     ...textStyles.input,

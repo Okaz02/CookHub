@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 
 type Props = {
   label: string;
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 3,
     marginTop: 4,
-    borderRadius: 999,
+    borderRadius: radii.pill,
   },
   selectedIndicator: {
     backgroundColor: colors.roastedBean,

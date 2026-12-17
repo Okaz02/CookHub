@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 import { StatTile } from "../ui/StatTile";
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   card: {
     gap: 16,
     padding: 12,
-    borderRadius: 32,
+    borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLowest,
   },
   main: {
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     bottom: -2,
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     backgroundColor: colors.roastedBean,
     alignItems: "center",
     justifyContent: "center",

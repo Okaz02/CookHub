@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import { radii } from "../../theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "./RemoteImage";
 
 // The square picture at the start of a ListRow.
@@ -10,6 +11,6 @@ const styles = StyleSheet.create({
   thumbnail: {
     width: 64,
     height: 64,
-    borderRadius: 20,
+    borderRadius: radii.inner,
   },
 });

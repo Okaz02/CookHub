@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 
 export type BadgeTone = "muted" | "soft" | "outlined" | "danger";
 
@@ -17,7 +17,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     borderWidth: 1,
     borderColor: "transparent",
   },

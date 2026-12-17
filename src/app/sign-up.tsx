@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
-import { colors, textStyles } from "../theme";
+import { colors, textStyles, radii } from "../theme";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { FormScope } from "../components/form/FormScope";
@@ -78,6 +78,6 @@ const styles = StyleSheet.create({
   input: {
     height: 40,
     paddingHorizontal: 12,
-    borderRadius: 999,
+    borderRadius: radii.pill,
   },
 });

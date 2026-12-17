@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, componentStyles } from "../../theme";
+import { colors, textStyles, componentStyles, radii } from "../../theme";
 import type { Kitchen } from "../../lib/api-user";
 import { Chip } from "../ui/Chip";
 import { IconButton } from "../ui/IconButton";
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     right: -4,
     minWidth: 16,
     height: 16,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     overflow: "hidden",
     textAlign: "center",
     color: colors.linenCream,

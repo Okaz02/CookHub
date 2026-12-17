@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeTone } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   image: {
     width: 72,
     height: 52,
-    borderRadius: 20,
+    borderRadius: radii.inner,
     backgroundColor: colors.surfaceContainerHigh,
   },
 });

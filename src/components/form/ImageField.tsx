@@ -5,7 +5,7 @@ import { useController } from "react-hook-form";
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../theme";
+import { colors, radii } from "../../theme";
 import { uploadImage } from "../../lib/api-user";
 import { IconLabel } from "../ui/IconLabel";
 import { RemoteImage } from "../ui/RemoteImage";
@@ -66,7 +66,7 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 
 const styles = StyleSheet.create({
   frame: {
     width: "100%",
-    borderRadius: 20,
+    borderRadius: radii.inner,
     overflow: "hidden",
     borderWidth: 1,
     borderStyle: "dashed",
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     right: 4,
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
     justifyContent: "center",

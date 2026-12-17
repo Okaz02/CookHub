@@ -3,7 +3,7 @@ import Svg, { Path } from "react-native-svg";
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, textStyles } from "../../../../theme";
+import { colors, textStyles, radii } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderRadius: 32,
+    borderRadius: radii.box,
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,

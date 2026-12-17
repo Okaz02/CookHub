@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "../ui/icons";
-import { colors, textStyles } from "../../theme";
+import { colors, textStyles, radii } from "../../theme";
 import { formatRelativeTime, type Recipe } from "../../lib/api-recipe";
 import { Avatar } from "../ui/Avatar";
 import { IconLabel } from "../ui/IconLabel";
@@ -63,7 +63,7 @@ function StatCount({ icon, count, label }: { icon: IconName; count: number; labe
 const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
-    borderRadius: 32,
+    borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLow,
   },
   // The photo stays inside its frame, whatever size the file is, so it never covers the title.
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   mark: {
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(62,39,35,0.75)",
