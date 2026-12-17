@@ -120,10 +120,10 @@ export default function ProposalDetail() {
         {pullRequest.permissions.merge || pullRequest.permissions.close ? (
           <View style={styles.buttonRow}>
             {pullRequest.permissions.close ? (
-              <Button label="見送る" variant="subtle" size="large" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
+              <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
             ) : null}
             {pullRequest.permissions.merge ? (
-              <Button label="取り込む" size="large" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
+              <Button label="取り込む" size="lg" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
             ) : null}
           </View>
         ) : null}

@@ -240,7 +240,7 @@ export default function RecipeEditor() {
       <View style={styles.bottomBar}>
         <Button
           label="保存する"
-          size="large"
+          size="lg"
           onPress={recipeForm.submitWith(sendRecipe)}
           isLoading={recipeForm.isSubmitting}
         />

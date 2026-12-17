@@ -45,7 +45,7 @@ export default function Login() {
         </View>
       </FormScope>
 
-      <Button label="ログイン" size="large" onPress={submitLogin} isLoading={loginForm.isSubmitting} />
+      <Button label="ログイン" size="lg" onPress={submitLogin} isLoading={loginForm.isSubmitting} />
 
       <Button label="アカウントをお持ちでない方はこちら" variant="text" onPress={() => router.push("/sign-up")} />
     </View>

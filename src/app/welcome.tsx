@@ -34,12 +34,12 @@ export default function Welcome() {
       <View style={styles.actions}>
         <Button
           label="はじめる"
-          size="large"
+          size="lg"
           onPress={() => router.push("/sign-up")}
         />
         <Button
           label="ログイン"
-          size="large"
+          size="lg"
           variant="secondary"
           onPress={() => router.push("/login")}
         />

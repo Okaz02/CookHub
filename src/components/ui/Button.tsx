@@ -1,12 +1,12 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
 import type { IconName } from "./icons";
 
 // primary: filled. secondary: outlined. subtle: quiet outline for "cancel".
-// text / danger: no frame, for links and destructive links. dashed: "add another row".
-export type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "danger" | "dashed";
-export type ButtonSize = "large" | "medium" | "small";
+// text / destructive: no frame, for links and destructive links. dashed: "add another row".
+export type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "destructive" | "dashed";
+export type ButtonSize = keyof typeof controlHeight;
 
 type Props = {
   label: string;
@@ -24,25 +24,29 @@ const CONTENT_COLOR_BY_VARIANT: Record<ButtonVariant, string> = {
   secondary: colors.roastedBean,
   subtle: colors.onSurface,
   text: colors.dustyRose,
-  danger: colors.error,
+  destructive: colors.error,
   dashed: colors.roastedBean,
 };
 
-export function Button({ label, onPress, variant = "primary", size = "medium", icon, isLoading = false, disabled = false, style }: Props) {
-  const isFramed = variant !== "text" && variant !== "danger";
+export function Button({ label, onPress, variant = "primary", size = "md", icon, isLoading = false, disabled = false, style }: Props) {
+  const isFramed = variant !== "text" && variant !== "destructive";
+  const isBlocked = disabled || isLoading;
   const contentColor = CONTENT_COLOR_BY_VARIANT[variant];
   return (
     <Pressable
-      style={[styles.base, isFramed && styles[size], styles[variant], (disabled || isLoading) && styles.disabled, style]}
+      style={({ pressed }) => [styles.base, styles[size], styles[variant], pressed && pressedStyles.dim, isBlocked && styles.disabled, style]}
       onPress={onPress}
-      disabled={disabled || isLoading}
+      disabled={isBlocked}
+      hitSlop={hitSlopFor(controlHeight[size])}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isBlocked, busy: isLoading }}
     >
       {isLoading ? (
         <ActivityIndicator size="small" color={contentColor} />
       ) : (
         <>
-          {icon ? <MaterialIcons name={icon} size={20} color={contentColor} /> : null}
+          {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={contentColor} /> : null}
           <Text style={[styles.label, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
         </>
       )}
@@ -56,21 +60,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xs,
+    borderRadius: radii.pill,
   },
-  large: {
-    height: 48,
+  lg: {
+    height: controlHeight.lg,
     paddingHorizontal: spacing.xxl,
-    borderRadius: radii.pill,
   },
-  medium: {
-    height: 40,
+  md: {
+    height: controlHeight.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: radii.pill,
   },
-  small: {
-    height: 32,
+  sm: {
+    height: controlHeight.sm,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
   },
   primary: {
     backgroundColor: colors.roastedBean,
@@ -84,13 +86,12 @@ const styles = StyleSheet.create({
     borderColor: colors.outlineVariant,
   },
   text: {
-    paddingVertical: spacing.xs,
+    paddingHorizontal: 0,
   },
-  danger: {
-    paddingVertical: spacing.xs,
+  destructive: {
+    paddingHorizontal: 0,
   },
   dashed: {
-    borderRadius: radii.pill,
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.outlineVariant,

@@ -64,7 +64,7 @@ export default function UserPage() {
             <Button
               label={isFollowing ? "フォロー中" : "フォローする"}
               variant={isFollowing ? "secondary" : "primary"}
-              size="small"
+              size="sm"
               onPress={toggleFollow}
               disabled={isFollowBusy}
             />

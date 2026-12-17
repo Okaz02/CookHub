@@ -72,7 +72,7 @@ export default function CommitDetailScreen() {
 
         {commit.snapshot && commit.permissions.push ? (
           <View style={styles.section}>
-            <Button label="この時点の作り方に戻す" size="large" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
+            <Button label="この時点の作り方に戻す" size="lg" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
           </View>
         ) : null}
       </ScrollView>

@@ -1,4 +1,4 @@
-import type { TextStyle } from "react-native";
+import { Platform, type TextStyle, type ViewStyle } from "react-native";
 
 export const colors = {
   surface: "#fffefb",
@@ -16,6 +16,7 @@ export const colors = {
   onSurfaceVariant: "#504442",
   error: "#ba1a1a",
   errorContainer: "#f5d5d0",
+  pressedTint: "#3E272329",
 };
 
 export const spacing = {
@@ -36,6 +37,28 @@ export const radii = {
   box: 32,
 };
 
+export const controlHeight = {
+  sm: 32,
+  md: 40,
+  lg: 48,
+};
+
+export const iconSize = {
+  sm: 18,
+  md: 24,
+};
+
+const minTouchSize = Platform.select({ android: 48, default: 44 });
+
+export function hitSlopFor(height: number) {
+  return Math.max(0, (minTouchSize - height) / 2);
+}
+
+export const pressedStyles = {
+  dim: { opacity: 0.7 },
+  highlight: { backgroundColor: colors.pressedTint },
+} satisfies Record<string, ViewStyle>;
+
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
   title: { fontSize: 20, fontWeight: "700", color: colors.onSurface },
@@ -49,7 +72,7 @@ export const textStyles = {
 } satisfies Record<string, TextStyle>;
 
 const inputBox = {
-  minHeight: 40,
+  minHeight: controlHeight.md,
   paddingHorizontal: spacing.md,
   borderRadius: radii.pill,
   borderWidth: 1,

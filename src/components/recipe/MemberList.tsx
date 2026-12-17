@@ -81,7 +81,7 @@ export function MemberList({ owner, members, visibility, currentUserId, canManag
                 )}
                 {canManage || isCurrentUser ? (
                   isCurrentUser && !canManage ? (
-                    <Button label="抜ける" variant="danger" onPress={() => onRemove(member)} disabled={disabled} />
+                    <Button label="抜ける" variant="destructive" onPress={() => onRemove(member)} disabled={disabled} />
                   ) : (
                     <IconButton
                       icon="close"

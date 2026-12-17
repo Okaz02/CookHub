@@ -87,7 +87,7 @@ export default function Profile() {
               label={displayedProfile.bio ? "自己紹介を編集" : "自己紹介を書く"}
               icon="edit"
               variant="text"
-              size="small"
+              size="sm"
               onPress={() => startEditingBio(displayedProfile.bio)}
             />
           )
@@ -108,8 +108,8 @@ export default function Profile() {
                   <Text style={styles.bioCount}>
                     {typedBio.length}/{MAX_BIO_LENGTH}
                   </Text>
-                  <Button label="やめる" variant="subtle" size="small" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
-                  <Button label="保存" size="small" onPress={saveBio} isLoading={bioForm.isSubmitting} />
+                  <Button label="やめる" variant="subtle" size="sm" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
+                  <Button label="保存" size="sm" onPress={saveBio} isLoading={bioForm.isSubmitting} />
                 </View>
               </View>
             </FormScope>

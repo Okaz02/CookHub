@@ -96,7 +96,7 @@ export default function Kitchens() {
 
               <View style={styles.buttons}>
                 {typeof editingKitchenId === "number" ? (
-                  <Button label="削除" variant="danger" onPress={deleteEditingKitchen} style={styles.deleteButton} />
+                  <Button label="削除" variant="destructive" onPress={deleteEditingKitchen} style={styles.deleteButton} />
                 ) : null}
                 <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
                 <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />

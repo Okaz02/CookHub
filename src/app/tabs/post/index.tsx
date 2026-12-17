@@ -48,7 +48,7 @@ export default function PostList() {
   return (
     <View style={styles.screen}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <Button label="新しいレシピを書く" icon="add" size="large" onPress={() => router.push("/tabs/post/write")} />
+        <Button label="新しいレシピを書く" icon="add" size="lg" onPress={() => router.push("/tabs/post/write")} />
 
         {isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null}
 
