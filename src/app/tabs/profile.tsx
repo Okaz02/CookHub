@@ -117,7 +117,7 @@ export default function Profile() {
         }
       />
 
-      {isLoading && !ownPage ? <ActivityIndicator color={colors.primary} /> : null}
+      {isLoading && !ownPage ? <ActivityIndicator color={colors.roastedBean} /> : null}
       {ownPage && selectedSection === "proposals" ? (
         <Section
           title="提案"

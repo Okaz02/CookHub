@@ -46,6 +46,6 @@ const styles = StyleSheet.create({
   },
   count: {
     fontWeight: "400",
-    color: colors.muted,
+    color: colors.outline,
   },
 });

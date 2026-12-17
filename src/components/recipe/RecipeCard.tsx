@@ -57,7 +57,7 @@ function CornerMark({ icon, label }: { icon: IconName; label: string }) {
 }
 
 function StatCount({ icon, count, label }: { icon: IconName; count: number; label: string }) {
-  return <IconLabel icon={icon} label={String(count)} iconColor={colors.muted} labelStyle={textStyles.meta} accessibilityLabel={`${label} ${count}`} />;
+  return <IconLabel icon={icon} label={String(count)} iconColor={colors.outline} labelStyle={textStyles.meta} accessibilityLabel={`${label} ${count}`} />;
 }
 
 const styles = StyleSheet.create({

@@ -83,14 +83,14 @@ const tabStyles = StyleSheet.create({
     borderBottomColor: "transparent",
   },
   selectedOption: {
-    borderBottomColor: colors.primary,
+    borderBottomColor: colors.roastedBean,
   },
   label: {
     ...textStyles.meta,
     color: colors.outline,
   },
   selectedLabel: {
-    color: colors.primary,
+    color: colors.roastedBean,
     fontWeight: "700",
   },
 });
