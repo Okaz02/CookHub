@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, textStyles, radii, spacing } from "../../theme";
 import { useAuth } from "../../context/AuthContext";
 import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
@@ -78,14 +78,14 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     paddingTop: 52,
     paddingRight: spacing.sm,
-    backgroundColor: "rgba(0,0,0,0.08)",
+    backgroundColor: colors.menuScrim,
   },
   menu: {
     minWidth: 220,
     paddingVertical: spacing.xs,
     borderRadius: radii.box,
     backgroundColor: colors.surfaceContainerLowest,
-    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+    boxShadow: shadows.raised,
   },
   who: {
     paddingHorizontal: spacing.lg,

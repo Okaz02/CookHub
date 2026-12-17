@@ -18,6 +18,8 @@ export const colors = {
   errorContainer: "#f5d5d0",
   pressedTint: "#3E272329",
   badgeOnImage: "#3E2723BF",
+  sheetScrim: "#00000040",
+  menuScrim: "#00000014",
 };
 
 export const spacing = {
@@ -54,6 +56,10 @@ const minTouchSize = Platform.select({ android: 48, default: 44 });
 export function hitSlopFor(height: number) {
   return Math.max(0, (minTouchSize - height) / 2);
 }
+
+export const shadows = {
+  raised: "0 4px 12px rgba(0, 0, 0, 0.10)",
+};
 
 export const pressedStyles = {
   dim: { opacity: 0.7 },

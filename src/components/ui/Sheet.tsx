@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, radii, textStyles, spacing } from "../../theme";
 import { IconButton } from "./IconButton";
 
 type Props = {
@@ -41,13 +41,13 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(0,0,0,0.25)",
+    backgroundColor: colors.sheetScrim,
   },
   sheet: {
     maxHeight: "85%",
     paddingTop: spacing.md,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: radii.inner,
+    borderTopRightRadius: radii.inner,
     backgroundColor: colors.surface,
   },
   header: {
