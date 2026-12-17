@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@expo-google-fonts/material-symbols-rounded": "^0.4.57",
-    "@expo/ui": "~57.0.14",
+    "@expo/ui": "~57.0.26",
     "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^7.0.12",
     "d3-hierarchy": "^3.1.3",

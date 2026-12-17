@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors, radii, textStyles, spacing } from "../../theme";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { BottomSheet, RNHostView } from "@expo/ui";
+import { colors, textStyles, spacing } from "../../theme";
 import { IconButton } from "./IconButton";
 
 type Props = {
@@ -13,42 +14,26 @@ type Props = {
 // A panel that slides up from the bottom, so it opens in view wherever the page is scrolled.
 export function Sheet({ isVisible, title, onClose, children }: Props) {
   return (
-    <Modal visible={isVisible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="閉じる" />
+    <BottomSheet isPresented={isVisible} onDismiss={onClose} snapPoints={["half", "full"]} contentPadding={0} containerColor={colors.surface}>
+      <RNHostView>
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
             <IconButton icon="close" label="閉じる" onPress={onClose} />
           </View>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
             {children}
           </ScrollView>
         </View>
-      </View>
-    </Modal>
+      </RNHostView>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  backdrop: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    backgroundColor: colors.sheetScrim,
-  },
   sheet: {
-    maxHeight: "85%",
+    flex: 1,
     paddingTop: spacing.md,
-    borderTopLeftRadius: radii.inner,
-    borderTopRightRadius: radii.inner,
-    borderCurve: "continuous",
     backgroundColor: colors.surface,
   },
   header: {

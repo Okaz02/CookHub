@@ -18,7 +18,6 @@ export const colors = {
   errorContainer: "#f5d5d0",
   pressedTint: "#3E272329",
   badgeOnImage: "#3E2723BF",
-  sheetScrim: "#00000040",
   menuScrim: "#00000014",
 };
 
