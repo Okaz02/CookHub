@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import {
@@ -17,6 +18,7 @@ import { useRecipeSearch } from "../../hooks/useRecipeSearch";
 import { SearchBar } from "../../components/search/SearchBar";
 import { SearchFilterPanel } from "../../components/search/SearchFilterPanel";
 import { SearchResults } from "../../components/search/SearchResults";
+import { FormScope } from "../../components/form/FormScope";
 import { colors } from "../../theme";
 
 export default function Search() {
@@ -26,7 +28,8 @@ export default function Search() {
 
 function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
   const { accessToken } = useAuth();
-  const [filters, setFilters] = useState(initialFilters);
+  const filterForm = useForm({ defaultValues: initialFilters });
+  const filters = useWatch({ control: filterForm.control }) as SearchFilters;
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || countActiveSetupFilters(initialFilters) > 0);
   const recipeSearch = useRecipeSearch(filters, accessToken);
 
@@ -34,16 +37,12 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
 
-  function updateFilters(filterChanges: Partial<SearchFilters>) {
-    setFilters((previousFilters) => ({ ...previousFilters, ...filterChanges }));
-  }
-
   function clearFilters() {
-    setFilters((previousFilters) => ({ ...EMPTY_SEARCH_FILTERS, searchText: previousFilters.searchText }));
+    filterForm.reset({ ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText });
   }
 
   function selectKitchen(kitchen: Kitchen) {
-    setFilters((previousFilters) => (kitchen.id === activeKitchen?.id ? { ...EMPTY_SEARCH_FILTERS, searchText: previousFilters.searchText } : filtersFromSetup(kitchen, previousFilters.searchText)));
+    filterForm.reset(kitchen.id === activeKitchen?.id ? { ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText } : filtersFromSetup(kitchen, filters.searchText));
     setIsFilterPanelOpen(true);
   }
 
@@ -51,7 +50,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
     <View style={styles.screen}>
       <SearchBar
         searchText={filters.searchText}
-        onChangeSearchText={(searchText) => updateFilters({ searchText: searchText })}
+        onChangeSearchText={(searchText) => filterForm.setValue("searchText", searchText)}
         kitchens={accessToken ? kitchens : null}
         activeKitchenId={activeKitchen?.id ?? null}
         onSelectKitchen={selectKitchen}
@@ -62,7 +61,9 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
         {isFilterPanelOpen ? (
-          <SearchFilterPanel filters={filters} onChangeFilters={updateFilters} onClear={clearFilters} kitchenName={activeKitchen?.name} />
+          <FormScope form={filterForm}>
+            <SearchFilterPanel filters={filters} onClear={clearFilters} kitchenName={activeKitchen?.name} />
+          </FormScope>
         ) : null}
         <SearchResults {...recipeSearch} />
       </ScrollView>
