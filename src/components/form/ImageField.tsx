@@ -46,7 +46,14 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 
 
   return (
     <View style={[{ width }, style]}>
-      <Pressable style={[styles.frame, { aspectRatio: aspect[0] / aspect[1] }]} onPress={pickAndUploadImage} disabled={isUploading}>
+      <Pressable
+        style={[styles.frame, { aspectRatio: aspect[0] / aspect[1] }]}
+        onPress={pickAndUploadImage}
+        disabled={isUploading}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: isUploading, busy: isUploading }}
+      >
         <RemoteImage uri={imageUrl} style={StyleSheet.absoluteFill} />
         {isUploading ? (
           <ActivityIndicator color={colors.roastedBean} />
@@ -55,7 +62,7 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], width = 
         )}
       </Pressable>
       {imageUrl && !isUploading ? (
-        <Pressable style={styles.remove} onPress={() => onChangeImageUrl(null)}>
+        <Pressable style={styles.remove} onPress={() => onChangeImageUrl(null)} accessibilityRole="button" accessibilityLabel="写真を外す">
           <MaterialIcons name="close" size={18} color={colors.linenCream} />
         </Pressable>
       ) : null}

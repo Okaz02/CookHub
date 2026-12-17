@@ -134,6 +134,7 @@ export default function RecipeFamily() {
                       key={node.id}
                       style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }, isCurrent && styles.cardCurrent]}
                       onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                      accessibilityRole="button"
                     >
                       <IconLabel
                         icon={variantIcon(node)}

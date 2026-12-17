@@ -34,7 +34,7 @@ export function ProposerSummary({ proposer, isCompact = false }: Props) {
   }
 
   return (
-    <Pressable onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
+    <Pressable onPress={() => router.push(`/tabs/user/${proposer.username}`)} accessibilityRole="button">
       <Card>
         <View style={styles.proposerSummary}>
           <View style={styles.header}>

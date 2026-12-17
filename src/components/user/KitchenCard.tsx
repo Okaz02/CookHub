@@ -14,7 +14,12 @@ type Props = {
 
 export function KitchenCard({ kitchen, isSelected = false, onPress }: Props) {
   return (
-    <Pressable style={[styles.frame, isSelected && styles.selected]} onPress={onPress}>
+    <Pressable
+      style={[styles.frame, isSelected && styles.selected]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+    >
       <Card>
         <View style={styles.kitchenSummary}>
           <View style={styles.header}>

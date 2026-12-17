@@ -51,7 +51,7 @@ export function TagInput({ name, placeholder }: Props) {
           submitBehavior="submit"
         />
         {trimmedTypedText ? (
-          <Pressable onPress={() => addTag(typedText)} hitSlop={8}>
+          <Pressable onPress={() => addTag(typedText)} hitSlop={8} accessibilityRole="button">
             <Text style={styles.addText}>追加</Text>
           </Pressable>
         ) : null}
