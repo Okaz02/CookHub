@@ -280,7 +280,8 @@ const styles = StyleSheet.create({
     width: 88,
   },
   bottomBar: {
-    padding: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
     backgroundColor: colors.surface,
