@@ -19,6 +19,7 @@ export const colors = {
   onSurfaceVariant: "#504442",
   muted: "#6f6260",
   error: "#ba1a1a",
+  errorContainer: "#f5d5d0",
 };
 
 // Few sizes far apart, so what matters stands out from what supports it.

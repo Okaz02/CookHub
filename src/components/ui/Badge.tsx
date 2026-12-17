@@ -36,6 +36,6 @@ const styles = StyleSheet.create({
     borderColor: colors.outline,
   },
   danger: {
-    backgroundColor: "#f5d5d0",
+    backgroundColor: colors.errorContainer,
   },
 });
