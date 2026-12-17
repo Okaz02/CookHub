@@ -24,6 +24,7 @@ import { PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
+import { StepNumber } from "../../../../components/recipe/StepNumber";
 import { RecipeMemberSection } from "../../../../components/recipe/RecipeMemberSection";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { RemoteImage } from "../../../../components/ui/RemoteImage";
@@ -282,9 +283,7 @@ export default function RecipeDetailScreen() {
               <Section title="作り方">
                 {recipe.steps.map((step, index) => (
                   <View key={step.id ?? index} style={styles.stepRow}>
-                    <View style={styles.stepNumber}>
-                      <Text style={styles.stepNumberText}>{index + 1}</Text>
-                    </View>
+                    <StepNumber number={index + 1} />
                     <View style={styles.stepBody}>
                       <Text style={styles.stepText}>{step.body}</Text>
                       <RemoteImage uri={step.image_url} style={styles.stepImage} />
@@ -511,18 +510,6 @@ const styles = StyleSheet.create({
   stepRow: {
     flexDirection: "row",
     gap: spacing.sm,
-  },
-  stepNumber: {
-    width: 24,
-    height: 24,
-    borderRadius: radii.pill,
-    backgroundColor: colors.roastedBean,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepNumberText: {
-    ...textStyles.metaStrong,
-    color: colors.linenCream,
   },
   stepBody: {
     flex: 1,

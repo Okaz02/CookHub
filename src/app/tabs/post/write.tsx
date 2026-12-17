@@ -1,10 +1,10 @@
 import { useCallback } from "react";
 import { useFieldArray } from "react-hook-form";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
-import { colors, textStyles, radii, spacing } from "../../../theme";
+import { colors, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import {
@@ -24,6 +24,7 @@ import { IngredientNameField } from "../../../components/form/IngredientNameFiel
 import { FormScope } from "../../../components/form/FormScope";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { TagInput } from "../../../components/form/TagInput";
+import { StepNumber } from "../../../components/recipe/StepNumber";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -172,9 +173,7 @@ export default function RecipeEditor() {
               <Card key={stepLine.id}>
                 <View style={styles.editableRow}>
                   <View style={styles.rowHeader}>
-                    <View style={styles.stepNumberCircle}>
-                      <Text style={styles.stepNumber}>{index + 1}</Text>
-                    </View>
+                    <StepNumber number={index + 1} />
                     <RowControls
                       rowIndex={index}
                       rowCount={stepLines.fields.length}
@@ -296,14 +295,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: spacing.sm,
   },
-  stepNumberCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.pill,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepNumber: textStyles.itemTitle,
   setupRows: {
     gap: spacing.sm,
   },
