@@ -14,7 +14,7 @@ import { signUpSchema } from "../lib/form-schemas";
 export default function SignUp() {
   const router = useRouter();
   const { signUp } = useAuth();
-  const signUpForm = useValidatedForm(signUpSchema, { username: "", email: "", password: "" }, { checkWhen: "touched" });
+  const signUpForm = useValidatedForm(signUpSchema, { username: "", email: "", password: "" }, { mode: "onTouched" });
 
   const submitSignUp = signUpForm.submitWith(async ({ username, email, password }) => {
     try {

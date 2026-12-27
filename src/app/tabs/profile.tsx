@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FormProvider } from "react-hook-form";
+import { FormProvider, useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -22,7 +22,7 @@ import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
 import { colors, textStyles, spacing } from "../../theme";
 import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
-import { useCurrentFormValue, useValidatedForm } from "../../hooks/useValidatedForm";
+import { useValidatedForm } from "../../hooks/useValidatedForm";
 
 type ProposalDirection = "received" | "sent";
 
@@ -34,7 +34,7 @@ export default function Profile() {
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
   const bioForm = useValidatedForm(bioSchema, { bio: "" });
-  const typedBio = useCurrentFormValue(bioForm, "bio");
+  const typedBio = useWatch({ control: bioForm.control, name: "bio" });
 
   const fetchShownOwnPage = useMemo(() => (accessToken ? () => fetchOwnPage(accessToken) : null), [accessToken]);
   const { data: ownPage, isLoading, setData: setOwnPage } = useFocusedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");

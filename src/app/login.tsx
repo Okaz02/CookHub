@@ -14,7 +14,7 @@ import { loginSchema } from "../lib/form-schemas";
 export default function Login() {
   const router = useRouter();
   const { signIn } = useAuth();
-  const loginForm = useValidatedForm(loginSchema, { username: "", password: "" }, { checkWhen: "touched" });
+  const loginForm = useValidatedForm(loginSchema, { username: "", password: "" }, { mode: "onTouched" });
 
   const submitLogin = loginForm.submitWith(async ({ username, password }) => {
     try {

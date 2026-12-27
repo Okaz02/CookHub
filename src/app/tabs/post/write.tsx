@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Controller, FormProvider, useFieldArray } from "react-hook-form";
+import { Controller, FormProvider, useFieldArray, useWatch } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,10 +9,7 @@ import { toast } from "sonner-native";
 import { colors, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
-import {
-  useCurrentFormValue,
-  useValidatedForm,
-} from "../../../hooks/useValidatedForm";
+import { useValidatedForm } from "../../../hooks/useValidatedForm";
 import { errorReason } from "../../../lib/api";
 import {
   fetchEditableRecipe,
@@ -99,7 +96,10 @@ export default function RecipeEditor() {
     control: recipeForm.control,
     name: "steps",
   });
-  const visibility = useCurrentFormValue(recipeForm, "visibility");
+  const visibility = useWatch({
+    control: recipeForm.control,
+    name: "visibility",
+  });
   const tabBarHeight = useBottomTabBarHeight();
   const [saveBarHeight, setSaveBarHeight] = useState(0);
 
