@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
 import { Stack } from "expo-router/stack";
@@ -12,12 +13,13 @@ import { confirmAction } from "../../lib/confirm";
 import { kitchenSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { KitchenCard } from "../../components/user/KitchenCard";
 import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, iconSize, textStyles, spacing } from "../../theme";
 import { Card } from "../../components/ui/Card";
+import { Chip } from "../../components/ui/Chip";
+import { ChipRow } from "../../components/ui/ChipRow";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
@@ -75,7 +77,27 @@ export default function Kitchens() {
       {isLoading && !loadedKitchens ? <ActivityIndicator color={colors.roastedBean} /> : null}
       <View style={styles.cards}>
         {kitchens.map((kitchen) => (
-          <KitchenCard key={kitchen.id} kitchen={kitchen} isSelected={editingKitchenId === kitchen.id} onPress={() => startEdit(kitchen)} />
+          <Card key={kitchen.id} onPress={() => startEdit(kitchen)} isSelected={editingKitchenId === kitchen.id}>
+            <View style={styles.kitchen}>
+              <View style={styles.kitchenHeader}>
+                <MaterialIcons name="kitchen" size={iconSize.md} color={colors.mutedForest} />
+                <Text style={styles.kitchenName} numberOfLines={1}>
+                  {kitchen.name}
+                </Text>
+                {kitchen.servings ? <Text style={textStyles.meta}>{kitchen.servings}人分</Text> : null}
+                <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
+              </View>
+              {kitchen.tools.length > 0 ? (
+                <ChipRow>
+                  {kitchen.tools.map((toolName) => (
+                    <Chip key={toolName} label={toolName} />
+                  ))}
+                </ChipRow>
+              ) : (
+                <Text style={textStyles.meta}>持っている器具を登録してください</Text>
+              )}
+            </View>
+          </Card>
         ))}
         <Button label="マイキッチンを登録" icon="add" variant="dashed" onPress={() => startEdit(null)} />
       </View>
@@ -122,6 +144,19 @@ const styles = StyleSheet.create({
   lead: textStyles.hint,
   cards: {
     gap: spacing.sm,
+  },
+  kitchen: {
+    gap: spacing.sm,
+  },
+  kitchenHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  kitchenName: {
+    ...textStyles.itemTitle,
+    flex: 1,
+    minWidth: 0,
   },
   formTitle: textStyles.heading,
   label: {
