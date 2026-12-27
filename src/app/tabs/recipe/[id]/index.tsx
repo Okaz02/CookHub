@@ -40,7 +40,7 @@ import { Section } from "../../../../components/ui/Section";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Byline } from "../../../../components/ui/Byline";
-import { ProposerByline } from "../../../../components/proposal/ProposerSummary";
+import { ProposerByline } from "../../../../components/proposal/ProposerByline";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
 import { RecipeSharePanel } from "../../../../components/recipe/RecipeSharePanel";
 import { Sheet } from "../../../../components/ui/Sheet";

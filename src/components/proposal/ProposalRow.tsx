@@ -4,7 +4,7 @@ import { textStyles } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
 import { PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../lib/api-pull-request";
 import { ListRow } from "../ui/ListRow";
-import { ProposerByline } from "./ProposerSummary";
+import { ProposerByline } from "./ProposerByline";
 
 type Props = {
   pullRequest: PullRequest;

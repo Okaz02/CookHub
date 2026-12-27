@@ -13,10 +13,12 @@ import { formatCommitDate, formatGrams, formatGramsDelta } from "../../../../lib
 import { closePullRequest, fetchPullRequestDetail, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesView";
-import { ProposerSummary } from "../../../../components/proposal/ProposerSummary";
+import { acceptanceText } from "../../../../components/proposal/ProposerByline";
+import { Avatar } from "../../../../components/ui/Avatar";
 import { Badge } from "../../../../components/ui/Badge";
 import { Button } from "../../../../components/ui/Button";
 import { ListRow } from "../../../../components/ui/ListRow";
+import { StatTile } from "../../../../components/ui/StatTile";
 import { Card } from "../../../../components/ui/Card";
 import { NutritionCaveats } from "../../../../components/recipe/NutritionCaveats";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
@@ -84,7 +86,7 @@ export default function ProposalDetail() {
     );
   }
 
-  const { nutrition } = pullRequest;
+  const { nutrition, proposer } = pullRequest;
 
   return (
     <View style={styles.screen}>
@@ -95,7 +97,25 @@ export default function ProposalDetail() {
         <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
         {pullRequest.content ? <Text style={styles.body}>{pullRequest.content}</Text> : null}
 
-        <ProposerSummary proposer={pullRequest.proposer} />
+        <Card onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
+          <View style={styles.proposer}>
+            <View style={styles.proposerHeader}>
+              <Avatar user={proposer} />
+              <View style={styles.proposerHeaderText}>
+                <Text style={textStyles.bodyStrong}>{proposer.username}さんからの提案</Text>
+                {proposer.stats ? <Text style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text> : null}
+              </View>
+            </View>
+            {proposer.stats ? (
+              <View style={styles.proposerStats}>
+                <StatTile label="公開レシピ" count={proposer.stats.recipes_count + proposer.stats.arrangements_count} />
+                <StatTile label="もらったいいね" count={proposer.stats.stars_received} />
+                <StatTile label="フォロワー" count={proposer.stats.followers_count} />
+                <StatTile label="見送られた提案" count={proposer.stats.proposals_closed} />
+              </View>
+            ) : null}
+          </View>
+        </Card>
 
         <View style={styles.linkRow}>
           <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
@@ -185,6 +205,26 @@ const styles = StyleSheet.create({
   title: textStyles.itemTitle,
   meta: textStyles.meta,
   body: textStyles.body,
+  proposer: {
+    gap: spacing.md,
+  },
+  proposerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  proposerHeaderText: {
+    flex: 1,
+    gap: spacing.xxs,
+  },
+  acceptance: {
+    ...textStyles.meta,
+    color: colors.mutedForest,
+  },
+  proposerStats: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
   linkRow: {
     gap: spacing.xs,
   },
