@@ -6,41 +6,35 @@ import type { IconName } from "../../components/ui/icons";
 import { AuthGate } from "../../components/user/AuthGate";
 import { AccountButton } from "../../components/user/AccountButton";
 
-export default function TabsLayout() {
-  return (
-    <AuthGate>
-      <SignedInTabs />
-    </AuthGate>
-  );
-}
-
 function createTabIcon(iconName: IconName) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
     return <MaterialIcons name={iconName} size={size} color={color} />;
   };
 }
 
-function SignedInTabs() {
+export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        ...headerOptions,
-        tabBarActiveTintColor: colors.roastedBean,
-        tabBarInactiveTintColor: colors.outlineVariant,
-        tabBarLabelStyle: styles.label,
-        tabBarStyle: styles.bar,
-        headerRight: () => <AccountButton />,
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "ホーム", tabBarIcon: createTabIcon("home") }} />
-      <Tabs.Screen name="search" options={{ title: "検索", tabBarIcon: createTabIcon("search") }} />
-      <Tabs.Screen name="post" options={{ title: "投稿", headerShown: false, tabBarIcon: createTabIcon("add-circle-outline") }} />
-      {/* Opened from the icon at the top right, not from the tab bar. */}
-      <Tabs.Screen name="profile" options={{ href: null, title: "プロフィール" }} />
-      <Tabs.Screen name="recipe" options={{ href: null, headerShown: false }} />
-      <Tabs.Screen name="kitchens" options={{ href: null, title: "マイキッチン" }} />
-      <Tabs.Screen name="user/[username]" options={{ href: null, headerShown: false }} />
-    </Tabs>
+    <AuthGate>
+      <Tabs
+        screenOptions={{
+          ...headerOptions,
+          tabBarActiveTintColor: colors.roastedBean,
+          tabBarInactiveTintColor: colors.outlineVariant,
+          tabBarLabelStyle: styles.label,
+          tabBarStyle: styles.bar,
+          headerRight: () => <AccountButton />,
+        }}
+      >
+        <Tabs.Screen name="index" options={{ title: "ホーム", tabBarIcon: createTabIcon("home") }} />
+        <Tabs.Screen name="search" options={{ title: "検索", tabBarIcon: createTabIcon("search") }} />
+        <Tabs.Screen name="post" options={{ title: "投稿", headerShown: false, tabBarIcon: createTabIcon("add-circle-outline") }} />
+        {/* Opened from the icon at the top right, not from the tab bar. */}
+        <Tabs.Screen name="profile" options={{ href: null, title: "プロフィール" }} />
+        <Tabs.Screen name="recipe" options={{ href: null, headerShown: false }} />
+        <Tabs.Screen name="kitchens" options={{ href: null, title: "マイキッチン" }} />
+        <Tabs.Screen name="user/[username]" options={{ href: null, headerShown: false }} />
+      </Tabs>
+    </AuthGate>
   );
 }
 
