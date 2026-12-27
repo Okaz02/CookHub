@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -24,8 +24,8 @@ import { ChipRow } from "../../components/ui/ChipRow";
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
-  const { accessToken } = useAuth();
-  const fetchKitchenList = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken) : null), [accessToken]);
+  const accessToken = useAuth().accessToken!;
+  const fetchKitchenList = useCallback(() => fetchMyKitchens(accessToken), [accessToken]);
   const { data: loadedKitchens, isLoading, setData: setLoadedKitchens } = useFocusedRequest(fetchKitchenList, "マイキッチンを読み込めませんでした。");
   const kitchens = loadedKitchens ?? [];
 
@@ -44,7 +44,7 @@ export default function Kitchens() {
   }
 
   async function saveEditingKitchen(kitchenInput: KitchenInput) {
-    if (!accessToken || editingKitchenId === null) return;
+    if (editingKitchenId === null) return;
     try {
       const savedKitchen = await saveKitchen({ ...kitchenInput, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, accessToken);
       setLoadedKitchens((previousKitchens) => {
@@ -58,7 +58,7 @@ export default function Kitchens() {
   }
 
   async function deleteEditingKitchen() {
-    if (!accessToken || typeof editingKitchenId !== "number") return;
+    if (typeof editingKitchenId !== "number") return;
     if (!(await confirmAction("このキッチンを削除しますか？", kitchenForm.getValues("name"), "削除する"))) return;
     try {
       await deleteKitchen(editingKitchenId, accessToken);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -38,7 +38,7 @@ export default function Search() {
 
 function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
   const router = useRouter();
-  const { accessToken } = useAuth();
+  const accessToken = useAuth().accessToken!;
   const filterForm = useForm({ defaultValues: initialFilters });
   const filters = useWatch({ control: filterForm.control }) as SearchFilters;
   const activeFilterCount = countActiveSetupFilters(filters);
@@ -47,7 +47,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
   const searchFocus = useDelayedBlur(!isSearchActive);
 
-  const fetchKitchens = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken) : null), [accessToken]);
+  const fetchKitchens = useCallback(() => fetchMyKitchens(accessToken), [accessToken]);
   const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
   const shouldShowKitchens = kitchens !== null && (searchFocus.isFocused || filters.searchText !== "" || activeKitchen !== null);

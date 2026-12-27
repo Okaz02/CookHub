@@ -82,10 +82,7 @@ export default function RecipeDetailScreen() {
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
 
   async function createArrangement() {
-    if (!accessToken || !recipe) {
-      router.push("/login");
-      return;
-    }
+    if (!accessToken || !recipe) return;
     setIsForking(true);
     try {
       const arrangement = await forkRecipe(recipe.id, accessToken);
@@ -98,10 +95,7 @@ export default function RecipeDetailScreen() {
   }
 
   async function toggleStar() {
-    if (!accessToken || !recipe) {
-      router.push("/login");
-      return;
-    }
+    if (!accessToken || !recipe) return;
     setIsStarring(true);
     try {
       const starChange = await starOrUnstarRecipe(recipe.id, !recipe.starred, accessToken);
@@ -113,11 +107,7 @@ export default function RecipeDetailScreen() {
     }
   }
 
-  if (!recipe) {
-    return (
-      <LoadingScreen />
-    );
-  }
+  if (!accessToken || !recipe) return <LoadingScreen />;
 
   const isOwner = recipe.permissions.admin;
   const canEdit = recipe.permissions.push;
@@ -343,7 +333,7 @@ export default function RecipeDetailScreen() {
 
         {selectedTab === "proposals" ? (
           <View style={styles.history}>
-            {isOwner && recipe.is_fork && recipe.parent && accessToken ? (
+            {isOwner && recipe.is_fork && recipe.parent ? (
               <ProposeForm recipeId={recipe.id} parentRecipe={recipe.parent} accessToken={accessToken} />
             ) : null}
 
@@ -415,18 +405,16 @@ export default function RecipeDetailScreen() {
       <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
         <RecipeSharePanel recipe={recipe} />
       </Sheet>
-      {accessToken ? (
-        <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
-          <RecipeMemberSection
-            recipeId={recipe.id}
-            accessToken={accessToken}
-            visibility={recipe.visibility}
-            currentUserId={account?.user_id ?? null}
-            isOwner={isOwner}
-            onLeft={() => router.replace("/tabs/post")}
-          />
-        </Sheet>
-      ) : null}
+      <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
+        <RecipeMemberSection
+          recipeId={recipe.id}
+          accessToken={accessToken}
+          visibility={recipe.visibility}
+          currentUserId={account.user_id}
+          isOwner={isOwner}
+          onLeft={() => router.replace("/tabs/post")}
+        />
+      </Sheet>
     </View>
   );
 }

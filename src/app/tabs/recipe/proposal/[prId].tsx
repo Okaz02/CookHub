@@ -38,7 +38,7 @@ export default function ProposalDetail() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
   const pullRequestId = Number(prId);
   const router = useRouter();
-  const { accessToken } = useAuth();
+  const accessToken = useAuth().accessToken!;
 
   const fetchPullRequest = useCallback(() => fetchPullRequestDetail(pullRequestId, accessToken), [pullRequestId, accessToken]);
   const { data: pullRequest, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
@@ -46,7 +46,6 @@ export default function ProposalDetail() {
   const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
 
   const sendComment = commentForm.submitWith(async ({ body }) => {
-    if (!accessToken) return;
     try {
       await postPullRequestComment(pullRequestId, body.trim(), accessToken);
       commentForm.reset();
@@ -57,7 +56,7 @@ export default function ProposalDetail() {
   });
 
   async function confirmAndMergeProposal() {
-    if (!accessToken || !pullRequest) return;
+    if (!pullRequest) return;
     const isConfirmed = await confirmAction(
       "この提案を取り込みますか？",
       "上の変更があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
@@ -80,7 +79,7 @@ export default function ProposalDetail() {
   }
 
   async function confirmAndCloseProposal() {
-    if (!accessToken || !pullRequest) return;
+    if (!pullRequest) return;
     if (!(await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る"))) return;
     setIsSubmitting(true);
     try {

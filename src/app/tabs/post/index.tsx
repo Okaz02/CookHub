@@ -1,6 +1,6 @@
 import { toast } from "sonner-native";
 import { errorReason } from "../../../lib/api";
-import { useMemo } from "react";
+import { useCallback } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors, spacing } from "../../../theme";
@@ -22,12 +22,11 @@ const MY_RECIPE_SECTIONS: { key: keyof MyRecipeGroups; title: string; isShared: 
 
 export default function PostList() {
   const router = useRouter();
-  const { accessToken } = useAuth();
-  const fetchShownRecipeGroups = useMemo(() => (accessToken ? () => fetchMyRecipeGroups(accessToken) : null), [accessToken]);
+  const accessToken = useAuth().accessToken!;
+  const fetchShownRecipeGroups = useCallback(() => fetchMyRecipeGroups(accessToken), [accessToken]);
   const { data: myRecipeGroups, isLoading, setData: setMyRecipeGroups } = useFocusedRequest(fetchShownRecipeGroups, "自分のレシピを読み込めませんでした。");
 
   async function confirmAndDeleteRecipe(recipe: Recipe) {
-    if (!accessToken) return;
     if (!(await confirmAction(`「${recipe.title}」を削除しますか？`, "この操作は取り消せません。", "削除する"))) return;
     try {
       await deleteRecipe(recipe.id, accessToken);

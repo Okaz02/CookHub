@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
@@ -13,7 +13,6 @@ import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
-  const router = useRouter();
   const { accessToken, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
   const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
@@ -23,10 +22,7 @@ export default function UserPage() {
   const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
-    if (!accessToken || !userPage) {
-      router.push("/login");
-      return;
-    }
+    if (!accessToken || !userPage) return;
     const shouldFollow = !userPage.followed_by_viewer;
     setIsFollowBusy(true);
     try {

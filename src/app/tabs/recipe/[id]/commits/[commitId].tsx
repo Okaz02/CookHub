@@ -17,7 +17,7 @@ import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
   const router = useRouter();
-  const { accessToken } = useAuth();
+  const accessToken = useAuth().accessToken!;
 
   const fetchCommit = useCallback(
     () => fetchRecipeCommitDetail(recipeId, commitId, accessToken),
@@ -27,7 +27,7 @@ export default function CommitDetailScreen() {
   const [isRestoring, setIsRestoring] = useState(false);
 
   async function confirmAndRestoreCommit() {
-    if (!accessToken || !commit) return;
+    if (!commit) return;
     const isConfirmed = await confirmAction(
       "この時点の作り方に戻しますか？",
       "タイトル・説明・人数・調理器具・材料・手順がこの時点の内容に戻ります。戻したことも変更履歴に残ります。",

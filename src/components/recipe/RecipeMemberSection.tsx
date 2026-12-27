@@ -31,7 +31,7 @@ type Props = {
   recipeId: RecipeId;
   accessToken: string;
   visibility: Visibility;
-  currentUserId: number | null;
+  currentUserId: number;
   isOwner: boolean;
   onLeft: () => void;
 };

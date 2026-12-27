@@ -5,7 +5,7 @@ import { hasSearchCriteria, searchRecipes, type RecipeAndUserSearchResults, type
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function useRecipeSearch(filters: SearchFilters, accessToken: string | null) {
+export function useRecipeSearch(filters: SearchFilters, accessToken: string) {
   const isSearchActive = hasSearchCriteria(filters);
   const [searchResults, setResults] = useState<RecipeAndUserSearchResults | null>(null);
   const [isLoading, setIsLoading] = useState(false);
