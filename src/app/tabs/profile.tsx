@@ -99,30 +99,29 @@ export default function Profile() {
             />
           )
         }
-        extraStats={[{ key: "proposals" as const, label: "提案", count: receivedProposals.length + sentProposals.length }]}
-        bioFooter={
-          isEditingBio ? (
-            <FormProvider {...bioForm}>
-              <View style={styles.bioForm}>
-                <TextField
-                  name="bio"
-                  maxLength={MAX_BIO_LENGTH}
-                  multiline
-                  autoFocus
-                  placeholder="どんな料理を作っているか、どんな環境で作っているか"
-                />
-                <View style={styles.bioActions}>
-                  <Text style={styles.bioCount}>
-                    {typedBio.length}/{MAX_BIO_LENGTH}
-                  </Text>
-                  <Button label="やめる" variant="subtle" size="sm" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
-                  <Button label="保存" size="sm" onPress={saveBio} isLoading={bioForm.isSubmitting} />
-                </View>
+        extraStats={[{ key: "proposals", label: "提案", count: receivedProposals.length + sentProposals.length }]}
+      >
+        {isEditingBio && (
+          <FormProvider {...bioForm}>
+            <View style={styles.bioForm}>
+              <TextField
+                name="bio"
+                maxLength={MAX_BIO_LENGTH}
+                multiline
+                autoFocus
+                placeholder="どんな料理を作っているか、どんな環境で作っているか"
+              />
+              <View style={styles.bioActions}>
+                <Text style={styles.bioCount}>
+                  {typedBio.length}/{MAX_BIO_LENGTH}
+                </Text>
+                <Button label="やめる" variant="subtle" size="sm" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
+                <Button label="保存" size="sm" onPress={saveBio} isLoading={bioForm.isSubmitting} />
               </View>
-            </FormProvider>
-          ) : null
-        }
-      />
+            </View>
+          </FormProvider>
+        )}
+      </ProfileHeader>
 
       {isLoading && !ownPage ? <ActivityIndicator color={colors.roastedBean} /> : null}
       {ownPage && selectedSection === "proposals" ? (

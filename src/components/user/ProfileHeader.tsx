@@ -8,29 +8,25 @@ import { ImageBadge } from "../ui/ImageBadge";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
 
-// What this user made, switched below the header. Likes and follows open pages of their own.
 export type ProfileStat = "recipes" | "arrangements";
-
-export type ExtraStat<K extends string> = { key: K; label: string; count: number };
 
 type Props<K extends string> = {
   profile: Pick<UserProfile, "username" | "avatar_url"> & Partial<UserProfile>;
   onPressAvatar?: () => void;
   isAvatarBusy?: boolean;
   action?: ReactNode;
-  bioFooter?: ReactNode;
+  children?: ReactNode;
   selectedStat: NoInfer<ProfileStat | K>;
   onSelect: (key: NoInfer<ProfileStat | K>) => void;
-  extraStats?: ExtraStat<K>[];
+  extraStats?: { key: K; label: string; count: number }[];
 };
 
-// The counts of what the user made double as the switch for the list below the header.
 export function ProfileHeader<K extends string = never>({
   profile,
   onPressAvatar,
   isAvatarBusy = false,
   action,
-  bioFooter,
+  children,
   selectedStat,
   onSelect,
   extraStats = [],
@@ -49,51 +45,49 @@ export function ProfileHeader<K extends string = never>({
   ];
 
   return (
-    <Card>
-      <View style={styles.profileSummary}>
-        <View style={styles.main}>
-          {onPressAvatar ? (
-            <Pressable
-              style={({ pressed }) => pressed && pressedStyles.dim}
-              onPress={onPressAvatar}
-              disabled={isAvatarBusy}
-              accessibilityRole="button"
-              accessibilityLabel="アイコンを変更"
-              accessibilityState={{ disabled: isAvatarBusy, busy: isAvatarBusy }}
-            >
-              <Avatar user={profile} size="lg" />
-              <ImageBadge icon="photo-camera" isBusy={isAvatarBusy} style={styles.avatarBadge} />
-            </Pressable>
-          ) : (
+    <Card style={styles.profileSummary}>
+      <View style={styles.main}>
+        {onPressAvatar ? (
+          <Pressable
+            style={({ pressed }) => pressed && pressedStyles.dim}
+            onPress={onPressAvatar}
+            disabled={isAvatarBusy}
+            accessibilityRole="button"
+            accessibilityLabel="アイコンを変更"
+            accessibilityState={{ disabled: isAvatarBusy, busy: isAvatarBusy }}
+          >
             <Avatar user={profile} size="lg" />
-          )}
-          <View style={styles.identity}>
-            <Text style={styles.name}>{profile.username}</Text>
-            <View style={styles.social}>
-              {socialLinks.map((socialLink) => (
-                <Pressable
-                    key={socialLink.label}
-                    style={({ pressed }) => [styles.socialLink, pressed && pressedStyles.dim]}
-                    onPress={() => router.push(socialLink.href)}
-                    hitSlop={hitSlopFor(controlHeight.sm)}
-                    accessibilityRole="link"
-                  >
-                  <Text style={styles.socialText}>
-                    <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <ImageBadge icon="photo-camera" isBusy={isAvatarBusy} style={styles.avatarBadge} />
+          </Pressable>
+        ) : (
+          <Avatar user={profile} size="lg" />
+        )}
+        <View style={styles.identity}>
+          <Text style={styles.name}>{profile.username}</Text>
+          <View style={styles.social}>
+            {socialLinks.map((socialLink) => (
+              <Pressable
+                key={socialLink.label}
+                style={({ pressed }) => [styles.socialLink, pressed && pressedStyles.dim]}
+                onPress={() => router.push(socialLink.href)}
+                hitSlop={hitSlopFor(controlHeight.sm)}
+                accessibilityRole="link"
+              >
+                <Text style={styles.socialText}>
+                  <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
+                </Text>
+              </Pressable>
+            ))}
           </View>
-          {action}
         </View>
-        {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-        {bioFooter}
-        <View style={styles.stats}>
-          {recipeStats.map((stat) => (
-            <StatTile key={stat.key} label={stat.label} count={stat.count} isSelected={stat.key === selectedStat} onPress={() => onSelect(stat.key)} />
-          ))}
-        </View>
+        {action}
+      </View>
+      {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+      {children}
+      <View style={styles.stats}>
+        {recipeStats.map((stat) => (
+          <StatTile key={stat.key} label={stat.label} count={stat.count} isSelected={stat.key === selectedStat} onPress={() => onSelect(stat.key)} />
+        ))}
       </View>
     </Card>
   );

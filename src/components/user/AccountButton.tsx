@@ -8,7 +8,6 @@ import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
 import { Byline } from "../ui/Byline";
 
-// The signed-in user's icon at the top right of every screen; it opens the account menu.
 export function AccountButton() {
   const router = useRouter();
   const { account, signOut } = useAuth();
