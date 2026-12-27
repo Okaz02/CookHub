@@ -5,12 +5,10 @@ type Props = {
   label: string;
   // Not loaded yet when undefined; shown as "-".
   count: number | undefined;
-  // Makes the tile a tab: the selected one is coloured and underlined.
   onPress?: () => void;
   isSelected?: boolean;
 };
 
-// A large number over a short label, laid out in a row of equal tiles.
 export function StatTile({ label, count, onPress, isSelected = false }: Props) {
   const countAndLabel = (
     <>

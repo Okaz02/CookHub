@@ -3,7 +3,6 @@ import { colors, textStyles, radii, spacing } from "../../theme";
 
 export type BadgeVariant = "muted" | "soft" | "outlined" | "destructive" | "inverse";
 
-// A small label that is never pressed: a status, a kind.
 export function Badge({ label, variant = "muted", style }: { label: string; variant?: BadgeVariant; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.badge, styles[variant], style]}>

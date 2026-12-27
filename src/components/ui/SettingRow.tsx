@@ -9,15 +9,11 @@ type Props = {
   title: string;
   hint?: string;
   icon?: IconName;
-  // The control that sets it, at the right: a switch, a stepper.
   control?: ReactNode;
-  // Separates it from the setting above, in a list of settings.
   hasTopDivider?: boolean;
-  // Anything that needs more room than the right side, under the title.
   children?: ReactNode;
 };
 
-// One setting: what it is and a short explanation, with its control at the right.
 export function SettingRow({ title, hint, icon, control, hasTopDivider = false, children }: Props) {
   return (
     <View style={[styles.setting, hasTopDivider && styles.topDivider]}>

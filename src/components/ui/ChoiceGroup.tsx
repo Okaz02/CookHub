@@ -7,13 +7,10 @@ type Props<K extends string> = {
   options: ChoiceOption<K>[];
   selectedKey: K;
   onSelect: (key: K) => void;
-  // pills: a small rounded switch that sits beside other things.
-  // tabs: full-width tabs underlined at the selected one, above the content they switch.
   variant?: "pills" | "tabs";
   disabled?: boolean;
 };
 
-// One choice out of a few options.
 export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, variant = "pills", disabled = false }: Props<K>) {
   const look = variant === "tabs" ? tabStyles : pillStyles;
   return (

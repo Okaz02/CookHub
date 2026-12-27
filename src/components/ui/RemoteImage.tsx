@@ -13,7 +13,6 @@ type Props = {
   placeholder?: ImageSourcePropType;
 };
 
-// Shows the placeholder both when there is no URL and when the image fails to load.
 export function RemoteImage({ uri, style, placeholder }: Props) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const canShowRemoteImage = !!uri && uri !== failedUri;

@@ -8,7 +8,6 @@ type Props = {
   onRemove: () => void;
 };
 
-// Up / down / remove buttons for one row of an editable list.
 export function RowControls({ rowIndex, rowCount, onMove, onRemove }: Props) {
   return (
     <View style={styles.controls}>

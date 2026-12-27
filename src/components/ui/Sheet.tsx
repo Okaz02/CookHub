@@ -11,7 +11,6 @@ type Props = {
   children: ReactNode;
 };
 
-// A panel that slides up from the bottom, so it opens in view wherever the page is scrolled.
 export function Sheet({ isVisible, title, onClose, children }: Props) {
   return (
     <BottomSheet isPresented={isVisible} onDismiss={onClose} snapPoints={["half", "full"]} contentPadding={0} containerColor={colors.surface}>

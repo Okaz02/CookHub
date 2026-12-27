@@ -5,7 +5,6 @@ type Props = Omit<InputBoxProps, "ref" | "value" | "onChangeText" | "onBlur" | "
   name: string;
 };
 
-// A TextInput with the app's look and placeholder colour; every other prop passes straight through.
 export function TextField({ name, ...inputBoxProps }: Props) {
   const {
     field: { ref, value, onChange, onBlur },

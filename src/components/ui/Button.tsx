@@ -3,8 +3,6 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
 import type { IconName } from "./icons";
 
-// primary: filled. secondary: outlined. subtle: quiet outline for "cancel".
-// text / destructive: no frame, for links and destructive links. dashed: "add another row".
 type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "destructive" | "dashed";
 
 type Props = {
@@ -31,6 +29,12 @@ export function Button({ label, onPress, variant = "primary", size = "md", icon,
   const isFramed = variant !== "text" && variant !== "destructive";
   const isBlocked = disabled || isLoading;
   const contentColor = CONTENT_COLOR_BY_VARIANT[variant];
+  const iconAndLabel = (
+    <>
+      {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={contentColor} /> : null}
+      <Text style={[styles.label, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
+    </>
+  );
   return (
     <Pressable
       style={({ pressed }) => [styles.base, styles[size], styles[variant], pressed && pressedStyles.dim, isBlocked && disabledStyle, style]}
@@ -41,14 +45,7 @@ export function Button({ label, onPress, variant = "primary", size = "md", icon,
       accessibilityLabel={label}
       accessibilityState={{ disabled: isBlocked, busy: isLoading }}
     >
-      {isLoading ? (
-        <ActivityIndicator size="small" color={contentColor} />
-      ) : (
-        <>
-          {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={contentColor} /> : null}
-          <Text style={[styles.label, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
-        </>
-      )}
+      {isLoading ? <ActivityIndicator size="small" color={contentColor} /> : iconAndLabel}
     </Pressable>
   );
 }
