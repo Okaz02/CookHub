@@ -1,5 +1,5 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useForm, type DefaultValues, type FieldErrors, type FieldValues, type Resolver } from "react-hook-form";
+import { useForm, useFormState, type DefaultValues, type FieldErrors, type FieldValues, type Resolver } from "react-hook-form";
 import { toast } from "sonner-native";
 import type * as v from "valibot";
 
@@ -28,9 +28,11 @@ export function useValidatedForm<FormValues extends FieldValues>(
     resetOptions: { keepDirtyValues: true },
   });
 
+  const { isSubmitting } = useFormState({ control: form.control });
+
   function submitWith(saveValues: (formValues: FormValues) => Promise<void> | void) {
     return form.handleSubmit(saveValues, notifyFirstFormError);
   }
 
-  return { ...form, isSubmitting: form.formState.isSubmitting, submitWith };
+  return { ...form, isSubmitting, submitWith };
 }
