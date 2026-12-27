@@ -1,6 +1,6 @@
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useController } from "react-hook-form";
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -23,6 +23,14 @@ export function ImageField({ name, label, style }: Props) {
     field: { value: imageUrl, onChange: onChangeImageUrl },
   } = useController<Record<string, string | null>>({ name });
   const [isUploading, setIsUploading] = useState(false);
+  const changeShownImageUrlRef = useRef<typeof onChangeImageUrl | null>(null);
+
+  useEffect(() => {
+    changeShownImageUrlRef.current = onChangeImageUrl;
+    return () => {
+      changeShownImageUrlRef.current = null;
+    };
+  }, [onChangeImageUrl]);
 
   async function pickAndUploadImage() {
     const pickerResult = await ImagePicker.launchImageLibraryAsync({
@@ -35,7 +43,10 @@ export function ImageField({ name, label, style }: Props) {
 
     setIsUploading(true);
     try {
-      onChangeImageUrl(await uploadImage(pickerResult.assets[0].uri, accessToken));
+      const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, accessToken);
+      const changeShownImageUrl = changeShownImageUrlRef.current;
+      const isRowRemoved = changeShownImageUrl === null;
+      if (!isRowRemoved) changeShownImageUrl(uploadedImageUrl);
     } catch (uploadError) {
       toast.error("画像をアップロードできませんでした。", { description: errorReason(uploadError) });
     } finally {
