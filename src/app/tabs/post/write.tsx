@@ -121,6 +121,7 @@ export default function RecipeEditor() {
       <Controller
         control={recipeForm.control}
         name={`ingredients.${index}`}
+        exact={false}
         render={({ field: { value: ingredient, onChange: changeIngredient } }) => (
           <InputWithSuggestions
             style={styles.ingredientName}
