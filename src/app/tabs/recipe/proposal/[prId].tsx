@@ -40,10 +40,7 @@ export default function ProposalDetail() {
   const router = useRouter();
   const { accessToken } = useAuth();
 
-  const fetchPullRequest = useCallback(
-    () => fetchPullRequestDetail(pullRequestId, accessToken).then((apiResponse) => apiResponse.data),
-    [pullRequestId, accessToken]
-  );
+  const fetchPullRequest = useCallback(() => fetchPullRequestDetail(pullRequestId, accessToken), [pullRequestId, accessToken]);
   const { data: pullRequest, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });

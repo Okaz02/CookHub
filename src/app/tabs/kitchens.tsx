@@ -25,7 +25,7 @@ const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
 export default function Kitchens() {
   const { accessToken } = useAuth();
-  const fetchKitchenList = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
+  const fetchKitchenList = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken) : null), [accessToken]);
   const { data: loadedKitchens, isLoading, setData: setLoadedKitchens } = useFocusedRequest(fetchKitchenList, "マイキッチンを読み込めませんでした。");
   const kitchens = loadedKitchens ?? [];
 
@@ -46,10 +46,10 @@ export default function Kitchens() {
   async function saveEditingKitchen(kitchenInput: KitchenInput) {
     if (!accessToken || editingKitchenId === null) return;
     try {
-      const saveResponse = await saveKitchen({ ...kitchenInput, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, accessToken);
+      const savedKitchen = await saveKitchen({ ...kitchenInput, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, accessToken);
       setLoadedKitchens((previousKitchens) => {
         const currentKitchens = previousKitchens ?? [];
-        return editingKitchenId === "new" ? [...currentKitchens, saveResponse.data] : currentKitchens.map((existingKitchen) => (existingKitchen.id === saveResponse.data.id ? saveResponse.data : existingKitchen));
+        return editingKitchenId === "new" ? [...currentKitchens, savedKitchen] : currentKitchens.map((existingKitchen) => (existingKitchen.id === savedKitchen.id ? savedKitchen : existingKitchen));
       });
       setEditingKitchenId(null);
     } catch (error) {

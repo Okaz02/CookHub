@@ -49,7 +49,7 @@ export default function RecipeFamily() {
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [zoomScale, setZoomScale] = useState<number | "fit">("fit");
 
-  const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
+  const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, accessToken), [recipeId, accessToken]);
   const { data: familyTree, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe, "家系図を読み込めませんでした。");
   const currentRecipeId = familyTree?.current_id ?? null;
   const treeLayout = useMemo(() => layoutFamilyTree(familyTree?.nodes ?? []), [familyTree]);

@@ -20,7 +20,7 @@ export default function CommitDetailScreen() {
   const { accessToken } = useAuth();
 
   const fetchCommit = useCallback(
-    () => fetchRecipeCommitDetail(recipeId, commitId, accessToken).then((apiResponse) => apiResponse.data),
+    () => fetchRecipeCommitDetail(recipeId, commitId, accessToken),
     [recipeId, commitId, accessToken]
   );
   const { data: commit } = useFocusedRequest(fetchCommit, "変更内容を読み込めませんでした。");

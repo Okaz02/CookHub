@@ -37,10 +37,7 @@ type Props = {
 };
 
 export function RecipeMemberSection({ recipeId, accessToken, visibility, currentUserId, isOwner, onLeft }: Props) {
-  const fetchMembers = useCallback(
-    () => fetchCollaborators(recipeId, accessToken).then((apiResponse) => apiResponse.data),
-    [recipeId, accessToken]
-  );
+  const fetchMembers = useCallback(() => fetchCollaborators(recipeId, accessToken), [recipeId, accessToken]);
   const { data: memberList, isLoading, setData: setMemberList } = useFocusedRequest(fetchMembers, "メンバーを読み込めませんでした。");
   const [isBusy, setIsBusy] = useState(false);
 
@@ -61,8 +58,8 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
 
   function addMember(user: UserSummary, role: CollaboratorRole) {
     runMemberAction(async () => {
-      const addResponse = await addCollaborator(recipeId, user.username, role, accessToken);
-      updateCollaborators((previousCollaborators) => [...previousCollaborators, addResponse.data]);
+      const addedCollaborator = await addCollaborator(recipeId, user.username, role, accessToken);
+      updateCollaborators((previousCollaborators) => [...previousCollaborators, addedCollaborator]);
     }, "メンバーを追加できませんでした。");
   }
 

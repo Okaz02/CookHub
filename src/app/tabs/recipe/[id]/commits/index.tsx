@@ -16,7 +16,7 @@ export default function RecipeCommits() {
   const router = useRouter();
   const { accessToken } = useAuth();
 
-  const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
+  const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, accessToken), [recipeId, accessToken]);
   const { data: loadedCommits, isLoading } = useFocusedRequest(fetchCommitList, "変更履歴を読み込めませんでした。");
   const commits = loadedCommits ?? [];
 

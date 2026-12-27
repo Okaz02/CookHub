@@ -17,7 +17,7 @@ export function useRecipeSearch(filters: SearchFilters, accessToken: string | nu
     const debounceTimer = setTimeout(() => {
       setIsLoading(true);
       searchRecipes(filters, accessToken)
-        .then((apiResponse) => !isCancelled && setResults(apiResponse.data))
+        .then((foundResults) => !isCancelled && setResults(foundResults))
         .catch((error: unknown) => !isCancelled && toast.error("検索できませんでした。", { description: errorReason(error) }))
         .finally(() => !isCancelled && setIsLoading(false));
     }, SEARCH_DEBOUNCE_MS);

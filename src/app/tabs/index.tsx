@@ -35,8 +35,7 @@ export default function Home() {
   const { accessToken } = useAuth();
 
   const fetchShownHomeSections = useCallback(
-    () =>
-      fetchHomeSections(accessToken).then((apiResponse) => apiResponse.data),
+    () => fetchHomeSections(accessToken),
     [accessToken],
   );
   const { data: homeSections, isLoading } = useFocusedRequest(

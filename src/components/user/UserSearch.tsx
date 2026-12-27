@@ -27,7 +27,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
     if (!account) return;
     let isCancelled = false;
     fetchFollowedUsers(account.username)
-      .then((apiResponse) => !isCancelled && setFollowedUsers(apiResponse.data))
+      .then((users) => !isCancelled && setFollowedUsers(users))
       .catch(() => {});
     return () => {
       isCancelled = true;
@@ -39,7 +39,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
     let isCancelled = false;
     const debounceTimer = setTimeout(() => {
       searchUsers(trimmedTypedText)
-        .then((apiResponse) => !isCancelled && setFoundUsers(apiResponse.data))
+        .then((users) => !isCancelled && setFoundUsers(users))
         .catch(() => {});
     }, USER_SEARCH_DEBOUNCE_MS);
     return () => {

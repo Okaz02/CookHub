@@ -16,9 +16,9 @@ export function IngredientSuggestions({ name, onPick }: Props) {
   const typedName = name.trim();
   const [registeredNames, setRegisteredNames] = useState<Set<string>>(new Set());
   const suggestions = useSuggestions("ingredient", typedName, (searchText) =>
-    fetchIngredientSuggestions(searchText).then((apiResponse) => {
-      setRegisteredNames(new Set(apiResponse.data.filter((suggestion) => suggestion.registered).map((suggestion) => suggestion.name)));
-      return apiResponse.data.map((suggestion) => suggestion.name);
+    fetchIngredientSuggestions(searchText).then((foundIngredients) => {
+      setRegisteredNames(new Set(foundIngredients.filter((ingredient) => ingredient.registered).map((ingredient) => ingredient.name)));
+      return foundIngredients.map((ingredient) => ingredient.name);
     })
   );
   if (suggestions.length === 0) return null;

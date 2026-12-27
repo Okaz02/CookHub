@@ -18,7 +18,7 @@ export default function UserPage() {
   const [isFollowBusy, setIsFollowBusy] = useState(false);
   const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
 
-  const fetchShownUserPage = useCallback(() => fetchUserPage(username, accessToken).then((apiResponse) => apiResponse.data), [username, accessToken]);
+  const fetchShownUserPage = useCallback(() => fetchUserPage(username, accessToken), [username, accessToken]);
   const { data: userPage, setData: setUserPage } = useFocusedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
   const isOwnPage = account?.username === username;
 

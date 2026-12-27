@@ -75,7 +75,7 @@ export default function RecipeDetailScreen() {
   const router = useRouter();
   const { accessToken, account } = useAuth();
 
-  const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken).then((apiResponse) => apiResponse.data), [recipeId, accessToken]);
+  const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken), [recipeId, accessToken]);
   const { data: recipe, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
@@ -92,8 +92,8 @@ export default function RecipeDetailScreen() {
     }
     setIsForking(true);
     try {
-      const forkResponse = await forkRecipe(recipe.id, accessToken);
-      router.push({ pathname: "/tabs/post/write", params: { id: String(forkResponse.data.id) } });
+      const arrangement = await forkRecipe(recipe.id, accessToken);
+      router.push({ pathname: "/tabs/post/write", params: { id: arrangement.id } });
     } catch (error) {
       toast.error("アレンジを作れませんでした。", { description: errorReason(error) });
     } finally {
@@ -108,8 +108,8 @@ export default function RecipeDetailScreen() {
     }
     setIsStarring(true);
     try {
-      const starResponse = await starOrUnstarRecipe(recipe.id, !recipe.starred, accessToken);
-      setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, ...starResponse.data });
+      const starChange = await starOrUnstarRecipe(recipe.id, !recipe.starred, accessToken);
+      setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, ...starChange });
     } catch (error) {
       toast.error("いいねできませんでした。", { description: errorReason(error) });
     } finally {

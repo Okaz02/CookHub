@@ -81,7 +81,7 @@ export default function RecipeEditor() {
   const accessToken = useAuth().accessToken!;
 
   const loadRecipe = useCallback(
-    async () => (await fetchEditableRecipe(editingRecipeId!, accessToken)).data,
+    () => fetchEditableRecipe(editingRecipeId!, accessToken),
     [editingRecipeId, accessToken],
   );
   const savedRecipe = useFocusedRequest(
@@ -105,8 +105,8 @@ export default function RecipeEditor() {
 
   async function sendRecipe(recipe: EditableRecipe) {
     try {
-      const saveResponse = await saveRecipe(recipe, accessToken);
-      router.replace(`/tabs/recipe/${saveResponse.data.id}`);
+      const { id: savedRecipeId } = await saveRecipe(recipe, accessToken);
+      router.replace(`/tabs/recipe/${savedRecipeId}`);
     } catch (error) {
       toast.error("レシピを保存できませんでした。", {
         description: errorReason(error),

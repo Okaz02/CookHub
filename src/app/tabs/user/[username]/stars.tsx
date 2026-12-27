@@ -9,10 +9,7 @@ import { RecipeList } from "../../../../components/recipe/RecipeList";
 export default function Stars() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const { accessToken } = useAuth();
-  const fetchUserRecipeList = useCallback(
-    () => fetchUserRecipesByStars(username, accessToken).then((apiResponse) => apiResponse.data),
-    [username, accessToken]
-  );
+  const fetchUserRecipeList = useCallback(() => fetchUserRecipesByStars(username, accessToken), [username, accessToken]);
   return (
     <ProfileListScreen title="いいねが多い順" fetchList={fetchUserRecipeList}>
       {(recipes) => <RecipeList recipes={recipes} layout="rows" emptyMessage="まだレシピがありません" />}

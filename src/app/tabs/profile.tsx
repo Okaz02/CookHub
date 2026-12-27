@@ -36,7 +36,7 @@ export default function Profile() {
   const bioForm = useValidatedForm(bioSchema, { bio: "" });
   const typedBio = useCurrentFormValue(bioForm, "bio");
 
-  const fetchShownOwnPage = useMemo(() => (accessToken ? () => fetchOwnPage(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
+  const fetchShownOwnPage = useMemo(() => (accessToken ? () => fetchOwnPage(accessToken) : null), [accessToken]);
   const { data: ownPage, isLoading, setData: setOwnPage } = useFocusedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
 
   async function changeAvatar() {
@@ -46,8 +46,8 @@ export default function Profile() {
     setIsAvatarBusy(true);
     try {
       const avatarUrl = await uploadImage(pickerResult.assets[0].uri, accessToken);
-      const updateResponse = await updateProfile({ avatar_url: avatarUrl }, accessToken);
-      replaceAccount(updateResponse.data);
+      const updatedAccount = await updateProfile({ avatar_url: avatarUrl }, accessToken);
+      replaceAccount(updatedAccount);
       setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl });
     } catch (error) {
       toast.error("アイコンを変更できませんでした。", { description: errorReason(error) });
@@ -64,9 +64,9 @@ export default function Profile() {
   const saveBio = bioForm.submitWith(async ({ bio }) => {
     if (!accessToken) return;
     try {
-      const updateResponse = await updateProfile({ bio }, accessToken);
-      replaceAccount(updateResponse.data);
-      setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio: updateResponse.data.bio });
+      const updatedAccount = await updateProfile({ bio }, accessToken);
+      replaceAccount(updatedAccount);
+      setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio: updatedAccount.bio });
       setIsEditingBio(false);
     } catch (error) {
       toast.error("自己紹介を保存できませんでした。", { description: errorReason(error) });
