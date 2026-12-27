@@ -170,7 +170,7 @@ export default function RecipeDetailScreen() {
     );
   });
 
-  let tabContent: ReactNode = null;
+  let tabContent: ReactNode;
   if (selectedTab === "recipe") {
     tabContent = (
       <>
@@ -232,6 +232,101 @@ export default function RecipeDetailScreen() {
           </Section>
         )}
       </>
+    );
+  } else if (selectedTab === "history") {
+    tabContent = (
+      <Section
+        title="変更履歴"
+        count={recipe.commits_count}
+        action={
+          recipe.commits_count > recipe.recent_commits.length && (
+            <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
+          )
+        }
+      >
+        {recipe.recent_commits.map((commit) => (
+          <ListRow
+            key={commit.sha}
+            leading={<View style={styles.timelineDot} />}
+            onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
+          >
+            <Text style={textStyles.itemTitle} numberOfLines={2}>
+              {commit.message}
+            </Text>
+            <Text style={styles.meta} numberOfLines={2}>
+              {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
+            </Text>
+          </ListRow>
+        ))}
+      </Section>
+    );
+  } else if (selectedTab === "proposals") {
+    tabContent = (
+      <View style={styles.tabSections}>
+        {isOwner && parentRecipe !== null && <ProposeForm recipeId={recipe.id} parentRecipe={parentRecipe} accessToken={accessToken} />}
+
+        <Section
+          title={isOwner ? "届いた改良提案" : "改良提案"}
+          count={recipe.pull_requests.length}
+          action={openProposalCount > 0 && <Text style={styles.hint}>返事待ち {openProposalCount}</Text>}
+        >
+          {recipe.pull_requests.length === 0 && <EmptyState icon="inbox">まだ提案はありません</EmptyState>}
+          {recipe.pull_requests.map((pullRequest) => (
+            <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+              <Text style={textStyles.itemTitle} numberOfLines={2}>
+                {pullRequest.title}
+              </Text>
+              <ProposerByline proposer={pullRequest.proposer} />
+              <Text style={styles.meta} numberOfLines={2}>
+                {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+              </Text>
+            </ListRow>
+          ))}
+        </Section>
+      </View>
+    );
+  } else {
+    tabContent = (
+      <View style={styles.tabSections}>
+        <Button
+          label="家系図で見る"
+          icon="account-tree"
+          variant="secondary"
+          onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
+        />
+        <Section title="このレシピからのアレンジ" count={arrangements.length}>
+          {arrangements.length === 0 && <EmptyState icon="inbox">まだアレンジはありません</EmptyState>}
+          {arrangements.map((node) => (
+            <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+              <Text style={textStyles.itemTitle} numberOfLines={2}>
+                {node.title}
+              </Text>
+              <Text style={styles.meta} numberOfLines={2}>
+                {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
+              </Text>
+            </ListRow>
+          ))}
+        </Section>
+
+        {otherSetups.length > 0 && (
+          <Section title="ほかの人数・環境で作る" count={otherSetups.length}>
+            {otherSetups.map((node) => (
+              <ListRow
+                key={node.id}
+                leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
+                onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+              >
+                <Text style={textStyles.itemTitle} numberOfLines={2}>
+                  {formatSetup(node) || "指定なし"}
+                </Text>
+                <Text style={styles.meta} numberOfLines={2}>
+                  {node.owner.username}さんの「{node.title}」
+                </Text>
+              </ListRow>
+            ))}
+          </Section>
+        )}
+      </View>
     );
   }
 
@@ -300,101 +395,6 @@ export default function RecipeDetailScreen() {
         <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 
         {tabContent}
-
-        {selectedTab === "history" ? (
-          <Section
-            title="変更履歴"
-            count={recipe.commits_count}
-            action={
-              recipe.commits_count > recipe.recent_commits.length ? (
-                <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
-              ) : null
-            }
-          >
-            {recipe.recent_commits.map((commit) => (
-              <ListRow
-                key={commit.sha}
-                leading={<View style={styles.timelineDot} />}
-                onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
-              >
-                <Text style={textStyles.itemTitle} numberOfLines={2}>
-                  {commit.message}
-                </Text>
-                <Text style={styles.meta} numberOfLines={2}>
-                  {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
-                </Text>
-              </ListRow>
-            ))}
-          </Section>
-        ) : null}
-
-        {selectedTab === "proposals" ? (
-          <View style={styles.history}>
-            {isOwner && parentRecipe !== null && <ProposeForm recipeId={recipe.id} parentRecipe={parentRecipe} accessToken={accessToken} />}
-
-            <Section
-              title={isOwner ? "届いた改良提案" : "改良提案"}
-              count={recipe.pull_requests.length}
-              action={openProposalCount > 0 ? <Text style={styles.hint}>返事待ち {openProposalCount}</Text> : null}
-            >
-              {recipe.pull_requests.length === 0 && <EmptyState icon="inbox">まだ提案はありません</EmptyState>}
-              {recipe.pull_requests.map((pullRequest) => (
-                <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-                  <Text style={textStyles.itemTitle} numberOfLines={2}>
-                    {pullRequest.title}
-                  </Text>
-                  <ProposerByline proposer={pullRequest.proposer} />
-                  <Text style={styles.meta} numberOfLines={2}>
-                    {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-                  </Text>
-                </ListRow>
-              ))}
-            </Section>
-          </View>
-        ) : null}
-
-        {selectedTab === "arrangements" ? (
-          <View style={styles.history}>
-            <Button
-              label="家系図で見る"
-              icon="account-tree"
-              variant="secondary"
-              onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
-            />
-            <Section title="このレシピからのアレンジ" count={arrangements.length}>
-              {arrangements.length === 0 && <EmptyState icon="inbox">まだアレンジはありません</EmptyState>}
-              {arrangements.map((node) => (
-                <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-                  <Text style={textStyles.itemTitle} numberOfLines={2}>
-                    {node.title}
-                  </Text>
-                  <Text style={styles.meta} numberOfLines={2}>
-                    {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
-                  </Text>
-                </ListRow>
-              ))}
-            </Section>
-
-            {otherSetups.length > 0 ? (
-              <Section title="ほかの人数・環境で作る" count={otherSetups.length}>
-                {otherSetups.map((node) => (
-                  <ListRow
-                    key={node.id}
-                    leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
-                    onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                  >
-                    <Text style={textStyles.itemTitle} numberOfLines={2}>
-                      {formatSetup(node) || "指定なし"}
-                    </Text>
-                    <Text style={styles.meta} numberOfLines={2}>
-                      {node.owner.username}さんの「{node.title}」
-                    </Text>
-                  </ListRow>
-                ))}
-              </Section>
-            ) : null}
-          </View>
-        ) : null}
       </KeyboardAwareScrollView>
 
       <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
@@ -433,8 +433,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.inner,
     borderCurve: "continuous",
   },
-
-  history: {
+  tabSections: {
     gap: spacing.xxl,
   },
   servingLinks: {
