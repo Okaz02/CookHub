@@ -1,5 +1,5 @@
 import { toast } from "sonner-native";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -170,6 +170,71 @@ export default function RecipeDetailScreen() {
     );
   });
 
+  let tabContent: ReactNode = null;
+  if (selectedTab === "recipe") {
+    tabContent = (
+      <>
+        {(recipe.servings !== null || recipe.tools.length > 0) && (
+          <Card style={styles.environmentRows}>
+            {recipe.servings !== null && (
+              <View style={styles.envRow}>
+                <Text style={styles.envLabel}>人数</Text>
+                <Text style={styles.envValue}>{recipe.servings}人分</Text>
+              </View>
+            )}
+            {servingVariants.length > 0 && (
+              <View style={styles.envRow}>
+                <Text style={styles.envLabel}>ほか</Text>
+                <ChipRow style={styles.servingLinks}>
+                  {servingVariants.map((node) => (
+                    <Chip
+                      key={node.id}
+                      label={`${node.servings}人分`}
+                      trailingIcon="chevron-right"
+                      onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                    />
+                  ))}
+                </ChipRow>
+              </View>
+            )}
+            {recipe.tools.length > 0 && (
+              <View style={styles.envRow}>
+                <Text style={styles.envLabel}>器具</Text>
+                <Text style={styles.envValue}>{recipe.tools.join("・")}</Text>
+              </View>
+            )}
+          </Card>
+        )}
+
+        {recipe.ingredients.length > 0 && (
+          <Section title="材料">
+            <View style={styles.ingredientTable}>{ingredientRows}</View>
+          </Section>
+        )}
+
+        {recipe.steps.length > 0 && (
+          <Section title="作り方">
+            {recipe.steps.map((step, index) => (
+              <View key={step.id ?? index} style={styles.stepRow}>
+                <StepNumber number={index + 1} />
+                <View style={styles.stepBody}>
+                  <Text style={styles.stepText}>{step.body}</Text>
+                  <RemoteImage uri={step.image_url} style={styles.stepImage} />
+                </View>
+              </View>
+            ))}
+          </Section>
+        )}
+
+        {recipe.ingredients.length > 0 && (
+          <Section title="塩分・糖質の目安">
+            <NutritionSummary nutrition={recipe.nutrition} />
+          </Section>
+        )}
+      </>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <Stack.Screen
@@ -234,68 +299,7 @@ export default function RecipeDetailScreen() {
         )}
         <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 
-        {selectedTab === "recipe" ? (
-          <>
-            {recipe.servings || recipe.tools.length > 0 ? (
-              <Card>
-                <View style={styles.environmentRows}>
-                  {recipe.servings ? (
-                    <View style={styles.envRow}>
-                      <Text style={styles.envLabel}>人数</Text>
-                      <Text style={styles.envValue}>{recipe.servings}人分</Text>
-                    </View>
-                  ) : null}
-                  {servingVariants.length > 0 ? (
-                    <View style={styles.envRow}>
-                      <Text style={styles.envLabel}>ほか</Text>
-                      <ChipRow style={styles.servingLinks}>
-                        {servingVariants.map((node) => (
-                          <Chip
-                            key={node.id}
-                            label={`${node.servings}人分`}
-                            trailingIcon="chevron-right"
-                            onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                          />
-                        ))}
-                      </ChipRow>
-                    </View>
-                  ) : null}
-                  {recipe.tools.length > 0 ? (
-                    <View style={styles.envRow}>
-                      <Text style={styles.envLabel}>器具</Text>
-                      <Text style={styles.envValue}>{recipe.tools.join("・")}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </Card>
-            ) : null}
-
-            {recipe.ingredients.length > 0 ? (
-              <Section title="材料">
-                <View style={styles.ingredientTable}>{ingredientRows}</View>
-              </Section>
-            ) : null}
-
-            {recipe.steps.length > 0 ? (
-              <Section title="作り方">
-                {recipe.steps.map((step, index) => (
-                  <View key={step.id ?? index} style={styles.stepRow}>
-                    <StepNumber number={index + 1} />
-                    <View style={styles.stepBody}>
-                      <Text style={styles.stepText}>{step.body}</Text>
-                      <RemoteImage uri={step.image_url} style={styles.stepImage} />
-                    </View>
-                  </View>
-                ))}
-              </Section>
-            ) : null}
-            {recipe.ingredients.length > 0 ? (
-              <Section title="塩分・糖質の目安">
-                <NutritionSummary nutrition={recipe.nutrition} />
-              </Section>
-            ) : null}
-          </>
-        ) : null}
+        {tabContent}
 
         {selectedTab === "history" ? (
           <Section
