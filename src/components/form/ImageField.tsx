@@ -15,9 +15,10 @@ type Props = {
   name: string;
   label: string;
   style?: StyleProp<ViewStyle>;
+  onUploadingChange: (isUploading: boolean) => void;
 };
 
-export function ImageField({ name, label, style }: Props) {
+export function ImageField({ name, label, style, onUploadingChange }: Props) {
   const accessToken = useAuth().accessToken!;
   const {
     field: { value: imageUrl, onChange: onChangeImageUrl },
@@ -42,6 +43,7 @@ export function ImageField({ name, label, style }: Props) {
     if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
 
     setIsUploading(true);
+    onUploadingChange(true);
     try {
       const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, accessToken);
       const changeShownImageUrl = changeShownImageUrlRef.current;
@@ -51,6 +53,7 @@ export function ImageField({ name, label, style }: Props) {
       toast.error("画像をアップロードできませんでした。", { description: errorReason(uploadError) });
     } finally {
       setIsUploading(false);
+      onUploadingChange(false);
     }
   }
 

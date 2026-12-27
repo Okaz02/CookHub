@@ -100,6 +100,11 @@ export default function RecipeEditor() {
   });
   const tabBarHeight = useBottomTabBarHeight();
   const [saveBarHeight, setSaveBarHeight] = useState(0);
+  const [uploadingPhotoCount, setUploadingPhotoCount] = useState(0);
+
+  function countUploadingPhotos(isUploading: boolean) {
+    setUploadingPhotoCount((previousCount) => previousCount + (isUploading ? 1 : -1));
+  }
 
   async function sendRecipe(recipe: EditableRecipe) {
     try {
@@ -223,6 +228,7 @@ export default function RecipeEditor() {
               name="thumbnail"
               label="写真を追加"
               style={styles.thumbnailField}
+              onUploadingChange={countUploadingPhotos}
             />
             <View style={styles.column}>
               <SettingRow title="タイトル*">
@@ -287,6 +293,7 @@ export default function RecipeEditor() {
                     name={`steps.${index}.image_url`}
                     label="写真"
                     style={styles.stepImageField}
+                    onUploadingChange={countUploadingPhotos}
                   />
                 </View>
               </Card>
@@ -340,6 +347,7 @@ export default function RecipeEditor() {
           size="lg"
           onPress={recipeForm.submitWith(sendRecipe)}
           isLoading={recipeForm.isSubmitting}
+          disabled={uploadingPhotoCount > 0}
         />
       </KeyboardStickyView>
     </View>
