@@ -51,7 +51,6 @@ import { Card } from "../../../../components/ui/Card";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
-// Where a conversion's weight comes from, shown under the unit choices.
 function conversionBasisNote(ingredient: Ingredient): string {
   const foodLabel = ingredient.food ? `食品成分表の「${ingredient.food.name}」` : "この材料";
   const weightFacts = [
@@ -60,10 +59,6 @@ function conversionBasisNote(ingredient: Ingredient): string {
   ].filter(Boolean);
   if (weightFacts.length === 0) return "重さの分からない材料なので、gとの換算はしません。";
   return `${foodLabel}として ${weightFacts.join("、")} で換算します。`;
-}
-
-function isConvertible(ingredient: Ingredient): boolean {
-  return convertibleUnits(ingredient).length > 1 && parseQuantity(ingredient.amount) !== null;
 }
 
 export default function RecipeDetailScreen() {
@@ -123,6 +118,58 @@ export default function RecipeDetailScreen() {
     { key: "proposals", label: openProposalCount > 0 ? `提案 ${openProposalCount}` : "提案" },
     { key: "arrangements", label: `アレンジ ${arrangements.length + otherSetups.length}` },
   ];
+
+  const ingredientRows = recipe.ingredients.map((ingredient, index) => {
+    const ingredientKey = ingredient.id ?? String(index);
+    const unitChoices = convertibleUnits(ingredient);
+    const isConvertible = unitChoices.length > 1 && parseQuantity(ingredient.amount) !== null;
+    const shownUnit = shownUnits[ingredientKey] ?? ingredient.unit;
+    const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
+    const amountText = convertedAmount ? formatIngredientAmount({ amount: convertedAmount, unit: shownUnit }) : formatIngredientAmount(ingredient);
+    const isUnitMenuOpen = unitMenuKey === ingredientKey;
+    return (
+      <View key={ingredientKey} style={styles.ingredientItem}>
+        <View style={styles.ingredientRow}>
+          <View style={styles.ingredientNameCell}>
+            <Text style={styles.ingredientName}>{ingredient.name}</Text>
+            {isConvertible && <RegisteredNameMark isRegistered={ingredient.food != null} />}
+          </View>
+          {isConvertible ? (
+            <Pressable
+              style={({ pressed }) => [styles.amountButton, pressed && pressedStyles.dim]}
+              onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
+              hitSlop={hitSlopFor(iconSize.md)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isUnitMenuOpen }}
+            >
+              <Text style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
+              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
+            </Pressable>
+          ) : (
+            <Text style={styles.ingredientAmount}>{amountText || "適量"}</Text>
+          )}
+        </View>
+        {isUnitMenuOpen && (
+          <>
+            <ChipRow>
+              {unitChoices.map((unitChoice) => (
+                <Chip
+                  key={unitChoice}
+                  label={unitChoice}
+                  isSelected={unitChoice === shownUnit}
+                  onPress={() => {
+                    setShownUnits((previousShownUnits) => ({ ...previousShownUnits, [ingredientKey]: unitChoice }));
+                    setUnitMenuKey(null);
+                  }}
+                />
+              ))}
+            </ChipRow>
+            <Text style={styles.hint}>{conversionBasisNote(ingredient)}</Text>
+          </>
+        )}
+      </View>
+    );
+  });
 
   return (
     <View style={styles.screen}>
@@ -231,55 +278,7 @@ export default function RecipeDetailScreen() {
 
             {recipe.ingredients.length > 0 ? (
               <Section title="材料">
-                <View style={styles.ingredientTable}>
-                  {recipe.ingredients.map((ingredient, index) => {
-                    const ingredientKey = ingredient.id ?? String(index);
-                    const shownUnit = shownUnits[ingredientKey] ?? ingredient.unit;
-                    const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
-                    const amountText = convertedAmount ? formatIngredientAmount({ amount: convertedAmount, unit: shownUnit }) : formatIngredientAmount(ingredient);
-                    const isUnitMenuOpen = unitMenuKey === ingredientKey;
-                    return (
-                      <View key={ingredientKey} style={styles.ingredientItem}>
-                        <View style={styles.ingredientRow}>
-                          <View style={styles.ingredientNameCell}>
-                            <Text style={styles.ingredientName}>{ingredient.name}</Text>
-                            {isConvertible(ingredient) ? <RegisteredNameMark isRegistered={ingredient.food != null} /> : null}
-                          </View>
-                          {isConvertible(ingredient) ? (
-                            <Pressable
-                              style={({ pressed }) => [styles.amountButton, pressed && pressedStyles.dim]}
-                              onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
-                              hitSlop={hitSlopFor(iconSize.md)}
-                              accessibilityRole="button"
-                              accessibilityState={{ expanded: isUnitMenuOpen }}
-                            >
-                              <Text style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
-                              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
-                            </Pressable>
-                          ) : (
-                            <Text style={styles.ingredientAmount}>{amountText || "適量"}</Text>
-                          )}
-                        </View>
-                        {isUnitMenuOpen ? (
-                          <ChipRow>
-                            {convertibleUnits(ingredient).map((unitChoice) => (
-                              <Chip
-                                key={unitChoice}
-                                label={unitChoice}
-                                isSelected={unitChoice === shownUnit}
-                                onPress={() => {
-                                  setShownUnits((previousShownUnits) => ({ ...previousShownUnits, [ingredientKey]: unitChoice }));
-                                  setUnitMenuKey(null);
-                                }}
-                              />
-                            ))}
-                          </ChipRow>
-                        ) : null}
-                        {isUnitMenuOpen ? <Text style={styles.hint}>{conversionBasisNote(ingredient)}</Text> : null}
-                      </View>
-                    );
-                  })}
-                </View>
+                <View style={styles.ingredientTable}>{ingredientRows}</View>
               </Section>
             ) : null}
 
