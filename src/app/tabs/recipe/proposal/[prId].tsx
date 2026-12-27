@@ -9,7 +9,7 @@ import { colors, textStyles, spacing, iconSize } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { errorReason, httpStatusOfError } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { formatCommitDate } from "../../../../lib/api-recipe";
+import { formatCommitDate, formatGrams, formatGramsDelta } from "../../../../lib/api-recipe";
 import { closePullRequest, fetchPullRequestDetail, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesView";
@@ -17,9 +17,15 @@ import { ProposerSummary } from "../../../../components/proposal/ProposerSummary
 import { Badge } from "../../../../components/ui/Badge";
 import { Button } from "../../../../components/ui/Button";
 import { ListRow } from "../../../../components/ui/ListRow";
-import { NutritionChange } from "../../../../components/recipe/NutritionChange";
+import { Card } from "../../../../components/ui/Card";
+import { NutritionCaveats } from "../../../../components/recipe/NutritionCaveats";
 import { ProposalThread } from "../../../../components/proposal/ProposalThread";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
+
+const NUTRIENTS = [
+  { key: "salt", label: "塩分" },
+  { key: "sugar", label: "糖質" },
+] as const;
 
 export default function ProposalDetail() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
@@ -78,6 +84,8 @@ export default function ProposalDetail() {
     );
   }
 
+  const { nutrition } = pullRequest;
+
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "改良提案" }} />
@@ -105,10 +113,30 @@ export default function ProposalDetail() {
           </ListRow>
         </View>
 
-        {pullRequest.nutrition ? (
+        {nutrition ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>取り込むと塩分・糖質はこう変わります</Text>
-            <NutritionChange {...pullRequest.nutrition} />
+            <Card style={styles.nutritionLines}>
+              <Text style={styles.meta}>{nutrition.after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+              {NUTRIENTS.map(({ key: nutrient, label }) => {
+                const gramsDelta = nutrition.delta[nutrient];
+                return (
+                  <View key={nutrient} style={styles.nutrientRow}>
+                    <Text style={styles.meta}>{label}</Text>
+                    <Text style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
+                    <Text style={styles.nutrientArrow}>→</Text>
+                    <Text style={textStyles.itemTitle}>{formatGrams(nutrition.after[nutrient])}</Text>
+                    <Text style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+                      （{formatGramsDelta(gramsDelta)}）
+                    </Text>
+                  </View>
+                );
+              })}
+              {nutrition.before.per_serving !== nutrition.after.per_serving && (
+                <Text style={textStyles.hint}>人数の記載が変わるため、単純には比べられません。</Text>
+              )}
+              <NutritionCaveats nutrition={nutrition.after} />
+            </Card>
           </View>
         ) : null}
 
@@ -170,6 +198,33 @@ const styles = StyleSheet.create({
     borderTopColor: colors.outlineVariant,
   },
   sectionTitle: textStyles.subheading,
+  nutritionLines: {
+    gap: spacing.xs,
+  },
+  nutrientRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  nutrientBefore: {
+    ...textStyles.body,
+    color: colors.outline,
+  },
+  nutrientArrow: {
+    ...textStyles.body,
+    color: colors.onSurfaceVariant,
+  },
+  nutrientDelta: {
+    ...textStyles.bodyStrong,
+    color: colors.onSurfaceVariant,
+  },
+  nutrientDecrease: {
+    color: colors.mutedForest,
+  },
+  nutrientIncrease: {
+    color: colors.error,
+  },
   buttonRow: {
     flexDirection: "row",
     gap: spacing.sm,
