@@ -318,6 +318,7 @@ export default function RecipeEditor() {
                       recipeForm.setValue(
                         "visibility",
                         shouldBePublic ? "public" : "private",
+                        { shouldDirty: true },
                       )
                     }
                   />
