@@ -1,19 +1,15 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { colors, textStyles, spacing } from "../../theme";
-import { EmptyState } from "./EmptyState";
 
 type Props = {
   title: string;
   count?: number;
   action?: ReactNode;
-  emptyMessage?: string;
-  children?: ReactNode;
+  children: ReactNode;
 };
 
-// A titled block; `empty` is shown when it has no children.
-export function Section({ title, count, action, emptyMessage, children }: Props) {
-  const hasContent = Array.isArray(children) ? children.flat().some(Boolean) : Boolean(children);
+export function Section({ title, count, action, children }: Props) {
   return (
     <View style={styles.section}>
       <View style={styles.header}>
@@ -24,7 +20,6 @@ export function Section({ title, count, action, emptyMessage, children }: Props)
         {action}
       </View>
       {children}
-      {!hasContent && emptyMessage ? <EmptyState icon="inbox">{emptyMessage}</EmptyState> : null}
     </View>
   );
 }

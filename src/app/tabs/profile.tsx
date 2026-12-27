@@ -13,6 +13,7 @@ import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHe
 import { ProfileRecipeSection } from "../../components/user/ProfileRecipeSection";
 import { ProposalRow } from "../../components/proposal/ProposalRow";
 import { Section } from "../../components/ui/Section";
+import { EmptyState } from "../../components/ui/EmptyState";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
 import { colors, textStyles, spacing } from "../../theme";
@@ -132,8 +133,10 @@ export default function Profile() {
               onSelect={setProposalDirection}
             />
           }
-          emptyMessage={proposalDirection === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}
         >
+          {shownProposals.length === 0 && (
+            <EmptyState icon="inbox">{proposalDirection === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}</EmptyState>
+          )}
           {shownProposals.map((pullRequest) => (
             <ProposalRow key={pullRequest.id} pullRequest={pullRequest} shouldShowProposer={proposalDirection === "received"} />
           ))}

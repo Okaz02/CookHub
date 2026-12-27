@@ -37,6 +37,7 @@ import { IconButton } from "../../../../components/ui/IconButton";
 import { AccountButton } from "../../../../components/user/AccountButton";
 import { Button } from "../../../../components/ui/Button";
 import { Section } from "../../../../components/ui/Section";
+import { EmptyState } from "../../../../components/ui/EmptyState";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Byline } from "../../../../components/ui/Byline";
 import { ProposerByline } from "../../../../components/proposal/ProposerSummary";
@@ -347,8 +348,8 @@ export default function RecipeDetailScreen() {
               title={isOwner ? "届いた改良提案" : "改良提案"}
               count={recipe.pull_requests.length}
               action={openProposalCount > 0 ? <Text style={styles.hint}>返事待ち {openProposalCount}</Text> : null}
-              emptyMessage="まだ提案はありません"
             >
+              {recipe.pull_requests.length === 0 && <EmptyState icon="inbox">まだ提案はありません</EmptyState>}
               {recipe.pull_requests.map((pullRequest) => (
                 <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
                   <Text style={textStyles.itemTitle} numberOfLines={2}>
@@ -372,7 +373,8 @@ export default function RecipeDetailScreen() {
               variant="secondary"
               onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
             />
-            <Section title="このレシピからのアレンジ" count={arrangements.length} emptyMessage="まだアレンジはありません">
+            <Section title="このレシピからのアレンジ" count={arrangements.length}>
+              {arrangements.length === 0 && <EmptyState icon="inbox">まだアレンジはありません</EmptyState>}
               {arrangements.map((node) => (
                 <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
                   <Text style={textStyles.itemTitle} numberOfLines={2}>

@@ -39,7 +39,7 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
   });
 
   return (
-    <Section title="やり取り" emptyMessage="まだやり取りはありません">
+    <Section title="やり取り">
       {entries.map((entry) =>
         entry.kind === "comment" ? (
           <Card key={`c${entry.comment.id}`}>
