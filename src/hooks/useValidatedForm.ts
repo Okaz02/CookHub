@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useForm, useFormState, type DefaultValues, type FieldErrors, type FieldValues, type Resolver } from "react-hook-form";
+import { useForm, useFormState, type DefaultValues, type FieldErrors, type FieldValues, type Path, type Resolver } from "react-hook-form";
 import { toast } from "sonner-native";
 import type * as v from "valibot";
 
@@ -24,11 +25,18 @@ export function useValidatedForm<FormValues extends FieldValues>(
     // Raw values: the schema's trim only decides whether a field is filled, and fields it does not list still arrive.
     resolver: valibotResolver(schema, undefined, { raw: true }) as unknown as Resolver<FormValues>,
     defaultValues: initialValues as DefaultValues<FormValues>,
-    values: loadedValues ?? undefined,
-    resetOptions: { keepDirtyValues: true },
   });
 
-  const { isSubmitting } = useFormState({ control: form.control });
+  const { control, getFieldState, getValues, reset } = form;
+  const { isSubmitting } = useFormState({ control });
+
+  useEffect(() => {
+    if (!loadedValues) return;
+    const editedLists = Object.fromEntries(
+      Object.entries(getValues()).filter(([name, value]) => Array.isArray(value) && getFieldState(name as Path<FormValues>).isDirty)
+    );
+    reset({ ...loadedValues, ...editedLists }, { keepDirtyValues: true });
+  }, [loadedValues, getFieldState, getValues, reset]);
 
   function submitWith(saveValues: (formValues: FormValues) => Promise<void> | void) {
     return form.handleSubmit(saveValues, notifyFirstFormError);
