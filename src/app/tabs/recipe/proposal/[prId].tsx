@@ -95,129 +95,131 @@ export default function ProposalDetail() {
 
   if (!pullRequest) return <LoadingScreen />;
 
-  const { nutrition, proposer } = pullRequest;
+  const { changes, nutrition, permissions, proposer } = pullRequest;
+
+  const threadEntries = pullRequest.thread.map((entry) => {
+    if (entry.kind === "comment") {
+      return (
+        <Card key={`c${entry.comment.id}`} style={styles.comment}>
+          <Byline user={entry.comment.author}>{formatRelativeTime(entry.occurred_at)}</Byline>
+          <Text style={styles.body}>{entry.comment.body}</Text>
+        </Card>
+      );
+    }
+    return (
+      <View key={`u${entry.commit.sha}`} style={styles.update}>
+        <MaterialIcons name="edit-note" size={iconSize.sm} color={colors.mutedForest} />
+        <Text style={styles.updateText}>
+          {entry.commit.author.username ?? "提案者"}さんがアレンジを更新: {entry.commit.message}
+        </Text>
+        <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
+      </View>
+    );
+  });
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
       <Stack.Screen options={{ title: "改良提案" }} />
-      <KeyboardAwareScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
-        <Badge label={PULL_REQUEST_STATUS_LABEL[pullRequest.status]} />
-        <Text style={styles.title}>{pullRequest.title}</Text>
-        <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
-        {pullRequest.content ? <Text style={styles.body}>{pullRequest.content}</Text> : null}
+      <Badge label={PULL_REQUEST_STATUS_LABEL[pullRequest.status]} />
+      <Text style={styles.title}>{pullRequest.title}</Text>
+      <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
+      {pullRequest.content ? <Text style={styles.body}>{pullRequest.content}</Text> : null}
 
-        <Card onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
-          <View style={styles.proposer}>
-            <View style={styles.proposerHeader}>
-              <Avatar user={proposer} />
-              <View style={styles.proposerHeaderText}>
-                <Text style={textStyles.bodyStrong}>{proposer.username}さんからの提案</Text>
-                {proposer.stats ? <Text style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text> : null}
-              </View>
+      <Card onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
+        <View style={styles.proposer}>
+          <View style={styles.proposerHeader}>
+            <Avatar user={proposer} />
+            <View style={styles.proposerHeaderText}>
+              <Text style={textStyles.bodyStrong}>{proposer.username}さんからの提案</Text>
+              {proposer.stats !== undefined && <Text style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text>}
             </View>
-            {proposer.stats ? (
-              <View style={styles.proposerStats}>
-                <StatTile label="公開レシピ" count={proposer.stats.recipes_count + proposer.stats.arrangements_count} />
-                <StatTile label="もらったいいね" count={proposer.stats.stars_received} />
-                <StatTile label="フォロワー" count={proposer.stats.followers_count} />
-                <StatTile label="見送られた提案" count={proposer.stats.proposals_closed} />
-              </View>
-            ) : null}
           </View>
-        </Card>
-
-        <View style={styles.linkRow}>
-          <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
-            <Text style={textStyles.meta}>提案のもとになったアレンジ</Text>
-            <Text style={textStyles.itemTitle} numberOfLines={2}>
-              {pullRequest.source_title ?? "非公開のアレンジ"}
-            </Text>
-          </ListRow>
-          <MaterialIcons name="arrow-downward" size={iconSize.sm} color={colors.outline} style={styles.linkArrow} />
-          <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
-            <Text style={textStyles.meta}>取り込み先のレシピ</Text>
-            <Text style={textStyles.itemTitle} numberOfLines={2}>
-              {pullRequest.target_title ?? "非公開のレシピ"}
-            </Text>
-          </ListRow>
+          {proposer.stats !== undefined && (
+            <View style={styles.proposerStats}>
+              <StatTile label="公開レシピ" count={proposer.stats.recipes_count + proposer.stats.arrangements_count} />
+              <StatTile label="もらったいいね" count={proposer.stats.stars_received} />
+              <StatTile label="フォロワー" count={proposer.stats.followers_count} />
+              <StatTile label="見送られた提案" count={proposer.stats.proposals_closed} />
+            </View>
+          )}
         </View>
+      </Card>
 
-        {nutrition ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>取り込むと塩分・糖質はこう変わります</Text>
-            <Card style={styles.nutritionLines}>
-              <Text style={styles.meta}>{nutrition.after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
-              {NUTRIENTS.map(({ key: nutrient, label }) => {
-                const gramsDelta = nutrition.delta[nutrient];
-                return (
-                  <View key={nutrient} style={styles.nutrientRow}>
-                    <Text style={styles.meta}>{label}</Text>
-                    <Text style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
-                    <Text style={styles.nutrientArrow}>→</Text>
-                    <Text style={textStyles.itemTitle}>{formatGrams(nutrition.after[nutrient])}</Text>
-                    <Text style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
-                      （{formatGramsDelta(gramsDelta)}）
-                    </Text>
-                  </View>
-                );
-              })}
-              {nutrition.before.per_serving !== nutrition.after.per_serving && (
-                <Text style={textStyles.hint}>人数の記載が変わるため、単純には比べられません。</Text>
-              )}
-              <NutritionCaveats nutrition={nutrition.after} />
-            </Card>
-          </View>
-        ) : null}
+      <View style={styles.linkRow}>
+        <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
+          <Text style={textStyles.meta}>提案のもとになったアレンジ</Text>
+          <Text style={textStyles.itemTitle} numberOfLines={2}>
+            {pullRequest.source_title ?? "非公開のアレンジ"}
+          </Text>
+        </ListRow>
+        <MaterialIcons name="arrow-downward" size={iconSize.sm} color={colors.outline} style={styles.linkArrow} />
+        <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
+          <Text style={textStyles.meta}>取り込み先のレシピ</Text>
+          <Text style={textStyles.itemTitle} numberOfLines={2}>
+            {pullRequest.target_title ?? "非公開のレシピ"}
+          </Text>
+        </ListRow>
+      </View>
 
-        {pullRequest.changes ? (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>取り込むと変わるところ</Text>
-            <RecipeChangesView changes={pullRequest.changes} />
-          </View>
-        ) : null}
-
-
-        {pullRequest.permissions.merge || pullRequest.permissions.close ? (
-          <View style={styles.buttonRow}>
-            {pullRequest.permissions.close ? (
-              <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
-            ) : null}
-            {pullRequest.permissions.merge ? (
-              <Button label="取り込む" size="lg" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
-            ) : null}
-          </View>
-        ) : null}
-
+      {nutrition !== null && (
         <View style={styles.section}>
-          <Section title="やり取り">
-            {pullRequest.thread.map((entry) =>
-              entry.kind === "comment" ? (
-                <Card key={`c${entry.comment.id}`} style={styles.comment}>
-                  <Byline user={entry.comment.author}>{formatRelativeTime(entry.occurred_at)}</Byline>
-                  <Text style={styles.body}>{entry.comment.body}</Text>
-                </Card>
-              ) : (
-                <View key={`u${entry.commit.sha}`} style={styles.update}>
-                  <MaterialIcons name="edit-note" size={iconSize.sm} color={colors.mutedForest} />
-                  <Text style={styles.updateText}>
-                    {entry.commit.author.username ?? "提案者"}さんがアレンジを更新: {entry.commit.message}
+          <Text style={styles.sectionTitle}>取り込むと塩分・糖質はこう変わります</Text>
+          <Card style={styles.nutritionLines}>
+            <Text style={styles.meta}>{nutrition.after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+            {NUTRIENTS.map(({ key: nutrient, label }) => {
+              const gramsDelta = nutrition.delta[nutrient];
+              return (
+                <View key={nutrient} style={styles.nutrientRow}>
+                  <Text style={styles.meta}>{label}</Text>
+                  <Text style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
+                  <Text style={styles.nutrientArrow}>→</Text>
+                  <Text style={textStyles.itemTitle}>{formatGrams(nutrition.after[nutrient])}</Text>
+                  <Text style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+                    （{formatGramsDelta(gramsDelta)}）
                   </Text>
-                  <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
                 </View>
-              )
+              );
+            })}
+            {nutrition.before.per_serving !== nutrition.after.per_serving && (
+              <Text style={textStyles.hint}>人数の記載が変わるため、単純には比べられません。</Text>
             )}
-            {pullRequest.permissions.comment ? (
-              <FormProvider {...commentForm}>
-                <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
-                <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
-              </FormProvider>
-            ) : (
-              <Text style={styles.meta}>コメントするにはログインしてください。</Text>
-            )}
-          </Section>
+            <NutritionCaveats nutrition={nutrition.after} />
+          </Card>
         </View>
-      </KeyboardAwareScrollView>
-    </View>
+      )}
+
+      {changes !== null && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>取り込むと変わるところ</Text>
+          <RecipeChangesView changes={changes} />
+        </View>
+      )}
+
+      {(permissions.merge || permissions.close) && (
+        <View style={styles.buttonRow}>
+          {permissions.close && (
+            <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
+          )}
+          {permissions.merge && (
+            <Button label="取り込む" size="lg" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
+          )}
+        </View>
+      )}
+
+      <View style={styles.section}>
+        <Section title="やり取り">
+          {threadEntries}
+          {permissions.comment ? (
+            <FormProvider {...commentForm}>
+              <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
+              <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
+            </FormProvider>
+          ) : (
+            <Text style={styles.meta}>コメントするにはログインしてください。</Text>
+          )}
+        </Section>
+      </View>
+    </KeyboardAwareScrollView>
   );
 }
 
