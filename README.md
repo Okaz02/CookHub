@@ -79,4 +79,4 @@ Web 版はトークンを保存せず、API が発行する httpOnly Cookie で�
 ### その他
 
 - Lint: `npm run lint`（`expo lint`）
-- テスト: `npm test`（`node:test`。表示用の計算処理 `src/lib/recipe-format.ts` を検証）
+- テスト: `npm test`（`node:test`。表示用の計算処理 `src/lib/recipe-format.ts`・`src/lib/units.ts` と、入力の検証 `src/lib/form-schemas.ts` を確認）
