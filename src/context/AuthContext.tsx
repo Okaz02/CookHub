@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { fetchSession, login, logout, register, type Account, type AccountWithAccessToken } from "../lib/api-login";
 import { toast } from "sonner-native";
-import { ApiError, errorReason, setUnauthorizedHandler } from "../lib/api";
+import { ApiError, errorReason, setUnauthorizedHandler, usesCookieSession } from "../lib/api";
 import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";
 
 type Session =
@@ -75,7 +75,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     if (session.accessToken) {
-      await logout(session.accessToken).catch(() => undefined);
+      try {
+        await logout(session.accessToken);
+      } catch (error) {
+        const isSessionAlreadyGone = error instanceof ApiError && error.status === 401;
+        if (usesCookieSession && !isSessionAlreadyGone) throw error;
+      }
     }
     await clearSession();
   }

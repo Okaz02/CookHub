@@ -3,6 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, textStyles, radii, spacing } from "../../theme";
+import { toast } from "sonner-native";
+import { errorReason } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import type { IconName } from "../ui/icons";
 import { Avatar } from "../ui/Avatar";
@@ -30,8 +32,12 @@ export function AccountButton() {
 
   async function signOutToWelcome() {
     setIsMenuOpen(false);
-    await signOut();
-    router.replace("/welcome");
+    try {
+      await signOut();
+      router.replace("/welcome");
+    } catch (error) {
+      toast.error("ログアウトできませんでした。", { description: errorReason(error) });
+    }
   }
 
   return (
