@@ -27,8 +27,9 @@ import {
   UNITS,
 } from "../../../lib/units";
 import { ImageField } from "../../../components/form/ImageField";
-import { IngredientNameField } from "../../../components/form/IngredientNameField";
+import { IngredientSuggestions } from "../../../components/form/IngredientSuggestions";
 import { InputWithSuggestions } from "../../../components/form/InputWithSuggestions";
+import { RegisteredNameMark } from "../../../components/form/RegisteredNameMark";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { TagInput } from "../../../components/form/TagInput";
 import { StepNumber } from "../../../components/recipe/StepNumber";
@@ -119,7 +120,42 @@ export default function RecipeEditor() {
 
   const ingredientRows = ingredientLines.fields.map((ingredientLine, index) => (
     <View key={ingredientLine.id} style={styles.rowContent}>
-      <IngredientNameField name={`ingredients.${index}`} />
+      <Controller
+        control={recipeForm.control}
+        name={`ingredients.${index}`}
+        render={({ field: { value: ingredient, onChange: changeIngredient } }) => (
+          <InputWithSuggestions
+            style={styles.ingredientName}
+            value={ingredient.name}
+            onChangeText={(typedName) =>
+              changeIngredient({
+                ...ingredient,
+                name: typedName,
+                registered: false,
+              })
+            }
+            placeholder="材料名"
+            trailing={
+              ingredient.name.trim() ? (
+                <RegisteredNameMark isRegistered={ingredient.registered} />
+              ) : null
+            }
+            renderSuggestions={(closeSuggestions) => (
+              <IngredientSuggestions
+                name={ingredient.name}
+                onPick={(pickedName, isRegistered) => {
+                  changeIngredient({
+                    ...ingredient,
+                    name: pickedName,
+                    registered: isRegistered,
+                  });
+                  closeSuggestions();
+                }}
+              />
+            )}
+          />
+        )}
+      />
       <Controller
         control={recipeForm.control}
         name={`ingredients.${index}.amount`}
@@ -361,6 +397,10 @@ const styles = StyleSheet.create({
   },
   ingredientRows: {
     gap: spacing.sm,
+  },
+  ingredientName: {
+    flex: 3,
+    width: 0,
   },
   ingredientAmount: {
     flex: 2,
