@@ -17,10 +17,10 @@ import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeList } from "../../components/recipe/RecipeList";
 import { Section } from "../../components/ui/Section";
-import { SearchBar } from "../../components/search/SearchBar";
 import { Avatar } from "../../components/ui/Avatar";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { SearchInput } from "../../components/ui/SearchInput";
 import {
   colors,
   hitSlopFor,
@@ -50,7 +50,11 @@ export default function Home() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <SearchBar onPressInput={() => router.push("/tabs/search")} />
+      <SearchInput
+        icon="search"
+        placeholder="レシピ名・材料・作者で検索"
+        onPress={() => router.push("/tabs/search")}
+      />
 
       {isLoading && !homeSections ? (
         <ActivityIndicator color={colors.roastedBean} />

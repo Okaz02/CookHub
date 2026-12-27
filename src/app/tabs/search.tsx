@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   countActiveSetupFilters,
   EMPTY_SEARCH_FILTERS,
@@ -13,19 +13,23 @@ import {
 } from "../../lib/api-recipe";
 import { fetchMyKitchens, type Kitchen } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
+import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { useRecipeSearch } from "../../hooks/useRecipeSearch";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { TagInput } from "../../components/form/TagInput";
 import { RecipeList } from "../../components/recipe/RecipeList";
-import { SearchBar } from "../../components/search/SearchBar";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
+import { Chip } from "../../components/ui/Chip";
+import { ChipRow } from "../../components/ui/ChipRow";
 import { CornerAvoidingView } from "../../components/ui/CornerAvoidingView";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { IconButton } from "../../components/ui/IconButton";
+import { SearchInput } from "../../components/ui/SearchInput";
 import { SettingRow } from "../../components/ui/SettingRow";
 import { UserList } from "../../components/user/UserList";
-import { colors, spacing, textStyles } from "../../theme";
+import { colors, radii, spacing, textStyles } from "../../theme";
 
 export default function Search() {
   const searchUrlParams = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
@@ -33,6 +37,7 @@ export default function Search() {
 }
 
 function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
+  const router = useRouter();
   const { accessToken } = useAuth();
   const filterForm = useForm({ defaultValues: initialFilters });
   const filters = useWatch({ control: filterForm.control }) as SearchFilters;
@@ -40,10 +45,12 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || countActiveSetupFilters(initialFilters) > 0);
   const { isSearchActive, searchResults, isLoading } = useRecipeSearch(filters, accessToken);
   const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
+  const searchFocus = useDelayedBlur(!isSearchActive);
 
   const fetchKitchens = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
   const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
+  const shouldShowKitchens = kitchens !== null && (searchFocus.isFocused || filters.searchText !== "" || activeKitchen !== null);
 
   function clearFilters() {
     filterForm.reset({ ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText });
@@ -56,16 +63,47 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
 
   return (
     <View style={styles.screen}>
-      <SearchBar
-        searchText={filters.searchText}
-        onChangeSearchText={(searchText) => filterForm.setValue("searchText", searchText)}
-        kitchens={accessToken ? kitchens : null}
-        activeKitchenId={activeKitchen?.id ?? null}
-        onSelectKitchen={selectKitchen}
-        activeFilterCount={activeFilterCount}
-        onPressFilters={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)}
-        autoFocus={!isSearchActive}
-      />
+      <View style={styles.searchBar}>
+        <View style={styles.searchRow}>
+          <SearchInput
+            icon="search"
+            style={styles.searchInput}
+            placeholder="レシピ名・材料・作者で検索"
+            value={filters.searchText}
+            onChangeText={(searchText) => filterForm.setValue("searchText", searchText)}
+            onFocus={searchFocus.focus}
+            onBlur={searchFocus.blurAfterDelay}
+            autoFocus={!isSearchActive}
+            returnKeyType="search"
+          />
+          <View>
+            <IconButton icon="tune" label="絞り込み" onPress={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)} />
+            {activeFilterCount > 0 && <Text style={styles.filterCount}>{activeFilterCount}</Text>}
+          </View>
+        </View>
+
+        {shouldShowKitchens && (
+          <ChipRow layout="scroll">
+            {kitchens.map((kitchen) => {
+              const isActiveKitchen = kitchen.id === activeKitchen?.id;
+              return (
+                <Chip
+                  key={kitchen.id}
+                  label={kitchen.name}
+                  icon={isActiveKitchen ? "check" : "kitchen"}
+                  isSelected={isActiveKitchen}
+                  onPress={() => selectKitchen(kitchen)}
+                />
+              );
+            })}
+            <Chip
+              label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
+              icon={kitchens.length > 0 ? "edit" : "add"}
+              onPress={() => router.push("/tabs/kitchens")}
+            />
+          </ChipRow>
+        )}
+      </View>
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
         {isFilterPanelOpen && (
@@ -100,6 +138,29 @@ const styles = StyleSheet.create({
     gap: spacing.lg,
     padding: spacing.xl,
     backgroundColor: colors.surface,
+  },
+  searchBar: {
+    gap: spacing.sm,
+  },
+  searchRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+  },
+  filterCount: {
+    ...textStyles.meta,
+    position: "absolute",
+    top: -spacing.xs,
+    right: -spacing.xs,
+    minWidth: 16,
+    height: 16,
+    borderRadius: radii.pill,
+    overflow: "hidden",
+    textAlign: "center",
+    color: colors.linenCream,
+    backgroundColor: colors.dustyRose,
   },
   results: {
     flex: 1,
