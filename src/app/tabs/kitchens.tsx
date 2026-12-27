@@ -74,7 +74,7 @@ export default function Kitchens() {
       <Stack.Screen options={{ title: "マイキッチン" }} />
       <Text style={styles.lead}>登録した環境を検索で選ぶと、その環境で作れるレシピだけが出ます。</Text>
 
-      {isLoading && !loadedKitchens ? <ActivityIndicator color={colors.roastedBean} /> : null}
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
       <View style={styles.cards}>
         {kitchens.map((kitchen) => (
           <Card key={kitchen.id} onPress={() => startEdit(kitchen)} isSelected={editingKitchenId === kitchen.id}>

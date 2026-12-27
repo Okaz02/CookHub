@@ -114,9 +114,7 @@ export default function RecipeEditor() {
     }
   }
 
-  if (savedRecipe.isLoading && !savedRecipe.data) {
-    return <LoadingScreen />;
-  }
+  if (savedRecipe.isLoading) return <LoadingScreen />;
 
   const ingredientRows = ingredientLines.fields.map((ingredientLine, index) => (
     <View key={ingredientLine.id} style={styles.rowContent}>

@@ -55,9 +55,7 @@ export default function Home() {
         onPress={() => router.push("/tabs/search")}
       />
 
-      {isLoading && !homeSections ? (
-        <ActivityIndicator color={colors.roastedBean} />
-      ) : null}
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
 
       {homeSections ? (
         <>

@@ -40,5 +40,6 @@ export function useFocusedRequest<T>(requestOnFocus: (() => Promise<T>) | null, 
     setState((previousState) => ({ ...previousState, data: updateData(previousState.data) }));
   }, []);
 
-  return { ...requestState, reload: runRequest, setData };
+  const { data, isLoading } = requestState;
+  return { data, isLoading: isLoading && data === null, reload: runRequest, setData };
 }

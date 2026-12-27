@@ -123,7 +123,7 @@ export default function Profile() {
         )}
       </ProfileHeader>
 
-      {isLoading && !ownPage ? <ActivityIndicator color={colors.roastedBean} /> : null}
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
       {ownPage && selectedSection === "proposals" ? (
         <Section
           title="提案"

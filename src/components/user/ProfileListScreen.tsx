@@ -15,7 +15,7 @@ export function ProfileListScreen<T>({ title, fetchList, children }: Props<T>) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title }} />
-      {isLoading && loadedList === null && <ActivityIndicator color={colors.roastedBean} />}
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
       {loadedList !== null && children(loadedList)}
     </ScrollView>
   );

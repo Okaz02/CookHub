@@ -66,11 +66,7 @@ export default function RecipeFamily() {
     setViewportSize({ width, height });
   }
 
-  if (isLoading && !familyTree) {
-    return (
-      <LoadingScreen />
-    );
-  }
+  if (isLoading) return <LoadingScreen />;
 
   return (
     <View style={styles.screen}>

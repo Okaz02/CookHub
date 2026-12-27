@@ -20,11 +20,7 @@ export default function RecipeCommits() {
   const { data: loadedCommits, isLoading } = useFocusedRequest(fetchCommitList, "変更履歴を読み込めませんでした。");
   const commits = loadedCommits ?? [];
 
-  if (isLoading && !loadedCommits) {
-    return (
-      <LoadingScreen />
-    );
-  }
+  if (isLoading) return <LoadingScreen />;
 
   return (
     <View style={styles.screen}>

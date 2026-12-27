@@ -93,11 +93,7 @@ export default function ProposalDetail() {
     }
   }
 
-  if (!pullRequest) {
-    return (
-      <LoadingScreen />
-    );
-  }
+  if (!pullRequest) return <LoadingScreen />;
 
   const { nutrition, proposer } = pullRequest;
 

@@ -46,11 +46,7 @@ export default function CommitDetailScreen() {
     }
   }
 
-  if (!commit) {
-    return (
-      <LoadingScreen />
-    );
-  }
+  if (!commit) return <LoadingScreen />;
 
   return (
     <View style={styles.screen}>

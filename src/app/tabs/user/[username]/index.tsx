@@ -40,11 +40,7 @@ export default function UserPage() {
     }
   }
 
-  if (!userPage) {
-    return (
-      <LoadingScreen />
-    );
-  }
+  if (!userPage) return <LoadingScreen />;
 
   const isFollowing = userPage.followed_by_viewer;
 
