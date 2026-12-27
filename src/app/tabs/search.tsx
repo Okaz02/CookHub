@@ -42,7 +42,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const filterForm = useForm({ defaultValues: initialFilters });
   const filters = useWatch({ control: filterForm.control }) as SearchFilters;
   const activeFilterCount = countActiveSetupFilters(filters);
-  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || countActiveSetupFilters(initialFilters) > 0);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || activeFilterCount > 0);
   const { isSearchActive, searchResults, isLoading } = useRecipeSearch(filters, accessToken);
   const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
   const searchFocus = useDelayedBlur(!isSearchActive);
@@ -57,7 +57,11 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   }
 
   function selectKitchen(kitchen: Kitchen) {
-    filterForm.reset(kitchen.id === activeKitchen?.id ? { ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText } : filtersFromSetup(kitchen, filters.searchText));
+    if (kitchen.id === activeKitchen?.id) {
+      clearFilters();
+    } else {
+      filterForm.reset(filtersFromSetup(kitchen, filters.searchText));
+    }
     setIsFilterPanelOpen(true);
   }
 

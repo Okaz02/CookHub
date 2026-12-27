@@ -5,7 +5,6 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
-import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
 import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
 import { errorReason } from "../../lib/api";
@@ -71,7 +70,6 @@ export default function Kitchens() {
 
   return (
     <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
-      <Stack.Screen options={{ title: "マイキッチン" }} />
       <Text style={styles.lead}>登録した環境を検索で選ぶと、その環境で作れるレシピだけが出ます。</Text>
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}

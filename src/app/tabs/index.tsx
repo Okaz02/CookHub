@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View,
 } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -57,10 +56,9 @@ export default function Home() {
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
 
-      {homeSections ? (
+      {homeSections !== null && (
         <>
-          <View style={styles.section}>
-            <Text style={textStyles.heading}>フォロー中の動き</Text>
+          <Section title="フォロー中の動き">
             {homeSections.feed_events.map((event) => (
               // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
               <Card key={event.id} style={styles.feedEvent}>
@@ -98,10 +96,10 @@ export default function Home() {
                 </Pressable>
               </Card>
             ))}
-            {homeSections.feed_events.length === 0 ? (
+            {homeSections.feed_events.length === 0 && (
               <EmptyState icon="group">まだ動きはありません</EmptyState>
-            ) : null}
-          </View>
+            )}
+          </Section>
 
           <Section title="いま改良が進んでいるレシピ">
             <RecipeList
@@ -118,7 +116,7 @@ export default function Home() {
             />
           </Section>
         </>
-      ) : null}
+      )}
     </ScrollView>
   );
 }
@@ -131,9 +129,6 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing.lg,
     padding: spacing.xl,
-  },
-  section: {
-    gap: spacing.sm,
   },
   feedEvent: {
     flexDirection: "row",
