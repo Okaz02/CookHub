@@ -1,21 +1,34 @@
 import { useCallback } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { fetchHomeSections } from "../../lib/api-recipe";
+import {
+  feedActionLabel,
+  fetchHomeSections,
+  formatRelativeTime,
+} from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { RecipeList } from "../../components/recipe/RecipeList";
 import { Section } from "../../components/ui/Section";
-import { FeedEventRow } from "../../components/feed/FeedEventRow";
 import { SearchBar } from "../../components/search/SearchBar";
+import { Avatar } from "../../components/ui/Avatar";
+import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { colors, textStyles, spacing } from "../../theme";
+import {
+  colors,
+  hitSlopFor,
+  iconSize,
+  pressedStyles,
+  textStyles,
+  spacing,
+} from "../../theme";
 
 export default function Home() {
   const router = useRouter();
@@ -48,7 +61,41 @@ export default function Home() {
           <View style={styles.section}>
             <Text style={textStyles.heading}>フォロー中の動き</Text>
             {homeSections.feed_events.map((event) => (
-              <FeedEventRow key={event.id} event={event} />
+              // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
+              <Card key={event.id} style={styles.feedEvent}>
+                <Pressable
+                  style={({ pressed }) => pressed && pressedStyles.dim}
+                  onPress={() =>
+                    router.push(`/tabs/user/${event.actor.username}`)
+                  }
+                  hitSlop={hitSlopFor(iconSize.md)}
+                  accessibilityRole="link"
+                  accessibilityLabel={event.actor.username}
+                >
+                  <Avatar user={event.actor} />
+                </Pressable>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.feedEventText,
+                    pressed && pressedStyles.dim,
+                  ]}
+                  onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}
+                  accessibilityRole="link"
+                >
+                  <Text style={textStyles.meta}>
+                    {event.actor.username}さんが{feedActionLabel(event.kind)} ・{" "}
+                    {formatRelativeTime(event.created_at)}
+                  </Text>
+                  <Text style={textStyles.itemTitle} numberOfLines={2}>
+                    {event.recipe.title}
+                  </Text>
+                  {event.feed_note ? (
+                    <Text style={textStyles.meta} numberOfLines={2}>
+                      {event.feed_note}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              </Card>
             ))}
             {homeSections.feed_events.length === 0 ? (
               <EmptyState icon="group">まだ動きはありません</EmptyState>
@@ -86,5 +133,13 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.sm,
+  },
+  feedEvent: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  feedEventText: {
+    flex: 1,
+    gap: spacing.xs,
   },
 });

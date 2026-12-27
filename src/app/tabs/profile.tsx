@@ -5,13 +5,17 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import { errorReason } from "../../lib/api";
+import { PULL_REQUEST_STATUS_LABEL } from "../../lib/api-pull-request";
+import { formatRelativeTime } from "../../lib/api-recipe";
 import { fetchOwnPage, updateProfile, uploadImage } from "../../lib/api-user";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
 import { ProfileRecipeSection } from "../../components/user/ProfileRecipeSection";
-import { ProposalRow } from "../../components/proposal/ProposalRow";
+import { ProposerByline } from "../../components/proposal/ProposerByline";
+import { ListRow } from "../../components/ui/ListRow";
 import { Section } from "../../components/ui/Section";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
@@ -23,6 +27,7 @@ import { useCurrentFormValue, useValidatedForm } from "../../hooks/useValidatedF
 type ProposalDirection = "received" | "sent";
 
 export default function Profile() {
+  const router = useRouter();
   const { account, accessToken, replaceAccount } = useAuth();
   const [selectedSection, setSelectedSection] = useState<ProfileStat | "proposals">("recipes");
   const [proposalDirection, setProposalDirection] = useState<ProposalDirection>("received");
@@ -138,7 +143,15 @@ export default function Profile() {
             <EmptyState icon="inbox">{proposalDirection === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}</EmptyState>
           )}
           {shownProposals.map((pullRequest) => (
-            <ProposalRow key={pullRequest.id} pullRequest={pullRequest} shouldShowProposer={proposalDirection === "received"} />
+            <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+              <Text style={textStyles.itemTitle} numberOfLines={2}>
+                {pullRequest.title}
+              </Text>
+              {proposalDirection === "received" && <ProposerByline proposer={pullRequest.proposer} />}
+              <Text style={textStyles.meta} numberOfLines={2}>
+                「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
+              </Text>
+            </ListRow>
           ))}
         </Section>
       ) : null}
