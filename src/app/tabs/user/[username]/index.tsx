@@ -2,6 +2,8 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Stack } from "expo-router/stack";
+import { toast } from "sonner-native";
+import { errorReason } from "../../../../lib/api";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -35,6 +37,8 @@ export default function UserPage() {
             followers_count: previousUserPage.followers_count + (shouldFollow ? 1 : -1),
           }
       );
+    } catch (error) {
+      toast.error(shouldFollow ? "フォローできませんでした。" : "フォローをやめられませんでした。", { description: errorReason(error) });
     } finally {
       setIsFollowBusy(false);
     }
