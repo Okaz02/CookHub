@@ -15,7 +15,7 @@ const SIGN_UP_REQUIRED_MESSAGE = "ユーザー名・メールアドレス・パ�
 export const signUpSchema = v.object({
   username: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.regex(/^[^<>]*$/, "ユーザー名に「<」「>」は使えません。")),
   email: nonBlankString(SIGN_UP_REQUIRED_MESSAGE),
-  password: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.minLength(8, "パスワードは8文字以上にしてください。")),
+  password: v.pipe(v.string(), v.regex(/\S/, SIGN_UP_REQUIRED_MESSAGE), v.minLength(8, "パスワードは8文字以上にしてください。")),
 });
 
 export const recipeSchema = v.object({
