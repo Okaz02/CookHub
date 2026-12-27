@@ -10,6 +10,7 @@ import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type Kitchen
 import { errorReason } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { kitchenSchema } from "../../lib/form-schemas";
+import { addTool } from "../../lib/recipe-format";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { TagInput } from "../../components/form/TagInput";
@@ -30,8 +31,10 @@ export default function Kitchens() {
 
   const [editingKitchenId, setEditingKitchenId] = useState<number | "new" | null>(null);
   const kitchenForm = useValidatedForm<KitchenInput>(kitchenSchema, EMPTY_KITCHEN_INPUT);
+  const [typedToolName, setTypedToolName] = useState("");
 
   function startEdit(kitchen: Kitchen | null) {
+    setTypedToolName("");
     if (kitchen) {
       const { id, ...kitchenFields } = kitchen;
       setEditingKitchenId(id);
@@ -49,7 +52,7 @@ export default function Kitchens() {
   async function saveEditingKitchen(kitchenInput: KitchenInput) {
     if (editingKitchenId === null) return;
     try {
-      const savedKitchen = await saveKitchen({ ...kitchenInput, ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, accessToken);
+      const savedKitchen = await saveKitchen({ ...kitchenInput, tools: addTool(kitchenInput.tools, typedToolName), ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, accessToken);
       setLoadedKitchens((previousKitchens) => {
         const currentKitchens = previousKitchens ?? [];
         return editingKitchenId === "new" ? [...currentKitchens, savedKitchen] : currentKitchens.map((existingKitchen) => (existingKitchen.id === savedKitchen.id ? savedKitchen : existingKitchen));
@@ -116,7 +119,7 @@ export default function Kitchens() {
             <ServingsStepper />
 
             <Text style={styles.label}>持っている器具</Text>
-            <TagInput placeholder="IH、フライパン、電子レンジ など" />
+            <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
 
             <View style={styles.buttons}>
               {editingKitchenId !== "new" && <Button label="削除" variant="destructive" onPress={deleteEditingKitchen} style={styles.deleteButton} />}

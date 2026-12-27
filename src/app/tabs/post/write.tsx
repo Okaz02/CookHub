@@ -17,6 +17,7 @@ import {
   type EditableRecipe,
 } from "../../../lib/api-recipe";
 import { recipeSchema } from "../../../lib/form-schemas";
+import { addTool } from "../../../lib/recipe-format";
 import {
   amountTextWithUnit,
   isKnownUnit,
@@ -100,6 +101,7 @@ export default function RecipeEditor() {
   });
   const tabBarHeight = useBottomTabBarHeight();
   const [saveBarHeight, setSaveBarHeight] = useState(0);
+  const [typedToolName, setTypedToolName] = useState("");
   const [uploadingPhotoCount, setUploadingPhotoCount] = useState(0);
 
   function countUploadingPhotos(isUploading: boolean) {
@@ -108,7 +110,7 @@ export default function RecipeEditor() {
 
   async function sendRecipe(recipe: EditableRecipe) {
     try {
-      const { id: savedRecipeId } = await saveRecipe(recipe, accessToken);
+      const { id: savedRecipeId } = await saveRecipe({ ...recipe, tools: addTool(recipe.tools, typedToolName) }, accessToken);
       router.dismissTo("/tabs/post");
       router.push(`/tabs/recipe/${savedRecipeId}`);
     } catch (error) {
@@ -253,7 +255,7 @@ export default function RecipeEditor() {
                 <ServingsStepper isEditable />
               </SettingRow>
               <SettingRow title="器具">
-                <TagInput placeholder="IH、フライパン、電子レンジ など" />
+                <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
               </SettingRow>
             </Card>
           </Section>

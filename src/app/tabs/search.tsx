@@ -43,6 +43,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const filters = useWatch({ control: filterForm.control }) as SearchFilters;
   const activeFilterCount = countActiveSetupFilters(filters);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || activeFilterCount > 0);
+  const [typedToolName, setTypedToolName] = useState("");
   const { isSearchActive, searchResults, isLoading } = useRecipeSearch(filters, accessToken);
   const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
   const searchFocus = useDelayedBlur(!isSearchActive);
@@ -121,7 +122,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
               </View>
               <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper isClearable />} />
               <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
-                <TagInput placeholder="持っている器具を入力" />
+                <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
               </SettingRow>
             </Card>
           </FormProvider>

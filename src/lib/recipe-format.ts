@@ -40,6 +40,11 @@ export function formatGramsDelta(gramsDelta: number): string {
   return `${roundedGramsDelta > 0 ? "+" : "−"}${Math.abs(roundedGramsDelta)}g`;
 }
 
+export function addTool(tools: string[], typedToolName: string): string[] {
+  const toolName = typedToolName.trim();
+  return toolName === "" || tools.includes(toolName) ? tools : [...tools, toolName];
+}
+
 export type SearchFilters = {
   searchText: string;
   // Recipes that list tools, all of them in here; empty means no tool filter.

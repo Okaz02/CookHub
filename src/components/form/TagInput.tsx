@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { useController } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { controlHeight, radii, spacing } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
+import { addTool } from "../../lib/recipe-format";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
@@ -12,23 +12,23 @@ import { ChipRow } from "../ui/ChipRow";
 const MAX_TAG_SUGGESTIONS = 10;
 
 type Props = {
+  typedText: string;
+  onChangeTypedText: (typedText: string) => void;
   placeholder: string;
 };
 
-export function TagInput({ placeholder }: Props) {
+export function TagInput({ typedText, onChangeTypedText, placeholder }: Props) {
   const {
     field: { value: selectedTags, onChange: onChangeTags },
   } = useController<Record<string, string[]>>({ name: "tools" });
-  const [typedText, setTypedText] = useState("");
   const trimmedTypedText = typedText.trim();
   const suggestedTags = useSuggestions(trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((tags) => tags.map((tag) => tag.name)));
 
   const unselectedSuggestions = suggestedTags.filter((tag) => !selectedTags.includes(tag)).slice(0, MAX_TAG_SUGGESTIONS);
 
   function addTag(tag: string) {
-    const trimmedTag = tag.trim();
-    if (trimmedTag && !selectedTags.includes(trimmedTag)) onChangeTags([...selectedTags, trimmedTag]);
-    setTypedText("");
+    onChangeTags(addTool(selectedTags, tag));
+    onChangeTypedText("");
   }
 
   return (
@@ -41,7 +41,7 @@ export function TagInput({ placeholder }: Props) {
         ))}
         trailing={trimmedTypedText ? <Button label="追加" variant="text" size="sm" onPress={() => addTag(typedText)} /> : null}
         value={typedText}
-        onChangeText={setTypedText}
+        onChangeText={onChangeTypedText}
         onSubmitEditing={() => addTag(typedText)}
         onKeyPress={({ nativeEvent }) => {
           if (nativeEvent.key === "Backspace" && typedText === "" && selectedTags.length > 0) onChangeTags(selectedTags.slice(0, -1));
