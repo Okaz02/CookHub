@@ -62,3 +62,17 @@ export async function sendApiRequest<T>(path: string, requestInit: RequestInit):
 
     return parsedResponseBody as T;
 }
+
+type ApiOkResponse<T> = { ok: boolean; commit?: string | null; data: T };
+
+export function fetchApiData<T>(path: string, accessToken?: string | null) {
+    return sendApiRequest<ApiOkResponse<T>>(path, { method: "GET", headers: bearerAuthHeaders(accessToken) });
+}
+
+export function sendApiMutation<T>(method: string, path: string, accessToken: string, requestBody?: unknown) {
+    return sendApiRequest<ApiOkResponse<T>>(path, {
+        method,
+        headers: bearerAuthHeaders(accessToken),
+        body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
+    });
+}

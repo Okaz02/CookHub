@@ -1,4 +1,4 @@
-import { API_BASE_URL, ApiError, bearerAuthHeaders, sendApiRequest, usesCookieSession } from "./api";
+import { API_BASE_URL, ApiError, bearerAuthHeaders, fetchApiData, sendApiMutation, usesCookieSession } from "./api";
 import type { Account } from "./api-login";
 import type { Recipe } from "./api-recipe";
 import type { PullRequest } from "./api-pull-request";
@@ -30,51 +30,39 @@ export type UserPage = UserProfile & { original_recipes: Recipe[]; arrangements:
 // GET /api/users/me: your own page, with the proposals you received and sent.
 export type OwnPage = UserPage & { received_pull_requests: PullRequest[]; sent_pull_requests: PullRequest[] };
 
-type ApiOkResponse<T> = { ok: boolean; data: T };
-
 const userApiPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
 
 export function fetchUserPage(username: string, accessToken?: string | null) {
-    return sendApiRequest<ApiOkResponse<UserPage>>(userApiPath(username), { method: "GET", headers: bearerAuthHeaders(accessToken) });
+    return fetchApiData<UserPage>(userApiPath(username), accessToken);
 }
 
 export function fetchOwnPage(accessToken: string) {
-    return sendApiRequest<ApiOkResponse<OwnPage>>("/api/users/me", { method: "GET", headers: bearerAuthHeaders(accessToken) });
+    return fetchApiData<OwnPage>("/api/users/me", accessToken);
 }
 
 export function searchUsers(query: string) {
-    return sendApiRequest<ApiOkResponse<UserSummary[]>>(
-        `/api/users?q=${encodeURIComponent(query)}`,
-        { method: "GET" }
-    );
+    return fetchApiData<UserSummary[]>(`/api/users?q=${encodeURIComponent(query)}`);
 }
 
 // Your own list includes your private recipes when the access token is yours.
 export function fetchUserRecipesByStars(username: string, accessToken?: string | null) {
-    return sendApiRequest<ApiOkResponse<Recipe[]>>(`${userApiPath(username)}/recipes?sort=stars`, { method: "GET", headers: bearerAuthHeaders(accessToken) });
+    return fetchApiData<Recipe[]>(`${userApiPath(username)}/recipes?sort=stars`, accessToken);
 }
 
 export function followOrUnfollowUser(username: string, shouldFollow: boolean, accessToken: string) {
-    return sendApiRequest<ApiOkResponse<{ following: boolean }>>(`${userApiPath(username)}/follow`, {
-        method: shouldFollow ? "POST" : "DELETE",
-        headers: bearerAuthHeaders(accessToken),
-    });
+    return sendApiMutation<{ following: boolean }>(shouldFollow ? "POST" : "DELETE", `${userApiPath(username)}/follow`, accessToken);
 }
 
 export function fetchFollowers(username: string) {
-    return sendApiRequest<ApiOkResponse<UserSummary[]>>(`${userApiPath(username)}/followers`, { method: "GET" });
+    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/followers`);
 }
 
 export function fetchFollowedUsers(username: string) {
-    return sendApiRequest<ApiOkResponse<UserSummary[]>>(`${userApiPath(username)}/following`, { method: "GET" });
+    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/following`);
 }
 
 export function updateProfile(profileChanges: { avatar_url?: string | null; bio?: string | null }, accessToken: string) {
-    return sendApiRequest<ApiOkResponse<Account>>("/api/users/me", {
-        method: "PATCH",
-        headers: bearerAuthHeaders(accessToken),
-        body: JSON.stringify(profileChanges),
-    });
+    return sendApiMutation<Account>("PATCH", "/api/users/me", accessToken, profileChanges);
 }
 
 export async function uploadImage(localImageUri: string, accessToken: string): Promise<string> {
@@ -111,18 +99,14 @@ export type Kitchen = {
 export type KitchenInput = Omit<Kitchen, "id">;
 
 export function fetchMyKitchens(accessToken: string) {
-    return sendApiRequest<ApiOkResponse<Kitchen[]>>("/api/users/me/kitchens", { method: "GET", headers: bearerAuthHeaders(accessToken) });
+    return fetchApiData<Kitchen[]>("/api/users/me/kitchens", accessToken);
 }
 
 export function saveKitchen(kitchen: KitchenInput & { id?: number }, accessToken: string) {
     const { id, ...kitchenFields } = kitchen;
-    return sendApiRequest<ApiOkResponse<Kitchen>>(id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", {
-        method: id ? "PUT" : "POST",
-        headers: bearerAuthHeaders(accessToken),
-        body: JSON.stringify(kitchenFields),
-    });
+    return sendApiMutation<Kitchen>(id ? "PUT" : "POST", id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", accessToken, kitchenFields);
 }
 
 export function deleteKitchen(kitchenId: number, accessToken: string) {
-    return sendApiRequest<ApiOkResponse<{ id: number }>>(`/api/users/me/kitchens/${kitchenId}`, { method: "DELETE", headers: bearerAuthHeaders(accessToken) });
+    return sendApiMutation<{ id: number }>("DELETE", `/api/users/me/kitchens/${kitchenId}`, accessToken);
 }

@@ -1,4 +1,4 @@
-import { sendApiRequest, bearerAuthHeaders } from "./api";
+import { fetchApiData, sendApiMutation } from "./api";
 import type { PullRequest } from "./api-pull-request";
 import type { UserSummary } from "./api-user";
 import type { SearchFilters } from "./recipe-format";
@@ -150,8 +150,6 @@ export type RecipePage = RecipeDetail & {
     commits_count: number;
 };
 
-type ApiOkResponseWithCommit<T> = { ok: boolean; commit?: string | null; data: T };
-
 export type CollaboratorRole = "editor" | "viewer";
 
 export type EditableRecipe = {
@@ -171,19 +169,6 @@ export type Collaborator = Owner & {
     role: CollaboratorRole;
     created_at: string;
 };
-
-function fetchApiData<T>(path: string, accessToken?: string | null) {
-    return sendApiRequest<ApiOkResponseWithCommit<T>>(path, { method: "GET", headers: bearerAuthHeaders(accessToken) });
-}
-
-function sendApiMutation<T>(method: string, path: string, accessToken: string, requestBody?: unknown) {
-    return sendApiRequest<ApiOkResponseWithCommit<T>>(path, {
-        method,
-        headers: bearerAuthHeaders(accessToken),
-        body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
-    });
-}
-
 
 // Users are only matched when there is a keyword.
 export type RecipeAndUserSearchResults = { recipes: Recipe[]; users: UserSummary[] };
