@@ -17,7 +17,11 @@ export function useRecipeSearch(filters: SearchFilters, accessToken: string) {
       setIsLoading(true);
       searchRecipes(filters, accessToken)
         .then((foundResults) => !isCancelled && setResults(foundResults))
-        .catch((error: unknown) => !isCancelled && toast.error("検索できませんでした。", { description: errorReason(error) }))
+        .catch((error: unknown) => {
+          if (isCancelled) return;
+          setResults(null);
+          toast.error("検索できませんでした。", { description: errorReason(error) });
+        })
         .finally(() => !isCancelled && setIsLoading(false));
     }, SEARCH_DEBOUNCE_MS);
     return () => {
