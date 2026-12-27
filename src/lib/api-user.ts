@@ -1,4 +1,4 @@
-import { API_BASE_URL, ApiError, bearerAuthHeaders, fetchApiData, sendApiMutation, usesCookieSession } from "./api";
+import { bearerAuthHeaders, fetchApiData, sendApiMutation, sendApiRequest } from "./api";
 import type { Account } from "./api-login";
 import type { Recipe } from "./api-recipe";
 import type { PullRequest } from "./api-pull-request";
@@ -65,26 +65,12 @@ export function updateProfile(profileChanges: { avatar_url?: string | null; bio?
 
 export async function uploadImage(localImageUri: string, accessToken: string): Promise<string> {
     const imageBlob = await (await fetch(localImageUri)).blob();
-    let response: Response;
-    try {
-        response = await fetch(`${API_BASE_URL}/api/uploads/images`, {
-            method: "POST",
-            credentials: usesCookieSession ? "include" : "omit",
-            headers: {
-                "Content-Type": imageBlob.type || "application/octet-stream",
-                ...(usesCookieSession ? { "X-CookHub-Client": "web" } : {}),
-                ...bearerAuthHeaders(accessToken),
-            },
-            body: imageBlob,
-        });
-    } catch {
-        throw new ApiError(0, "サーバーに接続できませんでした。");
-    }
-    const parsedResponseBody = await response.json().catch(() => null);
-    if (!response.ok) {
-        throw new ApiError(response.status, parsedResponseBody?.error ?? "画像のアップロードに失敗しました。");
-    }
-    return parsedResponseBody.data.url;
+    const { data } = await sendApiRequest<{ data: { url: string } }>("/api/uploads/images", {
+        method: "POST",
+        headers: { "Content-Type": imageBlob.type || "application/octet-stream", ...bearerAuthHeaders(accessToken) },
+        body: imageBlob,
+    });
+    return data.url;
 }
 
 export type Kitchen = {
