@@ -1,44 +1,24 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { colors, iconSize, pressedStyles, radii, spacing } from "../../theme";
 
 type Props = {
-  title: string;
-  // A short line above the title saying what the row is, e.g. how a linked recipe relates.
-  overline?: string;
-  meta?: ReactNode;
+  children: ReactNode;
   leading?: ReactNode;
   trailing?: ReactNode;
-  children?: ReactNode;
   onPress: () => void;
 };
 
-// One row; `children` go between the title and the meta line. The row's content is one button,
-// and `trailing` (often its own buttons) sits beside that button rather than inside it.
-export function ListRow({ title, overline, meta, leading, trailing, children, onPress }: Props) {
-  const content = (
-    <>
-      {leading}
-      <View style={styles.body}>
-        {overline ? <Text style={styles.meta}>{overline}</Text> : null}
-        <Text style={styles.title} numberOfLines={2}>
-          {title}
-        </Text>
-        {children}
-        {meta ? (
-          <Text style={styles.meta} numberOfLines={2}>
-            {meta}
-          </Text>
-        ) : null}
-      </View>
-      {trailing === undefined ? <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} /> : null}
-    </>
-  );
+// `trailing` often holds buttons of its own, so it sits beside the row's button rather than inside it.
+export function ListRow({ children, leading, trailing, onPress }: Props) {
+  const hasTrailing = trailing !== undefined;
   return (
-    <View style={[styles.row, trailing === undefined ? null : styles.withTrailing]}>
+    <View style={[styles.row, hasTrailing && styles.withTrailing]}>
       <Pressable style={({ pressed }) => [styles.content, pressed && pressedStyles.highlight]} onPress={onPress} accessibilityRole="button">
-        {content}
+        {leading}
+        <View style={styles.body}>{children}</View>
+        {!hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
       </Pressable>
       {trailing}
     </View>
@@ -70,6 +50,4 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: spacing.xs,
   },
-  title: textStyles.itemTitle,
-  meta: textStyles.meta,
 });

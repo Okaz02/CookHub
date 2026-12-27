@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import { spacing } from "../../theme";
+import { StyleSheet, Text, View } from "react-native";
+import { spacing, textStyles } from "../../theme";
 import { useRouter } from "expo-router";
 import type { UserSummary } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
@@ -20,12 +20,19 @@ export function UserList({ users, emptyMessage, trailing }: Props) {
       {users.map((user) => (
         <ListRow
           key={user.user_id}
-          title={user.username}
-          meta={user.bio ?? undefined}
           leading={<Avatar user={user} />}
           trailing={trailing?.(user)}
           onPress={() => router.push(`/tabs/user/${user.username}`)}
-        />
+        >
+          <Text style={textStyles.itemTitle} numberOfLines={2}>
+            {user.username}
+          </Text>
+          {user.bio ? (
+            <Text style={textStyles.meta} numberOfLines={2}>
+              {user.bio}
+            </Text>
+          ) : null}
+        </ListRow>
       ))}
       {users.length === 0 && emptyMessage ? <EmptyState icon="group">{emptyMessage}</EmptyState> : null}
     </View>

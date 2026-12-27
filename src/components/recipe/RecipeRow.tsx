@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { Text } from "react-native";
 import { useRouter } from "expo-router";
+import { textStyles } from "../../theme";
 import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
 import { ListRow } from "../ui/ListRow";
 import { ListThumbnail } from "../ui/ListThumbnail";
@@ -29,11 +31,16 @@ export function RecipeRow({ recipe, meta, trailing, onPress }: Props) {
   const router = useRouter();
   return (
     <ListRow
-      title={recipe.title}
       leading={<ListThumbnail uri={recipe.thumbnail} />}
-      meta={meta ?? recipeMetaLine(recipe)}
       trailing={trailing}
       onPress={onPress ?? (() => router.push(`/tabs/recipe/${recipe.id}`))}
-    />
+    >
+      <Text style={textStyles.itemTitle} numberOfLines={2}>
+        {recipe.title}
+      </Text>
+      <Text style={textStyles.meta} numberOfLines={2}>
+        {meta ?? recipeMetaLine(recipe)}
+      </Text>
+    </ListRow>
   );
 }

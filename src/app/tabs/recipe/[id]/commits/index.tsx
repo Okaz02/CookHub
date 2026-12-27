@@ -3,7 +3,7 @@ import { Text, View, FlatList, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, spacing, iconSize } from "../../../../../theme";
+import { colors, spacing, iconSize, textStyles } from "../../../../../theme";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
@@ -36,22 +36,23 @@ export default function RecipeCommits() {
         ListEmptyComponent={loadedCommits ? <EmptyState icon="history">まだ変更履歴がありません</EmptyState> : null}
         renderItem={({ item: commit }) => (
           <ListRow
-            title={commit.message}
             leading={<MaterialIcons name="commit" size={iconSize.md} color={colors.mutedForest} />}
-            meta={
-              <>
-                {commit.author.username ? (
-                  <Text style={styles.authorLink} onPress={() => router.push(`/tabs/user/${commit.author.username}`)} accessibilityRole="link">
-                    {commit.author.username}
-                  </Text>
-                ) : (
-                  "unknown"
-                )}{" "}
-                ・ {formatCommitDate(commit.date)}
-              </>
-            }
             onPress={() => router.push(`/tabs/recipe/${recipeId}/commits/${commit.sha}`)}
-          />
+          >
+            <Text style={textStyles.itemTitle} numberOfLines={2}>
+              {commit.message}
+            </Text>
+            <Text style={textStyles.meta} numberOfLines={2}>
+              {commit.author.username ? (
+                <Text style={styles.authorLink} onPress={() => router.push(`/tabs/user/${commit.author.username}`)} accessibilityRole="link">
+                  {commit.author.username}
+                </Text>
+              ) : (
+                "unknown"
+              )}{" "}
+              ・ {formatCommitDate(commit.date)}
+            </Text>
+          </ListRow>
         )}
       />
     </View>

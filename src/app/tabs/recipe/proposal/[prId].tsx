@@ -90,17 +90,19 @@ export default function ProposalDetail() {
         <ProposerSummary proposer={pullRequest.proposer} />
 
         <View style={styles.linkRow}>
-          <ListRow
-            overline="提案のもとになったアレンジ"
-            title={pullRequest.source_title ?? "非公開のアレンジ"}
-            onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}
-          />
+          <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
+            <Text style={textStyles.meta}>提案のもとになったアレンジ</Text>
+            <Text style={textStyles.itemTitle} numberOfLines={2}>
+              {pullRequest.source_title ?? "非公開のアレンジ"}
+            </Text>
+          </ListRow>
           <MaterialIcons name="arrow-downward" size={iconSize.sm} color={colors.outline} style={styles.linkArrow} />
-          <ListRow
-            overline="取り込み先のレシピ"
-            title={pullRequest.target_title ?? "非公開のレシピ"}
-            onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}
-          />
+          <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
+            <Text style={textStyles.meta}>取り込み先のレシピ</Text>
+            <Text style={textStyles.itemTitle} numberOfLines={2}>
+              {pullRequest.target_title ?? "非公開のレシピ"}
+            </Text>
+          </ListRow>
         </View>
 
         {pullRequest.nutrition ? (

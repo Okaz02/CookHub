@@ -173,11 +173,14 @@ export default function RecipeDetailScreen() {
           <RecipeBadges recipe={recipe} />
           {recipe.is_fork ? (
             recipe.parent ? (
-              <ListRow
-                overline={`${recipe.parent.owner.username}さんのレシピの${VARIANT_LABEL[recipe.variant]}`}
-                title={recipe.parent.title}
-                onPress={() => router.push(`/tabs/recipe/${recipe.parent!.id}`)}
-              />
+              <ListRow onPress={() => router.push(`/tabs/recipe/${recipe.parent!.id}`)}>
+                <Text style={styles.meta}>
+                  {recipe.parent.owner.username}さんのレシピの{VARIANT_LABEL[recipe.variant]}
+                </Text>
+                <Text style={textStyles.itemTitle} numberOfLines={2}>
+                  {recipe.parent.title}
+                </Text>
+              </ListRow>
             ) : (
               <Text style={styles.meta}>元のレシピは非公開か削除されています</Text>
             )
@@ -320,11 +323,16 @@ export default function RecipeDetailScreen() {
             {recipe.recent_commits.map((commit) => (
               <ListRow
                 key={commit.sha}
-                title={commit.message}
                 leading={<View style={styles.timelineDot} />}
-                meta={`${commit.author.username ?? "unknown"} ・ ${formatCommitDate(commit.date)}`}
                 onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
-              />
+              >
+                <Text style={textStyles.itemTitle} numberOfLines={2}>
+                  {commit.message}
+                </Text>
+                <Text style={styles.meta} numberOfLines={2}>
+                  {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
+                </Text>
+              </ListRow>
             ))}
           </Section>
         ) : null}
@@ -342,13 +350,14 @@ export default function RecipeDetailScreen() {
               emptyMessage="まだ提案はありません"
             >
               {recipe.pull_requests.map((pullRequest) => (
-                <ListRow
-                  key={pullRequest.id}
-                  title={pullRequest.title}
-                  meta={`${formatRelativeTime(pullRequest.created_at)} ・ ${PULL_REQUEST_STATUS_LABEL[pullRequest.status]}`}
-                  onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
-                >
+                <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+                  <Text style={textStyles.itemTitle} numberOfLines={2}>
+                    {pullRequest.title}
+                  </Text>
                   <ProposerByline proposer={pullRequest.proposer} />
+                  <Text style={styles.meta} numberOfLines={2}>
+                    {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+                  </Text>
                 </ListRow>
               ))}
             </Section>
@@ -365,13 +374,14 @@ export default function RecipeDetailScreen() {
             />
             <Section title="このレシピからのアレンジ" count={arrangements.length} emptyMessage="まだアレンジはありません">
               {arrangements.map((node) => (
-                <ListRow
-                  key={node.id}
-                  title={node.title}
-                  leading={<Avatar user={node.owner} />}
-                  meta={`${node.owner.username} ・ ${VARIANT_LABEL[node.variant]} ・ いいね ${node.stars_count}`}
-                  onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                />
+                <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+                  <Text style={textStyles.itemTitle} numberOfLines={2}>
+                    {node.title}
+                  </Text>
+                  <Text style={styles.meta} numberOfLines={2}>
+                    {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
+                  </Text>
+                </ListRow>
               ))}
             </Section>
 
@@ -380,11 +390,16 @@ export default function RecipeDetailScreen() {
                 {otherSetups.map((node) => (
                   <ListRow
                     key={node.id}
-                    title={formatSetup(node) || "指定なし"}
                     leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
-                    meta={`${node.owner.username}さんの「${node.title}」`}
                     onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                  />
+                  >
+                    <Text style={textStyles.itemTitle} numberOfLines={2}>
+                      {formatSetup(node) || "指定なし"}
+                    </Text>
+                    <Text style={styles.meta} numberOfLines={2}>
+                      {node.owner.username}さんの「{node.title}」
+                    </Text>
+                  </ListRow>
                 ))}
               </Section>
             ) : null}
