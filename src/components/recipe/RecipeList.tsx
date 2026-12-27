@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { radii, spacing, textStyles } from "../../theme";
+import { colors, pressedStyles, radii, spacing, textStyles } from "../../theme";
 import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
+import { Byline } from "../ui/Byline";
 import { EmptyState } from "../ui/EmptyState";
+import { IconLabel } from "../ui/IconLabel";
+import { ImageBadge } from "../ui/ImageBadge";
 import { ListRow } from "../ui/ListRow";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
-import { RecipeCard } from "./RecipeCard";
-
-const CAROUSEL_CARD_WIDTH = 260;
 
 type Props = {
   recipes: Recipe[];
@@ -61,7 +61,31 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptions
   }
 
   const recipeCards = recipes.map((recipe) => (
-    <RecipeCard key={recipe.id} recipe={recipe} width={layout === "carousel" ? CAROUSEL_CARD_WIDTH : undefined} />
+    <View key={recipe.id} style={[styles.card, layout === "carousel" && styles.carouselCard]}>
+      <Pressable style={({ pressed }) => pressed && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
+        <View style={styles.photoFrame}>
+          <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
+          <View style={styles.photoBadges}>
+            {recipe.is_fork && <ImageBadge icon="fork-right" label="アレンジ" />}
+            {recipe.visibility === "private" && <ImageBadge icon="lock" label="非公開" />}
+          </View>
+        </View>
+        <View style={styles.cardBody}>
+          <Text style={textStyles.itemTitle} numberOfLines={1}>
+            {recipe.title}
+          </Text>
+          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} numberOfLines={1} />
+          <View style={styles.counts}>
+            <IconLabel icon="favorite-border" label={String(recipe.stars_count)} variant="quiet" accessibilityLabel={`いいね ${recipe.stars_count}`} />
+            <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
+            <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
+          </View>
+        </View>
+      </Pressable>
+      <Byline user={recipe.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} style={styles.owner}>
+        {formatRelativeTime(recipe.updated_at)}
+      </Byline>
+    </View>
   ));
   if (layout === "carousel") {
     return (
@@ -85,5 +109,51 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: radii.inner,
     borderCurve: "continuous",
+  },
+  card: {
+    overflow: "hidden",
+    borderRadius: radii.box,
+    borderCurve: "continuous",
+    backgroundColor: colors.surfaceContainerLow,
+  },
+  carouselCard: {
+    width: 260,
+  },
+  // The photo stays inside its frame, whatever size the file is, so it never covers the title.
+  photoFrame: {
+    width: "100%",
+    height: 148,
+    overflow: "hidden",
+  },
+  photo: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
+  },
+  photoBadges: {
+    position: "absolute",
+    top: spacing.sm,
+    left: spacing.sm,
+    flexDirection: "row",
+    gap: spacing.xs,
+  },
+  cardBody: {
+    gap: spacing.sm,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  counts: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  owner: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
   },
 });
