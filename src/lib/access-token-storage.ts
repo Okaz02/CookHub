@@ -4,9 +4,7 @@ import { ACCESS_TOKEN_IN_COOKIE, usesCookieSession } from "./api";
 const SECURE_STORE_ACCESS_TOKEN_KEY = "cookhub_token";
 
 function removeLegacyWebAccessToken() {
-  if (typeof window !== "undefined") {
-    window.localStorage.removeItem(SECURE_STORE_ACCESS_TOKEN_KEY);
-  }
+  window.localStorage.removeItem(SECURE_STORE_ACCESS_TOKEN_KEY);
 }
 
 export async function loadStoredAccessToken(): Promise<string | null> {
@@ -23,9 +21,6 @@ export async function saveAccessToken(accessToken: string): Promise<void> {
 }
 
 export async function deleteStoredAccessToken(): Promise<void> {
-  if (usesCookieSession) {
-    removeLegacyWebAccessToken();
-    return;
-  }
+  if (usesCookieSession) return;
   await SecureStore.deleteItemAsync(SECURE_STORE_ACCESS_TOKEN_KEY);
 }

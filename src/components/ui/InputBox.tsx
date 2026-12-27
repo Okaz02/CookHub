@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type Ref } from "react";
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
-import { colors, componentStyles, spacing, textStyles } from "../../theme";
+import { colors, componentStyles, radii, spacing, textStyles } from "../../theme";
 
 export type InputBoxProps = Omit<TextInputProps, "style"> & {
   ref?: Ref<TextInput>;
@@ -39,11 +39,17 @@ export function InputBox({ ref, leading, trailing, hasError = false, style, inpu
 const styles = StyleSheet.create({
   box: componentStyles.inputBox,
   multilineBox: {
-    ...componentStyles.multiline,
     alignItems: "stretch",
+    minHeight: 72,
+    borderRadius: radii.inner,
+    borderCurve: "continuous",
   },
-  focused: componentStyles.inputFocused,
-  error: componentStyles.inputError,
+  focused: {
+    borderColor: colors.dustyRose,
+  },
+  error: {
+    borderColor: colors.error,
+  },
   input: {
     ...textStyles.input,
     flex: 1,

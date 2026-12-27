@@ -81,31 +81,17 @@ export const textStyles = {
   hint: { fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
 } satisfies Record<string, TextStyle>;
 
-const inputBox = {
-  flexDirection: "row",
-  alignItems: "center",
-  gap: spacing.xs,
-  minHeight: controlHeight.md,
-  paddingHorizontal: spacing.md,
-  borderRadius: radii.pill,
-  borderWidth: 1,
-  borderColor: colors.outlineVariant,
-  backgroundColor: colors.surfaceContainerLowest,
-} satisfies TextStyle;
-
-// Shared looks of form parts; InputBox applies them, so screens rarely need these directly.
 export const componentStyles = {
-  inputBox,
-  multiline: {
-    minHeight: 72,
-    borderRadius: radii.inner,
-    borderCurve: "continuous",
-  },
-  inputFocused: {
-    borderColor: colors.dustyRose,
-  },
-  inputError: {
-    borderColor: colors.error,
+  inputBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    minHeight: controlHeight.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surfaceContainerLowest,
   },
 } satisfies Record<string, TextStyle>;
 

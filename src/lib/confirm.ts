@@ -7,7 +7,7 @@ export function confirmAction(
   isDestructive = true
 ): Promise<boolean> {
   if (Platform.OS === "web") {
-    return Promise.resolve(typeof window !== "undefined" && window.confirm(`${title}\n${message}`));
+    return Promise.resolve(window.confirm(`${title}\n${message}`));
   }
 
   return new Promise((resolve) => {
