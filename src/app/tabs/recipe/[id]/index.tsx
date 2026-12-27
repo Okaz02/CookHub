@@ -51,10 +51,6 @@ import { Card } from "../../../../components/ui/Card";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
-function ingredientWeights(ingredient: Ingredient) {
-  return { gramsPerMl: ingredient.grams_per_ml ?? null, gramsPerPiece: ingredient.grams_per_piece ?? null };
-}
-
 // Where a conversion's weight comes from, shown under the unit choices.
 function conversionBasisNote(ingredient: Ingredient): string {
   const foodLabel = ingredient.food ? `食品成分表の「${ingredient.food.name}」` : "この材料";
@@ -67,7 +63,7 @@ function conversionBasisNote(ingredient: Ingredient): string {
 }
 
 function isConvertible(ingredient: Ingredient): boolean {
-  return convertibleUnits(ingredient.unit, ingredientWeights(ingredient)).length > 1 && parseQuantity(ingredient.amount) !== null;
+  return convertibleUnits(ingredient).length > 1 && parseQuantity(ingredient.amount) !== null;
 }
 
 export default function RecipeDetailScreen() {
@@ -249,7 +245,7 @@ export default function RecipeDetailScreen() {
                   {recipe.ingredients.map((ingredient, index) => {
                     const ingredientKey = ingredient.id ?? String(index);
                     const shownUnit = shownUnits[ingredientKey] ?? ingredient.unit;
-                    const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient.amount, ingredient.unit!, shownUnit, ingredientWeights(ingredient)) : null;
+                    const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
                     const amountText = convertedAmount ? formatIngredientAmount({ amount: convertedAmount, unit: shownUnit }) : formatIngredientAmount(ingredient);
                     const isUnitMenuOpen = unitMenuKey === ingredientKey;
                     return (
@@ -276,7 +272,7 @@ export default function RecipeDetailScreen() {
                         </View>
                         {isUnitMenuOpen ? (
                           <ChipRow>
-                            {convertibleUnits(ingredient.unit, ingredientWeights(ingredient)).map((unitChoice) => (
+                            {convertibleUnits(ingredient).map((unitChoice) => (
                               <Chip
                                 key={unitChoice}
                                 label={unitChoice}

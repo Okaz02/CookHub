@@ -1,6 +1,7 @@
 import unitConfig from "../config/units.json" with { type: "json" };
+import type { Ingredient } from "./api-recipe";
 
-export type UnitDefinition = {
+type UnitDefinition = {
   name: string;
   group?: string;
   factor?: number;
@@ -29,13 +30,12 @@ const UNIT_ALIASES: Record<string, string> = {
   コ: "個",
 };
 
-// The unit as listed, or the text unchanged when it is not a known spelling.
 function canonicalUnit(unit: string): string {
   if (UNIT_BY_NAME.has(unit)) return unit;
   return UNIT_ALIASES[unit] ?? UNIT_ALIASES[unit.toLowerCase()] ?? unit;
 }
 
-export function isLeadingUnit(unit: string): boolean {
+function isLeadingUnit(unit: string): boolean {
   return UNIT_BY_NAME.get(unit)?.prefix === true;
 }
 
@@ -51,7 +51,7 @@ const READABLE_FRACTIONS: [number, string][] = [
 const toTwoSignificantDigits = (quantity: number) => String(Number(quantity.toPrecision(2)));
 
 // Spoons and cups read as fractions ("1/2"); metric units as decimals ("0.3").
-export function formatQuantity(quantity: number, useFractions = true): string {
+function formatQuantity(quantity: number, useFractions: boolean): string {
   if (quantity >= 10) return String(Math.round(quantity));
   if (!useFractions) return toTwoSignificantDigits(quantity);
   const wholePart = Math.floor(quantity);
@@ -65,7 +65,7 @@ export function formatQuantity(quantity: number, useFractions = true): string {
 }
 
 // Ranges ("1〜2") and words ("少々") are not single quantities and stay as written.
-export function parseQuantity(amount: number | string | null | undefined): number | null {
+export function parseQuantity(amount: number | string | null): number | null {
   if (typeof amount === "number") return Number.isFinite(amount) ? amount : null;
   const trimmedAmountText = amount?.trim() ?? "";
   let fractionMatch = /^(\d+)と(\d+)\/(\d+)$/.exec(trimmedAmountText);
@@ -80,7 +80,7 @@ const UNIT_THEN_QUANTITY_PATTERN = new RegExp(String.raw`^(\D+?)\s*(${QUANTITY_P
 // The unit after a number may not hold digits or start a range, so "1〜2個" stays whole.
 const QUANTITY_THEN_UNIT_PATTERN = new RegExp(String.raw`^(${QUANTITY_PATTERN_SOURCE})\s*((?![〜~～-])\D*)$`);
 
-export type AmountParts = { amount: number | null; unit: string | null };
+type AmountParts = { amount: number | null; unit: string | null };
 
 // One field holds both: "大さじ1", "200g", "1と1/2個", "少々". Text that is not a single
 // quantity ("1〜2個") is kept whole as the unit so nothing typed is lost.
@@ -100,7 +100,7 @@ export function parseAmountText(text: string): AmountParts {
 }
 
 // Metric units read as decimals; spoons, cups and counts as fractions when they are exact.
-export function formatAmountValue(amount: number, unit: string | null): string {
+function formatAmountValue(amount: number, unit: string | null): string {
   const isMetricUnit = unit !== null && UNIT_BY_NAME.get(unit)?.factor !== undefined && !isLeadingUnit(unit);
   const wholePart = Math.floor(amount);
   const fractionalPart = amount - wholePart;
@@ -125,14 +125,11 @@ export function amountTextWithUnit(text: string, unit: string): string {
   return formatAmountText({ amount: isWordUnit ? null : amount, unit: unit || null });
 }
 
-// The ingredient's weights from the API's food table; null when the food is not known.
-export type IngredientWeights = { gramsPerMl?: number | null; gramsPerPiece?: number | null };
-
 const unitNamesInGroup = (group: string) => UNITS.filter((unitDefinition) => unitDefinition.group === group).map((unitDefinition) => unitDefinition.name);
 
 // Units an amount can be shown in. Weight and volume cross only when the ingredient's weight is known;
 // nothing is guessed.
-export function convertibleUnits(unit: string | null | undefined, { gramsPerMl = null, gramsPerPiece = null }: IngredientWeights = {}): string[] {
+export function convertibleUnits({ unit, grams_per_ml: gramsPerMl, grams_per_piece: gramsPerPiece }: Ingredient): string[] {
   const group = unit ? UNIT_BY_NAME.get(unit)?.group : undefined;
   const weightUnitNames = unitNamesInGroup("weight");
   const volumeUnitNames = gramsPerMl ? unitNamesInGroup("volume") : [];
@@ -142,17 +139,11 @@ export function convertibleUnits(unit: string | null | undefined, { gramsPerMl =
   return [];
 }
 
-export function convertAmount(
-  amount: number | string | null | undefined,
-  fromUnit: string,
-  toUnit: string,
-  { gramsPerMl = null, gramsPerPiece = null }: IngredientWeights = {}
-): string | null {
+export function convertAmount({ amount, unit, grams_per_ml: gramsPerMl, grams_per_piece: gramsPerPiece }: Ingredient, toUnit: string): string | null {
   const quantity = parseQuantity(amount);
-  const sourceUnit = UNIT_BY_NAME.get(fromUnit);
+  const sourceUnit = unit ? UNIT_BY_NAME.get(unit) : undefined;
   const targetUnit = UNIT_BY_NAME.get(toUnit);
   if (quantity === null || !sourceUnit || !targetUnit) return null;
-  if (fromUnit === toUnit) return formatQuantity(quantity, isLeadingUnit(toUnit));
 
   let milliliters: number | null = null;
   let grams: number | null = null;
