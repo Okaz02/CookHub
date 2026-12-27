@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { FormProvider, useFieldArray } from "react-hook-form";
+import { Controller, FormProvider, useFieldArray } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,15 +20,23 @@ import {
   type EditableRecipe,
 } from "../../../lib/api-recipe";
 import { recipeSchema } from "../../../lib/form-schemas";
-import { AmountField } from "../../../components/form/AmountField";
+import {
+  amountTextWithUnit,
+  isKnownUnit,
+  parseAmountText,
+  UNITS,
+} from "../../../lib/units";
 import { ImageField } from "../../../components/form/ImageField";
 import { IngredientNameField } from "../../../components/form/IngredientNameField";
+import { InputWithSuggestions } from "../../../components/form/InputWithSuggestions";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { TagInput } from "../../../components/form/TagInput";
 import { StepNumber } from "../../../components/recipe/StepNumber";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
+import { Chip } from "../../../components/ui/Chip";
+import { ChipRow } from "../../../components/ui/ChipRow";
 import { RowControls } from "../../../components/ui/RowControls";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
 import { Section } from "../../../components/ui/Section";
@@ -49,6 +57,22 @@ const NEW_RECIPE: EditableRecipe = {
   visibility: "public",
   commit_message: "",
 };
+
+const COMMON_UNITS = ["g", "大さじ", "小さじ", "個", "mL", "少々", "適量"];
+const COMMON_UNITS_FIRST = [
+  ...COMMON_UNITS,
+  ...UNITS.map((unitDefinition) => unitDefinition.name).filter(
+    (unitName) => !COMMON_UNITS.includes(unitName),
+  ),
+];
+
+function unitsStartingWithTyped(unit: string | null): string[] {
+  if (!unit || isKnownUnit(unit)) return [];
+  const typedUnitLowercase = unit.toLowerCase();
+  return UNITS.map((unitDefinition) => unitDefinition.name).filter((unitName) =>
+    unitName.toLowerCase().startsWith(typedUnitLowercase),
+  );
+}
 
 export default function RecipeEditor() {
   const router = useRouter();
@@ -92,6 +116,60 @@ export default function RecipeEditor() {
   if (savedRecipe.isLoading && !savedRecipe.data) {
     return <LoadingScreen />;
   }
+
+  const ingredientRows = ingredientLines.fields.map((ingredientLine, index) => (
+    <View key={ingredientLine.id} style={styles.rowContent}>
+      <IngredientNameField name={`ingredients.${index}`} />
+      <Controller
+        control={recipeForm.control}
+        name={`ingredients.${index}.amount`}
+        render={({ field: { value: amountText, onChange: changeAmountText } }) => (
+          <InputWithSuggestions
+            style={styles.ingredientAmount}
+            value={amountText}
+            onChangeText={changeAmountText}
+            placeholder="200g、大さじ1"
+            autoCapitalize="none"
+            autoCorrect={false}
+            renderSuggestions={(closeSuggestions) => {
+              const { amount, unit } = parseAmountText(amountText);
+              // Nothing to put a unit on yet: the chips wait until a number or the start of a unit is typed.
+              if (amount === null && unit === null) return null;
+              const matchingUnits = unitsStartingWithTyped(unit);
+              const unitChoices =
+                matchingUnits.length > 0 ? matchingUnits : COMMON_UNITS_FIRST;
+              return (
+                <ChipRow layout="scroll">
+                  {unitChoices.map((unitName) => (
+                    <Chip
+                      key={unitName}
+                      label={unitName}
+                      isSelected={unitName === unit}
+                      onPress={() => {
+                        changeAmountText(
+                          amountTextWithUnit(
+                            amountText,
+                            unitName === unit ? "" : unitName,
+                          ),
+                        );
+                        closeSuggestions();
+                      }}
+                    />
+                  ))}
+                </ChipRow>
+              );
+            }}
+          />
+        )}
+      />
+      <RowControls
+        rowIndex={index}
+        rowCount={ingredientLines.fields.length}
+        onMove={(offset) => ingredientLines.move(index, index + offset)}
+        onRemove={() => ingredientLines.remove(index)}
+      />
+    </View>
+  ));
 
   return (
     <View style={styles.screen}>
@@ -148,20 +226,7 @@ export default function RecipeEditor() {
           <Section title="材料">
             <Card>
               <View style={styles.ingredientRows}>
-                {ingredientLines.fields.map((ingredientLine, index) => (
-                  <View key={ingredientLine.id} style={styles.rowContent}>
-                    <IngredientNameField name={`ingredients.${index}`} />
-                    <AmountField name={`ingredients.${index}.amount`} />
-                    <RowControls
-                      rowIndex={index}
-                      rowCount={ingredientLines.fields.length}
-                      onMove={(offset) =>
-                        ingredientLines.move(index, index + offset)
-                      }
-                      onRemove={() => ingredientLines.remove(index)}
-                    />
-                  </View>
-                ))}
+                {ingredientRows}
                 <Button
                   label="材料を追加"
                   icon="add"
@@ -296,6 +361,10 @@ const styles = StyleSheet.create({
   },
   ingredientRows: {
     gap: spacing.sm,
+  },
+  ingredientAmount: {
+    flex: 2,
+    width: 0,
   },
   editableRow: {
     gap: spacing.xs,
