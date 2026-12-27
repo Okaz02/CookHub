@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, textStyles, radii, spacing } from "../../theme";
 
-export type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
+type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
 type Props<K extends string> = {
   options: ChoiceOption<K>[];
@@ -11,14 +11,13 @@ type Props<K extends string> = {
   // tabs: full-width tabs underlined at the selected one, above the content they switch.
   variant?: "pills" | "tabs";
   disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
 };
 
 // One choice out of a few options.
-export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, variant = "pills", disabled = false, style }: Props<K>) {
+export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, variant = "pills", disabled = false }: Props<K>) {
   const look = variant === "tabs" ? tabStyles : pillStyles;
   return (
-    <View style={[look.group, style]} accessibilityRole={variant === "tabs" ? "tablist" : "radiogroup"}>
+    <View style={look.group} accessibilityRole={variant === "tabs" ? "tablist" : "radiogroup"}>
       {options.map((option) => {
         const isSelected = option.key === selectedKey;
         const isBlocked = !isSelected && option.disabled;

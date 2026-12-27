@@ -8,7 +8,7 @@ export const PLACEHOLDER_IMAGE = {
 };
 
 type Props = {
-  uri: string | null | undefined;
+  uri: string | null;
   style?: StyleProp<ImageStyle>;
   placeholder?: ImageSourcePropType;
 };
@@ -23,7 +23,7 @@ export function RemoteImage({ uri, style, placeholder }: Props) {
       style={[styles.image, style]}
       source={canShowRemoteImage ? { uri } : placeholder}
       resizeMode={canShowRemoteImage ? "cover" : "contain"}
-      onError={() => setFailedUri(uri ?? null)}
+      onError={() => setFailedUri(uri)}
     />
   );
 }

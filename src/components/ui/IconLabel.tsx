@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, spacing } from "../../theme";
 import type { IconName } from "./icons";
 
-export type IconLabelVariant = "accent" | "quiet" | "inverse" | "favorite";
+type IconLabelVariant = "accent" | "quiet" | "inverse" | "favorite";
 
 type Props = {
   icon: IconName;
@@ -14,7 +14,6 @@ type Props = {
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
-  style?: StyleProp<ViewStyle>;
 };
 
 const ICON_COLOR_BY_VARIANT: Record<IconLabelVariant, string> = {
@@ -33,7 +32,6 @@ export function IconLabel({
   onPress,
   disabled = false,
   accessibilityLabel,
-  style,
 }: Props) {
   const iconAndLabel = (
     <>
@@ -47,7 +45,7 @@ export function IconLabel({
   if (onPress) {
     return (
       <Pressable
-        style={({ pressed }) => [layoutStyle, styles.pressable, pressed && pressedStyles.dim, style]}
+        style={({ pressed }) => [layoutStyle, styles.pressable, pressed && pressedStyles.dim]}
         onPress={onPress}
         disabled={disabled}
         hitSlop={hitSlopFor(controlHeight.md)}
@@ -60,7 +58,7 @@ export function IconLabel({
     );
   }
   return (
-    <View style={[layoutStyle, style]} accessibilityLabel={accessibilityLabel}>
+    <View style={layoutStyle} accessibilityLabel={accessibilityLabel}>
       {iconAndLabel}
     </View>
   );

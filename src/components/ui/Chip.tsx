@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "./icons";
 import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
@@ -11,10 +11,9 @@ type Props = {
   leading?: ReactNode;
   icon?: IconName;
   trailingIcon?: IconName;
-  style?: StyleProp<ViewStyle>;
 };
 
-export function Chip({ label, onPress, isSelected = false, leading, icon, trailingIcon, style }: Props) {
+export function Chip({ label, onPress, isSelected = false, leading, icon, trailingIcon }: Props) {
   const iconColor = isSelected ? colors.linenCream : colors.onSurfaceVariant;
   const chipStyle = [styles.chip, leading ? styles.withLeading : null, isSelected && styles.selected];
   const content = (
@@ -28,10 +27,10 @@ export function Chip({ label, onPress, isSelected = false, leading, icon, traili
     </>
   );
   // A chip without onPress is a label, so a card around it stays the only button.
-  if (!onPress) return <View style={[chipStyle, style]}>{content}</View>;
+  if (!onPress) return <View style={chipStyle}>{content}</View>;
   return (
     <Pressable
-      style={({ pressed }) => [chipStyle, pressed && pressedStyles.dim, style]}
+      style={({ pressed }) => [chipStyle, pressed && pressedStyles.dim]}
       onPress={onPress}
       hitSlop={hitSlopFor(controlHeight.sm)}
       accessibilityRole="button"

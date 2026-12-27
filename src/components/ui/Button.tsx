@@ -5,14 +5,13 @@ import type { IconName } from "./icons";
 
 // primary: filled. secondary: outlined. subtle: quiet outline for "cancel".
 // text / destructive: no frame, for links and destructive links. dashed: "add another row".
-export type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "destructive" | "dashed";
-export type ButtonSize = keyof typeof controlHeight;
+type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "destructive" | "dashed";
 
 type Props = {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
-  size?: ButtonSize;
+  size?: keyof typeof controlHeight;
   icon?: IconName;
   isLoading?: boolean;
   disabled?: boolean;
