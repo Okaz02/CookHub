@@ -1,5 +1,6 @@
 import { toast } from "sonner-native";
 import { useCallback, useState } from "react";
+import { FormProvider } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,19 +10,23 @@ import { colors, textStyles, spacing, iconSize } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
 import { errorReason, httpStatusOfError } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { formatCommitDate, formatGrams, formatGramsDelta } from "../../../../lib/api-recipe";
-import { closePullRequest, fetchPullRequestDetail, mergePullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
+import { useValidatedForm } from "../../../../hooks/useValidatedForm";
+import { formatCommitDate, formatGrams, formatGramsDelta, formatRelativeTime } from "../../../../lib/api-recipe";
+import { closePullRequest, fetchPullRequestDetail, mergePullRequest, postPullRequestComment, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
+import { proposalCommentSchema } from "../../../../lib/form-schemas";
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesView";
 import { acceptanceText } from "../../../../components/proposal/ProposerByline";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Badge } from "../../../../components/ui/Badge";
 import { Button } from "../../../../components/ui/Button";
+import { Byline } from "../../../../components/ui/Byline";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { StatTile } from "../../../../components/ui/StatTile";
 import { Card } from "../../../../components/ui/Card";
 import { NutritionCaveats } from "../../../../components/recipe/NutritionCaveats";
-import { ProposalThread } from "../../../../components/proposal/ProposalThread";
+import { Section } from "../../../../components/ui/Section";
+import { TextField } from "../../../../components/ui/TextField";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 
 const NUTRIENTS = [
@@ -41,6 +46,18 @@ export default function ProposalDetail() {
   );
   const { data: pullRequest, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
+
+  const sendComment = commentForm.submitWith(async ({ body }) => {
+    if (!accessToken) return;
+    try {
+      await postPullRequestComment(pullRequestId, body.trim(), accessToken);
+      commentForm.reset();
+      reload();
+    } catch (error) {
+      toast.error("コメントを送れませんでした。", { description: errorReason(error) });
+    }
+  });
 
   async function confirmAndMergeProposal() {
     if (!accessToken || !pullRequest) return;
@@ -180,13 +197,32 @@ export default function ProposalDetail() {
         ) : null}
 
         <View style={styles.section}>
-          <ProposalThread
-            pullRequestId={pullRequest.id}
-            entries={pullRequest.thread}
-            accessToken={accessToken}
-            canComment={pullRequest.permissions.comment}
-            onCommentPosted={reload}
-          />
+          <Section title="やり取り">
+            {pullRequest.thread.map((entry) =>
+              entry.kind === "comment" ? (
+                <Card key={`c${entry.comment.id}`} style={styles.comment}>
+                  <Byline user={entry.comment.author}>{formatRelativeTime(entry.occurred_at)}</Byline>
+                  <Text style={styles.body}>{entry.comment.body}</Text>
+                </Card>
+              ) : (
+                <View key={`u${entry.commit.sha}`} style={styles.update}>
+                  <MaterialIcons name="edit-note" size={iconSize.sm} color={colors.mutedForest} />
+                  <Text style={styles.updateText}>
+                    {entry.commit.author.username ?? "提案者"}さんがアレンジを更新: {entry.commit.message}
+                  </Text>
+                  <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
+                </View>
+              )
+            )}
+            {pullRequest.permissions.comment ? (
+              <FormProvider {...commentForm}>
+                <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
+                <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
+              </FormProvider>
+            ) : (
+              <Text style={styles.meta}>コメントするにはログインしてください。</Text>
+            )}
+          </Section>
         </View>
       </KeyboardAwareScrollView>
     </View>
@@ -274,5 +310,23 @@ const styles = StyleSheet.create({
   },
   mergeButton: {
     flex: 1.5,
+  },
+  comment: {
+    gap: spacing.xs,
+  },
+  update: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+  },
+  updateText: {
+    ...textStyles.meta,
+    flexShrink: 1,
+    color: colors.mutedForest,
+  },
+  commentButton: {
+    alignSelf: "flex-start",
   },
 });
