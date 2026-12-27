@@ -36,6 +36,7 @@ import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
 import { ChipRow } from "../../../components/ui/ChipRow";
 import { RowControls } from "../../../components/ui/RowControls";
+import { EmptyState } from "../../../components/ui/EmptyState";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
 import { Section } from "../../../components/ui/Section";
 import { SettingRow } from "../../../components/ui/SettingRow";
@@ -112,6 +113,7 @@ export default function RecipeEditor() {
   }
 
   if (savedRecipe.isLoading) return <LoadingScreen />;
+  if (editingRecipeId && !savedRecipe.data) return <EmptyState icon="error-outline">レシピを読み込めませんでした</EmptyState>;
 
   const ingredientRows = ingredientLines.fields.map((ingredientLine, index) => (
     <View key={ingredientLine.id} style={styles.rowContent}>
