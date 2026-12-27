@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { toast } from "sonner-native";
 import { textStyles, spacing } from "../../theme";
+import { errorReason } from "../../lib/api";
 import { Avatar } from "../ui/Avatar";
 import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
@@ -20,7 +22,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
   const { account } = useAuth();
   const [typedText, setTypedText] = useState("");
   const [followedUsers, setFollowedUsers] = useState<UserSummary[]>([]);
-  const [foundUsers, setFoundUsers] = useState<UserSummary[]>([]);
+  const [foundUsers, setFoundUsers] = useState<UserSummary[] | null>(null);
   const trimmedTypedText = typedText.trim();
 
   useEffect(() => {
@@ -40,7 +42,11 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
     const debounceTimer = setTimeout(() => {
       searchUsers(trimmedTypedText)
         .then((users) => !isCancelled && setFoundUsers(users))
-        .catch(() => {});
+        .catch((error: unknown) => {
+          if (isCancelled) return;
+          setFoundUsers(null);
+          toast.error("ユーザーを検索できませんでした。", { description: errorReason(error) });
+        });
     }, USER_SEARCH_DEBOUNCE_MS);
     return () => {
       isCancelled = true;
@@ -48,7 +54,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
     };
   }, [trimmedTypedText]);
 
-  const userSuggestions = (trimmedTypedText ? foundUsers : followedUsers)
+  const userSuggestions = (trimmedTypedText ? (foundUsers ?? []) : followedUsers)
     .filter((user) => user.user_id !== account?.user_id && !excludedUserIds.includes(user.user_id))
     .slice(0, MAX_USER_SUGGESTIONS);
 
@@ -79,7 +85,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
           ))}
         </ChipRow>
       )}
-      {userSuggestions.length === 0 && trimmedTypedText !== "" && <Text style={styles.hint}>見つかりませんでした。</Text>}
+      {userSuggestions.length === 0 && trimmedTypedText !== "" && foundUsers !== null && <Text style={styles.hint}>見つかりませんでした。</Text>}
     </View>
   );
 }
