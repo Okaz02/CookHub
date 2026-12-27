@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { toast } from "sonner-native";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
 import { colors, textStyles, spacing } from "../../theme";
@@ -17,8 +18,9 @@ export function RecipeSharePanel({ recipe }: Props) {
   const sharingText = formatRecipeForSharing(recipe, recipeUrl);
 
   async function copySharingText() {
-    await Clipboard.setStringAsync(sharingText);
-    setIsCopied(true);
+    const wasCopied = await Clipboard.setStringAsync(sharingText);
+    setIsCopied(wasCopied);
+    if (!wasCopied) toast.error("コピーできませんでした。");
   }
 
   async function openShareMenu() {
