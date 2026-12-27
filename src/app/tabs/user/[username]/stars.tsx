@@ -5,7 +5,6 @@ import { fetchUserRecipesByStars } from "../../../../lib/api-user";
 import { ProfileListScreen } from "../../../../components/user/ProfileListScreen";
 import { RecipeList } from "../../../../components/recipe/RecipeList";
 
-// The user's recipes, most liked first. Your own list includes your private recipes.
 export default function Stars() {
   const { username } = useLocalSearchParams<{ username: string }>();
   const { accessToken } = useAuth();

@@ -56,7 +56,6 @@ export default function SignUp() {
         </View>
       </FormProvider>
 
-
       <Button label="登録する" size="lg" onPress={submitSignUp} isLoading={signUpForm.isSubmitting} />
 
       <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.push("/login")} />
