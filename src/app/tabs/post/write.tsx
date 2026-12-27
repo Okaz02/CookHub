@@ -56,18 +56,15 @@ const NEW_RECIPE: EditableRecipe = {
   commit_message: "",
 };
 
-const COMMON_UNITS = ["g", "大さじ", "小さじ", "個", "mL", "少々", "適量"];
+const UNIT_NAMES = UNITS.map((unitDefinition) => unitDefinition.name);
 const COMMON_UNITS_FIRST = [
-  ...COMMON_UNITS,
-  ...UNITS.map((unitDefinition) => unitDefinition.name).filter(
-    (unitName) => !COMMON_UNITS.includes(unitName),
-  ),
+  ...new Set(["g", "大さじ", "小さじ", "個", "mL", "少々", "適量", ...UNIT_NAMES]),
 ];
 
 function unitsStartingWithTyped(unit: string | null): string[] {
   if (!unit || isKnownUnit(unit)) return [];
   const typedUnitLowercase = unit.toLowerCase();
-  return UNITS.map((unitDefinition) => unitDefinition.name).filter((unitName) =>
+  return UNIT_NAMES.filter((unitName) =>
     unitName.toLowerCase().startsWith(typedUnitLowercase),
   );
 }
@@ -241,61 +238,55 @@ export default function RecipeEditor() {
           </View>
 
           <Section title="作る環境">
-            <Card>
-              <View style={styles.setupRows}>
-                <SettingRow title="何人分">
-                  <ServingsStepper name="servings" isEditable />
-                </SettingRow>
-                <SettingRow title="器具">
-                  <TagInput
-                    name="tools"
-                    placeholder="IH、フライパン、電子レンジ など"
-                  />
-                </SettingRow>
-              </View>
+            <Card style={styles.setupRows}>
+              <SettingRow title="何人分">
+                <ServingsStepper name="servings" isEditable />
+              </SettingRow>
+              <SettingRow title="器具">
+                <TagInput
+                  name="tools"
+                  placeholder="IH、フライパン、電子レンジ など"
+                />
+              </SettingRow>
             </Card>
           </Section>
 
           <Section title="材料">
-            <Card>
-              <View style={styles.ingredientRows}>
-                {ingredientRows}
-                <Button
-                  label="材料を追加"
-                  icon="add"
-                  variant="dashed"
-                  onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
-                />
-              </View>
+            <Card style={styles.ingredientRows}>
+              {ingredientRows}
+              <Button
+                label="材料を追加"
+                icon="add"
+                variant="dashed"
+                onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
+              />
             </Card>
           </Section>
 
           <Section title="作り方">
             {stepLines.fields.map((stepLine, index) => (
-              <Card key={stepLine.id}>
-                <View style={styles.editableRow}>
-                  <View style={styles.rowHeader}>
-                    <StepNumber number={index + 1} />
-                    <RowControls
-                      rowIndex={index}
-                      rowCount={stepLines.fields.length}
-                      onMove={(offset) => stepLines.move(index, index + offset)}
-                      onRemove={() => stepLines.remove(index)}
-                    />
-                  </View>
-                  <View style={styles.rowContent}>
-                    <TextField
-                      name={`steps.${index}.body`}
-                      style={styles.stepText}
-                      multiline
-                      placeholder="手順を入力"
-                    />
-                    <ImageField
-                      name={`steps.${index}.image_url`}
-                      label="写真"
-                      style={styles.stepImageField}
-                    />
-                  </View>
+              <Card key={stepLine.id} style={styles.editableRow}>
+                <View style={styles.rowHeader}>
+                  <StepNumber number={index + 1} />
+                  <RowControls
+                    rowIndex={index}
+                    rowCount={stepLines.fields.length}
+                    onMove={(offset) => stepLines.move(index, index + offset)}
+                    onRemove={() => stepLines.remove(index)}
+                  />
+                </View>
+                <View style={styles.rowContent}>
+                  <TextField
+                    name={`steps.${index}.body`}
+                    style={styles.stepText}
+                    multiline
+                    placeholder="手順を入力"
+                  />
+                  <ImageField
+                    name={`steps.${index}.image_url`}
+                    label="写真"
+                    style={styles.stepImageField}
+                  />
                 </View>
               </Card>
             ))}
@@ -311,7 +302,7 @@ export default function RecipeEditor() {
             <TextField name="commit_message" placeholder="手順を修正" />
           </SettingRow>
 
-          {visibility ? (
+          {visibility !== null && (
             <Card>
               <SettingRow
                 icon={visibility === "public" ? "public" : "lock"}
@@ -334,7 +325,7 @@ export default function RecipeEditor() {
                 }
               />
             </Card>
-          ) : null}
+          )}
         </KeyboardAwareScrollView>
       </FormProvider>
       <KeyboardStickyView
