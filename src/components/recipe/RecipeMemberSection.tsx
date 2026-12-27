@@ -1,11 +1,15 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { colors, spacing } from "../../theme";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { colors, controlHeight, disabledStyle, spacing, textStyles } from "../../theme";
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
 import { confirmAction } from "../../lib/confirm";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { MemberList, type Member } from "./MemberList";
+import { UserSearch } from "../user/UserSearch";
+import { Avatar } from "../ui/Avatar";
+import { Button } from "../ui/Button";
+import { ChoiceGroup } from "../ui/ChoiceGroup";
+import { IconButton } from "../ui/IconButton";
 import {
   addCollaborator,
   fetchCollaborators,
@@ -17,6 +21,11 @@ import {
   type Visibility,
 } from "../../lib/api-recipe";
 import type { UserSummary } from "../../lib/api-user";
+
+const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
+  viewer: "見るだけ",
+  editor: "一緒に作る",
+};
 
 type Props = {
   recipeId: RecipeId;
@@ -57,14 +66,14 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
     }, "メンバーを追加できませんでした。");
   }
 
-  function changeMemberRole(member: Member, role: CollaboratorRole) {
+  function changeMemberRole(member: Collaborator, role: CollaboratorRole) {
     runMemberAction(async () => {
       await setCollaboratorRole(recipeId, member.user_id, role, accessToken);
       updateCollaborators((previousCollaborators) => previousCollaborators.map((collaborator) => (collaborator.user_id === member.user_id ? { ...collaborator, role } : collaborator)));
     }, "役割を変更できませんでした。");
   }
 
-  async function confirmAndRemoveMember(member: Member) {
+  async function confirmAndRemoveMember(member: Collaborator) {
     const isLeaving = member.user_id === currentUserId;
     const isConfirmed = await confirmAction(
       isLeaving ? "このレシピから抜けますか？" : `${member.username}さんを外しますか？`,
@@ -83,30 +92,105 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
     }, isLeaving ? "このレシピから抜けられませんでした。" : `${member.username}さんを外せませんでした。`);
   }
 
+  if (!memberList) return isLoading ? <ActivityIndicator color={colors.roastedBean} /> : null;
+
+  const isPublic = visibility === "public";
+  const youSuffix = (userId: number) => (userId === currentUserId ? "（あなた）" : "");
+
   return (
     <View style={styles.section}>
-      {memberList ? (
-        <MemberList
-          owner={memberList.owner}
-          members={memberList.collaborators}
-          visibility={visibility}
-          currentUserId={currentUserId}
-          canManage={isOwner}
-          disabled={isBusy}
-          onAdd={addMember}
-          onChangeRole={changeMemberRole}
-          onRemove={confirmAndRemoveMember}
-        />
-      ) : isLoading ? (
-        <ActivityIndicator color={colors.roastedBean} />
-      ) : null}
+      {isOwner && (
+        <View style={styles.add}>
+          <Text style={styles.label}>{isPublic ? "一緒に作る人を追加" : "見られる人・一緒に作る人を追加"}</Text>
+          <UserSearch
+            excludedUserIds={memberList.collaborators.map((member) => member.user_id)}
+            onPick={(user) => addMember(user, isPublic ? "editor" : "viewer")}
+            placeholder="ユーザー名で探す"
+          />
+        </View>
+      )}
 
+      <View style={styles.list}>
+        <View style={styles.row}>
+          <Avatar user={memberList.owner} />
+          <Text style={styles.name} numberOfLines={1}>
+            {memberList.owner.username}
+            {youSuffix(memberList.owner.user_id)}
+          </Text>
+          <Text style={styles.ownerLabel}>オーナー</Text>
+        </View>
+        {memberList.collaborators.map((member) => {
+          const isIdleViewer = isPublic && member.role === "viewer";
+          return (
+            <View key={member.user_id} style={styles.memberBlock}>
+              <View style={[styles.row, isIdleViewer && disabledStyle]}>
+                <Avatar user={member} />
+                <Text style={styles.name} numberOfLines={1}>
+                  {member.username}
+                  {youSuffix(member.user_id)}
+                </Text>
+                {isOwner ? (
+                  <ChoiceGroup
+                    options={[
+                      { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: isPublic },
+                      { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },
+                    ]}
+                    selectedKey={member.role}
+                    onSelect={(role) => changeMemberRole(member, role)}
+                    disabled={isBusy}
+                  />
+                ) : (
+                  <Text style={styles.roleLabel}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>
+                )}
+                {isOwner && <IconButton icon="close" label={`${member.username}さんを外す`} onPress={() => confirmAndRemoveMember(member)} disabled={isBusy} />}
+                {!isOwner && member.user_id === currentUserId && (
+                  <Button label="抜ける" variant="destructive" onPress={() => confirmAndRemoveMember(member)} disabled={isBusy} />
+                )}
+              </View>
+              {isIdleViewer && <Text style={styles.idleNote}>公開中はだれでも見られます</Text>}
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   section: {
+    gap: spacing.md,
+  },
+  add: {
+    gap: spacing.xs,
+  },
+  label: textStyles.metaStrong,
+  list: {
+    gap: spacing.xs,
+  },
+  memberBlock: {
+    gap: spacing.xxs,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.sm,
+    minHeight: controlHeight.md,
+  },
+  name: {
+    ...textStyles.body,
+    flex: 1,
+  },
+  ownerLabel: {
+    ...textStyles.meta,
+    color: colors.outline,
+    paddingRight: spacing.xs,
+  },
+  roleLabel: {
+    ...textStyles.meta,
+    color: colors.mutedForest,
+  },
+  idleNote: {
+    ...textStyles.meta,
+    marginLeft: spacing.xxxl,
   },
 });
