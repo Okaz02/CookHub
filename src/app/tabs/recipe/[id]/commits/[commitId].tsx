@@ -49,30 +49,28 @@ export default function CommitDetailScreen() {
   if (!commit) return <LoadingScreen />;
 
   return (
-    <View style={styles.screen}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: "更新内容" }} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.message}>{commit.message}</Text>
-        <Text style={styles.meta}>
-          {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
-        </Text>
+      <Text style={styles.message}>{commit.message}</Text>
+      <Text style={styles.meta}>
+        {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
+      </Text>
 
-        <RecipeChangesView changes={commit.changes} />
+      <RecipeChangesView changes={commit.changes} />
 
-        {commit.nutrition && commit.nutrition.counted.length > 0 ? (
-          <View style={styles.nutrition}>
-            <Text style={styles.nutritionTitle}>この版の塩分・糖質</Text>
-            <NutritionSummary nutrition={commit.nutrition} />
-          </View>
-        ) : null}
+      {commit.nutrition !== null && commit.nutrition.counted.length > 0 && (
+        <View style={styles.nutrition}>
+          <Text style={styles.nutritionTitle}>この版の塩分・糖質</Text>
+          <NutritionSummary nutrition={commit.nutrition} />
+        </View>
+      )}
 
-        {commit.snapshot && commit.permissions.push ? (
-          <View style={styles.section}>
-            <Button label="この時点の作り方に戻す" size="lg" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
-          </View>
-        ) : null}
-      </ScrollView>
-    </View>
+      {commit.snapshot !== null && commit.permissions.push && (
+        <View style={styles.section}>
+          <Button label="この時点の作り方に戻す" size="lg" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
+        </View>
+      )}
+    </ScrollView>
   );
 }
 

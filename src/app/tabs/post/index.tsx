@@ -39,53 +39,50 @@ export default function PostList() {
       toast.error("レシピを削除できませんでした。", { description: errorReason(error) });
     }
   }
-  // Empty sections are left out.
+
   const recipeGroups = myRecipeGroups
     ? MY_RECIPE_SECTIONS.map((section) => ({ ...section, recipes: myRecipeGroups[section.key] })).filter((group) => group.recipes.length > 0)
     : [];
 
   return (
-    <View style={styles.screen}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <Button label="新しいレシピを書く" icon="add" size="lg" onPress={() => router.push("/tabs/post/write")} />
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Button label="新しいレシピを書く" icon="add" size="lg" onPress={() => router.push("/tabs/post/write")} />
 
-        {isLoading && <ActivityIndicator color={colors.roastedBean} />}
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
 
-        {recipeGroups.map((group) => (
-          <Section key={group.title} title={group.title} count={group.recipes.length}>
-            <RecipeList
-              recipes={group.recipes}
-              layout="rows"
-              rowOptionsFor={(recipe) => ({
-                // The row opens the recipe; only the pen opens the editor.
-                trailing: (
-                  <View style={styles.actions}>
+      {recipeGroups.map((group) => (
+        <Section key={group.title} title={group.title} count={group.recipes.length}>
+          <RecipeList
+            recipes={group.recipes}
+            layout="rows"
+            rowOptionsFor={(recipe) => ({
+              trailing: (
+                <View style={styles.actions}>
+                  <IconButton
+                    icon="edit"
+                    label="編集"
+                    onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
+                  />
+                  {/* Only the owner can delete; shared recipes only get the pen. */}
+                  {!group.isShared && (
                     <IconButton
-                      icon="edit"
-                      label="編集"
-                      onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
+                      icon="delete-outline"
+                      label="削除"
+                      onPress={() => confirmAndDeleteRecipe(recipe)}
                     />
-                    {/* Only the owner can delete; shared recipes only get the pen. */}
-                    {group.isShared ? null : (
-                      <IconButton
-                        icon="delete-outline"
-                        label="削除"
-                        onPress={() => confirmAndDeleteRecipe(recipe)}
-                      />
-                    )}
-                  </View>
-                ),
-                meta: `${group.isShared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`,
-              })}
-            />
-          </Section>
-        ))}
+                  )}
+                </View>
+              ),
+              meta: `${group.isShared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`,
+            })}
+          />
+        </Section>
+      ))}
 
-        {myRecipeGroups && recipeGroups.length === 0 ? (
-          <EmptyState icon="edit-note">まだレシピがありません</EmptyState>
-        ) : null}
-      </ScrollView>
-    </View>
+      {myRecipeGroups !== null && recipeGroups.length === 0 && (
+        <EmptyState icon="edit-note">まだレシピがありません</EmptyState>
+      )}
+    </ScrollView>
   );
 }
 
@@ -93,9 +90,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-  scroll: {
-    flex: 1,
   },
   content: {
     gap: spacing.lg,

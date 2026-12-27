@@ -17,8 +17,7 @@ export default function RecipeCommits() {
   const { accessToken } = useAuth();
 
   const fetchCommitList = useCallback(() => fetchRecipeCommits(recipeId, accessToken), [recipeId, accessToken]);
-  const { data: loadedCommits, isLoading } = useFocusedRequest(fetchCommitList, "変更履歴を読み込めませんでした。");
-  const commits = loadedCommits ?? [];
+  const { data: commits, isLoading } = useFocusedRequest(fetchCommitList, "変更履歴を読み込めませんでした。");
 
   if (isLoading) return <LoadingScreen />;
 
@@ -29,7 +28,7 @@ export default function RecipeCommits() {
         contentContainerStyle={styles.list}
         data={commits}
         keyExtractor={(commit) => commit.sha}
-        ListEmptyComponent={loadedCommits ? <EmptyState icon="history">まだ変更履歴がありません</EmptyState> : null}
+        ListEmptyComponent={commits ? <EmptyState icon="history">まだ変更履歴がありません</EmptyState> : null}
         renderItem={({ item: commit }) => (
           <ListRow
             leading={<MaterialIcons name="commit" size={iconSize.md} color={colors.mutedForest} />}
