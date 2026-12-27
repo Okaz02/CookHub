@@ -12,6 +12,7 @@ import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeS
 import { Button } from "../../../../components/ui/Button";
 import { colors, spacing } from "../../../../theme";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
+import { EmptyState } from "../../../../components/ui/EmptyState";
 
 export default function UserPage() {
   const { username } = useLocalSearchParams<{ username: string }>();
@@ -20,7 +21,7 @@ export default function UserPage() {
   const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
 
   const fetchShownUserPage = useCallback(() => fetchUserPage(username, accessToken), [username, accessToken]);
-  const { data: userPage, setData: setUserPage } = useFocusedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
+  const { data: userPage, isLoading, setData: setUserPage } = useFocusedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
   const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
@@ -44,7 +45,8 @@ export default function UserPage() {
     }
   }
 
-  if (!userPage) return <LoadingScreen />;
+  if (isLoading) return <LoadingScreen />;
+  if (!userPage) return <EmptyState icon="error-outline">ユーザーを読み込めませんでした</EmptyState>;
 
   const isFollowing = userPage.followed_by_viewer;
 

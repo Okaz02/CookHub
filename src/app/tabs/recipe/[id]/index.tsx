@@ -67,7 +67,7 @@ export default function RecipeDetailScreen() {
   const { accessToken, account } = useAuth();
 
   const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken), [recipeId, accessToken]);
-  const { data: recipe, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
+  const { data: recipe, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
   const [isForking, setIsForking] = useState(false);
@@ -102,7 +102,8 @@ export default function RecipeDetailScreen() {
     }
   }
 
-  if (!accessToken || !recipe) return <LoadingScreen />;
+  if (!accessToken || isLoading) return <LoadingScreen />;
+  if (!recipe) return <EmptyState icon="error-outline">レシピを読み込めませんでした</EmptyState>;
 
   const isOwner = recipe.permissions.admin;
   const canEdit = recipe.permissions.push;

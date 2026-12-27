@@ -28,6 +28,7 @@ import { NutritionCaveats } from "../../../../components/recipe/NutritionCaveats
 import { Section } from "../../../../components/ui/Section";
 import { TextField } from "../../../../components/ui/TextField";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
+import { EmptyState } from "../../../../components/ui/EmptyState";
 
 const NUTRIENTS = [
   { key: "salt", label: "塩分" },
@@ -41,7 +42,7 @@ export default function ProposalDetail() {
   const accessToken = useAuth().accessToken!;
 
   const fetchPullRequest = useCallback(() => fetchPullRequestDetail(pullRequestId, accessToken), [pullRequestId, accessToken]);
-  const { data: pullRequest, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
+  const { data: pullRequest, isLoading, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
 
@@ -93,7 +94,8 @@ export default function ProposalDetail() {
     }
   }
 
-  if (!pullRequest) return <LoadingScreen />;
+  if (isLoading) return <LoadingScreen />;
+  if (!pullRequest) return <EmptyState icon="error-outline">提案を読み込めませんでした</EmptyState>;
 
   const { changes, nutrition, permissions, proposer } = pullRequest;
 

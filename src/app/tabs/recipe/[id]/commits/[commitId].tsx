@@ -13,6 +13,7 @@ import { RecipeChangesView } from "../../../../../components/recipe/RecipeChange
 import { Button } from "../../../../../components/ui/Button";
 import { NutritionSummary } from "../../../../../components/recipe/NutritionSummary";
 import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
+import { EmptyState } from "../../../../../components/ui/EmptyState";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
@@ -23,7 +24,7 @@ export default function CommitDetailScreen() {
     () => fetchRecipeCommitDetail(recipeId, commitId, accessToken),
     [recipeId, commitId, accessToken]
   );
-  const { data: commit } = useFocusedRequest(fetchCommit, "変更内容を読み込めませんでした。");
+  const { data: commit, isLoading } = useFocusedRequest(fetchCommit, "変更内容を読み込めませんでした。");
   const [isRestoring, setIsRestoring] = useState(false);
 
   async function confirmAndRestoreCommit() {
@@ -46,7 +47,8 @@ export default function CommitDetailScreen() {
     }
   }
 
-  if (!commit) return <LoadingScreen />;
+  if (isLoading) return <LoadingScreen />;
+  if (!commit) return <EmptyState icon="error-outline">変更内容を読み込めませんでした</EmptyState>;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
