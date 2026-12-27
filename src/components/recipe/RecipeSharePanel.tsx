@@ -24,8 +24,9 @@ export function RecipeSharePanel({ recipe }: Props) {
   async function openShareMenu() {
     try {
       await Share.share({ title: recipe.title, message: sharingText, url: recipeUrl });
-    } catch {
-      await copySharingText();
+    } catch (error) {
+      const isShareCancelled = error instanceof Error && error.name === "AbortError";
+      if (!isShareCancelled) await copySharingText();
     }
   }
 
