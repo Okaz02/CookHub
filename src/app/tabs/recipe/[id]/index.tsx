@@ -24,7 +24,6 @@ import {
 import { PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { RecipeBadges } from "../../../../components/recipe/RecipeBadges";
 import { StepNumber } from "../../../../components/recipe/StepNumber";
 import { RecipeMemberSection } from "../../../../components/recipe/RecipeMemberSection";
 import { ListRow } from "../../../../components/ui/ListRow";
@@ -32,6 +31,7 @@ import { RemoteImage } from "../../../../components/ui/RemoteImage";
 import { Chip } from "../../../../components/ui/Chip";
 import { ChipRow } from "../../../../components/ui/ChipRow";
 import { RegisteredNameMark } from "../../../../components/form/RegisteredNameMark";
+import { Badge } from "../../../../components/ui/Badge";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import { AccountButton } from "../../../../components/user/AccountButton";
@@ -125,8 +125,10 @@ export default function RecipeDetailScreen() {
 
   const isOwner = recipe.permissions.admin;
   const canEdit = recipe.permissions.push;
+  const isPrivate = recipe.visibility === "private";
   // Only members can open a private recipe, so pull there means a view-only member.
-  const isMember = canEdit || (recipe.visibility === "private" && recipe.permissions.pull);
+  const isMember = canEdit || (isPrivate && recipe.permissions.pull);
+  const isVariant = recipe.variant !== "original";
   const { arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
   const openSheetPanel = (panelName: "share" | "members") => setShownPanel(panelName);
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
@@ -171,7 +173,12 @@ export default function RecipeDetailScreen() {
           <Byline user={recipe.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
             {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
           </Byline>
-          <RecipeBadges recipe={recipe} />
+          {(isPrivate || isVariant) && (
+            <ChipRow>
+              {isPrivate && <Badge label="非公開" variant="outlined" />}
+              {isVariant && <Badge label={VARIANT_LABEL[recipe.variant]} variant="soft" />}
+            </ChipRow>
+          )}
           {recipe.is_fork ? (
             recipe.parent ? (
               <ListRow onPress={() => router.push(`/tabs/recipe/${recipe.parent!.id}`)}>
