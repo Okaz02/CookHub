@@ -46,7 +46,6 @@ function diffFieldLabel(section: ChangeSectionKey, fieldName: string) {
 
 const IMAGE_DIFF_FIELDS = new Set(["thumbnail", "image_url"]);
 
-// An amount reads with its unit and, when that is not already g, its weight: "大さじ1（18g）".
 function formatChangedAmount(changedAmount: ChangedAmount | null) {
   if (!changedAmount) return "";
   const amountText = formatIngredientAmount(changedAmount);
@@ -80,41 +79,6 @@ function DiffFieldValue({ fieldName, displayText, style }: { fieldName: string; 
   return <Text style={[styles.fieldValue, style]}>{displayText}</Text>;
 }
 
-function DiffRowView({ row, section }: { row: ChangeRow; section: ChangeSectionKey }) {
-  const rowSubjectLabel = subjectLabel(row.subject);
-
-  return (
-    <Card>
-      <View style={styles.row}>
-      <Badge label={DIFF_TYPE_LABEL[row.diff_type]} variant={DIFF_TYPE_BADGE_VARIANT[row.diff_type]} />
-      <View style={styles.fields}>
-        {rowSubjectLabel ? <Text style={styles.subject}>{rowSubjectLabel}</Text> : null}
-        {row.fields.map((field) => {
-          const fromText = formatChangedValue(field.name, field.from);
-          const toText = formatChangedValue(field.name, field.to);
-          const amountNote = gramsChangeNote(field);
-          return (
-            <View key={field.name} style={styles.field}>
-              <Text style={styles.fieldLabel}>{diffFieldLabel(section, field.name)}</Text>
-              {row.diff_type === "modified" ? (
-                <View style={styles.change}>
-                  <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
-                  <Text style={styles.fieldValue}>→</Text>
-                  <DiffFieldValue fieldName={field.name} displayText={toText} style={styles.to} />
-                  {amountNote ? <Text style={styles.note}>{amountNote}</Text> : null}
-                </View>
-              ) : (
-                <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
-              )}
-            </View>
-          );
-        })}
-      </View>
-      </View>
-    </Card>
-  );
-}
-
 export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
   if (changes.length === 0) {
     return <Text style={styles.empty}>変更はありません。</Text>;
@@ -122,12 +86,40 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
 
   return (
     <View style={styles.sections}>
-      {changes.map((changedSection) => (
-        <View key={changedSection.section} style={styles.section}>
-          <Text style={styles.sectionTitle}>{CHANGE_SECTION_LABEL[changedSection.section]}</Text>
-          {changedSection.rows.map((row, rowIndex) => (
-            <DiffRowView key={rowIndex} row={row} section={changedSection.section} />
-          ))}
+      {changes.map(({ section, rows }) => (
+        <View key={section} style={styles.section}>
+          <Text style={styles.sectionTitle}>{CHANGE_SECTION_LABEL[section]}</Text>
+          {rows.map((row, rowIndex) => {
+            const rowSubjectLabel = subjectLabel(row.subject);
+            return (
+              <Card key={rowIndex} style={styles.row}>
+                <Badge label={DIFF_TYPE_LABEL[row.diff_type]} variant={DIFF_TYPE_BADGE_VARIANT[row.diff_type]} />
+                <View style={styles.fields}>
+                  {rowSubjectLabel ? <Text style={styles.subject}>{rowSubjectLabel}</Text> : null}
+                  {row.fields.map((field) => {
+                    const fromText = formatChangedValue(field.name, field.from);
+                    const toText = formatChangedValue(field.name, field.to);
+                    const amountNote = gramsChangeNote(field);
+                    return (
+                      <View key={field.name} style={styles.field}>
+                        <Text style={styles.fieldLabel}>{diffFieldLabel(section, field.name)}</Text>
+                        {row.diff_type === "modified" ? (
+                          <View style={styles.change}>
+                            <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
+                            <Text style={styles.fieldValue}>→</Text>
+                            <DiffFieldValue fieldName={field.name} displayText={toText} style={styles.to} />
+                            {amountNote !== null && <Text style={styles.note}>{amountNote}</Text>}
+                          </View>
+                        ) : (
+                          <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              </Card>
+            );
+          })}
         </View>
       ))}
     </View>

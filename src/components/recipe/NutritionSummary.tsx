@@ -9,21 +9,19 @@ export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
     return <Text style={styles.hint}>塩分・糖質を計算できる材料がありません。</Text>;
   }
   return (
-    <Card>
-      <View style={styles.nutritionLines}>
-        <Text style={styles.scope}>{nutrition.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
-        <View style={styles.values}>
-          <Text style={styles.value}>
-            <Text style={styles.label}>塩分 </Text>
-            {formatGrams(nutrition.salt)}
-          </Text>
-          <Text style={styles.value}>
-            <Text style={styles.label}>糖質 </Text>
-            {formatGrams(nutrition.sugar)}
-          </Text>
-        </View>
-        <NutritionCaveats nutrition={nutrition} />
+    <Card style={styles.nutritionLines}>
+      <Text style={styles.scope}>{nutrition.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+      <View style={styles.values}>
+        <Text style={styles.value}>
+          <Text style={styles.label}>塩分 </Text>
+          {formatGrams(nutrition.salt)}
+        </Text>
+        <Text style={styles.value}>
+          <Text style={styles.label}>糖質 </Text>
+          {formatGrams(nutrition.sugar)}
+        </Text>
       </View>
+      <NutritionCaveats nutrition={nutrition} />
     </Card>
   );
 }

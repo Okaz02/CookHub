@@ -11,7 +11,6 @@ type Props = {
   recipe: RecipeDetail;
 };
 
-// The recipe as text laid out for other recipe sites, to copy or send. Shown inside a Sheet.
 export function RecipeSharePanel({ recipe }: Props) {
   const [isCopied, setIsCopied] = useState(false);
   const recipeUrl = Linking.createURL(`/tabs/recipe/${recipe.id}`);

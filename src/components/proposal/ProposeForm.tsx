@@ -17,7 +17,6 @@ type Props = {
   accessToken: string;
 };
 
-// Sends this arrangement's changes to the original's author.
 export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
   const proposalForm = useValidatedForm(proposalSchema, { title: "", reason: "" });
 
