@@ -37,11 +37,11 @@ export function ProfileHeader<K extends string = never>({
     { key: "arrangements", label: "アレンジ", count: profile.arrangements_count },
     ...extraStats,
   ];
-  const userPagePath = `/tabs/user/${profile.username}`;
+  const userPageParams = { username: profile.username };
   const socialLinks: { label: string; count: number | undefined; href: Href }[] = [
-    { label: "いいね", count: profile.stars_received, href: `${userPagePath}/stars` as Href },
-    { label: "フォロワー", count: profile.followers_count, href: `${userPagePath}/followers` as Href },
-    { label: "フォロー中", count: profile.following_count, href: `${userPagePath}/following` as Href },
+    { label: "いいね", count: profile.stars_received, href: { pathname: "/tabs/user/[username]/stars", params: userPageParams } },
+    { label: "フォロワー", count: profile.followers_count, href: { pathname: "/tabs/user/[username]/followers", params: userPageParams } },
+    { label: "フォロー中", count: profile.following_count, href: { pathname: "/tabs/user/[username]/following", params: userPageParams } },
   ];
 
   return (

@@ -82,7 +82,7 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptions
           </View>
         </View>
       </Pressable>
-      <Byline user={recipe.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)} style={styles.owner}>
+      <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })} style={styles.owner}>
         {formatRelativeTime(recipe.updated_at)}
       </Byline>
     </View>

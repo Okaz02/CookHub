@@ -361,7 +361,7 @@ export default function RecipeDetailScreen() {
               accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
             />
           </View>
-          <Byline user={recipe.owner} onPress={() => router.push(`/tabs/user/${recipe.owner.username}`)}>
+          <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}>
             {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
           </Byline>
           {(isPrivate || isVariant) && (

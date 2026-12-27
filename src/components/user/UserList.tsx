@@ -20,7 +20,7 @@ export function UserList({ users, emptyMessage }: Props) {
   return (
     <View style={styles.list}>
       {users.map((user) => (
-        <ListRow key={user.user_id} leading={<Avatar user={user} />} onPress={() => router.push(`/tabs/user/${user.username}`)}>
+        <ListRow key={user.user_id} leading={<Avatar user={user} />} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: user.username } })}>
           <Text style={textStyles.itemTitle} numberOfLines={2}>
             {user.username}
           </Text>

@@ -65,7 +65,7 @@ export default function Home() {
                 <Pressable
                   style={({ pressed }) => pressed && pressedStyles.dim}
                   onPress={() =>
-                    router.push(`/tabs/user/${event.actor.username}`)
+                    router.push({ pathname: "/tabs/user/[username]", params: { username: event.actor.username } })
                   }
                   hitSlop={hitSlopFor(iconSize.md)}
                   accessibilityRole="link"

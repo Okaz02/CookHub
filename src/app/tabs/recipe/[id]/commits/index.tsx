@@ -39,7 +39,7 @@ export default function RecipeCommits() {
             </Text>
             <Text style={textStyles.meta} numberOfLines={2}>
               {commit.author.username ? (
-                <Text style={styles.authorLink} onPress={() => router.push(`/tabs/user/${commit.author.username}`)} accessibilityRole="link">
+                <Text style={styles.authorLink} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: commit.author.username! } })} accessibilityRole="link">
                   {commit.author.username}
                 </Text>
               ) : (

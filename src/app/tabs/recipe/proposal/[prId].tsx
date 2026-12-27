@@ -127,7 +127,7 @@ export default function ProposalDetail() {
       <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
       {pullRequest.content ? <Text style={styles.body}>{pullRequest.content}</Text> : null}
 
-      <Card onPress={() => router.push(`/tabs/user/${proposer.username}`)}>
+      <Card onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: proposer.username } })}>
         <View style={styles.proposer}>
           <View style={styles.proposerHeader}>
             <Avatar user={proposer} />
