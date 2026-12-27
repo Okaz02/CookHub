@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
-import { textStyles } from "../../theme";
+import { radii, textStyles } from "../../theme";
 import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
 import { ListRow } from "../ui/ListRow";
-import { ListThumbnail } from "../ui/ListThumbnail";
+import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
 export type RecipeRowOptions = {
   meta?: string;
@@ -31,7 +31,7 @@ export function RecipeRow({ recipe, meta, trailing, onPress }: Props) {
   const router = useRouter();
   return (
     <ListRow
-      leading={<ListThumbnail uri={recipe.thumbnail} />}
+      leading={<RemoteImage uri={recipe.thumbnail} style={styles.thumbnail} placeholder={PLACEHOLDER_IMAGE.recipe} />}
       trailing={trailing}
       onPress={onPress ?? (() => router.push(`/tabs/recipe/${recipe.id}`))}
     >
@@ -44,3 +44,12 @@ export function RecipeRow({ recipe, meta, trailing, onPress }: Props) {
     </ListRow>
   );
 }
+
+const styles = StyleSheet.create({
+  thumbnail: {
+    width: 64,
+    height: 64,
+    borderRadius: radii.inner,
+    borderCurve: "continuous",
+  },
+});

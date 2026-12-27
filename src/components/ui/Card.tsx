@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, pressedStyles, radii, spacing } from "../../theme";
-import { RoundedFrame } from "./CornerAvoidingView";
+import { RoundedFrameContext } from "./CornerAvoidingView";
 
 type Props = {
   children: ReactNode;
@@ -12,11 +12,14 @@ type Props = {
 };
 
 export function Card({ children, variant = "default", onPress, isSelected, style }: Props) {
+  const frameRef = useRef<View>(null);
+  const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
+  const content = <RoundedFrameContext.Provider value={{ frameRef, frameSize }}>{children}</RoundedFrameContext.Provider>;
   if (!onPress) {
     return (
-      <RoundedFrame radius={radii.box} padding={spacing.md} style={[styles[variant], style]}>
-        {children}
-      </RoundedFrame>
+      <View ref={frameRef} style={[styles.frame, styles[variant], style]} onLayout={(layoutEvent) => setFrameSize(layoutEvent.nativeEvent.layout)}>
+        {content}
+      </View>
     );
   }
   return (
@@ -27,19 +30,24 @@ export function Card({ children, variant = "default", onPress, isSelected, style
       accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
     >
       {({ pressed }) => (
-        <RoundedFrame
-          radius={radii.box}
-          padding={spacing.md}
-          style={[styles[variant], styles.fill, pressed && (variant === "inverse" ? pressedStyles.dim : pressedStyles.highlight)]}
+        <View
+          ref={frameRef}
+          style={[styles.frame, styles[variant], styles.fill, pressed && (variant === "inverse" ? pressedStyles.dim : pressedStyles.highlight)]}
+          onLayout={(layoutEvent) => setFrameSize(layoutEvent.nativeEvent.layout)}
         >
-          {children}
-        </RoundedFrame>
+          {content}
+        </View>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  frame: {
+    padding: spacing.md,
+    borderRadius: radii.box,
+    borderCurve: "continuous",
+  },
   default: {
     backgroundColor: colors.surfaceContainerLow,
   },
