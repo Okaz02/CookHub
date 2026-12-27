@@ -104,7 +104,8 @@ export default function RecipeEditor() {
   async function sendRecipe(recipe: EditableRecipe) {
     try {
       const { id: savedRecipeId } = await saveRecipe(recipe, accessToken);
-      router.replace(`/tabs/recipe/${savedRecipeId}`);
+      router.dismissTo("/tabs/post");
+      router.push(`/tabs/recipe/${savedRecipeId}`);
     } catch (error) {
       toast.error("レシピを保存できませんでした。", {
         description: errorReason(error),
