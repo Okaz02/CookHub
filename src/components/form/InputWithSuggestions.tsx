@@ -14,7 +14,7 @@ export function InputWithSuggestions({ renderSuggestions, style, ...inputBoxProp
   return (
     <View style={[styles.field, style]}>
       <InputBox onFocus={suggestionFocus.focus} onBlur={suggestionFocus.blurAfterDelay} {...inputBoxProps} />
-      {suggestionFocus.isFocused ? renderSuggestions(suggestionFocus.clearFocusNow) : null}
+      {suggestionFocus.isFocused && renderSuggestions(suggestionFocus.clearFocusNow)}
     </View>
   );
 }

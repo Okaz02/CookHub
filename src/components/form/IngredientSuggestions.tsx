@@ -12,7 +12,6 @@ type Props = {
   onPick: (name: string, isRegistered: boolean) => void;
 };
 
-// Names from the food table and from other recipes; names in the table are marked.
 export function IngredientSuggestions({ name, onPick }: Props) {
   const typedName = name.trim();
   const [registeredNames, setRegisteredNames] = useState<Set<string>>(new Set());

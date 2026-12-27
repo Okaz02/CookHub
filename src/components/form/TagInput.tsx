@@ -16,7 +16,6 @@ type Props = {
   placeholder: string;
 };
 
-// Suggestions come from the setup_tags table; typing a new name adds it as a tag.
 export function TagInput({ name, placeholder }: Props) {
   const {
     field: { value: selectedTags, onChange: onChangeTags },
@@ -52,13 +51,13 @@ export function TagInput({ name, placeholder }: Props) {
         returnKeyType="done"
         submitBehavior="submit"
       />
-      {unselectedSuggestions.length > 0 ? (
+      {unselectedSuggestions.length > 0 && (
         <ChipRow layout="scroll">
           {unselectedSuggestions.map((tag) => (
             <Chip key={tag} label={tag} onPress={() => addTag(tag)} />
           ))}
         </ChipRow>
-      ) : null}
+      )}
     </View>
   );
 }

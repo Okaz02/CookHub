@@ -7,13 +7,10 @@ import { InputBox } from "../ui/InputBox";
 
 type Props = {
   name: string;
-  // Unset is a choice of its own ("指定なし"): going below 1 unsets, and × clears.
   isClearable?: boolean;
-  // The number can also be typed, for large batches.
   isEditable?: boolean;
 };
 
-// − / ＋ for a number of people. From unset, either button starts at 1.
 export function ServingsStepper({ name, isClearable = false, isEditable = false }: Props) {
   const {
     field: { value: servings, onChange: onChangeServings },
@@ -47,9 +44,7 @@ export function ServingsStepper({ name, isClearable = false, isEditable = false 
         <Text style={[styles.value, servings === null && styles.unset]}>{servings === null ? "指定なし" : `${servings}人分`}</Text>
       )}
       <IconButton icon="add" label="1人増やす" onPress={increaseServings} />
-      {isClearable && servings !== null ? (
-        <IconButton icon="close" label="人数の指定をやめる" onPress={() => onChangeServings(null)} />
-      ) : null}
+      {isClearable && servings !== null && <IconButton icon="close" label="人数の指定をやめる" onPress={() => onChangeServings(null)} />}
     </View>
   );
 }

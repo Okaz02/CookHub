@@ -6,19 +6,19 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type Vi
 import * as ImagePicker from "expo-image-picker";
 import { colors, pressedStyles, radii, spacing } from "../../theme";
 import { uploadImage } from "../../lib/api-user";
+import { useAuth } from "../../context/AuthContext";
 import { IconLabel } from "../ui/IconLabel";
 import { ImageBadge } from "../ui/ImageBadge";
 import { RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
   name: string;
-  accessToken: string;
   label: string;
-  aspect?: [number, number];
   style?: StyleProp<ViewStyle>;
 };
 
-export function ImageField({ name, accessToken, label, aspect = [4, 3], style }: Props) {
+export function ImageField({ name, label, style }: Props) {
+  const accessToken = useAuth().accessToken!;
   const {
     field: { value: imageUrl, onChange: onChangeImageUrl },
   } = useController<Record<string, string | null>>({ name });
@@ -28,7 +28,7 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], style }:
     const pickerResult = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
-      aspect,
+      aspect: [4, 3],
       quality: 0.8,
     });
     if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
@@ -43,10 +43,11 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], style }:
     }
   }
 
+  const hasImage = !!imageUrl;
   return (
     <View style={[styles.field, style]}>
       <Pressable
-        style={({ pressed }) => [styles.frame, { aspectRatio: aspect[0] / aspect[1] }, pressed && pressedStyles.dim]}
+        style={({ pressed }) => [styles.frame, pressed && pressedStyles.dim]}
         onPress={pickAndUploadImage}
         disabled={isUploading}
         accessibilityRole="button"
@@ -54,15 +55,10 @@ export function ImageField({ name, accessToken, label, aspect = [4, 3], style }:
         accessibilityState={{ disabled: isUploading, busy: isUploading }}
       >
         <RemoteImage uri={imageUrl} style={StyleSheet.absoluteFill} />
-        {isUploading ? (
-          <ActivityIndicator color={colors.roastedBean} />
-        ) : imageUrl ? null : (
-          <IconLabel icon="add-photo-alternate" label={label} variant="quiet" layout="stacked" />
-        )}
+        {isUploading && <ActivityIndicator color={colors.roastedBean} />}
+        {!isUploading && !hasImage && <IconLabel icon="add-photo-alternate" label={label} variant="quiet" layout="stacked" />}
       </Pressable>
-      {imageUrl && !isUploading ? (
-        <ImageBadge icon="close" label="写真を外す" onPress={() => onChangeImageUrl(null)} style={styles.remove} />
-      ) : null}
+      {!isUploading && hasImage && <ImageBadge icon="close" label="写真を外す" onPress={() => onChangeImageUrl(null)} style={styles.remove} />}
     </View>
   );
 }
@@ -73,6 +69,7 @@ const styles = StyleSheet.create({
   },
   frame: {
     width: "100%",
+    aspectRatio: 4 / 3,
     borderRadius: radii.inner,
     borderCurve: "continuous",
     overflow: "hidden",

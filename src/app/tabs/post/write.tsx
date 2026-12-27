@@ -222,7 +222,6 @@ export default function RecipeEditor() {
           <View style={styles.row}>
             <ImageField
               name="thumbnail"
-              accessToken={accessToken}
               label="写真を追加"
               style={styles.thumbnailField}
             />
@@ -295,7 +294,6 @@ export default function RecipeEditor() {
                     />
                     <ImageField
                       name={`steps.${index}.image_url`}
-                      accessToken={accessToken}
                       label="写真"
                       style={styles.stepImageField}
                     />
