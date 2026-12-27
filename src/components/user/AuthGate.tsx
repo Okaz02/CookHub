@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { Redirect } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import { LoadingScreen } from "../ui/LoadingScreen";
 
-export function AuthGate({ signedIn, signedOut }: { signedIn: ReactNode; signedOut: ReactNode }) {
+export function AuthGate({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   if (status === "loading") return <LoadingScreen />;
-  return <>{status === "signedIn" ? signedIn : signedOut}</>;
+  if (status === "signedOut") return <Redirect href="/welcome" />;
+  return children;
 }

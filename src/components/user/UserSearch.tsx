@@ -14,11 +14,9 @@ const USER_SEARCH_DEBOUNCE_MS = 250;
 type Props = {
   excludedUserIds: number[];
   onPick: (user: UserSummary) => void;
-  placeholder: string;
 };
 
-// Suggests people you follow until a name is typed.
-export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
+export function UserSearch({ excludedUserIds, onPick }: Props) {
   const { account } = useAuth();
   const [typedText, setTypedText] = useState("");
   const [followedUsers, setFollowedUsers] = useState<UserSummary[]>([]);
@@ -65,11 +63,11 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
         icon="person-add-alt"
         value={typedText}
         onChangeText={setTypedText}
-        placeholder={placeholder}
+        placeholder="ユーザー名で探す"
         autoCapitalize="none"
         autoCorrect={false}
       />
-      {userSuggestions.length > 0 ? (
+      {userSuggestions.length > 0 && (
         <ChipRow layout="scroll">
           {userSuggestions.map((user) => (
             <Chip
@@ -80,9 +78,8 @@ export function UserSearch({ excludedUserIds, onPick, placeholder }: Props) {
             />
           ))}
         </ChipRow>
-      ) : trimmedTypedText ? (
-        <Text style={styles.hint}>見つかりませんでした。</Text>
-      ) : null}
+      )}
+      {userSuggestions.length === 0 && trimmedTypedText !== "" && <Text style={styles.hint}>見つかりませんでした。</Text>}
     </View>
   );
 }

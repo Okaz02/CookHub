@@ -105,7 +105,6 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
           <UserSearch
             excludedUserIds={memberList.collaborators.map((member) => member.user_id)}
             onPick={(user) => addMember(user, isPublic ? "editor" : "viewer")}
-            placeholder="ユーザー名で探す"
           />
         </View>
       )}
