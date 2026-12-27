@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import {
   countActiveSetupFilters,
@@ -15,9 +15,11 @@ import { fetchMyKitchens, type Kitchen } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { useRecipeSearch } from "../../hooks/useRecipeSearch";
+import { RecipeList } from "../../components/recipe/RecipeList";
 import { SearchBar } from "../../components/search/SearchBar";
 import { SearchFilterPanel } from "../../components/search/SearchFilterPanel";
-import { SearchResults } from "../../components/search/SearchResults";
+import { EmptyState } from "../../components/ui/EmptyState";
+import { UserList } from "../../components/user/UserList";
 import { colors, spacing } from "../../theme";
 
 export default function Search() {
@@ -30,7 +32,8 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const filterForm = useForm({ defaultValues: initialFilters });
   const filters = useWatch({ control: filterForm.control }) as SearchFilters;
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || countActiveSetupFilters(initialFilters) > 0);
-  const recipeSearch = useRecipeSearch(filters, accessToken);
+  const { isSearchActive, searchResults, isLoading } = useRecipeSearch(filters, accessToken);
+  const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
 
   const fetchKitchens = useMemo(() => (accessToken ? () => fetchMyKitchens(accessToken).then((apiResponse) => apiResponse.data) : null), [accessToken]);
   const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
@@ -55,7 +58,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
         onSelectKitchen={selectKitchen}
         activeFilterCount={countActiveSetupFilters(filters)}
         onPressFilters={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)}
-        autoFocus={!recipeSearch.isSearchActive}
+        autoFocus={!isSearchActive}
       />
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
@@ -64,7 +67,11 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
             <SearchFilterPanel filters={filters} onClear={clearFilters} kitchenName={activeKitchen?.name} />
           </FormProvider>
         ) : null}
-        <SearchResults {...recipeSearch} />
+        {!isSearchActive && <EmptyState icon="search">レシピを探す</EmptyState>}
+        {isSearchActive && isLoading && <ActivityIndicator color={colors.roastedBean} />}
+        {searchResults !== null && <UserList users={searchResults.users} />}
+        {searchResults !== null && <RecipeList recipes={searchResults.recipes} />}
+        {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}
       </ScrollView>
     </View>
   );

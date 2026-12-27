@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { spacing, textStyles } from "../../theme";
 import { useRouter } from "expo-router";
@@ -10,20 +9,18 @@ import { ListRow } from "../ui/ListRow";
 type Props = {
   users: UserSummary[];
   emptyMessage?: string;
-  trailing?: (user: UserSummary) => ReactNode;
 };
 
-export function UserList({ users, emptyMessage, trailing }: Props) {
+export function UserList({ users, emptyMessage }: Props) {
   const router = useRouter();
+  if (users.length === 0) {
+    return emptyMessage ? <EmptyState icon="group">{emptyMessage}</EmptyState> : null;
+  }
+
   return (
     <View style={styles.list}>
       {users.map((user) => (
-        <ListRow
-          key={user.user_id}
-          leading={<Avatar user={user} />}
-          trailing={trailing?.(user)}
-          onPress={() => router.push(`/tabs/user/${user.username}`)}
-        >
+        <ListRow key={user.user_id} leading={<Avatar user={user} />} onPress={() => router.push(`/tabs/user/${user.username}`)}>
           <Text style={textStyles.itemTitle} numberOfLines={2}>
             {user.username}
           </Text>
@@ -34,7 +31,6 @@ export function UserList({ users, emptyMessage, trailing }: Props) {
           ) : null}
         </ListRow>
       ))}
-      {users.length === 0 && emptyMessage ? <EmptyState icon="group">{emptyMessage}</EmptyState> : null}
     </View>
   );
 }
