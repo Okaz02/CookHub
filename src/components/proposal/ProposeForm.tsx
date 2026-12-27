@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from "react-native";
+import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { FormScope } from "../form/FormScope";
 import { TextField } from "../ui/TextField";
 import { textStyles } from "../../theme";
 import { errorReason } from "../../lib/api";
@@ -36,10 +36,10 @@ export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
       <Text style={styles.hint}>
         このアレンジで変えたところを{parentRecipe.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
       </Text>
-      <FormScope form={proposalForm}>
+      <FormProvider {...proposalForm}>
         <TextField name="title" placeholder="何を変えましたか？" />
         <TextField name="reason" placeholder="なぜ変えましたか？（任意）" multiline />
-      </FormScope>
+      </FormProvider>
       <Button label="提案を送る" onPress={sendProposal} isLoading={proposalForm.isSubmitting} style={styles.button} />
     </Section>
   );

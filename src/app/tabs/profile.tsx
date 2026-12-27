@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
+import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
-import { FormScope } from "../../components/form/FormScope";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { errorReason } from "../../lib/api";
@@ -97,7 +97,7 @@ export default function Profile() {
         extraStats={[{ key: "proposals" as const, label: "提案", count: receivedProposals.length + sentProposals.length }]}
         bioFooter={
           isEditingBio ? (
-            <FormScope form={bioForm}>
+            <FormProvider {...bioForm}>
               <View style={styles.bioForm}>
                 <TextField
                   name="bio"
@@ -114,7 +114,7 @@ export default function Profile() {
                   <Button label="保存" size="sm" onPress={saveBio} isLoading={bioForm.isSubmitting} />
                 </View>
               </View>
-            </FormScope>
+            </FormProvider>
           ) : null
         }
       />

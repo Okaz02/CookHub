@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
+import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { TextField } from "../ui/TextField";
-import { FormScope } from "../form/FormScope";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, textStyles, spacing, iconSize } from "../../theme";
 import { formatRelativeTime } from "../../lib/api-recipe";
@@ -59,10 +59,10 @@ export function ProposalThread({ pullRequestId, entries, accessToken, canComment
         )
       )}
       {canComment ? (
-        <FormScope form={commentForm}>
+        <FormProvider {...commentForm}>
           <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
           <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.button} />
-        </FormScope>
+        </FormProvider>
       ) : (
         <Text style={styles.meta}>コメントするにはログインしてください。</Text>
       )}

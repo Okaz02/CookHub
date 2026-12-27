@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useFieldArray } from "react-hook-form";
+import { FormProvider, useFieldArray } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -23,7 +23,6 @@ import { recipeSchema } from "../../../lib/form-schemas";
 import { AmountField } from "../../../components/form/AmountField";
 import { ImageField } from "../../../components/form/ImageField";
 import { IngredientNameField } from "../../../components/form/IngredientNameField";
-import { FormScope } from "../../../components/form/FormScope";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { TagInput } from "../../../components/form/TagInput";
 import { StepNumber } from "../../../components/recipe/StepNumber";
@@ -99,7 +98,7 @@ export default function RecipeEditor() {
       <Stack.Screen
         options={{ title: editingRecipeId ? "レシピを編集" : "レシピを書く" }}
       />
-      <FormScope form={recipeForm}>
+      <FormProvider {...recipeForm}>
         <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
@@ -240,7 +239,7 @@ export default function RecipeEditor() {
             </Card>
           ) : null}
         </KeyboardAwareScrollView>
-      </FormScope>
+      </FormProvider>
       <KeyboardStickyView
         offset={{ opened: tabBarHeight }}
         onLayout={(layoutEvent) => setSaveBarHeight(layoutEvent.nativeEvent.layout.height)}

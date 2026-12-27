@@ -1,11 +1,11 @@
 import { View, Text, StyleSheet } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useRouter } from "expo-router";
+import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { colors, textStyles, spacing } from "../theme";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
-import { FormScope } from "../components/form/FormScope";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { errorReason } from "../lib/api";
@@ -35,7 +35,7 @@ export default function Login() {
     >
       <Text style={styles.title}>ログイン</Text>
 
-      <FormScope form={loginForm}>
+      <FormProvider {...loginForm}>
         <View style={styles.form}>
           <TextField
             name="username"
@@ -48,7 +48,7 @@ export default function Login() {
             secureTextEntry
           />
         </View>
-      </FormScope>
+      </FormProvider>
 
       <Button label="ログイン" size="lg" onPress={submitLogin} isLoading={loginForm.isSubmitting} />
 

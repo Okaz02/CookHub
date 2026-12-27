@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
+import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
-import { FormScope } from "../../components/form/FormScope";
 import { Stack } from "expo-router/stack";
 import { useAuth } from "../../context/AuthContext";
 import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
@@ -81,7 +81,7 @@ export default function Kitchens() {
       </View>
 
       {editingKitchenId !== null ? (
-        <FormScope form={kitchenForm}>
+        <FormProvider {...kitchenForm}>
           <Card>
             <View style={styles.kitchenFields}>
               <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
@@ -104,7 +104,7 @@ export default function Kitchens() {
               </View>
             </View>
           </Card>
-        </FormScope>
+        </FormProvider>
       ) : null}
     </KeyboardAwareScrollView>
   );

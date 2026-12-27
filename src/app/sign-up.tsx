@@ -1,11 +1,11 @@
 import { View, Text, StyleSheet } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useRouter } from "expo-router";
+import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { colors, textStyles, spacing } from "../theme";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
-import { FormScope } from "../components/form/FormScope";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { errorReason } from "../lib/api";
@@ -35,7 +35,7 @@ export default function SignUp() {
     >
       <Text style={styles.title}>新規登録</Text>
 
-      <FormScope form={signUpForm}>
+      <FormProvider {...signUpForm}>
         <View style={styles.form}>
           <TextField
             name="username"
@@ -54,7 +54,7 @@ export default function SignUp() {
             secureTextEntry
           />
         </View>
-      </FormScope>
+      </FormProvider>
 
 
       <Button label="登録する" size="lg" onPress={submitSignUp} isLoading={signUpForm.isSubmitting} />

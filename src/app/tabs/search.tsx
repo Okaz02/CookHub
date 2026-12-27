@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import {
@@ -18,7 +18,6 @@ import { useRecipeSearch } from "../../hooks/useRecipeSearch";
 import { SearchBar } from "../../components/search/SearchBar";
 import { SearchFilterPanel } from "../../components/search/SearchFilterPanel";
 import { SearchResults } from "../../components/search/SearchResults";
-import { FormScope } from "../../components/form/FormScope";
 import { colors, spacing } from "../../theme";
 
 export default function Search() {
@@ -61,9 +60,9 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
 
       <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
         {isFilterPanelOpen ? (
-          <FormScope form={filterForm}>
+          <FormProvider {...filterForm}>
             <SearchFilterPanel filters={filters} onClear={clearFilters} kitchenName={activeKitchen?.name} />
-          </FormScope>
+          </FormProvider>
         ) : null}
         <SearchResults {...recipeSearch} />
       </ScrollView>
