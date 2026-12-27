@@ -50,10 +50,13 @@ const READABLE_FRACTIONS: [number, string][] = [
 // Two significant digits, so a small amount never rounds down to 0.
 const toTwoSignificantDigits = (quantity: number) => String(Number(quantity.toPrecision(2)));
 
+const LARGE_UNIT_FACTOR = 1000;
+
 // Spoons and cups read as fractions ("1/2"); metric units as decimals ("0.3").
-function formatQuantity(quantity: number, useFractions: boolean): string {
+function formatQuantity(quantity: number, unit: UnitDefinition): string {
+  if (unit.factor === LARGE_UNIT_FACTOR && quantity < 100) return String(Number(quantity.toPrecision(3)));
   if (quantity >= 10) return String(Math.round(quantity));
-  if (!useFractions) return toTwoSignificantDigits(quantity);
+  if (!isLeadingUnit(unit.name)) return toTwoSignificantDigits(quantity);
   const wholePart = Math.floor(quantity);
   const fractionalPart = quantity - wholePart;
   if (wholePart === 0 && fractionalPart < 0.05) return toTwoSignificantDigits(quantity);
@@ -162,5 +165,5 @@ export function convertAmount({ amount, unit, grams_per_ml: gramsPerMl, grams_pe
   if (milliliters === null && grams !== null && gramsPerMl) milliliters = grams / gramsPerMl;
 
   const amountInBaseUnit = targetUnit.group === "weight" ? grams : targetUnit.group === "volume" ? milliliters : null;
-  return amountInBaseUnit === null ? null : formatQuantity(amountInBaseUnit / targetUnit.factor!, isLeadingUnit(toUnit));
+  return amountInBaseUnit === null ? null : formatQuantity(amountInBaseUnit / targetUnit.factor!, targetUnit);
 }
