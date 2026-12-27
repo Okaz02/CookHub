@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import Svg, { Path } from "react-native-svg";
-import { ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { colors, textStyles, spacing } from "../../../../theme";
@@ -51,7 +51,6 @@ export default function RecipeFamily() {
 
   const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, accessToken), [recipeId, accessToken]);
   const { data: familyTree, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe, "家系図を読み込めませんでした。");
-  const currentRecipeId = familyTree?.current_id ?? null;
   const treeLayout = useMemo(() => layoutFamilyTree(familyTree?.nodes ?? []), [familyTree]);
   const layoutNodeById = useMemo(() => new Map(treeLayout.nodes.map((layoutNode) => [layoutNode.node.id, layoutNode])), [treeLayout]);
 
@@ -61,22 +60,17 @@ export default function RecipeFamily() {
     viewportSize.width > 0 ? clampScale(Math.min(1, viewportSize.width / canvasWidth, viewportSize.height / canvasHeight)) : 1;
   const scale = zoomScale === "fit" ? fitScale : zoomScale;
 
-  function onViewportLayout(event: LayoutChangeEvent) {
-    const { width, height } = event.nativeEvent.layout;
-    setViewportSize({ width, height });
-  }
-
   if (isLoading) return <LoadingScreen />;
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "家系図" }} />
 
-      {treeLayout.nodes.length > 0 ? (
+      {familyTree !== null && (
         <View style={styles.header}>
           <Text style={styles.summary}>
             {treeLayout.nodes.length}件のレシピ
-            {familyTree?.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
+            {familyTree.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
           </Text>
           <View style={styles.toolbar}>
             <View style={styles.legend}>
@@ -91,16 +85,13 @@ export default function RecipeFamily() {
             </View>
           </View>
         </View>
-      ) : !familyTree ? null : (
-        <Text style={styles.emptyText}>表示できるレシピがありません。</Text>
       )}
 
-      <View style={styles.viewport} onLayout={onViewportLayout}>
+      <View style={styles.viewport} onLayout={(layoutEvent) => setViewportSize(layoutEvent.nativeEvent.layout)}>
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <ScrollView horizontal contentContainerStyle={styles.scrollContent}>
             <View style={{ width: canvasWidth * scale, height: canvasHeight * scale }}>
               <View style={{ width: canvasWidth, height: canvasHeight, transform: [{ scale }], transformOrigin: "top left" }}>
-                {/* Elbow branches: down from the parent, across to each child, down into it. */}
                 <Svg width={canvasWidth} height={canvasHeight} style={StyleSheet.absoluteFill}>
                   {treeLayout.links.flatMap((link) => {
                     const parentLayoutNode = layoutNodeById.get(link.parentId)!;
@@ -125,7 +116,7 @@ export default function RecipeFamily() {
                 </Svg>
 
                 {treeLayout.nodes.map(({ node, depth, column }) => {
-                  const isCurrent = node.id === currentRecipeId;
+                  const isCurrent = node.id === familyTree?.current_id;
                   return (
                     <Card
                       key={node.id}
@@ -163,11 +154,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.surface,
-  },
-  emptyText: {
-    textAlign: "center",
-    color: colors.onSurfaceVariant,
-    padding: spacing.xxl,
   },
   header: {
     paddingHorizontal: spacing.xl,
