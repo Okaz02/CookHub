@@ -5,7 +5,6 @@ import { hasSearchCriteria, searchRecipes, type RecipeAndUserSearchResults, type
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Searches recipes (and users, when there is a keyword) in one request a moment after the filters stop changing.
 export function useRecipeSearch(filters: SearchFilters, accessToken: string | null) {
   const isSearchActive = hasSearchCriteria(filters);
   const [searchResults, setResults] = useState<RecipeAndUserSearchResults | null>(null);

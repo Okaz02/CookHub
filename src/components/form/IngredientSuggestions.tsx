@@ -15,7 +15,7 @@ type Props = {
 export function IngredientSuggestions({ name, onPick }: Props) {
   const typedName = name.trim();
   const [registeredNames, setRegisteredNames] = useState<Set<string>>(new Set());
-  const suggestions = useSuggestions("ingredient", typedName, (searchText) =>
+  const suggestions = useSuggestions(typedName, (searchText) =>
     fetchIngredientSuggestions(searchText).then((foundIngredients) => {
       setRegisteredNames(new Set(foundIngredients.filter((ingredient) => ingredient.registered).map((ingredient) => ingredient.name)));
       return foundIngredients.map((ingredient) => ingredient.name);

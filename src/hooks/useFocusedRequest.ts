@@ -36,13 +36,9 @@ export function useFocusedRequest<T>(requestOnFocus: (() => Promise<T>) | null, 
 
   useFocusEffect(runRequest);
 
-  const reload = useCallback(() => {
-    runRequest();
-  }, [runRequest]);
-
   const setData = useCallback((updateData: (prev: T | null) => T | null) => {
     setState((previousState) => ({ ...previousState, data: updateData(previousState.data) }));
   }, []);
 
-  return { ...requestState, reload, setData };
+  return { ...requestState, reload: runRequest, setData };
 }

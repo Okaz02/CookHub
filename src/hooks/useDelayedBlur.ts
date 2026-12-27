@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // Lets a tap on a suggestion land before the blur hides the list.
 const BLUR_DELAY_MS = 200;
 
-// Whether a field is focused, cleared a moment after blur so taps on its chips still register.
 export function useDelayedBlur(isInitiallyFocused = false) {
   const [isFocused, setIsFocused] = useState(isInitiallyFocused);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

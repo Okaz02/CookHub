@@ -1,22 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 const SUGGESTION_DEBOUNCE_MS = 250;
 
-// Fetches suggestions a moment after the text stops changing; `key` names what is being suggested.
-export function useSuggestions(suggestionKind: string, searchText: string, fetchSuggestions: (searchText: string) => Promise<string[]>, isEnabled = true): string[] {
+export function useSuggestions(searchText: string, fetchSuggestions: (searchText: string) => Promise<string[]>): string[] {
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const fetchSuggestionsRef = useRef(fetchSuggestions);
+  const fetchLatestSuggestions = useEffectEvent(fetchSuggestions);
 
   useEffect(() => {
-    fetchSuggestionsRef.current = fetchSuggestions;
-  });
-
-  useEffect(() => {
-    if (!isEnabled) return;
     let isCancelled = false;
     const debounceTimer = setTimeout(() => {
-      fetchSuggestionsRef
-        .current(searchText)
+      fetchLatestSuggestions(searchText)
         .then((suggestionNames) => !isCancelled && setSuggestions(suggestionNames))
         .catch(() => {});
     }, SUGGESTION_DEBOUNCE_MS);
@@ -24,7 +17,7 @@ export function useSuggestions(suggestionKind: string, searchText: string, fetch
       isCancelled = true;
       clearTimeout(debounceTimer);
     };
-  }, [suggestionKind, searchText, isEnabled]);
+  }, [searchText]);
 
-  return isEnabled ? suggestions : [];
+  return suggestions;
 }

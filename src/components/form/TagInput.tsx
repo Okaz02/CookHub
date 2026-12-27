@@ -22,7 +22,7 @@ export function TagInput({ name, placeholder }: Props) {
   } = useController<Record<string, string[]>>({ name });
   const [typedText, setTypedText] = useState("");
   const trimmedTypedText = typedText.trim();
-  const suggestedTags = useSuggestions("tool", trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((tags) => tags.map((tag) => tag.name)));
+  const suggestedTags = useSuggestions(trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((tags) => tags.map((tag) => tag.name)));
 
   const unselectedSuggestions = suggestedTags.filter((tag) => !selectedTags.includes(tag)).slice(0, MAX_TAG_SUGGESTIONS);
 
