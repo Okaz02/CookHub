@@ -110,8 +110,7 @@ export default function RecipeDetailScreen() {
   // Only members can open a private recipe, so pull there means a view-only member.
   const isMember = canEdit || (isPrivate && recipe.permissions.pull);
   const isVariant = recipe.variant !== "original";
-  const { arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
-  const openSheetPanel = (panelName: "share" | "members") => setShownPanel(panelName);
+  const { parent: parentRecipe, arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
     { key: "history", label: `歩み ${recipe.commits_count}` },
@@ -178,10 +177,8 @@ export default function RecipeDetailScreen() {
           title: recipe.title,
           headerRight: () => (
             <View style={styles.headerActions}>
-              {isMember ? (
-                <IconButton icon="group" label="メンバー" onPress={() => openSheetPanel("members")} />
-              ) : null}
-              <IconButton icon="ios-share" label="共有" onPress={() => openSheetPanel("share")} />
+              {isMember && <IconButton icon="group" label="メンバー" onPress={() => setShownPanel("members")} />}
+              <IconButton icon="ios-share" label="共有" onPress={() => setShownPanel("share")} />
               <AccountButton />
             </View>
           ),
@@ -212,20 +209,17 @@ export default function RecipeDetailScreen() {
               {isVariant && <Badge label={VARIANT_LABEL[recipe.variant]} variant="soft" />}
             </ChipRow>
           )}
-          {recipe.is_fork ? (
-            recipe.parent ? (
-              <ListRow onPress={() => router.push(`/tabs/recipe/${recipe.parent!.id}`)}>
-                <Text style={styles.meta}>
-                  {recipe.parent.owner.username}さんのレシピの{VARIANT_LABEL[recipe.variant]}
-                </Text>
-                <Text style={textStyles.itemTitle} numberOfLines={2}>
-                  {recipe.parent.title}
-                </Text>
-              </ListRow>
-            ) : (
-              <Text style={styles.meta}>元のレシピは非公開か削除されています</Text>
-            )
-          ) : null}
+          {parentRecipe !== null && (
+            <ListRow onPress={() => router.push(`/tabs/recipe/${parentRecipe.id}`)}>
+              <Text style={styles.meta}>
+                {parentRecipe.owner.username}さんのレシピの{VARIANT_LABEL[recipe.variant]}
+              </Text>
+              <Text style={textStyles.itemTitle} numberOfLines={2}>
+                {parentRecipe.title}
+              </Text>
+            </ListRow>
+          )}
+          {recipe.is_fork && parentRecipe === null && <Text style={styles.meta}>元のレシピは非公開か削除されています</Text>}
           {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
         </View>
 
@@ -233,7 +227,7 @@ export default function RecipeDetailScreen() {
           <Button
             label="編集する"
             icon="edit"
-            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
+            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
           />
         ) : (
           <Button label="アレンジして作る" icon="fork-right" onPress={createArrangement} isLoading={isForking} />
@@ -332,9 +326,7 @@ export default function RecipeDetailScreen() {
 
         {selectedTab === "proposals" ? (
           <View style={styles.history}>
-            {isOwner && recipe.is_fork && recipe.parent ? (
-              <ProposeForm recipeId={recipe.id} parentRecipe={recipe.parent} accessToken={accessToken} />
-            ) : null}
+            {isOwner && parentRecipe !== null && <ProposeForm recipeId={recipe.id} parentRecipe={parentRecipe} accessToken={accessToken} />}
 
             <Section
               title={isOwner ? "届いた改良提案" : "改良提案"}
