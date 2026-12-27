@@ -80,6 +80,8 @@ const UNIT_THEN_QUANTITY_PATTERN = new RegExp(String.raw`^(\D+?)\s*(${QUANTITY_P
 // The unit after a number may not hold digits or start a range, so "1〜2個" stays whole.
 const QUANTITY_THEN_UNIT_PATTERN = new RegExp(String.raw`^(${QUANTITY_PATTERN_SOURCE})\s*((?![〜~～-])\D*)$`);
 
+const FIRST_TO_LAST_DIGIT_PATTERN = /\d(?:.*\d)?/;
+
 type AmountParts = { amount: number | null; unit: string | null };
 
 // One field holds both: "大さじ1", "200g", "1と1/2個", "少々". Text that is not a single
@@ -110,11 +112,14 @@ function formatAmountValue(amount: number, unit: string | null): string {
   return wholePart > 0 ? `${wholePart}と${matchedFraction[1]}` : matchedFraction[1];
 }
 
-export function formatAmountText({ amount, unit }: AmountParts): string {
-  if (amount === null) return unit ?? "";
-  const quantityText = formatAmountValue(amount, unit);
+function joinQuantityAndUnit(quantityText: string, unit: string | null): string {
   if (!unit) return quantityText;
   return isLeadingUnit(unit) ? `${unit}${quantityText}` : `${quantityText}${unit}`;
+}
+
+export function formatAmountText({ amount, unit }: AmountParts): string {
+  if (amount === null) return unit ?? "";
+  return joinQuantityAndUnit(formatAmountValue(amount, unit), unit);
 }
 
 // Picking a unit keeps the number already typed: "200" → "200g", "200g" → "大さじ200".
@@ -122,7 +127,10 @@ export function formatAmountText({ amount, unit }: AmountParts): string {
 export function amountTextWithUnit(text: string, unit: string): string {
   const { amount } = parseAmountText(text);
   const isWordUnit = UNIT_BY_NAME.get(unit)?.group === "word";
-  return formatAmountText({ amount: isWordUnit ? null : amount, unit: unit || null });
+  if (isWordUnit) return unit;
+  if (amount !== null) return formatAmountText({ amount, unit: unit || null });
+  const rangeMatch = FIRST_TO_LAST_DIGIT_PATTERN.exec(text.normalize("NFKC"));
+  return rangeMatch ? joinQuantityAndUnit(rangeMatch[0], unit) : unit;
 }
 
 const unitNamesInGroup = (group: string) => UNITS.filter((unitDefinition) => unitDefinition.group === group).map((unitDefinition) => unitDefinition.name);
