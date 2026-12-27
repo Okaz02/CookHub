@@ -42,6 +42,10 @@ export default function Kitchens() {
     }
   }
 
+  function closeEditorOf(finishedKitchenId: number | "new") {
+    setEditingKitchenId((currentKitchenId) => (currentKitchenId === finishedKitchenId ? null : currentKitchenId));
+  }
+
   async function saveEditingKitchen(kitchenInput: KitchenInput) {
     if (editingKitchenId === null) return;
     try {
@@ -50,7 +54,7 @@ export default function Kitchens() {
         const currentKitchens = previousKitchens ?? [];
         return editingKitchenId === "new" ? [...currentKitchens, savedKitchen] : currentKitchens.map((existingKitchen) => (existingKitchen.id === savedKitchen.id ? savedKitchen : existingKitchen));
       });
-      setEditingKitchenId(null);
+      closeEditorOf(editingKitchenId);
     } catch (error) {
       toast.error("キッチンを保存できませんでした。", { description: errorReason(error) });
     }
@@ -62,7 +66,7 @@ export default function Kitchens() {
     try {
       await deleteKitchen(editingKitchenId, accessToken);
       setLoadedKitchens((previousKitchens) => (previousKitchens ?? []).filter((existingKitchen) => existingKitchen.id !== editingKitchenId));
-      setEditingKitchenId(null);
+      closeEditorOf(editingKitchenId);
     } catch (error) {
       toast.error("キッチンを削除できませんでした。", { description: errorReason(error) });
     }
