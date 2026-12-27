@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { FormProvider, useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -80,6 +80,44 @@ export default function Profile() {
   const sentProposals = ownPage?.sent_pull_requests ?? [];
   const shownProposals = proposalDirection === "received" ? receivedProposals : sentProposals;
 
+  let selectedContent: ReactNode;
+  if (!ownPage) {
+    selectedContent = isLoading && <ActivityIndicator color={colors.roastedBean} />;
+  } else if (selectedSection === "proposals") {
+    selectedContent = (
+      <Section
+        title="提案"
+        action={
+          <ChoiceGroup
+            options={[
+              { key: "received", label: `届いた ${receivedProposals.length}` },
+              { key: "sent", label: `送った ${sentProposals.length}` },
+            ]}
+            selectedKey={proposalDirection}
+            onSelect={setProposalDirection}
+          />
+        }
+      >
+        {shownProposals.length === 0 && (
+          <EmptyState icon="inbox">{proposalDirection === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}</EmptyState>
+        )}
+        {shownProposals.map((pullRequest) => (
+          <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+            <Text style={textStyles.itemTitle} numberOfLines={2}>
+              {pullRequest.title}
+            </Text>
+            {proposalDirection === "received" && <ProposerByline proposer={pullRequest.proposer} />}
+            <Text style={textStyles.meta} numberOfLines={2}>
+              「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
+            </Text>
+          </ListRow>
+        ))}
+      </Section>
+    );
+  } else {
+    selectedContent = <ProfileRecipeSection selectedStat={selectedSection} page={ownPage} />;
+  }
+
   return (
     <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
       <ProfileHeader
@@ -123,40 +161,7 @@ export default function Profile() {
         )}
       </ProfileHeader>
 
-      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
-      {ownPage && selectedSection === "proposals" ? (
-        <Section
-          title="提案"
-          action={
-            <ChoiceGroup
-              options={[
-                { key: "received", label: `届いた ${receivedProposals.length}` },
-                { key: "sent", label: `送った ${sentProposals.length}` },
-              ]}
-              selectedKey={proposalDirection}
-              onSelect={setProposalDirection}
-            />
-          }
-        >
-          {shownProposals.length === 0 && (
-            <EmptyState icon="inbox">{proposalDirection === "received" ? "まだ届いた提案はありません" : "まだ送った提案はありません"}</EmptyState>
-          )}
-          {shownProposals.map((pullRequest) => (
-            <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-              <Text style={textStyles.itemTitle} numberOfLines={2}>
-                {pullRequest.title}
-              </Text>
-              {proposalDirection === "received" && <ProposerByline proposer={pullRequest.proposer} />}
-              <Text style={textStyles.meta} numberOfLines={2}>
-                「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
-              </Text>
-            </ListRow>
-          ))}
-        </Section>
-      ) : null}
-      {ownPage && selectedSection !== "proposals" ? (
-        <ProfileRecipeSection selectedStat={selectedSection} page={ownPage} />
-      ) : null}
+      {selectedContent}
     </KeyboardAwareScrollView>
   );
 }

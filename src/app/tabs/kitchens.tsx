@@ -82,7 +82,7 @@ export default function Kitchens() {
                 <Text style={styles.kitchenName} numberOfLines={1}>
                   {kitchen.name}
                 </Text>
-                {kitchen.servings ? <Text style={textStyles.meta}>{kitchen.servings}人分</Text> : null}
+                {kitchen.servings !== null && <Text style={textStyles.meta}>{kitchen.servings}人分</Text>}
                 <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
               </View>
               {kitchen.tools.length > 0 ? (
@@ -100,32 +100,28 @@ export default function Kitchens() {
         <Button label="マイキッチンを登録" icon="add" variant="dashed" onPress={() => startEdit(null)} />
       </View>
 
-      {editingKitchenId !== null ? (
+      {editingKitchenId !== null && (
         <FormProvider {...kitchenForm}>
-          <Card>
-            <View style={styles.kitchenFields}>
-              <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
+          <Card style={styles.kitchenFields}>
+            <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
-              <Text style={styles.label}>名前</Text>
-              <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
+            <Text style={styles.label}>名前</Text>
+            <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
-              <Text style={styles.label}>ふだん作る人数</Text>
-              <ServingsStepper name="servings" />
+            <Text style={styles.label}>ふだん作る人数</Text>
+            <ServingsStepper name="servings" />
 
-              <Text style={styles.label}>持っている器具</Text>
-              <TagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
+            <Text style={styles.label}>持っている器具</Text>
+            <TagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
 
-              <View style={styles.buttons}>
-                {typeof editingKitchenId === "number" ? (
-                  <Button label="削除" variant="destructive" onPress={deleteEditingKitchen} style={styles.deleteButton} />
-                ) : null}
-                <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
-                <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
-              </View>
+            <View style={styles.buttons}>
+              {editingKitchenId !== "new" && <Button label="削除" variant="destructive" onPress={deleteEditingKitchen} style={styles.deleteButton} />}
+              <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
+              <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
             </View>
           </Card>
         </FormProvider>
-      ) : null}
+      )}
     </KeyboardAwareScrollView>
   );
 }
