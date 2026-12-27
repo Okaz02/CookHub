@@ -6,15 +6,14 @@ import { IconButton } from "../ui/IconButton";
 import { InputBox } from "../ui/InputBox";
 
 type Props = {
-  name: string;
   isClearable?: boolean;
   isEditable?: boolean;
 };
 
-export function ServingsStepper({ name, isClearable = false, isEditable = false }: Props) {
+export function ServingsStepper({ isClearable = false, isEditable = false }: Props) {
   const {
     field: { value: servings, onChange: onChangeServings },
-  } = useController<Record<string, number | null>>({ name });
+  } = useController<Record<string, number | null>>({ name: "servings" });
   const decreaseServings = () => {
     if (servings === null) onChangeServings(1);
     else if (servings > 1) onChangeServings(clampServings(servings - 1));

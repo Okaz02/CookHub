@@ -109,10 +109,10 @@ export default function Kitchens() {
             <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
             <Text style={styles.label}>ふだん作る人数</Text>
-            <ServingsStepper name="servings" />
+            <ServingsStepper />
 
             <Text style={styles.label}>持っている器具</Text>
-            <TagInput name="tools" placeholder="IH、フライパン、電子レンジ など" />
+            <TagInput placeholder="IH、フライパン、電子レンジ など" />
 
             <View style={styles.buttons}>
               {editingKitchenId !== "new" && <Button label="削除" variant="destructive" onPress={deleteEditingKitchen} style={styles.deleteButton} />}

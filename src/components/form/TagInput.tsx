@@ -12,14 +12,13 @@ import { ChipRow } from "../ui/ChipRow";
 const MAX_TAG_SUGGESTIONS = 10;
 
 type Props = {
-  name: string;
   placeholder: string;
 };
 
-export function TagInput({ name, placeholder }: Props) {
+export function TagInput({ placeholder }: Props) {
   const {
     field: { value: selectedTags, onChange: onChangeTags },
-  } = useController<Record<string, string[]>>({ name });
+  } = useController<Record<string, string[]>>({ name: "tools" });
   const [typedText, setTypedText] = useState("");
   const trimmedTypedText = typedText.trim();
   const suggestedTags = useSuggestions(trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((tags) => tags.map((tag) => tag.name)));

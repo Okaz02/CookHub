@@ -119,9 +119,9 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
                 </CornerAvoidingView>
                 {activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />}
               </View>
-              <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper name="servings" isClearable />} />
+              <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper isClearable />} />
               <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
-                <TagInput name="tools" placeholder="持っている器具を入力" />
+                <TagInput placeholder="持っている器具を入力" />
               </SettingRow>
             </Card>
           </FormProvider>

@@ -240,13 +240,10 @@ export default function RecipeEditor() {
           <Section title="作る環境">
             <Card style={styles.setupRows}>
               <SettingRow title="何人分">
-                <ServingsStepper name="servings" isEditable />
+                <ServingsStepper isEditable />
               </SettingRow>
               <SettingRow title="器具">
-                <TagInput
-                  name="tools"
-                  placeholder="IH、フライパン、電子レンジ など"
-                />
+                <TagInput placeholder="IH、フライパン、電子レンジ など" />
               </SettingRow>
             </Card>
           </Section>
