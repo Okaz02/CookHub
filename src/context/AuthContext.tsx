@@ -1,16 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { login as apiLogin, logout as apiLogout, register as apiRegister, fetchSession, type Account } from "../lib/api-login";
+import { fetchSession, login, logout, register, type Account, type AccountWithAccessToken } from "../lib/api-login";
 import { toast } from "sonner-native";
 import { ApiError, errorReason, setUnauthorizedHandler } from "../lib/api";
 import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";
 
-export type AuthStatus = "loading" | "signedIn" | "signedOut";
+type Session =
+  | { status: "loading" | "signedOut"; account: null; accessToken: null }
+  | { status: "signedIn"; account: Account; accessToken: string };
 
-type AuthContextValue = {
-  status: AuthStatus;
-  account: Account | null;
-  accessToken: string | null;
-  isLoading: boolean;
+type AuthContextValue = Session & {
   signIn: (username: string, password: string) => Promise<void>;
   signUp: (username: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -19,102 +17,74 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-type RestoredSession =
-  | { status: "signedIn"; account: Account; accessToken: string }
-  | { status: "signedOut" };
+const SIGNED_OUT_SESSION: Session = { status: "signedOut", account: null, accessToken: null };
 
 // A 401 means the stored session is gone; any other failure leaves it for a retry.
-async function restoreSession(): Promise<RestoredSession> {
+async function restoreSession(): Promise<Session> {
   const accessToken = await loadStoredAccessToken();
-  if (!accessToken) return { status: "signedOut" };
+  if (!accessToken) return SIGNED_OUT_SESSION;
   try {
     return { status: "signedIn", account: await fetchSession(accessToken), accessToken };
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       await deleteStoredAccessToken();
-      return { status: "signedOut" };
+      return SIGNED_OUT_SESSION;
     }
     throw error;
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<AuthStatus>("loading");
-  const [account, setAccount] = useState<Account | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [session, setSession] = useState<Session>({ status: "loading", account: null, accessToken: null });
 
   const clearSession = useCallback(async () => {
     await deleteStoredAccessToken();
-    setAccount(null);
-    setAccessToken(null);
-    setStatus("signedOut");
-  }, []);
-
-  const applyRestoredSession = useCallback((restoredSession: RestoredSession) => {
-    setAccount(restoredSession.status === "signedIn" ? restoredSession.account : null);
-    setAccessToken(restoredSession.status === "signedIn" ? restoredSession.accessToken : null);
-    setStatus(restoredSession.status);
+    setSession(SIGNED_OUT_SESSION);
   }, []);
 
   useEffect(() => {
     function restoreAndApplySession() {
       restoreSession()
-        .then(applyRestoredSession)
+        .then(setSession)
         .catch((error: unknown) =>
           toast.error("サーバーに接続できませんでした。", { description: errorReason(error), duration: Infinity, action: { label: "再試行", onClick: restoreAndApplySession } })
         );
     }
     restoreAndApplySession();
-  }, [applyRestoredSession]);
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      if (status === "signedIn") clearSession();
+      if (session.status === "signedIn") clearSession();
     });
     return () => setUnauthorizedHandler(null);
-  }, [status, clearSession]);
+  }, [session.status, clearSession]);
 
-  function startSession(signedInAccount: Account, issuedAccessToken: string) {
-    setAccount(signedInAccount);
-    setAccessToken(issuedAccessToken);
-    setStatus("signedIn");
+  async function startSession({ account, accessToken }: AccountWithAccessToken) {
+    await saveAccessToken(accessToken);
+    setSession({ status: "signedIn", account, accessToken });
   }
 
   async function signIn(username: string, password: string) {
-    const { account: signedInAccount, accessToken: issuedAccessToken } = await apiLogin(username, password);
-    await saveAccessToken(issuedAccessToken);
-    startSession(signedInAccount, issuedAccessToken);
+    await startSession(await login(username, password));
   }
 
   async function signUp(username: string, email: string, password: string) {
-    const { account: createdAccount, accessToken: issuedAccessToken } = await apiRegister(username, email, password);
-    await saveAccessToken(issuedAccessToken);
-    startSession(createdAccount, issuedAccessToken);
+    await startSession(await register(username, email, password));
   }
 
   async function signOut() {
-    if (accessToken) {
-      await apiLogout(accessToken).catch(() => undefined);
+    if (session.accessToken) {
+      await logout(session.accessToken).catch(() => undefined);
     }
     await clearSession();
   }
 
-  return (
-    <AuthContext.Provider
-      value={{
-        status,
-        account,
-        accessToken,
-        isLoading: status === "loading",
-        signIn,
-        signUp,
-        signOut,
-        replaceAccount: setAccount,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  function replaceAccount(account: Account) {
+    setSession((previousSession) => (previousSession.status === "signedIn" ? { ...previousSession, account } : previousSession));
+  }
+
+  return <AuthContext.Provider value={{ ...session, signIn, signUp, signOut, replaceAccount }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
