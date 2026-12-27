@@ -2,7 +2,7 @@ import { fetchApiData, sendApiMutation } from "./api";
 import type { Commit, Nutrition, Owner, RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
 import type { UserStats } from "./api-user";
 
-export type PullRequestStatus = "open" | "merged" | "closed";
+type PullRequestStatus = "open" | "merged" | "closed";
 
 export const PULL_REQUEST_STATUS_LABEL: Record<PullRequestStatus, string> = {
     open: "返事待ち",
@@ -33,7 +33,7 @@ export type PullRequest = {
     target_title: string | null;
 };
 
-export type PullRequestDetail = PullRequest & {
+type PullRequestDetail = PullRequest & {
     before: RecipeContent;
     changes: RecipeChanges | null;
     nutrition: { before: Nutrition; after: Nutrition; delta: { salt: number; sugar: number } } | null;
@@ -42,10 +42,10 @@ export type PullRequestDetail = PullRequest & {
     permissions: { merge: boolean; close: boolean; comment: boolean };
 };
 
-export type PullRequestComment = { id: number; body: string; created_at: string; author: Owner };
+type PullRequestComment = { id: number; body: string; created_at: string; author: Owner };
 
 // Comments and the proposer's later edits, oldest first.
-export type ProposalThreadEntry =
+type ProposalThreadEntry =
     | { kind: "comment"; occurred_at: string; comment: PullRequestComment }
     | { kind: "update"; occurred_at: string; commit: Commit };
 

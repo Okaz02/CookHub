@@ -24,11 +24,9 @@ export type UserSummary = {
 
 export type UserProfile = UserStats & UserSummary & { bio: string | null };
 
-// GET /api/users/:username: the profile with the recipes the viewer can see, split the way profiles show them.
-export type UserPage = UserProfile & { original_recipes: Recipe[]; arrangements: Recipe[] };
+type UserPage = UserProfile & { original_recipes: Recipe[]; arrangements: Recipe[] };
 
-// GET /api/users/me: your own page, with the proposals you received and sent.
-export type OwnPage = UserPage & { received_pull_requests: PullRequest[]; sent_pull_requests: PullRequest[] };
+type OwnPage = UserPage & { received_pull_requests: PullRequest[]; sent_pull_requests: PullRequest[] };
 
 const userApiPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
 

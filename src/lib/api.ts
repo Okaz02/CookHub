@@ -22,13 +22,7 @@ export function setUnauthorizedHandler(unauthorizedResponseHandler: (() => void)
     handleUnauthorizedResponse = unauthorizedResponseHandler;
 }
 
-export function httpStatusOfError(error: unknown): number | null {
-    return error instanceof ApiError ? error.status : null;
-}
-
-// Why a request failed, as the server wrote it for people (or that it could not be reached).
-// Screens write their own message for what failed and show this under it:
-//   toast.error("アイコンを変更できませんでした。", { description: errorReason(error) })
+// The message is written for people, by the server or by sendApiRequest, so it can be shown as it is.
 export function errorReason(error: unknown): string | undefined {
     return error instanceof ApiError ? error.message : undefined;
 }

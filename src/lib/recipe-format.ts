@@ -1,11 +1,6 @@
-import type { FamilyNode, Ingredient, RecipeContent, RecipeId, Variant, Visibility } from "./api-recipe";
+import type { FamilyNode, Ingredient, RecipeDetail, Variant } from "./api-recipe";
 import { stratify, tree } from "d3-hierarchy";
 import { formatAmountText, parseQuantity } from "./units.ts";
-
-export const VISIBILITY_LABEL: Record<Visibility, string> = {
-  public: "公開",
-  private: "非公開",
-};
 
 export const VARIANT_LABEL: Record<Variant, string> = {
   original: "オリジナル",
@@ -39,7 +34,6 @@ export function formatGrams(grams: number): string {
   return `${Math.round(grams * 10) / 10}g`;
 }
 
-// "−0.8g" / "+0.4g" / "±0g", the way a change reads in a proposal.
 export function formatGramsDelta(gramsDelta: number): string {
   const roundedGramsDelta = Math.round(gramsDelta * 10) / 10;
   if (roundedGramsDelta === 0) return "±0g";
@@ -77,14 +71,6 @@ export function hasSameSetup(leftFilters: SearchFilters, rightFilters: SearchFil
   return leftFilters.servings === rightFilters.servings && hasSameItems(leftFilters.tools, rightFilters.tools);
 }
 
-export function filtersToSearchUrlParams({ searchText, tools, servings }: SearchFilters): SearchUrlParams {
-  const urlParams: SearchUrlParams = {};
-  if (searchText.trim()) urlParams.q = searchText.trim();
-  if (tools.length > 0) urlParams.tools = tools.join(",");
-  if (servings !== null) urlParams.servings = String(servings);
-  return urlParams;
-}
-
 export function filtersFromSearchUrlParams(urlParams: SearchUrlParams): SearchFilters {
   const splitCommaSeparated = (commaSeparatedText?: string) => (commaSeparatedText ? commaSeparatedText.split(",").filter(Boolean) : []);
   const parsedServings = Number(urlParams.servings);
@@ -102,10 +88,7 @@ export function formatSetup(recipe: { servings: number | null; tools: string[] }
 }
 
 // Plain text laid out like a typical recipe posting form, for pasting into other sites.
-export function formatRecipeForSharing(
-  recipe: Pick<RecipeContent, "title" | "description" | "servings" | "tools" | "ingredients" | "steps">,
-  sharingOptions: { url?: string; changesCount?: number } = {}
-): string {
+export function formatRecipeForSharing(recipe: RecipeDetail, recipeUrl: string): string {
   const textLines = [recipe.title];
   if (recipe.description) textLines.push("", recipe.description);
   textLines.push("", recipe.servings ? `【材料（${recipe.servings}人分）】` : "【材料】");
@@ -115,28 +98,18 @@ export function formatRecipeForSharing(
   }
   textLines.push("", "【作り方】");
   recipe.steps.forEach((step, index) => textLines.push(`${index + 1}. ${step.body}`));
-  if (sharingOptions.url) {
-    const improvementHistoryLabel = sharingOptions.changesCount ? `${sharingOptions.changesCount}回の改良を重ねたレシピ` : "改良の記録";
-    textLines.push("", `CookHubで${improvementHistoryLabel}: ${sharingOptions.url}`);
-  }
+  const improvementHistoryLabel = recipe.changes_count > 0 ? `${recipe.changes_count}回の改良を重ねたレシピ` : "改良の記録";
+  textLines.push("", `CookHubで${improvementHistoryLabel}: ${recipeUrl}`);
   return textLines.join("\n");
 }
 
-export function isHttpUrl(text: string): boolean {
-  return /^https?:\/\//i.test(text);
+export function formatCommitDate(isoDateText: string): string {
+  return new Date(isoDateText).toLocaleString("ja-JP");
 }
 
-export function formatCommitDate(isoDateText: string | null | undefined): string {
-  if (!isoDateText) return "";
-  const commitDate = new Date(isoDateText);
-  if (Number.isNaN(commitDate.getTime())) return "";
-  return commitDate.toLocaleString("ja-JP");
-}
-
-export function formatRelativeTime(isoDateText: string, nowMs: number = Date.now()): string {
+export function formatRelativeTime(isoDateText: string): string {
   const pastDate = new Date(isoDateText);
-  const diffMinutes = Math.floor((nowMs - pastDate.getTime()) / 60000);
-  if (Number.isNaN(diffMinutes)) return "";
+  const diffMinutes = Math.floor((Date.now() - pastDate.getTime()) / 60000);
   if (diffMinutes < 1) return "たった今";
   if (diffMinutes < 60) return `${diffMinutes}分前`;
   const diffHours = Math.floor(diffMinutes / 60);
@@ -146,30 +119,11 @@ export function formatRelativeTime(isoDateText: string, nowMs: number = Date.now
   return pastDate.toLocaleDateString("ja-JP");
 }
 
-export type FamilyTreeLayoutNode = {
-  node: FamilyNode;
-  depth: number;
-  // Horizontal position of the card's centre, in columns from the left edge; a parent sits between its children.
-  column: number;
-};
-
-export type FamilyTreeLink = {
-  parentId: RecipeId;
-  childIds: RecipeId[];
-};
-
-export type FamilyTreeLayout = {
-  nodes: FamilyTreeLayoutNode[];
-  links: FamilyTreeLink[];
-  columnCount: number;
-  depthCount: number;
-};
-
 const FAMILY_TREE_ROOT_ID = "family-tree-root";
 
 // Places each recipe with d3-hierarchy's tidy tree. Recipes whose parent is not in the list hang
 // from one invisible root, so a family cut short still lays out as one tree.
-export function layoutFamilyTree(nodes: FamilyNode[]): FamilyTreeLayout {
+export function layoutFamilyTree(nodes: FamilyNode[]) {
   if (nodes.length === 0) return { nodes: [], links: [], columnCount: 0, depthCount: 0 };
   const nodeIds = new Set(nodes.map((node) => node.id));
   const familyTreeRoot = tree<FamilyNode | null>().nodeSize([1, 1])(

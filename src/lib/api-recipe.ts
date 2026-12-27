@@ -15,7 +15,7 @@ export type Owner = {
     avatar_url: string | null;
 };
 
-export type Permissions = {
+type Permissions = {
     admin: boolean;
     push: boolean;
     pull: boolean;
@@ -67,7 +67,7 @@ export type Nutrition = {
     guessed: { name: string; food: string }[];
 };
 
-export type Step = {
+type Step = {
     id?: string | null;
     body: string;
     image_url: string | null;
@@ -118,7 +118,7 @@ export type RecipeContent = {
     steps: Step[];
 };
 
-export type CommitDetail = Commit & {
+type CommitDetail = Commit & {
     changes: RecipeChanges;
     snapshot: RecipeContent | null;
     nutrition: Nutrition | null;
@@ -139,8 +139,7 @@ export type FamilyNode = Recipe & {
     tree_parent_id: RecipeId | null;
 };
 
-// GET /api/recipes/:id: the detail plus everything else the recipe screen shows.
-export type RecipePage = RecipeDetail & {
+type RecipePage = RecipeDetail & {
     arrangements: FamilyNode[];
     other_setup_recipes: FamilyNode[];
     serving_variants: FamilyNode[];
@@ -188,8 +187,7 @@ export const fetchSetupTagSuggestions = (searchText: string) =>
 export const fetchIngredientSuggestions = (searchText: string) =>
     fetchApiData<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q: searchText }).toString()}`);
 
-
-export type FeedEvent = {
+type FeedEvent = {
     id: number;
     kind: "create" | "update" | "arrange" | "merge" | "restore";
     message: string;
@@ -201,17 +199,14 @@ export type FeedEvent = {
     recipe: { id: RecipeId; title: string; thumbnail: string | null };
 };
 
-export type HomeSections = { feed_events: FeedEvent[]; active_recipes: Recipe[]; popular_recipes: Recipe[] };
+type HomeSections = { feed_events: FeedEvent[]; active_recipes: Recipe[]; popular_recipes: Recipe[] };
 
 // Signed-out viewers get an empty feed.
 export const fetchHomeSections = (accessToken?: string | null) => fetchApiData<HomeSections>("/api/recipes/home", accessToken);
 
-// Your recipes grouped the way the post tab shows them.
 export type MyRecipeGroups = { public_recipes: Recipe[]; private_recipes: Recipe[]; shared_recipes: Recipe[] };
 export const fetchMyRecipeGroups = (accessToken: string) => fetchApiData<MyRecipeGroups>("/api/recipes/mine", accessToken);
 
-
-export const fetchRecipeDetail = (recipeId: RecipeId, accessToken?: string | null) => fetchApiData<RecipeDetail>(`/api/recipes/${recipeId}`, accessToken);
 export const fetchRecipePage = (recipeId: RecipeId, accessToken?: string | null) => fetchApiData<RecipePage>(`/api/recipes/${recipeId}`, accessToken);
 
 export const fetchRecipeCommits = (recipeId: RecipeId, accessToken?: string | null) => fetchApiData<Commit[]>(`/api/recipes/${recipeId}/commits`, accessToken);

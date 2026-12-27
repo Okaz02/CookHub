@@ -8,7 +8,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, textStyles, spacing, iconSize } from "../../../../theme";
 import { useAuth } from "../../../../context/AuthContext";
-import { errorReason, httpStatusOfError } from "../../../../lib/api";
+import { ApiError, errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
 import { formatCommitDate, formatGrams, formatGramsDelta, formatRelativeTime } from "../../../../lib/api-recipe";
@@ -73,7 +73,7 @@ export default function ProposalDetail() {
     } catch (mergeError) {
       toast.error("取り込めませんでした。", { description: errorReason(mergeError) });
       // 409 means the proposal or the recipe moved on; show what it is now.
-      if (httpStatusOfError(mergeError) === 409) reload();
+      if (mergeError instanceof ApiError && mergeError.status === 409) reload();
     } finally {
       setIsSubmitting(false);
     }

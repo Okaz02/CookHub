@@ -14,7 +14,7 @@ type Props = {
 export function RecipeSharePanel({ recipe }: Props) {
   const [isCopied, setIsCopied] = useState(false);
   const recipeUrl = Linking.createURL(`/tabs/recipe/${recipe.id}`);
-  const sharingText = formatRecipeForSharing(recipe, { url: recipeUrl, changesCount: recipe.changes_count });
+  const sharingText = formatRecipeForSharing(recipe, recipeUrl);
 
   async function copySharingText() {
     await Clipboard.setStringAsync(sharingText);
