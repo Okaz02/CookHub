@@ -35,8 +35,14 @@ const NUTRIENTS = [
   { key: "sugar", label: "糖質" },
 ] as const;
 
-export default function ProposalDetail() {
+// The router keeps this screen mounted when only the prId changes; the key keeps an unsent comment
+// from moving on to the next proposal.
+export default function ProposalScreen() {
   const { prId } = useLocalSearchParams<{ prId: string }>();
+  return <ProposalDetail key={prId} prId={prId} />;
+}
+
+function ProposalDetail({ prId }: { prId: string }) {
   const pullRequestId = Number(prId);
   const router = useRouter();
   const accessToken = useAuth().accessToken!;

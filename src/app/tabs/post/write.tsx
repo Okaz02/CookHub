@@ -71,9 +71,15 @@ function unitsStartingWithTyped(unit: string | null): string[] {
   );
 }
 
-export default function RecipeEditor() {
-  const router = useRouter();
+// The router keeps this screen mounted when only the id changes, so the key gives each recipe an
+// editor of its own; unsaved edits of one recipe must never reach another.
+export default function RecipeEditorScreen() {
   const { id: editingRecipeId } = useLocalSearchParams<{ id?: string }>();
+  return <RecipeEditor key={editingRecipeId ?? "new"} editingRecipeId={editingRecipeId} />;
+}
+
+function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
+  const router = useRouter();
   const accessToken = useAuth().accessToken!;
 
   const loadRecipe = useCallback(

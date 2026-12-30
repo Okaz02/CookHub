@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, serveApi } from "./support/app-harness.mjs";
+
+const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
+const recipe = (id, title, visibility) => ({
+  id, title, description: "", thumbnail: null, servings: 2, tools: [], visibility, commit_message: "",
+  ingredients: [{ id: `${id}-i1`, name: `${title}の材料`, amount: "1個", registered: false }],
+  steps: [{ id: `${id}-s1`, body: `${title}の手順`, image_url: null }],
+});
+const PRIVATE_RECIPE = recipe("aaa", "秘伝のたれ", "private");
+const OTHER_RECIPE = recipe("bbb", "共有カレー", "public");
+const ANOTHER_PRIVATE_RECIPE = recipe("ccc", "家族だけのレシピ", "private");
+
+async function openEditor(firstParams) {
+  const requests = serveApi(({ method, path }) => {
+    if (path === "/api/accounts/session") return { json: { user_id: 1, username: "mika", avatar_url: null } };
+    if (method === "PUT") return { json: { data: { id: "saved" } } };
+    const opened = [PRIVATE_RECIPE, OTHER_RECIPE, ANOTHER_PRIVATE_RECIPE].find(({ id }) => path === `/api/recipes/${id}/edit`);
+    return { json: { data: opened ?? [] } };
+  });
+  Object.assign(platform.router, { push() {}, dismissTo() {} });
+  const stack = createTestStack({ index: () => null, write: loadFromApp("app/tabs/post/write.tsx").default }, "index");
+  const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
+  const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
+  await act(() => stack.dispatch("PUSH", "write", firstParams));
+  return {
+    app,
+    // From another tab the router turns a push into NAVIGATE, which keeps the mounted editor and only changes its id.
+    openFromAnotherTab: (id) => act(() => stack.dispatch("NAVIGATE", "write", { id })),
+    save: async () => {
+      await act(() => buttonLabelled("保存する").onPress());
+      return requests.find(({ method }) => method === "PUT")?.body;
+    },
+  };
+}
+
+test("保存していない非公開レシピの編集は、続けて開いた別のレシピに混ざらない", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id });
+  await act(() => inputWithPlaceholder("材料名").onChangeText("秘密の隠し味"));
+  await act(() => inputWithPlaceholder("我が家の煮込みハンバーグ").onChangeText("だれにも見せないたれ"));
+  await act(() => inputWithPlaceholder("IH、フライパン、電子レンジ など").onChangeText("秘密の道具"));
+  await editor.openFromAnotherTab(OTHER_RECIPE.id);
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual(saved, OTHER_RECIPE);
+});
+
+test("保存していない公開への切り替えは、続けて開いた非公開レシピに引き継がれない", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id });
+  await act(() => mountedProps("Switch")[0].onValueChange(true));
+  await editor.openFromAnotherTab(ANOTHER_PRIVATE_RECIPE.id);
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.equal(saved.visibility, "private");
+});
+
+test("書きかけの新しいレシピは、続けて開いた既存のレシピに混ざらない", async () => {
+  const editor = await openEditor(undefined);
+  await act(() => inputWithPlaceholder("材料名").onChangeText("書きかけの材料"));
+  await editor.openFromAnotherTab(OTHER_RECIPE.id);
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual(saved, OTHER_RECIPE);
+});
+
+test("同じレシピを開き直したときは、保存していない編集を残す", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id });
+  await act(() => inputWithPlaceholder("材料名").onChangeText("書きかけの材料"));
+  await editor.openFromAnotherTab(PRIVATE_RECIPE.id);
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.equal(saved.ingredients[0].name, "書きかけの材料");
+});
