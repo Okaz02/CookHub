@@ -7,7 +7,7 @@ type Props = {
   children: ReactNode;
   leading?: ReactNode;
   trailing?: ReactNode;
-  onPress: () => void;
+  onPress?: () => void;
 };
 
 // `trailing` often holds buttons of its own, so it sits beside the row's button rather than inside it.
@@ -15,10 +15,10 @@ export function ListRow({ children, leading, trailing, onPress }: Props) {
   const hasTrailing = trailing !== undefined;
   return (
     <View style={[styles.row, hasTrailing && styles.withTrailing]}>
-      <Pressable style={({ pressed }) => [styles.content, pressed && pressedStyles.highlight]} onPress={onPress} accessibilityRole="button">
+      <Pressable style={({ pressed }) => [styles.content, pressed && pressedStyles.highlight]} onPress={onPress} disabled={!onPress} accessibilityRole={onPress && "button"}>
         {leading}
         <View style={styles.body}>{children}</View>
-        {!hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
+        {onPress && !hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
       </Pressable>
       {trailing}
     </View>

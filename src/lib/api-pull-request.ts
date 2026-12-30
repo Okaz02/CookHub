@@ -20,7 +20,7 @@ export type Proposer = {
 export type PullRequest = {
     id: number;
     target_recipe_id: RecipeId;
-    source_recipe_id: RecipeId;
+    source_recipe_id: RecipeId | null;
     title: string;
     content: string | null;
     status: PullRequestStatus;

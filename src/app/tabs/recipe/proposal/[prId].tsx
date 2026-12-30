@@ -155,14 +155,14 @@ function ProposalDetail({ prId }: { prId: string }) {
       </Card>
 
       <View style={styles.linkRow}>
-        <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
+        <ListRow onPress={pullRequest.source_recipe_id === null ? undefined : () => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
           <Text style={textStyles.meta}>提案のもとになったアレンジ</Text>
           <Text style={textStyles.itemTitle} numberOfLines={2}>
             {pullRequest.source_title ?? "非公開のアレンジ"}
           </Text>
         </ListRow>
         <MaterialIcons name="arrow-downward" size={iconSize.sm} color={colors.outline} style={styles.linkArrow} />
-        <ListRow onPress={() => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
+        <ListRow onPress={pullRequest.target_title === null ? undefined : () => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
           <Text style={textStyles.meta}>取り込み先のレシピ</Text>
           <Text style={textStyles.itemTitle} numberOfLines={2}>
             {pullRequest.target_title ?? "非公開のレシピ"}
