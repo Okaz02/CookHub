@@ -1,5 +1,6 @@
 import { fetchIngredientSuggestions } from "../../lib/api-recipe";
 import { useSuggestions } from "../../hooks/useSuggestions";
+import { useAuth } from "../../context/AuthContext";
 import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
 import { RegisteredNameMark } from "./RegisteredNameMark";
@@ -12,8 +13,9 @@ type Props = {
 };
 
 export function IngredientSuggestions({ name, onPick }: Props) {
+  const { accessToken } = useAuth();
   const typedName = name.trim();
-  const suggestions = useSuggestions(typedName, fetchIngredientSuggestions);
+  const suggestions = useSuggestions(typedName, (searchText) => fetchIngredientSuggestions(searchText, accessToken));
   if (suggestions.length === 0) return null;
   return (
     <ChipRow layout="scroll">

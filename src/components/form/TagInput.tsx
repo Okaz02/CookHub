@@ -5,6 +5,7 @@ import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
 import { MAX_TOOL_NAME_LENGTH, MAX_TOOLS } from "../../lib/form-schemas";
 import { addTool } from "../../lib/recipe-format";
 import { useSuggestions } from "../../hooks/useSuggestions";
+import { useAuth } from "../../context/AuthContext";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { InputBox } from "../ui/InputBox";
@@ -22,8 +23,9 @@ export function TagInput({ typedText, onChangeTypedText, placeholder }: Props) {
   const {
     field: { value: selectedTags, onChange: onChangeTags },
   } = useController<Record<string, string[]>>({ name: "tools" });
+  const { accessToken } = useAuth();
   const trimmedTypedText = typedText.trim();
-  const suggestedTags = useSuggestions(trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((tags) => tags.map((tag) => tag.name)));
+  const suggestedTags = useSuggestions(trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText, accessToken).then((tags) => tags.map((tag) => tag.name)));
 
   const isFull = selectedTags.length >= MAX_TOOLS;
   const unselectedSuggestions = isFull ? [] : suggestedTags.filter((tag) => !selectedTags.includes(tag)).slice(0, MAX_TAG_SUGGESTIONS);

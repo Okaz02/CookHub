@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function UserSearch({ excludedUserIds, onPick }: Props) {
-  const { account } = useAuth();
+  const { account, accessToken } = useAuth();
   const [typedText, setTypedText] = useState("");
   const [followedUsers, setFollowedUsers] = useState<UserSummary[]>([]);
   const [foundUsers, setFoundUsers] = useState<UserSummary[] | null>(null);
@@ -40,7 +40,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
     if (!trimmedTypedText) return;
     let isCancelled = false;
     const debounceTimer = setTimeout(() => {
-      searchUsers(trimmedTypedText)
+      searchUsers(trimmedTypedText, accessToken)
         .then((users) => !isCancelled && setFoundUsers(users))
         .catch((error: unknown) => {
           if (isCancelled) return;
@@ -52,7 +52,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
       isCancelled = true;
       clearTimeout(debounceTimer);
     };
-  }, [trimmedTypedText]);
+  }, [trimmedTypedText, accessToken]);
 
   const userSuggestions = (trimmedTypedText ? (foundUsers ?? []) : followedUsers)
     .filter((user) => user.user_id !== account?.user_id && !excludedUserIds.includes(user.user_id))
