@@ -51,6 +51,8 @@ export async function sendApiRequest<T>(path: string, requestInit: RequestInit):
 
     if (!response.ok) {
         if (response.status === 401) handleUnauthorizedResponse?.();
+        // Written in English by the server's body parser, not by the API.
+        if (response.status === 413) throw new ApiError(413, "送るデータが大きすぎます。写真や文章を小さくしてください。");
         throw new ApiError(response.status, parsedResponseBody?.error ?? "リクエストに失敗しました。");
     }
 
