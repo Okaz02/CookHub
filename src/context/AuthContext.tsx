@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchSession, login, logout, register, type Account, type AccountWithAccessToken } from "../lib/api-login";
 import { toast } from "sonner-native";
 import { ApiError, errorReason, setUnauthorizedHandler, usesCookieSession } from "../lib/api";
 import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";
+import { openSessionChannel } from "../lib/session-channel";
 
 type Session =
   | { status: "loading" | "signedOut"; account: null; accessToken: null }
@@ -18,6 +19,7 @@ type AuthContextValue = Session & {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 const SIGNED_OUT_SESSION: Session = { status: "signedOut", account: null, accessToken: null };
+const LOADING_SESSION: Session = { status: "loading", account: null, accessToken: null };
 
 // A 401 means the stored session is gone; any other failure leaves it for a retry.
 async function restoreSession(): Promise<Session> {
@@ -35,7 +37,8 @@ async function restoreSession(): Promise<Session> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session>({ status: "loading", account: null, accessToken: null });
+  const [session, setSession] = useState<Session>(LOADING_SESSION);
+  const sessionChannelRef = useRef<ReturnType<typeof openSessionChannel>>(null);
 
   const clearSession = useCallback(async () => {
     await deleteStoredAccessToken();
@@ -43,14 +46,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // A sign-out or sign-in in another tab makes an answer that is still on its way outdated.
+    let latestRestoreId = 0;
     function restoreAndApplySession() {
+      const restoreId = ++latestRestoreId;
       restoreSession()
-        .then(setSession)
+        .then((restoredSession) => {
+          if (restoreId === latestRestoreId) setSession(restoredSession);
+        })
         .catch((error: unknown) =>
           toast.error("サーバーに接続できませんでした。", { description: errorReason(error), duration: Infinity, action: { label: "再試行", onClick: restoreAndApplySession } })
         );
     }
     restoreAndApplySession();
+
+    const sessionChannel = openSessionChannel((sessionChange) => {
+      latestRestoreId++;
+      if (sessionChange === "signedOut") {
+        setSession(SIGNED_OUT_SESSION);
+      } else {
+        // Nothing may be sent from screens of the previous account while the new one is being fetched.
+        setSession(LOADING_SESSION);
+        restoreAndApplySession();
+      }
+    });
+    sessionChannelRef.current = sessionChannel;
+    return () => {
+      sessionChannelRef.current = null;
+      sessionChannel?.close();
+    };
   }, []);
 
   useEffect(() => {
@@ -63,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function startSession({ account, accessToken }: AccountWithAccessToken) {
     await saveAccessToken(accessToken);
     setSession({ status: "signedIn", account, accessToken });
+    sessionChannelRef.current?.announce("signedIn");
   }
 
   async function signIn(username: string, password: string) {
@@ -83,6 +108,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     await clearSession();
+    sessionChannelRef.current?.announce("signedOut");
   }
 
   function replaceAccount(account: Account) {
