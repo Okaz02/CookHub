@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, buttonLabelled, createTestStack, loadFromApp, mount, platform, React, serveApi } from "./support/app-harness.mjs";
+import { act, buttonLabelled, createTestStack, loadFromApp, mount, mountedProps, platform, React, serveApi } from "./support/app-harness.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
@@ -40,4 +40,13 @@ test("メンバーでない人には、公開レシピのメンバーの一覧�
   const hasMembersButton = buttonLabelled("メンバー") !== undefined;
   await app.unmount();
   assert.equal(hasMembersButton, false);
+});
+
+test("「見るだけ」の人の行は薄いまま、「抜ける」だけは薄くしない", async () => {
+  const { app } = await openPublicRecipe({ member: true });
+  await act(() => buttonLabelled("メンバー").onPress());
+  const labelsAndTextIn = (node) => (Array.isArray(node) ? node.flatMap(labelsAndTextIn) : node?.props ? [node.props.label, ...labelsAndTextIn(node.props.children)] : [node]);
+  const dimmed = mountedProps("View").filter(({ style }) => platform.StyleSheet.flatten(style).opacity < 1).flatMap(({ children }) => labelsAndTextIn(children));
+  await app.unmount();
+  assert.deepEqual([VIEWER.username, "見るだけ", "抜ける"].map((text) => dimmed.includes(text)), [true, true, false]);
 });

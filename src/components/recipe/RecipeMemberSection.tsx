@@ -119,26 +119,28 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
           const isIdleViewer = isPublic && member.role === "viewer";
           return (
             <View key={member.user_id} style={styles.memberBlock}>
-              <View style={[styles.row, isIdleViewer && disabledStyle]}>
-                <Avatar user={member} />
-                <Text style={styles.name} numberOfLines={1}>
-                  {member.username}
-                  {youSuffix(member.user_id)}
-                </Text>
-                {isOwner ? (
-                  <ChoiceGroup
-                    options={[
-                      { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: isPublic },
-                      { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },
-                    ]}
-                    selectedKey={member.role}
-                    onSelect={(role) => changeMemberRole(member, role)}
-                    disabled={isBusy}
-                  />
-                ) : (
-                  <Text style={styles.roleLabel}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>
-                )}
-                {isOwner && <IconButton icon="close" label={`${member.username}さんを外す`} onPress={() => confirmAndRemoveMember(member)} disabled={isBusy} />}
+              <View style={styles.row}>
+                <View style={[styles.row, styles.memberDetails, isIdleViewer && disabledStyle]}>
+                  <Avatar user={member} />
+                  <Text style={styles.name} numberOfLines={1}>
+                    {member.username}
+                    {youSuffix(member.user_id)}
+                  </Text>
+                  {isOwner ? (
+                    <ChoiceGroup
+                      options={[
+                        { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: isPublic },
+                        { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },
+                      ]}
+                      selectedKey={member.role}
+                      onSelect={(role) => changeMemberRole(member, role)}
+                      disabled={isBusy}
+                    />
+                  ) : (
+                    <Text style={styles.roleLabel}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>
+                  )}
+                  {isOwner && <IconButton icon="close" label={`${member.username}さんを外す`} onPress={() => confirmAndRemoveMember(member)} disabled={isBusy} />}
+                </View>
                 {!isOwner && member.user_id === currentUserId && (
                   <Button label="抜ける" variant="destructive" onPress={() => confirmAndRemoveMember(member)} disabled={isBusy} />
                 )}
@@ -171,6 +173,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     minHeight: controlHeight.md,
+  },
+  memberDetails: {
+    flex: 1,
   },
   name: {
     ...textStyles.body,
