@@ -35,8 +35,7 @@
       ],
       "expo-font",
       "expo-secure-store",
-      "expo-asset",
-      "expo-image"
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
