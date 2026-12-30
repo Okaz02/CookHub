@@ -52,7 +52,8 @@ export default function Login() {
 
       <Button label="ログイン" size="lg" onPress={submitLogin} isLoading={loginForm.isSubmitting} />
 
-      <Button label="アカウントをお持ちでない方はこちら" variant="text" onPress={() => router.push("/sign-up")} />
+      {/* replace, not push: a pushed screen would leave this one mounted below it with the typed password. */}
+      <Button label="アカウントをお持ちでない方はこちら" variant="text" onPress={() => router.replace("/sign-up")} />
     </KeyboardAwareScrollView>
   );
 }
