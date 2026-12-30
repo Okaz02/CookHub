@@ -1,4 +1,15 @@
 import * as v from "valibot";
+import { parseAmountText } from "./units.ts";
+
+// The API refuses anything longer, and only says that something was wrong.
+export const MAX_NAME_LENGTH = 255;
+export const MAX_AMOUNT_LENGTH = 50;
+export const MAX_TOOL_NAME_LENGTH = 100;
+export const MAX_TOOLS = 30;
+export const MAX_SEARCH_LENGTH = 100;
+export const MAX_COMMENT_LENGTH = 2000;
+// The API counts 65535 bytes, and a character takes at most 3 of them per unit of length.
+export const MAX_TEXT_LENGTH = 21845;
 
 const nonBlankString = (message: string) => v.pipe(v.string(), v.trim(), v.minLength(1, message));
 
@@ -13,13 +24,20 @@ const SIGN_UP_REQUIRED_MESSAGE = "ユーザー名・メールアドレス・パ�
 
 // Same limits as the API's register schema, so most mistakes are caught before sending.
 export const signUpSchema = v.object({
-  username: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.regex(/^[^<>]*$/, "ユーザー名に「<」「>」は使えません。")),
-  email: nonBlankString(SIGN_UP_REQUIRED_MESSAGE),
-  password: v.pipe(v.string(), v.regex(/\S/, SIGN_UP_REQUIRED_MESSAGE), v.minLength(8, "パスワードは8文字以上にしてください。")),
+  username: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.maxLength(MAX_NAME_LENGTH, `ユーザー名は${MAX_NAME_LENGTH}文字以内にしてください。`), v.regex(/^[^<>\u0000-\u001f\u007f]*$/, "ユーザー名に「<」「>」や制御文字は使えません。")),
+  email: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.maxLength(MAX_NAME_LENGTH, `メールアドレスは${MAX_NAME_LENGTH}文字以内にしてください。`), v.email("メールアドレスの形が正しくありません。")),
+  password: v.pipe(v.string(), v.regex(/\S/, SIGN_UP_REQUIRED_MESSAGE), v.minLength(8, "パスワードは8文字以上にしてください。"), v.maxBytes(72, "パスワードが長すぎます。半角で72文字、日本語だけなら24文字までにしてください。")),
 });
+
+const MAX_AMOUNT = 99999999.99;
 
 export const recipeSchema = v.object({
   title: nonBlankString("レシピのタイトルを入力してください。"),
+  ingredients: v.pipe(
+    v.array(v.object({ name: v.string(), amount: v.string() })),
+    // Lines without a name are not saved.
+    v.check((ingredients) => ingredients.every(({ name, amount }) => !name.trim() || (parseAmountText(amount).amount ?? 0) <= MAX_AMOUNT), "材料の分量に使えない数があります。")
+  ),
 });
 
 export const kitchenSchema = v.object({

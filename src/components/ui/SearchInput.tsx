@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, componentStyles, iconSize, pressedStyles, textStyles } from "../../theme";
+import { MAX_SEARCH_LENGTH } from "../../lib/form-schemas";
 import type { IconName } from "./icons";
 import { IconButton } from "./IconButton";
 import { InputBox, type InputBoxProps } from "./InputBox";
@@ -30,6 +31,7 @@ export function SearchInput({ icon, value = "", onChangeText, onPress, placehold
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
+      maxLength={MAX_SEARCH_LENGTH}
       {...inputBoxProps}
     />
   );

@@ -13,7 +13,7 @@ import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
 import { formatCommitDate, formatGrams, formatGramsDelta, formatRelativeTime } from "../../../../lib/api-recipe";
 import { closePullRequest, fetchPullRequestDetail, mergePullRequest, postPullRequestComment, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
-import { proposalCommentSchema } from "../../../../lib/form-schemas";
+import { MAX_COMMENT_LENGTH, proposalCommentSchema } from "../../../../lib/form-schemas";
 import { confirmAction } from "../../../../lib/confirm";
 import { RecipeChangesView } from "../../../../components/recipe/RecipeChangesView";
 import { acceptanceText } from "../../../../components/proposal/ProposerByline";
@@ -219,7 +219,7 @@ function ProposalDetail({ prId }: { prId: string }) {
           {threadEntries}
           {permissions.comment ? (
             <FormProvider {...commentForm}>
-              <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline />
+              <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline maxLength={MAX_COMMENT_LENGTH} />
               <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
             </FormProvider>
           ) : (

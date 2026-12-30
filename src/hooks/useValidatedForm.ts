@@ -11,7 +11,10 @@ type Options<FormValues> = {
 
 // Errors arrive in the order the schema declares its fields.
 function notifyFirstFormError(formErrors: FieldErrors) {
-  const firstMessage = Object.values(formErrors).find((fieldError) => typeof fieldError?.message === "string")?.message;
+  // An error about a whole list is under root.
+  const firstMessage = Object.values(formErrors)
+    .map((fieldError) => fieldError?.message ?? (fieldError as { root?: { message?: unknown } } | undefined)?.root?.message)
+    .find((message) => typeof message === "string");
   if (typeof firstMessage === "string") toast.error(firstMessage);
 }
 

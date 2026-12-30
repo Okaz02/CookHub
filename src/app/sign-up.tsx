@@ -18,7 +18,7 @@ export default function SignUp() {
 
   const submitSignUp = signUpForm.submitWith(async ({ username, email, password }) => {
     try {
-      await signUp(username, email, password);
+      await signUp(username, email.trim(), password);
       router.replace("/tabs");
     } catch (error) {
       toast.error("登録できませんでした。", { description: errorReason(error) });

@@ -2,6 +2,7 @@ import { useController } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
 import { controlHeight, radii, spacing } from "../../theme";
 import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
+import { MAX_TOOL_NAME_LENGTH, MAX_TOOLS } from "../../lib/form-schemas";
 import { addTool } from "../../lib/recipe-format";
 import { useSuggestions } from "../../hooks/useSuggestions";
 import { Button } from "../ui/Button";
@@ -24,7 +25,8 @@ export function TagInput({ typedText, onChangeTypedText, placeholder }: Props) {
   const trimmedTypedText = typedText.trim();
   const suggestedTags = useSuggestions(trimmedTypedText, (searchText) => fetchSetupTagSuggestions(searchText).then((tags) => tags.map((tag) => tag.name)));
 
-  const unselectedSuggestions = suggestedTags.filter((tag) => !selectedTags.includes(tag)).slice(0, MAX_TAG_SUGGESTIONS);
+  const isFull = selectedTags.length >= MAX_TOOLS;
+  const unselectedSuggestions = isFull ? [] : suggestedTags.filter((tag) => !selectedTags.includes(tag)).slice(0, MAX_TAG_SUGGESTIONS);
 
   function addTag(tag: string) {
     onChangeTags(addTool(selectedTags, tag));
@@ -46,7 +48,9 @@ export function TagInput({ typedText, onChangeTypedText, placeholder }: Props) {
         onKeyPress={({ nativeEvent }) => {
           if (nativeEvent.key === "Backspace" && typedText === "" && selectedTags.length > 0) onChangeTags(selectedTags.slice(0, -1));
         }}
-        placeholder={selectedTags.length > 0 ? "" : placeholder}
+        placeholder={isFull ? `${MAX_TOOLS}個まで` : selectedTags.length > 0 ? "" : placeholder}
+        editable={!isFull}
+        maxLength={MAX_TOOL_NAME_LENGTH}
         returnKeyType="done"
         submitBehavior="submit"
       />

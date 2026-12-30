@@ -16,7 +16,7 @@ import {
   saveRecipe,
   type EditableRecipe,
 } from "../../../lib/api-recipe";
-import { recipeSchema } from "../../../lib/form-schemas";
+import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
 import {
   amountTextWithUnit,
@@ -147,6 +147,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
               })
             }
             placeholder="材料名"
+            maxLength={MAX_NAME_LENGTH}
             trailing={
               ingredient.name.trim() ? (
                 <RegisteredNameMark isRegistered={ingredient.registered} />
@@ -177,6 +178,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
             value={amountText}
             onChangeText={changeAmountText}
             placeholder="200g、大さじ1"
+            maxLength={MAX_AMOUNT_LENGTH}
             autoCapitalize="none"
             autoCorrect={false}
             renderSuggestions={(closeSuggestions) => {
@@ -243,6 +245,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
                 <TextField
                   name="title"
                   placeholder="我が家の煮込みハンバーグ"
+                  maxLength={MAX_NAME_LENGTH}
                 />
               </SettingRow>
               <SettingRow title="説明">
@@ -250,6 +253,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
                   name="description"
                   multiline
                   placeholder="このレシピのこだわりやポイント"
+                  maxLength={MAX_TEXT_LENGTH}
                 />
               </SettingRow>
             </View>
@@ -296,6 +300,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
                     style={styles.stepText}
                     multiline
                     placeholder="手順を入力"
+                    maxLength={MAX_TEXT_LENGTH}
                   />
                   <ImageField
                     name={`steps.${index}.image_url`}
@@ -315,7 +320,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           </Section>
 
           <SettingRow title="変更メモ">
-            <TextField name="commit_message" placeholder="手順を修正" />
+            <TextField name="commit_message" placeholder="手順を修正" maxLength={MAX_NAME_LENGTH} />
           </SettingRow>
 
           {visibility !== null && (

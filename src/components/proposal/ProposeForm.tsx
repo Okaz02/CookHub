@@ -6,7 +6,7 @@ import { textStyles } from "../../theme";
 import { errorReason } from "../../lib/api";
 import type { RecipeId } from "../../lib/api-recipe";
 import { createPullRequest } from "../../lib/api-pull-request";
-import { proposalSchema } from "../../lib/form-schemas";
+import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { Button } from "../ui/Button";
 import { Section } from "../ui/Section";
@@ -36,8 +36,8 @@ export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
         このアレンジで変えたところを{parentRecipe.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
       </Text>
       <FormProvider {...proposalForm}>
-        <TextField name="title" placeholder="何を変えましたか？" />
-        <TextField name="reason" placeholder="なぜ変えましたか？（任意）" multiline />
+        <TextField name="title" placeholder="何を変えましたか？" maxLength={MAX_NAME_LENGTH} />
+        <TextField name="reason" placeholder="なぜ変えましたか？（任意）" multiline maxLength={MAX_TEXT_LENGTH} />
       </FormProvider>
       <Button label="提案を送る" onPress={sendProposal} isLoading={proposalForm.isSubmitting} style={styles.button} />
     </Section>
