@@ -4,9 +4,9 @@ import { useAuth } from "../../context/AuthContext";
 import { LoadingScreen } from "../ui/LoadingScreen";
 
 export function AuthGate({ children }: { children: ReactNode }) {
-  const session = useAuth();
-  if (session.status === "loading") return <LoadingScreen />;
-  if (session.status === "signedOut") return <Redirect href="/welcome" />;
+  const { status, account } = useAuth();
+  if (status === "loading") return <LoadingScreen />;
+  if (!account) return <Redirect href="/welcome" />;
   // Another account starts with fresh screens instead of what the previous account had loaded.
-  return <Fragment key={session.account.user_id}>{children}</Fragment>;
+  return <Fragment key={account.user_id}>{children}</Fragment>;
 }
