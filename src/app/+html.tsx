@@ -1,5 +1,6 @@
 import type { PropsWithChildren } from "react";
 import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
+import { UPLOADED_IMAGE_FOLDER } from "../lib/uploaded-image";
 import { colors } from "../theme";
 
 // Replaces the browser's black focus ring with the theme color, on the input
@@ -14,6 +15,9 @@ div:has(> input:focus), div:has(> textarea:focus) {
 }
 `;
 
+// A second guard behind RemoteImage: the browser itself refuses images from anywhere else.
+const IMAGE_POLICY = `img-src 'self' data: blob: ${UPLOADED_IMAGE_FOLDER}`.trim();
+
 export default function Root({ children }: PropsWithChildren) {
   // The styles and scripts of the app itself; without them the exported pages stay blank.
   const { headNodes, bodyNodes, htmlAttributes, bodyAttributes } = useServerDocumentContext();
@@ -21,6 +25,7 @@ export default function Root({ children }: PropsWithChildren) {
     <html lang="ja" {...htmlAttributes}>
       <head>
         <meta charSet="utf-8" />
+        <meta httpEquiv="Content-Security-Policy" content={IMAGE_POLICY} />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: FOCUS_RING_CSS }} />

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Image, StyleSheet, type ImageSourcePropType, type ImageStyle, type StyleProp } from "react-native";
+import { isUploadedImage } from "../../lib/uploaded-image";
 import { colors } from "../../theme";
 
 export const PLACEHOLDER_IMAGE = {
@@ -15,7 +16,7 @@ type Props = {
 
 export function RemoteImage({ uri, style, placeholder }: Props) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
-  const canShowRemoteImage = !!uri && uri !== failedUri;
+  const canShowRemoteImage = !!uri && isUploadedImage(uri) && uri !== failedUri;
   if (!canShowRemoteImage && !placeholder) return null;
   return (
     <Image

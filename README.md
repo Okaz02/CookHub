@@ -73,6 +73,14 @@ API の URL は `EXPO_PUBLIC_API_BASE_URL` で切り替えられます（未指�
 EXPO_PUBLIC_API_BASE_URL=http://localhost:3001 npx expo start
 ```
 
+ユーザーがアップロードした画像は、`EXPO_PUBLIC_IMAGE_BASE_URL` に書いた場所のものだけを表示します。
+API の `S3_PUBLIC_URL`（未指定なら `<S3_ENDPOINT>/<S3_BUCKET>`）と同じ値にしてください。
+未指定だと画像は読み込まれず、代わりの画像が出ます。Web 版は、値を変えたら書き出し直してください。
+
+```bash
+EXPO_PUBLIC_IMAGE_BASE_URL=http://127.0.0.1:9000/cookhub-images npx expo start
+```
+
 Web 版はトークンを保存せず、API が発行する httpOnly Cookie でログイン状態を保ちます。
 そのため API 側の `CORS_ORIGINS` に Web 版のオリジンを登録しておく必要があります。
 
