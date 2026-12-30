@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from "react-native";
 import { colors, pressedStyles, radii, spacing } from "../../theme";
 import { RoundedFrameContext } from "./CornerAvoidingView";
 
@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function Card({ children, variant = "default", onPress, isSelected, style }: Props) {
-  const frameRef = useRef<View>(null);
+  const frameRef = useRef<ViewInstance>(null);
   const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
   const content = <RoundedFrameContext.Provider value={{ frameRef, frameSize }}>{children}</RoundedFrameContext.Provider>;
   if (!onPress) {

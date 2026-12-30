@@ -138,13 +138,20 @@ export function createTestStack(screens, initialRouteName, initialParams) {
   const { LocalRouteParamsContext } = require("expo-router/build/Route");
   const routeNames = Object.keys(screens);
   const stackRouter = StackRouter({ initialRouteName });
-  const routerOptions = { routeNames, routeParamList: { [initialRouteName]: initialParams }, routeGetIdList: {} };
+  const routerOptions = { routeNames, routeGetIdList: {} };
   let setStackState;
-  let stackState = stackRouter.getInitialState(routerOptions);
+  let stackState = {
+    stale: false,
+    type: "stack",
+    key: "test-stack",
+    index: 0,
+    routeKeySeq: 0,
+    routeNames,
+    routes: [{ key: `${initialRouteName}-first`, name: initialRouteName, params: initialParams }],
+  };
 
   function dispatch(type, name, params) {
-    const nextState = stackRouter.getStateForAction(stackState, { type, payload: { name, params } }, routerOptions);
-    stackState = stackRouter.getRehydratedState(nextState, routerOptions);
+    stackState = stackRouter.getStateForAction(stackState, { type, payload: { name, params } }, routerOptions).state;
     setStackState(stackState);
   }
 

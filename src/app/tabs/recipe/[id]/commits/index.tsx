@@ -26,9 +26,9 @@ export default function RecipeCommits() {
       <Stack.Screen options={{ title: "変更履歴" }} />
       <FlatList
         contentContainerStyle={styles.list}
-        data={commits}
+        data={commits ?? undefined}
         keyExtractor={(commit) => commit.sha}
-        ListEmptyComponent={commits ? <EmptyState icon="history">まだ変更履歴がありません</EmptyState> : null}
+        ListEmptyComponent={commits ? <EmptyState icon="history">まだ変更履歴がありません</EmptyState> : undefined}
         renderItem={({ item: commit }) => (
           <ListRow
             leading={<MaterialIcons name="commit" size={iconSize.md} color={colors.mutedForest} />}

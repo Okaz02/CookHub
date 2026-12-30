@@ -4,7 +4,7 @@ import { AccountButton } from "../../../components/user/AccountButton";
 
 // The editor always sits on top of the posts list, so its back arrow returns there even when it
 // was opened from a recipe page.
-export const unstable_settings = { initialRouteName: "index" };
+export const unstable_settings = { anchor: "index" };
 
 export default function PostLayout() {
   return (

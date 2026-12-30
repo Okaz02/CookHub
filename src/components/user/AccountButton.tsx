@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View, type ViewInstance } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, textStyles, radii, spacing } from "../../theme";
@@ -15,7 +15,7 @@ export function AccountButton() {
   const { account, signOut } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [menuTop, setMenuTop] = useState(0);
-  const accountButtonRef = useRef<View>(null);
+  const accountButtonRef = useRef<ViewInstance>(null);
   if (!account) return null;
 
   function openMenuUnderButton() {

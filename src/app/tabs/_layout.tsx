@@ -8,7 +8,7 @@ import { AccountButton } from "../../components/user/AccountButton";
 
 function createTabIcon(iconName: IconName) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
-    return <MaterialIcons name={iconName} size={size} color={color} />;
+    return <MaterialIcons name={iconName} size={size} color={color as string} />;
   };
 }
 

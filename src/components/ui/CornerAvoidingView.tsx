@@ -1,9 +1,9 @@
 import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewInstance, type ViewStyle } from "react-native";
 import { radii, spacing } from "../../theme";
 
 type RoundedFrameShape = {
-  frameRef: RefObject<View | null>;
+  frameRef: RefObject<ViewInstance | null>;
   frameSize: { width: number; height: number };
 };
 
@@ -22,7 +22,7 @@ type Props = {
 
 export function CornerAvoidingView({ style, children }: Props) {
   const frame = useContext(RoundedFrameContext);
-  const boxRef = useRef<View>(null);
+  const boxRef = useRef<ViewInstance>(null);
   const [boxFrame, setBoxFrame] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
 
   function measureBox() {
