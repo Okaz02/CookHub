@@ -95,6 +95,7 @@ function ProposalDetail({ prId }: { prId: string }) {
       reload();
     } catch (closeError) {
       toast.error("見送れませんでした。", { description: errorReason(closeError) });
+      if (closeError instanceof ApiError && closeError.status === 409) reload();
     } finally {
       setIsSubmitting(false);
     }
