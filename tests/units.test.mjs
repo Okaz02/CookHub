@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { amountTextWithUnit, convertAmount } from "../src/lib/units.ts";
+import { amountTextWithUnit, convertAmount, parseAmountText } from "../src/lib/units.ts";
 
 test("範囲の分量に単位を付けても、入力した数字が残る", () => {
   assert.equal(amountTextWithUnit("1〜2", "個"), "1〜2個");
@@ -42,4 +42,18 @@ test("そのほかの換算は、読みやすい形に丸める", () => {
 test("重さが分からない材料は換算しない", () => {
   assert.equal(convertAmount(ingredient({ amount: 1, unit: "大さじ" }), "g"), null);
   assert.equal(convertAmount(ingredient({ amount: 1, unit: "個" }), "g"), null);
+});
+
+test("空白を挟んだ分量も、数と単位に分ける", () => {
+  assert.deepEqual(parseAmountText("大さじ  1と1/2"), { amount: 1.5, unit: "大さじ" });
+  assert.deepEqual(parseAmountText(" 200  g "), { amount: 200, unit: "g" });
+  assert.deepEqual(parseAmountText("1〜2個"), { amount: null, unit: "1〜2個" });
+});
+
+test("長い空白が続いても、分量の読み取りは遅くならない", () => {
+  const spaces = " ".repeat(50_000);
+  const startedAt = performance.now();
+  parseAmountText(`約${spaces}少々`);
+  parseAmountText(`1${spaces}個2`);
+  assert.ok(performance.now() - startedAt < 500);
 });

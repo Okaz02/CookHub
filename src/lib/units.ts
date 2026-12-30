@@ -79,9 +79,9 @@ export function parseQuantity(amount: number | string | null): number | null {
 }
 
 const QUANTITY_PATTERN_SOURCE = String.raw`\d+と\d+/\d+|\d+/\d+|\d+(?:\.\d+)?`;
-const UNIT_THEN_QUANTITY_PATTERN = new RegExp(String.raw`^(\D+?)\s*(${QUANTITY_PATTERN_SOURCE})$`);
+const UNIT_THEN_QUANTITY_PATTERN = new RegExp(String.raw`^(\D*[^\d\s])\s*(${QUANTITY_PATTERN_SOURCE})$`);
 // The unit after a number may not hold digits or start a range, so "1〜2個" stays whole.
-const QUANTITY_THEN_UNIT_PATTERN = new RegExp(String.raw`^(${QUANTITY_PATTERN_SOURCE})\s*((?![〜~～-])\D*)$`);
+const QUANTITY_THEN_UNIT_PATTERN = new RegExp(String.raw`^(${QUANTITY_PATTERN_SOURCE})((?![〜~～-])\D*)$`);
 
 const FIRST_TO_LAST_DIGIT_PATTERN = /\d(?:.*\d)?/;
 
