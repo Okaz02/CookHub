@@ -22,9 +22,18 @@ export const loginSchema = v.object({
 
 const SIGN_UP_REQUIRED_MESSAGE = "ユーザー名・メールアドレス・パスワードを入力してください。";
 
+const EMOJI_SEQUENCES = new RegExp(v.EMOJI_REGEX.source.slice(1, -1), "gu");
+const INVISIBLE_CHARACTER = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}\u2800]|(?![ \u3000])\p{Z}/u;
+const RESERVED_USERNAMES = ["me", ".", ".."];
+
 // Same limits as the API's register schema, so most mistakes are caught before sending.
 export const signUpSchema = v.object({
-  username: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.maxLength(MAX_NAME_LENGTH, `ユーザー名は${MAX_NAME_LENGTH}文字以内にしてください。`), v.regex(/^[^<>\u0000-\u001f\u007f]*$/, "ユーザー名に「<」「>」や制御文字は使えません。")),
+  username: v.pipe(
+    nonBlankString(SIGN_UP_REQUIRED_MESSAGE),
+    v.maxLength(MAX_NAME_LENGTH, `ユーザー名は${MAX_NAME_LENGTH}文字以内にしてください。`),
+    v.check((username) => !/[<>]/.test(username) && !INVISIBLE_CHARACTER.test(username.replace(EMOJI_SEQUENCES, "")), "ユーザー名に「<」「>」や見えない文字は使えません。"),
+    v.check((username) => !RESERVED_USERNAMES.includes(username.toLowerCase()), "このユーザー名は使えません。別の名前にしてください。")
+  ),
   email: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.maxLength(MAX_NAME_LENGTH, `メールアドレスは${MAX_NAME_LENGTH}文字以内にしてください。`), v.email("メールアドレスの形が正しくありません。")),
   password: v.pipe(v.string(), v.regex(/\S/, SIGN_UP_REQUIRED_MESSAGE), v.minLength(8, "パスワードは8文字以上にしてください。"), v.maxBytes(72, "パスワードが長すぎます。半角で72文字、日本語だけなら24文字までにしてください。")),
 });

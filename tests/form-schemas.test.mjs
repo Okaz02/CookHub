@@ -32,7 +32,22 @@ test("登録の上限は API と同じで、超えたら送る前に理由を出
   assert.deepEqual(signUpErrorsWith({ password: "あ".repeat(25) }), passwordTooLong);
   assert.deepEqual(signUpErrorsWith({ username: "a".repeat(255) }), []);
   assert.deepEqual(signUpErrorsWith({ username: "a".repeat(256) }), ["ユーザー名は255文字以内にしてください。"]);
-  assert.deepEqual(signUpErrorsWith({ username: "ta\tro" }), ["ユーザー名に「<」「>」や制御文字は使えません。"]);
+  assert.deepEqual(signUpErrorsWith({ username: "ta\tro" }), ["ユーザー名に「<」「>」や見えない文字は使えません。"]);
   assert.deepEqual(signUpErrorsWith({ email: "taro" }), ["メールアドレスの形が正しくありません。"]);
   assert.deepEqual(signUpErrorsWith({ email: `${"a".repeat(250)}@example.com` }), ["メールアドレスは255文字以内にしてください。"]);
+});
+
+test("見えない文字や決まった名前は、API と同じくユーザー名に使えない", () => {
+  for (const username of ["tanaka", "田中　太郎", "m%69ka", "x)tanaka", "José", "mika👩‍🍳", "🇯🇵❤️", "🏴\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}", "1️⃣", "⛹🏽‍♀️", "メ", "men", "...", "ジョン・スミス", " mika "]) {
+    assert.deepEqual(signUpErrorsWith({ username }), [], username);
+  }
+  for (const username of ["me", "ME", " me ", ".", ".."]) {
+    assert.deepEqual(signUpErrorsWith({ username }), ["このユーザー名は使えません。別の名前にしてください。"], username);
+  }
+  for (const username of [
+    "ta<naka", "ta>naka", "tanaka\u200b", "\u202eakanat", "ta\u00adnaka", "ta\u2060naka", "ta\u3164naka", "ta\u2800naka", "ta\u00a0naka", "ta\u2003naka",
+    "ta\u2028naka", "tanaka\ufe0f", "ta\u200dnaka", "ta\u{e0041}naka", "ta\u0085naka", "\ud800",
+  ]) {
+    assert.deepEqual(signUpErrorsWith({ username }), ["ユーザー名に「<」「>」や見えない文字は使えません。"], JSON.stringify(username));
+  }
 });
