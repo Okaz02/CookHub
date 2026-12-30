@@ -52,7 +52,7 @@ export type SearchFilters = {
   servings: number | null;
 };
 
-export type SearchUrlParams = { q?: string; tools?: string; servings?: string };
+export type SearchUrlParams = { q?: string; tool?: string | string[]; tools?: string | string[]; servings?: string };
 
 export const EMPTY_SEARCH_FILTERS: SearchFilters = { searchText: "", tools: [], servings: null };
 
@@ -77,11 +77,11 @@ export function hasSameSetup(leftFilters: SearchFilters, rightFilters: SearchFil
 }
 
 export function filtersFromSearchUrlParams(urlParams: SearchUrlParams): SearchFilters {
-  const splitCommaSeparated = (commaSeparatedText?: string) => (commaSeparatedText ? commaSeparatedText.split(",").filter(Boolean) : []);
+  const commaSeparatedTools = [urlParams.tools ?? []].flat().flatMap((commaSeparatedText) => commaSeparatedText.split(","));
   const parsedServings = Number(urlParams.servings);
   return {
     searchText: urlParams.q ?? "",
-    tools: splitCommaSeparated(urlParams.tools),
+    tools: commaSeparatedTools.concat(urlParams.tool ?? []).reduce<string[]>(addTool, []),
     servings: Number.isInteger(parsedServings) && parsedServings > 0 ? clampServings(parsedServings) : null,
   };
 }

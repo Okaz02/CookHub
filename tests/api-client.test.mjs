@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { loadFromApp, serveApi } from "./support/app-harness.mjs";
 
 const { errorReason, fetchApiData } = loadFromApp("lib/api.ts");
+const { searchRecipes } = loadFromApp("lib/api-recipe.ts");
 
 async function reasonFor(status, error) {
   serveApi(() => ({ status, json: { error } }));
@@ -15,4 +16,10 @@ test("大きすぎて断られたときは、API の英語の文ではなく日�
 
 test("ほかの失敗は、API が書いた理由をそのまま出す", async () => {
   assert.equal(await reasonFor(415, "JPEG / PNG / GIF / WebP の画像を選んでください"), "JPEG / PNG / GIF / WebP の画像を選んでください");
+});
+
+test("カンマの入った器具の名前は、1つの器具として検索に送る", async () => {
+  const requests = serveApi(() => ({ json: { data: { recipes: [], users: [] } } }));
+  await searchRecipes({ searchText: "", tools: ["鍋,大", "IH"], servings: 2 });
+  assert.deepEqual([...requests[0].searchParams], [["tool", "鍋,大"], ["tool", "IH"], ["servings", "2"]]);
 });

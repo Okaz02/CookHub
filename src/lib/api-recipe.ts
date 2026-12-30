@@ -175,7 +175,7 @@ export type RecipeAndUserSearchResults = { recipes: Recipe[]; users: UserSummary
 export function searchRecipes({ searchText, tools, servings }: SearchFilters, accessToken?: string | null) {
     const searchParams = new URLSearchParams();
     if (searchText.trim()) searchParams.set("q", searchText.trim());
-    if (tools.length > 0) searchParams.set("tools", tools.join(","));
+    tools.forEach((tool) => searchParams.append("tool", tool));
     if (servings !== null) searchParams.set("servings", String(servings));
     return fetchApiData<RecipeAndUserSearchResults>(`/api/recipes/search?${searchParams.toString()}`, accessToken);
 }

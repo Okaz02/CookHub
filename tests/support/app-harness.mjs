@@ -124,7 +124,8 @@ export function buttonLabelled(label) {
 export function serveApi(answerFor) {
   const requests = [];
   globalThis.fetch = async (url, { method, body }) => {
-    const request = { method, path: new URL(url).pathname, body: body ? JSON.parse(body) : undefined };
+    const { pathname, searchParams } = new URL(url);
+    const request = { method, path: pathname, searchParams, body: body ? JSON.parse(body) : undefined };
     requests.push(request);
     const { status = 200, json } = (await answerFor(request)) ?? { status: 404, json: { error: "not found" } };
     return new Response(JSON.stringify(json), { status });

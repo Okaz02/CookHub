@@ -43,6 +43,16 @@ test("検索のURLから条件を読み、読めない人数は使わない", ()
   assert.equal(filtersFromSearchUrlParams({ servings: "0" }).servings, null);
 });
 
+test("検索の URL は、器具の名前のカンマを残し、カンマ区切りの前の形も読む", () => {
+  const toolsIn = (urlParams) => filtersFromSearchUrlParams(urlParams).tools;
+  assert.deepEqual(toolsIn({ tool: "鍋,大" }), ["鍋,大"]);
+  assert.deepEqual(toolsIn({ tool: ["鍋,大", "IH"] }), ["鍋,大", "IH"]);
+  assert.deepEqual(toolsIn({ tools: "鍋,IH" }), ["鍋", "IH"]);
+  assert.deepEqual(toolsIn({ tools: ["鍋,IH", "オーブン"] }), ["鍋", "IH", "オーブン"]);
+  assert.deepEqual(toolsIn({ tool: ["IH", " "], tools: "鍋,IH" }), ["鍋", "IH"]);
+  assert.deepEqual(toolsIn({}), []);
+});
+
 test("作る環境の比較は、器具の順番に左右されない", () => {
   const filters = { searchText: "", tools: ["鍋", "IH"], servings: 2 };
   assert.ok(hasSameSetup(filters, { ...filters, tools: ["IH", "鍋"] }));
