@@ -108,8 +108,6 @@ export default function RecipeDetailScreen() {
   const isOwner = recipe.permissions.admin;
   const canEdit = recipe.permissions.push;
   const isPrivate = recipe.visibility === "private";
-  // Only members can open a private recipe, so pull there means a view-only member.
-  const isMember = canEdit || (isPrivate && recipe.permissions.pull);
   const isVariant = recipe.variant !== "original";
   const { parent: parentRecipe, arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
@@ -338,7 +336,7 @@ export default function RecipeDetailScreen() {
           title: recipe.title,
           headerRight: () => (
             <View style={styles.headerActions}>
-              {isMember && <IconButton icon="group" label="メンバー" onPress={() => setShownPanel("members")} />}
+              {recipe.permissions.member && <IconButton icon="group" label="メンバー" onPress={() => setShownPanel("members")} />}
               <IconButton icon="ios-share" label="共有" onPress={() => setShownPanel("share")} />
               <AccountButton />
             </View>

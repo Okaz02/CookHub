@@ -21,11 +21,11 @@ const toasts = [];
 const recordToast = (kind) => (message, options) => toasts.push({ kind, message, ...options });
 const router = {};
 
-const Stack = Object.assign(stubComponent("Stack"), { Screen: () => null });
+const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null });
 const Tabs = Object.assign(stubComponent("Tabs"), { Screen: () => null });
 
 const components = {};
-for (const name of ["View", "Text", "Image", "TextInput", "Pressable", "ScrollView", "ActivityIndicator", "Switch", "Modal", "KeyboardAwareScrollView", "KeyboardStickyView", "KeyboardProvider", "GestureHandlerRootView", "Toaster", "Redirect"]) {
+for (const name of ["View", "Text", "Image", "TextInput", "Pressable", "ScrollView", "ActivityIndicator", "Switch", "Modal", "KeyboardAwareScrollView", "KeyboardStickyView", "KeyboardProvider", "GestureHandlerRootView", "Toaster", "Redirect", "RNHostView"]) {
   components[name] = stubComponent(name);
 }
 
@@ -33,6 +33,7 @@ module.exports = {
   __esModule: true,
   default: stubComponent("Icon"),
   ...components,
+  BottomSheet: ({ isPresented, children }) => (isPresented ? children : null),
   Stack,
   Tabs,
   mountedComponents,

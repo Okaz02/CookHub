@@ -19,6 +19,7 @@ type Permissions = {
     admin: boolean;
     push: boolean;
     pull: boolean;
+    member: boolean;
 };
 
 export type Visibility = "public" | "private";

@@ -14,10 +14,13 @@ const STUBBED_MODULES = new Set([
   "react-native",
   "react-native-keyboard-controller",
   "react-native-gesture-handler",
+  "@expo/ui",
   "expo-router",
   "expo-router/stack",
   "expo-router/tabs",
+  "expo-clipboard",
   "expo-image-picker",
+  "expo-linking",
   "expo-secure-store",
   "sonner-native",
 ]);
