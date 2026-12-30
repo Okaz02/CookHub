@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { safeParse } from "valibot";
-import { signUpSchema } from "../src/lib/form-schemas.ts";
+import { recipeSchema, signUpSchema } from "../src/lib/form-schemas.ts";
 
 function signUpErrors(password) {
   const result = safeParse(signUpSchema, { username: "taro", email: "taro@example.com", password });
@@ -50,4 +50,12 @@ test("見えない文字や決まった名前は、API と同じくユーザー�
   ]) {
     assert.deepEqual(signUpErrorsWith({ username }), ["ユーザー名に「<」「>」や見えない文字は使えません。"], JSON.stringify(username));
   }
+});
+
+test("材料と手順の行数は、保存される行だけを数える", () => {
+  const messagesFor = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps }).issues?.map((issue) => issue.message) ?? [];
+  const ingredients = Array(200).fill({ name: "水", amount: "" });
+  const steps = Array(200).fill({ body: "煮る" });
+  assert.deepEqual(messagesFor([...ingredients, { name: " ", amount: "" }], [...steps, { body: " " }]), []);
+  assert.deepEqual(messagesFor([...ingredients, ingredients[0]], [...steps, steps[0]]), ["材料は200行までにしてください。", "手順は200行までにしてください。"]);
 });

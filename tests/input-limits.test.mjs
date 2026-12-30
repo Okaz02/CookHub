@@ -78,3 +78,35 @@ test("提案へのコメントは、API が受け付ける長さで止まる", a
   await app.unmount();
   assert.equal(limit, 2000);
 });
+
+async function openRecipeWithLines(count) {
+  const recipe = {
+    id: "r", title: "カレー", description: "", thumbnail: null, servings: 2, tools: [], visibility: "public", commit_message: "",
+    ingredients: Array.from({ length: count }, (_, index) => ({ id: `i${index}`, name: `材料${index}`, amount: "", registered: false })),
+    steps: Array.from({ length: count }, (_, index) => ({ id: `s${index}`, body: `手順${index}`, image_url: null })),
+  };
+  const stack = createTestStack({ write: loadFromApp("app/tabs/post/write.tsx").default }, "write", { id: "r" });
+  return open(React.createElement(stack.TestStack), ({ method, path }) => (method === "PUT" ? { json: { data: { id: "r" } } } : path.endsWith("/edit") ? { json: { data: recipe } } : undefined));
+}
+
+test("材料と手順は、それぞれ200行まで足せる", async () => {
+  const { app } = await openRecipeWithLines(199);
+  const isAddable = () => ["材料を追加", "手順を追加"].map((label) => buttonLabelled(label)?.disabled === false);
+  const before = isAddable();
+  await act(() => buttonLabelled("材料を追加").onPress());
+  await act(() => buttonLabelled("手順を追加").onPress());
+  const after = isAddable();
+  const areLimitsShown = ["材料は200行まで", "手順は200行まで"].map((label) => buttonLabelled(label)?.disabled === true);
+  await app.unmount();
+  assert.deepEqual({ before, after, areLimitsShown }, { before: [true, true], after: [false, false], areLimitsShown: [true, true] });
+});
+
+test("200行を超えて保存されている昔のレシピは、送る前に理由を出す", async () => {
+  for (const [count, isSent] of [[200, true], [201, false]]) {
+    const { app, requests } = await openRecipeWithLines(count);
+    await act(() => buttonLabelled("保存する").onPress());
+    const messages = platform.toasts.map(({ message }) => message);
+    await app.unmount();
+    assert.deepEqual([requests.some(({ method }) => method === "PUT"), messages], isSent ? [true, []] : [false, ["材料は200行までにしてください。"]]);
+  }
+});

@@ -6,6 +6,7 @@ export const MAX_NAME_LENGTH = 255;
 export const MAX_AMOUNT_LENGTH = 50;
 export const MAX_TOOL_NAME_LENGTH = 100;
 export const MAX_TOOLS = 30;
+export const MAX_RECIPE_LINES = 200;
 export const MAX_SEARCH_LENGTH = 100;
 export const MAX_COMMENT_LENGTH = 2000;
 // The API counts 65535 bytes, and a character takes at most 3 of them per unit of length.
@@ -45,7 +46,12 @@ export const recipeSchema = v.object({
   ingredients: v.pipe(
     v.array(v.object({ name: v.string(), amount: v.string() })),
     // Lines without a name are not saved.
-    v.check((ingredients) => ingredients.every(({ name, amount }) => !name.trim() || (parseAmountText(amount).amount ?? 0) <= MAX_AMOUNT), "材料の分量に使えない数があります。")
+    v.check((ingredients) => ingredients.every(({ name, amount }) => !name.trim() || (parseAmountText(amount).amount ?? 0) <= MAX_AMOUNT), "材料の分量に使えない数があります。"),
+    v.check((ingredients) => ingredients.filter(({ name }) => name.trim()).length <= MAX_RECIPE_LINES, `材料は${MAX_RECIPE_LINES}行までにしてください。`)
+  ),
+  steps: v.pipe(
+    v.array(v.object({ body: v.string() })),
+    v.check((steps) => steps.filter(({ body }) => body.trim()).length <= MAX_RECIPE_LINES, `手順は${MAX_RECIPE_LINES}行までにしてください。`)
   ),
 });
 

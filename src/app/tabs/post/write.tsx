@@ -16,7 +16,7 @@ import {
   saveRecipe,
   type EditableRecipe,
 } from "../../../lib/api-recipe";
-import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
+import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
 import {
   amountTextWithUnit,
@@ -105,6 +105,8 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
     control: recipeForm.control,
     name: "visibility",
   });
+  const isIngredientListFull = ingredientLines.fields.length >= MAX_RECIPE_LINES;
+  const isStepListFull = stepLines.fields.length >= MAX_RECIPE_LINES;
   const tabBarHeight = useBottomTabBarHeight();
   const [saveBarHeight, setSaveBarHeight] = useState(0);
   const [typedToolName, setTypedToolName] = useState("");
@@ -274,10 +276,11 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
             <Card style={styles.ingredientRows}>
               {ingredientRows}
               <Button
-                label="材料を追加"
+                label={isIngredientListFull ? `材料は${MAX_RECIPE_LINES}行まで` : "材料を追加"}
                 icon="add"
                 variant="dashed"
                 onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
+                disabled={isIngredientListFull}
               />
             </Card>
           </Section>
@@ -312,10 +315,11 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
               </Card>
             ))}
             <Button
-              label="手順を追加"
+              label={isStepListFull ? `手順は${MAX_RECIPE_LINES}行まで` : "手順を追加"}
               icon="add"
               variant="dashed"
               onPress={() => stepLines.append(EMPTY_STEP)}
+              disabled={isStepListFull}
             />
           </Section>
 
