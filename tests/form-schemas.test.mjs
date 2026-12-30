@@ -52,6 +52,18 @@ test("見えない文字や決まった名前は、API と同じくユーザー�
   }
 });
 
+test("決まった名前と長さは、API と同じく全角や大文字をそろえてから比べる", () => {
+  for (const username of ["ｍｅ", "ＭＥ", "Ｍe", "ⓜⓔ", "．", "．．", "․", "‥", " ｍｅ "]) {
+    assert.deepEqual(signUpErrorsWith({ username }), ["このユーザー名は使えません。別の名前にしてください。"], username);
+  }
+  for (const username of ["ｍｅｎ", "Ｔａｒｏ", "…", "㍿タナカ", "㍿".repeat(63), "ｶﾞ".repeat(127)]) {
+    assert.deepEqual(signUpErrorsWith({ username }), [], username);
+  }
+  for (const username of ["㍿".repeat(64), "ｶﾞ".repeat(128)]) {
+    assert.deepEqual(signUpErrorsWith({ username }), ["ユーザー名は255文字以内にしてください。"], username);
+  }
+});
+
 test("材料と手順の行数は、保存される行だけを数える", () => {
   const messagesFor = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps }).issues?.map((issue) => issue.message) ?? [];
   const ingredients = Array(200).fill({ name: "水", amount: "" });
