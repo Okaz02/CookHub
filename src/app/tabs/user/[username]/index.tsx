@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
-import { useLocalSearchParams } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
 import { errorReason } from "../../../../lib/api";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { useUsernameParam } from "../../../../hooks/useUsernameParam";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
 import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
@@ -15,7 +15,7 @@ import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 
 export default function UserPage() {
-  const { username } = useLocalSearchParams<{ username: string }>();
+  const username = useUsernameParam();
   const { accessToken, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
   const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");

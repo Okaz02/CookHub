@@ -1,0 +1,163 @@
+// Runs the app's real screens, hooks and API client under node:test, without a device or a browser.
+// Only the platform is replaced: native components, toasts, storage and the network.
+// The router pieces that decide which screen stays mounted and which params it reads are expo-router's own.
+import { createRequire, registerHooks } from "node:module";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import ts from "typescript";
+
+const ROOT_URL = new URL("../../", import.meta.url);
+const SRC_URL = new URL("src/", ROOT_URL).href;
+const STUBS_URL = new URL("./platform-stubs.cjs", import.meta.url).href;
+
+const STUBBED_MODULES = new Set([
+  "react-native",
+  "react-native-keyboard-controller",
+  "react-native-gesture-handler",
+  "expo-router",
+  "expo-router/stack",
+  "expo-router/tabs",
+  "expo-image-picker",
+  "expo-secure-store",
+  "sonner-native",
+]);
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (STUBBED_MODULES.has(specifier) || specifier.startsWith("@expo/vector-icons")) return { url: STUBS_URL, shortCircuit: true };
+    if (specifier.startsWith(".") && context.parentURL?.startsWith(SRC_URL)) {
+      for (const extension of ["", ".ts", ".tsx"]) {
+        const url = new URL(specifier + extension, context.parentURL);
+        if (/\.\w+$/.test(url.pathname) && existsSync(url)) return { url: url.href, shortCircuit: true };
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (!url.startsWith("file:")) return nextLoad(url, context);
+    if (url.endsWith(".png")) return { format: "commonjs", source: `module.exports = ${JSON.stringify(url)};`, shortCircuit: true };
+    if (!url.startsWith(SRC_URL) || !/\.tsx?$/.test(url)) return nextLoad(url, context);
+    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
+      fileName: fileURLToPath(url),
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+    });
+    return { format: "commonjs", source: outputText, shortCircuit: true };
+  },
+});
+
+// The few parts of a DOM that react-dom needs to mount a tree; tests read the stubs' props instead.
+class FakeNode {
+  constructor(nodeType, nodeName, ownerDocument) {
+    Object.assign(this, { nodeType, nodeName, tagName: nodeName, ownerDocument, childNodes: [], parentNode: null, style: {}, namespaceURI: "http://www.w3.org/1999/xhtml" });
+  }
+  get firstChild() { return this.childNodes[0] ?? null; }
+  get lastChild() { return this.childNodes.at(-1) ?? null; }
+  get nextSibling() { return this.parentNode?.childNodes[this.parentNode.childNodes.indexOf(this) + 1] ?? null; }
+  set textContent(text) { this.childNodes = []; this.nodeValue = text; }
+  insertBefore(child, before) {
+    child.parentNode?.removeChild(child);
+    this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, child);
+    child.parentNode = this;
+    return child;
+  }
+  appendChild(child) { return this.insertBefore(child, null); }
+  removeChild(child) {
+    this.childNodes.splice(this.childNodes.indexOf(child), 1);
+    child.parentNode = null;
+    return child;
+  }
+  setAttribute() {}
+  removeAttribute() {}
+  addEventListener() {}
+  removeEventListener() {}
+}
+
+const document = new FakeNode(9, "#document", null);
+document.createElement = document.createElementNS = (...names) => new FakeNode(1, names.at(-1), document);
+document.createTextNode = (text) => Object.assign(new FakeNode(3, "#text", document), { nodeValue: text });
+document.createComment = (text) => Object.assign(new FakeNode(8, "#comment", document), { nodeValue: text });
+document.documentElement = document.appendChild(document.createElement("html"));
+document.body = document.documentElement.appendChild(document.createElement("body"));
+document.activeElement = document.body;
+document.defaultView = globalThis;
+globalThis.document = document;
+globalThis.window = globalThis;
+globalThis.HTMLIFrameElement = class {};
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.__DEV__ = false;
+
+const require = createRequire(new URL("package.json", ROOT_URL));
+
+export const React = require("react");
+const { createRoot } = require("react-dom/client");
+export const platform = require(fileURLToPath(STUBS_URL));
+
+export const loadFromApp = (pathInSrc) => require(fileURLToPath(new URL(pathInSrc, SRC_URL)));
+export const requireFromApp = require;
+
+// Lets promises started by the app (requests, form validation) settle inside act().
+export const act = (run = () => {}) =>
+  React.act(async () => {
+    await run();
+    for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve));
+  });
+
+export async function mount(element) {
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(() => root.render(element));
+  return { unmount: () => act(() => root.unmount()) };
+}
+
+// Everything a component stub shows right now, including screens kept mounted under the top one.
+export const mountedProps = (componentName) => [...platform.mountedComponents.values()].filter((mounted) => mounted.name === componentName).map((mounted) => mounted.props);
+
+export const inputWithPlaceholder = (placeholder) => mountedProps("TextInput").findLast((props) => props.placeholder === placeholder);
+
+const textIn = (node) => (Array.isArray(node) ? node.map(textIn).join("") : typeof node === "string" || typeof node === "number" ? String(node) : node?.props ? textIn(node.props.children) : "");
+
+export function buttonLabelled(label) {
+  return mountedProps("Pressable").findLast((props) => props.accessibilityLabel === label || textIn(typeof props.children === "function" ? props.children({ pressed: false }) : props.children).includes(label));
+}
+
+// Answers the API client's fetch calls and keeps what was sent.
+export function serveApi(answerFor) {
+  const requests = [];
+  globalThis.fetch = async (url, { method, body }) => {
+    const request = { method, path: new URL(url).pathname, body: body ? JSON.parse(body) : undefined };
+    requests.push(request);
+    const { status = 200, json } = (await answerFor(request)) ?? { status: 404, json: { error: "not found" } };
+    return new Response(JSON.stringify(json), { status });
+  };
+  return requests;
+}
+
+// A stack navigator on expo-router's own StackRouter. It keeps every route of the stack mounted, as the web build does.
+export function createTestStack(screens, initialRouteName, initialParams) {
+  const { StackRouter } = require("expo-router/build/react-navigation/routers/StackRouter");
+  const { LocalRouteParamsContext } = require("expo-router/build/Route");
+  const routeNames = Object.keys(screens);
+  const stackRouter = StackRouter({ initialRouteName });
+  const routerOptions = { routeNames, routeParamList: { [initialRouteName]: initialParams }, routeGetIdList: {} };
+  let setStackState;
+  let stackState = stackRouter.getInitialState(routerOptions);
+
+  function dispatch(type, name, params) {
+    const nextState = stackRouter.getStateForAction(stackState, { type, payload: { name, params } }, routerOptions);
+    stackState = stackRouter.getRehydratedState(nextState, routerOptions);
+    setStackState(stackState);
+  }
+
+  function TestStack() {
+    const [shownState, setShownState] = React.useState(stackState);
+    setStackState = setShownState;
+    return shownState.routes.map((route) =>
+      React.createElement(
+        platform.RouteContext.Provider,
+        { key: route.key, value: route },
+        React.createElement(LocalRouteParamsContext.Provider, { value: route.params ?? {} }, React.createElement(screens[route.name]))
+      )
+    );
+  }
+  return { TestStack, dispatch, routes: () => stackState.routes };
+}

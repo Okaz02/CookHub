@@ -1,11 +1,11 @@
 import { useCallback } from "react";
-import { useLocalSearchParams } from "expo-router";
 import { fetchFollowedUsers } from "../../../../lib/api-user";
+import { useUsernameParam } from "../../../../hooks/useUsernameParam";
 import { ProfileListScreen } from "../../../../components/user/ProfileListScreen";
 import { UserList } from "../../../../components/user/UserList";
 
 export default function Following() {
-  const { username } = useLocalSearchParams<{ username: string }>();
+  const username = useUsernameParam();
   const fetchFollowedUserList = useCallback(() => fetchFollowedUsers(username), [username]);
   return (
     <ProfileListScreen title={`${username}さんがフォロー中`} fetchList={fetchFollowedUserList}>

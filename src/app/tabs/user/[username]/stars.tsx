@@ -1,12 +1,12 @@
 import { useCallback } from "react";
-import { useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchUserRecipesByStars } from "../../../../lib/api-user";
+import { useUsernameParam } from "../../../../hooks/useUsernameParam";
 import { ProfileListScreen } from "../../../../components/user/ProfileListScreen";
 import { RecipeList } from "../../../../components/recipe/RecipeList";
 
 export default function Stars() {
-  const { username } = useLocalSearchParams<{ username: string }>();
+  const username = useUsernameParam();
   const { accessToken } = useAuth();
   const fetchUserRecipeList = useCallback(() => fetchUserRecipesByStars(username, accessToken), [username, accessToken]);
   return (
