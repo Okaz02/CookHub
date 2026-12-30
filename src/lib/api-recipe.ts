@@ -182,11 +182,11 @@ export function searchRecipes({ searchText, tools, servings }: SearchFilters, ac
 }
 
 // Equipment names anyone has used, most used first.
-export const fetchSetupTagSuggestions = (searchText: string) =>
-    fetchApiData<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ q: searchText }).toString()}`);
+export const fetchSetupTagSuggestions = (searchText: string, accessToken?: string | null) =>
+    fetchApiData<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ q: searchText }).toString()}`, accessToken);
 
-export const fetchIngredientSuggestions = (searchText: string) =>
-    fetchApiData<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q: searchText }).toString()}`);
+export const fetchIngredientSuggestions = (searchText: string, accessToken?: string | null) =>
+    fetchApiData<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q: searchText }).toString()}`, accessToken);
 
 type FeedEvent = {
     id: number;

@@ -38,8 +38,8 @@ export function fetchOwnPage(accessToken: string) {
     return fetchApiData<OwnPage>("/api/users/me", accessToken);
 }
 
-export function searchUsers(query: string) {
-    return fetchApiData<UserSummary[]>(`/api/users?q=${encodeURIComponent(query)}`);
+export function searchUsers(query: string, accessToken?: string | null) {
+    return fetchApiData<UserSummary[]>(`/api/users?q=${encodeURIComponent(query)}`, accessToken);
 }
 
 // Your own list includes your private recipes when the access token is yours.
