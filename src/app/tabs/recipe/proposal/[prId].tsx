@@ -151,7 +151,7 @@ function ProposalDetail({ prId }: { prId: string }) {
           <View style={styles.proposerHeader}>
             <Avatar user={proposer} />
             <View style={styles.proposerHeaderText}>
-              <Text preset="bodyStrong">{proposer.username}さんからの提案</Text>
+              <Text preset="body">{proposer.username}さんからの提案</Text>
               {proposer.stats !== undefined && <Text preset="meta" style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text>}
             </View>
           </View>
@@ -195,7 +195,7 @@ function ProposalDetail({ prId }: { prId: string }) {
                     <Text preset="body" style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
                     <Text preset="body" style={styles.nutrientArrow}>→</Text>
                     <Text preset="itemTitle">{formatGrams(nutrition.after[nutrient])}</Text>
-                    <Text preset="bodyStrong" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+                    <Text preset="body" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
                       （{formatGramsDelta(gramsDelta)}）
                     </Text>
                   </View>

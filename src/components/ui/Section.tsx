@@ -43,7 +43,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   count: {
-    fontWeight: "400",
     color: colors.outline,
   },
 });

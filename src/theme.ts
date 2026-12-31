@@ -69,13 +69,11 @@ export const pressedStyles = {
 
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
-  title: { fontSize: 20, fontWeight: "700", color: colors.onSurface },
-  heading: { fontSize: 14, fontWeight: "700", color: colors.roastedBean },
-  itemTitle: { fontSize: 14, fontWeight: "700", color: colors.onSurface },
-  bodyStrong: { fontSize: 12, fontWeight: "700", color: colors.onSurface },
+  title: { fontSize: 20, color: colors.onSurface },
+  heading: { fontSize: 14, color: colors.roastedBean },
+  itemTitle: { fontSize: 14, color: colors.onSurface },
   body: { fontSize: 12, lineHeight: 16, color: colors.onSurface },
   input: { fontSize: 12, color: colors.onSurface },
-  metaStrong: { fontSize: 11, fontWeight: "700", color: colors.onSurface },
   meta: { fontSize: 11, color: colors.onSurfaceVariant },
   hint: { fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
 } satisfies Record<string, TextStyle>;
@@ -97,7 +95,7 @@ export const componentStyles = {
 export const headerOptions = {
   headerStyle: { backgroundColor: colors.surface },
   headerTintColor: colors.roastedBean,
-  headerTitleStyle: textStyles.heading,
+  headerTitleStyle: { ...textStyles.heading, fontWeight: "400" },
   headerTitleAlign: "center",
   headerShadowVisible: false,
 } as const;

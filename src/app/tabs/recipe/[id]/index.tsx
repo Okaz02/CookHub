@@ -283,7 +283,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
           <View style={styles.ingredientNameCell}>
             <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
           </View>
-          <Text preset="bodyStrong" style={styles.ingredientAmount}>{amountText || "適量"}</Text>
+          <Text preset="body" style={styles.ingredientAmount}>{amountText || "適量"}</Text>
         </View>
       );
     }
@@ -303,7 +303,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
             accessibilityRole="button"
             accessibilityState={{ expanded: isUnitMenuOpen }}
           >
-            <Text preset="bodyStrong" style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
+            <Text preset="body" style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
             <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
           </Pressable>
         </View>

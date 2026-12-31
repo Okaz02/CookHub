@@ -18,7 +18,7 @@ export default function RootLayout() {
             <Stack.Screen name="reset-password" options={{ presentation: "modal" }} />
           </Stack>
         </AuthProvider>
-        <Toaster richColors />
+        <Toaster richColors toastOptions={{ titleStyle: { fontWeight: "400" }, actionButtonTextStyle: { fontWeight: "400" } }} />
       </KeyboardProvider>
     </GestureHandlerRootView>
   );

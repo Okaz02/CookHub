@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { hitSlopFor, iconSize, pressedStyles, spacing } from "../../theme";
+import { colors, hitSlopFor, iconSize, pressedStyles, spacing } from "../../theme";
 import { Text } from "./Text";
 import { Avatar } from "./Avatar";
 
@@ -16,7 +16,7 @@ export function Byline({ user, children, onPress, style }: Props) {
     <>
       <Avatar user={user} />
       <Text preset="meta" style={styles.text} numberOfLines={1}>
-        <Text preset="metaStrong">{user.username}</Text>
+        <Text style={styles.username}>{user.username}</Text>
         {children ? <> ・ {children}</> : null}
       </Text>
     </>
@@ -42,5 +42,8 @@ const styles = StyleSheet.create({
   },
   text: {
     flexShrink: 1,
+  },
+  username: {
+    color: colors.onSurface,
   },
 });

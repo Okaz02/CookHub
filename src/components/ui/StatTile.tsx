@@ -44,7 +44,6 @@ const styles = StyleSheet.create({
   },
   selectedText: {
     color: colors.roastedBean,
-    fontWeight: "700",
   },
   indicator: {
     width: 24,

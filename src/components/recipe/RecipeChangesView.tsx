@@ -96,7 +96,7 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
               <Card key={rowIndex} style={styles.row}>
                 <Badge label={DIFF_TYPE_LABEL[row.diff_type]} variant={DIFF_TYPE_BADGE_VARIANT[row.diff_type]} />
                 <View style={styles.fields}>
-                  {rowSubjectLabel ? <Text preset="bodyStrong">{rowSubjectLabel}</Text> : null}
+                  {rowSubjectLabel ? <Text preset="body">{rowSubjectLabel}</Text> : null}
                   {row.fields.map((field) => {
                     const fromText = formatChangedValue(field.name, field.from);
                     const toText = formatChangedValue(field.name, field.to);
@@ -115,8 +115,8 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
                         <View style={styles.change}>
                           <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
                           <Text preset="meta" style={styles.fieldValue}>→</Text>
-                          <DiffFieldValue fieldName={field.name} displayText={toText} style={styles.to} />
-                          {amountNote !== null && <Text preset="metaStrong" style={styles.note}>{amountNote}</Text>}
+                          <DiffFieldValue fieldName={field.name} displayText={toText} />
+                          {amountNote !== null && <Text preset="meta" style={styles.note}>{amountNote}</Text>}
                         </View>
                       </View>
                     );
@@ -158,9 +158,6 @@ const styles = StyleSheet.create({
   from: {
     color: colors.outline,
     textDecorationLine: "line-through",
-  },
-  to: {
-    fontWeight: "700",
   },
   note: {
     color: colors.mutedForest,

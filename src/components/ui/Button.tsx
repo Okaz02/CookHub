@@ -27,13 +27,12 @@ const CONTENT_COLOR_BY_VARIANT: Record<ButtonVariant, string> = {
 };
 
 export function Button({ label, onPress, variant = "primary", size = "md", icon, isLoading = false, disabled = false, style }: Props) {
-  const isFramed = variant !== "text" && variant !== "destructive";
   const isBlocked = disabled || isLoading;
   const contentColor = CONTENT_COLOR_BY_VARIANT[variant];
   const iconAndLabel = (
     <>
       {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={contentColor} /> : null}
-      <Text preset="body" style={[isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
+      <Text preset="body" style={{ color: contentColor }}>{label}</Text>
     </>
   );
   return (
@@ -92,8 +91,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.outlineVariant,
-  },
-  boldLabel: {
-    fontWeight: "700",
   },
 });

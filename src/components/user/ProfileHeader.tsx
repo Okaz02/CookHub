@@ -122,7 +122,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   socialValue: {
-    fontWeight: "700",
     color: colors.onSurface,
   },
   stats: {

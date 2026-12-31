@@ -13,7 +13,7 @@ export default function Welcome() {
   return (
     <Screen preset="centered">
       <View style={styles.hero}>
-        <Text preset="bodyStrong" style={styles.brand}>CookHub</Text>
+        <Text preset="body" style={styles.brand}>CookHub</Text>
         <Text preset="title">世界のレシピを、みんなで改良。</Text>
         <Text preset="body" style={styles.lead}>
           レシピの更新を記録し、自分に合うようにアレンジし、良いアレンジを元のレシピに取り込む。

@@ -137,7 +137,7 @@ export default function RecipeFamily() {
                           variant={isCurrent ? "inverse" : "accent"}
                           numberOfLines={1}
                         />
-                        <Text preset="metaStrong" style={isCurrent && styles.cardTextCurrent} numberOfLines={2}>
+                        <Text preset="body" style={isCurrent && styles.cardTextCurrent} numberOfLines={2}>
                           {node.title}
                         </Text>
                         <Text preset="meta" style={isCurrent && styles.cardTextCurrent} numberOfLines={1}>

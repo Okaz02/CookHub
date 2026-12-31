@@ -61,7 +61,6 @@ const pillStyles = StyleSheet.create({
   },
   selectedLabel: {
     color: colors.linenCream,
-    fontWeight: "700",
   },
 });
 
@@ -87,7 +86,6 @@ const tabStyles = StyleSheet.create({
   },
   selectedLabel: {
     color: colors.roastedBean,
-    fontWeight: "700",
   },
 });
 

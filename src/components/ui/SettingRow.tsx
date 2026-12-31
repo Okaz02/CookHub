@@ -22,7 +22,7 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
         <CornerAvoidingView style={styles.label}>
           {icon ? <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} /> : null}
           <View style={styles.text}>
-            <Text preset="bodyStrong">{title}</Text>
+            <Text preset="body">{title}</Text>
             {hint ? <Text preset="hint">{hint}</Text> : null}
           </View>
         </CornerAvoidingView>
