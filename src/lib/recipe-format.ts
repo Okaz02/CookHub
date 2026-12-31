@@ -1,6 +1,6 @@
 import type { FamilyMember, RecipeDetail, Variant } from "./api-schema";
 import { stratify, tree } from "d3-hierarchy";
-import { formatAmountText, parseQuantity } from "./units.ts";
+import { formatIngredientAmount } from "./units.ts";
 
 export const VARIANT_LABEL: Record<Variant, string> = {
   original: "オリジナル",
@@ -23,11 +23,6 @@ export const MAX_SERVINGS = 99;
 
 export function clampServings(servingsCount: number): number {
   return Math.min(MAX_SERVINGS, Math.max(1, Math.round(servingsCount)));
-}
-
-// Same notation as the editor's amount field, so "200g" reads the same everywhere.
-export function formatIngredientAmount(ingredient: { amount: number | string | null; unit: string | null }): string {
-  return formatAmountText({ amount: parseQuantity(ingredient.amount), unit: ingredient.unit || null });
 }
 
 export function formatGrams(grams: number): string {

@@ -1,5 +1,4 @@
 import * as v from "valibot";
-import { parseAmountText } from "./units.ts";
 
 // The API refuses anything longer, and only says that something was wrong.
 export const MAX_NAME_LENGTH = 255;
@@ -54,14 +53,14 @@ export const passwordResetRequestSchema = v.object({ email: emailAddress("メー
 
 export const passwordResetSchema = v.object({ code: verificationCode, password: newPassword("新しいパスワードを入力してください。") });
 
-const MAX_AMOUNT = 99999999.99;
+const TOO_LARGE_OR_DIVIDED_BY_ZERO = /\d{9}|\/0+(?![\d.])/;
 
 export const recipeSchema = v.object({
   title: nonBlankString("レシピのタイトルを入力してください。"),
   ingredients: v.pipe(
     v.array(v.object({ name: v.string(), amount: v.string() })),
     v.check((ingredients) => ingredients.every(({ name, amount }) => name.trim() || !amount.trim()), "名前の無い材料があります。名前を入れるか、その行を消してください。"),
-    v.check((ingredients) => ingredients.every(({ amount }) => (parseAmountText(amount).amount ?? 0) <= MAX_AMOUNT), "材料の分量に使えない数があります。"),
+    v.check((ingredients) => !ingredients.some(({ amount }) => TOO_LARGE_OR_DIVIDED_BY_ZERO.test(amount.normalize("NFKC"))), "材料の分量に使えない数があります。"),
     v.check((ingredients) => ingredients.filter(({ name }) => name.trim()).length <= MAX_RECIPE_LINES, `材料は${MAX_RECIPE_LINES}行までにしてください。`)
   ),
   steps: v.pipe(

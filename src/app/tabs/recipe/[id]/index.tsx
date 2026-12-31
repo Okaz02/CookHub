@@ -20,7 +20,6 @@ import {
   formatSetup,
   fetchCollaborators,
   fetchRecipePage,
-  parseQuantity,
   removeCollaborator,
   setCollaboratorRole,
   starOrUnstarRecipe,
@@ -402,9 +401,9 @@ type IngredientRowProps = {
 
 function IngredientRow({ ingredient, shownUnit, isUnitMenuOpen, onToggleUnitMenu, onChooseUnit }: IngredientRowProps) {
   const unitChoices = convertibleUnits(ingredient);
-  const isConvertible = unitChoices.length > 1 && parseQuantity(ingredient.amount) !== null;
+  const isConvertible = unitChoices.length > 1 && ingredient.amount !== null;
   const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
-  const amountText = formatIngredientAmount(convertedAmount ? { amount: convertedAmount, unit: shownUnit } : ingredient);
+  const amountText = convertedAmount ?? formatIngredientAmount(ingredient);
 
   if (!isConvertible) {
     return (

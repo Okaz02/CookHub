@@ -7,7 +7,6 @@ const {
   clampServings,
   filtersFromSearchUrlParams,
   formatGramsDelta,
-  formatIngredientAmount,
   formatRecipeForSharing,
   formatRelativeTime,
   hasSameSetup,
@@ -21,13 +20,6 @@ test("入力中の器具名は、空白を除いて最後に加える", () => {
 test("空の器具名と、もうある器具名は加えない", () => {
   assert.deepEqual(addTool(["鍋"], "  "), ["鍋"]);
   assert.deepEqual(addTool(["鍋"], "鍋 "), ["鍋"]);
-});
-
-test("分量は編集欄と同じ書き方で出す", () => {
-  assert.equal(formatIngredientAmount({ amount: 200, unit: "g" }), "200g");
-  assert.equal(formatIngredientAmount({ amount: 0.5, unit: "大さじ" }), "大さじ1/2");
-  assert.equal(formatIngredientAmount({ amount: null, unit: "少々" }), "少々");
-  assert.equal(formatIngredientAmount({ amount: null, unit: null }), "");
 });
 
 test("増減は符号を付け、丸めて0なら±0にする", () => {
