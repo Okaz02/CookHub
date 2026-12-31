@@ -53,6 +53,7 @@ const styles = StyleSheet.create({
   input: {
     ...textStyles.input,
     flex: 1,
+    minWidth: 0,
     alignSelf: "stretch",
     paddingHorizontal: 0,
     paddingVertical: spacing.sm,
