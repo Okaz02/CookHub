@@ -65,6 +65,8 @@ export const disabledStyle = { opacity: 0.5 } satisfies ViewStyle;
 export const pressedStyles = {
   dim: { opacity: 0.7 },
   highlight: { backgroundColor: colors.pressedTint },
+  // Drawn inside a button, it reaches past it to the rounded frame around, which cuts it off at its own edge.
+  highlightWholeFrame: { position: "absolute", top: 0, left: 0, right: -1000, bottom: -1000, backgroundColor: colors.pressedTint, pointerEvents: "none" },
 } satisfies Record<string, ViewStyle>;
 
 export const fontFamily = "LINESeedJP-Regular";

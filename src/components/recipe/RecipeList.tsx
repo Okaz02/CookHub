@@ -91,26 +91,31 @@ export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_chan
   const router = useRouter();
   return (
     <Card style={[styles.card, style]}>
-      <Pressable style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
-        <View style={styles.photoFrame}>
-          <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
-          <View style={styles.photoBadges}>
-            {recipe.is_fork && <ImageBadge icon="fork-right" label="アレンジ" />}
-            {recipe.visibility === "private" && <ImageBadge icon="lock" label="非公開" />}
-          </View>
-        </View>
-        <View style={styles.cardBody}>
-          <Text preset="itemTitle" numberOfLines={1}>
-            {recipe.title}
-          </Text>
-          {!!recipe.missing_tools?.length && <Text preset="meta">このレシピに無い器具: {recipe.missing_tools.join("・")}</Text>}
-          <IconLabel icon={icon} label={meta} numberOfLines={1} />
-          <View style={styles.counts}>
-            <LikeCount count={recipe.stars_count} />
-            <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
-            <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
-          </View>
-        </View>
+      <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
+        {({ hovered, pressed }) => (
+          <>
+            <View style={styles.photoFrame}>
+              <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
+              <View style={styles.photoBadges}>
+                {recipe.is_fork && <ImageBadge icon="fork-right" label="アレンジ" />}
+                {recipe.visibility === "private" && <ImageBadge icon="lock" label="非公開" />}
+              </View>
+            </View>
+            <View style={styles.cardBody}>
+              <Text preset="itemTitle" numberOfLines={1}>
+                {recipe.title}
+              </Text>
+              {!!recipe.missing_tools?.length && <Text preset="meta">このレシピに無い器具: {recipe.missing_tools.join("・")}</Text>}
+              <IconLabel icon={icon} label={meta} numberOfLines={1} />
+              <View style={styles.counts}>
+                <LikeCount count={recipe.stars_count} />
+                <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
+                <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
+              </View>
+            </View>
+            {(hovered || pressed) && <View style={pressedStyles.highlightWholeFrame} />}
+          </>
+        )}
       </Pressable>
       <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })} style={styles.owner}>
         {formatRelativeTime(recipe.updated_at)}

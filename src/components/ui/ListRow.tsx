@@ -15,10 +15,15 @@ export function ListRow({ children, leading, trailing, onPress }: Props) {
   const hasTrailing = trailing !== undefined;
   return (
     <View style={[styles.row, hasTrailing && styles.withTrailing]}>
-      <Pressable style={({ hovered, pressed }) => [styles.content, (hovered || pressed) && pressedStyles.highlight]} onPress={onPress} disabled={!onPress} accessibilityRole={onPress && "button"}>
-        {leading}
-        <View style={styles.body}>{children}</View>
-        {onPress && !hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
+      <Pressable style={styles.content} onPress={onPress} disabled={!onPress} accessibilityRole={onPress && "button"}>
+        {({ hovered, pressed }) => (
+          <>
+            {(hovered || pressed) && <View style={pressedStyles.highlightWholeFrame} />}
+            {leading}
+            <View style={styles.body}>{children}</View>
+            {onPress && !hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
+          </>
+        )}
       </Pressable>
       {trailing}
     </View>
