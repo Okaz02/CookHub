@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from "react";
-import Svg, { Path } from "react-native-svg";
 import { ScrollView, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -40,8 +39,21 @@ function cardLeft(column: number) {
   return CANVAS_PADDING + column * COLUMN_WIDTH;
 }
 
+function cardCenter(column: number) {
+  return cardLeft(column) + CARD_WIDTH / 2;
+}
+
 function cardTop(depth: number) {
   return CANVAS_PADDING + depth * ROW_HEIGHT;
+}
+
+function lineBetween([startX, startY]: [number, number], [endX, endY]: [number, number]) {
+  return {
+    left: startX - LINE_THICKNESS / 2,
+    top: startY - LINE_THICKNESS / 2,
+    width: endX - startX + LINE_THICKNESS,
+    height: endY - startY + LINE_THICKNESS,
+  };
 }
 
 function clampScale(scale: number) {
@@ -58,7 +70,25 @@ export default function RecipeFamily() {
   const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, accessToken), [recipeId, accessToken]);
   const { data: familyTree, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe, "家系図を読み込めませんでした。");
   const treeLayout = useMemo(() => layoutFamilyTree(familyTree?.nodes ?? []), [familyTree]);
-  const layoutNodeById = useMemo(() => new Map(treeLayout.nodes.map((layoutNode) => [layoutNode.node.id, layoutNode])), [treeLayout]);
+  const linkLines = useMemo(() => {
+    const layoutNodeById = new Map(treeLayout.nodes.map((layoutNode) => [layoutNode.node.id, layoutNode]));
+    return treeLayout.links.flatMap(({ parentId, childIds }) => {
+      const parentLayoutNode = layoutNodeById.get(parentId)!;
+      const parentCenter = cardCenter(parentLayoutNode.column);
+      const childCenters = childIds.map((childId) => cardCenter(layoutNodeById.get(childId)!.column));
+      const sideChildCenters = childCenters.filter((childCenter) => childCenter !== parentCenter);
+      const parentBottom = cardTop(parentLayoutNode.depth) + CARD_HEIGHT;
+      const branchY = parentBottom + ROW_GAP / 2;
+      const childTop = parentBottom + ROW_GAP;
+      const parentLine = lineBetween([parentCenter, parentBottom], [parentCenter, childCenters.includes(parentCenter) ? childTop : branchY]);
+      if (sideChildCenters.length === 0) return [parentLine];
+      return [
+        parentLine,
+        lineBetween([Math.min(parentCenter, ...sideChildCenters), branchY], [Math.max(parentCenter, ...sideChildCenters), branchY]),
+        ...sideChildCenters.map((childCenter) => lineBetween([childCenter, branchY], [childCenter, childTop])),
+      ];
+    });
+  }, [treeLayout]);
 
   const canvasWidth = CANVAS_PADDING * 2 + Math.max(treeLayout.columnCount, 1) * COLUMN_WIDTH - COLUMN_GAP;
   const canvasHeight = CANVAS_PADDING * 2 + Math.max(treeLayout.depthCount, 1) * ROW_HEIGHT - ROW_GAP;
@@ -100,28 +130,9 @@ export default function RecipeFamily() {
           <ScrollView horizontal contentContainerStyle={styles.scrollContent}>
             <View style={{ width: canvasWidth * scale, height: canvasHeight * scale }}>
               <View style={{ width: canvasWidth, height: canvasHeight, transform: [{ scale }], transformOrigin: "top left" }}>
-                <Svg width={canvasWidth} height={canvasHeight} style={StyleSheet.absoluteFill}>
-                  {treeLayout.links.flatMap((link) => {
-                    const parentLayoutNode = layoutNodeById.get(link.parentId)!;
-                    const parentCenter = cardLeft(parentLayoutNode.column) + CARD_WIDTH / 2;
-                    const parentBottom = cardTop(parentLayoutNode.depth) + CARD_HEIGHT;
-                    const branchY = parentBottom + ROW_GAP / 2;
-                    const childTop = cardTop(parentLayoutNode.depth + 1);
-                    return link.childIds.map((childId) => {
-                      const childCenter = cardLeft(layoutNodeById.get(childId)!.column) + CARD_WIDTH / 2;
-                      return (
-                        <Path
-                          key={childId}
-                          d={`M ${parentCenter} ${parentBottom} V ${branchY} H ${childCenter} V ${childTop}`}
-                          stroke={colors.outline}
-                          strokeLinecap="round"
-                          strokeWidth={LINE_THICKNESS}
-                          fill="none"
-                        />
-                      );
-                    });
-                  })}
-                </Svg>
+                {linkLines.map((linkLine, lineIndex) => (
+                  <View key={lineIndex} style={[styles.linkLine, linkLine]} />
+                ))}
 
                 {treeLayout.nodes.map(({ node, depth, column }) => {
                   const isCurrent = node.id === familyTree?.current_id;
@@ -188,6 +199,10 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  linkLine: {
+    position: "absolute",
+    backgroundColor: colors.outline,
   },
   card: {
     position: "absolute",
