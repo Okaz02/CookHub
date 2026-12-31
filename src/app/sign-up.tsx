@@ -3,10 +3,10 @@ import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { colors, spacing } from "../theme";
+import { spacing } from "../theme";
 import { Text } from "../components/ui/Text";
 import { Button } from "../components/ui/Button";
-import { TextField } from "../components/ui/TextField";
+import { TextField, VerificationCodeField } from "../components/ui/TextField";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { errorReason } from "../lib/api";
@@ -49,17 +49,7 @@ export default function SignUp() {
         <>
           <FormProvider {...verificationForm}>
             <View style={styles.form}>
-              <Text preset="body" style={styles.codeGuide}>
-                {signUpForm.getValues("email").trim()} に送った6桁の確認コードを、15分以内に入力してください。届かないときは、迷惑メールも確認してください。
-              </Text>
-              <TextField
-                name="code"
-                placeholder="確認コード"
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                maxLength={6}
-              />
+              <VerificationCodeField sentTo={signUpForm.getValues("email").trim()} />
             </View>
           </FormProvider>
           <Button label="登録する" size="lg" onPress={submitVerificationCode} isLoading={verificationForm.isSubmitting} />
@@ -105,8 +95,5 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
-  },
-  codeGuide: {
-    color: colors.onSurfaceVariant,
   },
 });

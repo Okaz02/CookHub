@@ -1,5 +1,8 @@
 import { useController } from "react-hook-form";
+import { StyleSheet } from "react-native";
+import { colors } from "../../theme";
 import { InputBox, type InputBoxProps } from "./InputBox";
+import { Text } from "./Text";
 
 type Props = Omit<InputBoxProps, "ref" | "leading" | "trailing" | "hasError" | "inputStyle" | "value" | "onChangeText" | "onBlur"> & {
   name: string;
@@ -12,3 +15,27 @@ export function TextField({ name, ...inputBoxProps }: Props) {
   } = useController<Record<string, string>>({ name });
   return <InputBox ref={ref} value={value} onChangeText={onChange} onBlur={onBlur} hasError={!!error} {...inputBoxProps} />;
 }
+
+export function VerificationCodeField({ sentTo }: { sentTo: string }) {
+  return (
+    <>
+      <Text preset="body" style={styles.codeGuide}>
+        {sentTo} に送った6桁の確認コードを、15分以内に入力してください。届かないときは、迷惑メールも確認してください。
+      </Text>
+      <TextField
+        name="code"
+        placeholder="確認コード"
+        keyboardType="number-pad"
+        autoComplete="one-time-code"
+        textContentType="oneTimeCode"
+        maxLength={6}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  codeGuide: {
+    color: colors.onSurfaceVariant,
+  },
+});
