@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Image, StyleSheet, type ImageSourcePropType, type ImageStyle, type StyleProp } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { isUploadedImage } from "../../lib/uploaded-image";
 import { colors } from "../../theme";
 
@@ -16,6 +17,7 @@ type Props = {
 
 export function RemoteImage({ uri, style, placeholder }: Props) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
+  useFocusEffect(useCallback(() => setFailedUri(null), []));
   const canShowRemoteImage = !!uri && isUploadedImage(uri) && uri !== failedUri;
   if (!canShowRemoteImage && !placeholder) return null;
   return (
