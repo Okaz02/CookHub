@@ -25,7 +25,7 @@ async function openEditor(firstParams, { recognize = () => ({ registered: false 
   const requests = serveApi((request) => {
     const { method, path } = request;
     if (method === "POST" && refusal) return { status: 409, json: { error: refusal } };
-    if (path.endsWith("/collaborators")) return { json: { data: { collaborators: savedMembers, followed_users: [] } } };
+    if (path.endsWith("/collaborators")) return { json: { data: { collaborators: savedMembers, followed_users: followedUsers } } };
     if (path.endsWith("/following")) return { json: { data: followedUsers } };
     if (path === "/api/recipes/ingredients") return { json: { data: recognize(request) } };
     if (path === "/api/accounts/session") return { json: { user_id: 1, username: "mika", avatar_url: null } };
@@ -43,6 +43,7 @@ async function openEditor(firstParams, { recognize = () => ({ registered: false 
     openedPages,
     memberRequests: () => requests.filter(({ method, path }) => method !== "GET" && path.includes("/collaborators")).map(({ method, path, body }) => [method, path, body]),
     savedTimes: () => requests.filter(({ method }) => method === "PUT").length,
+    followingRequestCount: () => requests.filter(({ path }) => path.endsWith("/following")).length,
     // From another tab the router turns a push into NAVIGATE, which keeps the mounted editor and only changes its id.
     openFromAnotherTab: (id) => act(() => stack.dispatch("NAVIGATE", "write", { id })),
     save: async (changeNote = CHANGE_NOTE) => {
@@ -124,6 +125,14 @@ test("新しいレシピで選んだメンバーは、レシピを保存した�
   await editor.app.unmount();
   assert.deepEqual([sentBeforeSaving, saved.members], [[], undefined]);
   assert.deepEqual(editor.memberRequests(), [["POST", "/api/recipes/saved/collaborators", { username: "ken", role: "viewer" }]]);
+});
+
+test("レシピを編集するときは、フォロー中の人をメンバーと一緒に受け取る", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { followedUsers: [KEN] });
+  const suggestedUser = buttonLabelled("ken");
+  await editor.app.unmount();
+  assert.ok(suggestedUser);
+  assert.equal(editor.followingRequestCount(), 0);
 });
 
 test("メンバーは、変えた人の分だけを保存のときに送る", async () => {

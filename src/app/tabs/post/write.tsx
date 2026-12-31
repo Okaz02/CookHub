@@ -80,23 +80,26 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   const ownUsername = auth.account!.username;
 
   const loadRecipe = useCallback(async () => {
-    const [recipe, { collaborators }] = await Promise.all([
+    const [recipe, { collaborators, followed_users: followedUsers }] = await Promise.all([
       fetchEditableRecipe(editingRecipeId!, accessToken),
       fetchCollaborators(editingRecipeId!, accessToken),
     ]);
-    return { ...recipe, members: collaborators };
+    return { formValues: { ...recipe, members: collaborators }, followedUsers };
   }, [editingRecipeId, accessToken]);
   const savedRecipe = useFocusedRequest(
     editingRecipeId ? loadRecipe : null,
     "レシピを読み込めませんでした。",
   );
   const loadFollowedUsers = useCallback(
-    () => fetchFollowedUsers(ownUsername, {}, accessToken),
+    async () => (await fetchFollowedUsers(ownUsername, {}, accessToken)).rows,
     [ownUsername, accessToken],
   );
-  const followedUsers = useFocusedRequest(loadFollowedUsers, "フォロー中の人を読み込めませんでした。");
+  const followedUsers = useFocusedRequest(
+    editingRecipeId ? null : loadFollowedUsers,
+    "フォロー中の人を読み込めませんでした。",
+  );
   const recipeForm = useValidatedForm(recipeSchema, NEW_RECIPE, {
-    loadedValues: savedRecipe.data,
+    loadedValues: savedRecipe.data?.formValues,
   });
   const ingredientLines = useFieldArray({
     control: recipeForm.control,
@@ -134,7 +137,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
       return;
     }
     try {
-      await saveMembers(savedRecipeId, savedRecipe.data?.members ?? [], members, accessToken);
+      await saveMembers(savedRecipeId, savedRecipe.data?.formValues.members ?? [], members, accessToken);
     } catch (error) {
       toast.error("メンバーを保存できませんでした。", {
         description: errorReason(error),
@@ -286,7 +289,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
             <MemberSearch
               isPrivate={visibility === "private"}
               members={memberLines.fields}
-              suggestedUsers={followedUsers.data?.rows ?? []}
+              suggestedUsers={savedRecipe.data?.followedUsers ?? followedUsers.data ?? []}
               onAdd={(member) => memberLines.append(member)}
             />
             {memberLines.fields.map((member, index) => (
