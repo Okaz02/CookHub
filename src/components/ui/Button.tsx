@@ -37,7 +37,7 @@ export function Button({ label, onPress, variant = "primary", size = "md", icon,
   );
   return (
     <Pressable
-      style={({ pressed }) => [styles.base, styles[size], styles[variant], pressed && pressedStyles.dim, isBlocked && disabledStyle, style]}
+      style={({ hovered, pressed }) => [styles.base, styles[size], styles[variant], (hovered || pressed) && pressedStyles.dim, isBlocked && disabledStyle, style]}
       onPress={onPress}
       disabled={isBlocked}
       hitSlop={hitSlopFor(controlHeight[size])}

@@ -22,7 +22,7 @@ export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, 
         return (
           <Pressable
             key={option.key}
-            style={({ pressed }) => [look.option, isSelected && look.selectedOption, pressed && pressedStyles.dim, (disabled || isBlocked) && disabledStyle]}
+            style={({ hovered, pressed }) => [look.option, isSelected && look.selectedOption, (hovered || pressed) && pressedStyles.dim, (disabled || isBlocked) && disabledStyle]}
             onPress={() => !isSelected && onSelect(option.key)}
             disabled={disabled || isBlocked}
             hitSlop={hitSlopFor(height)}

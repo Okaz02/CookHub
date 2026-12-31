@@ -26,7 +26,7 @@ export function ImageBadge({ icon, label, onPress, isBusy = false, style }: Prop
   }
   return (
     <Pressable
-      style={({ pressed }) => [styles.badge, pressed && pressedStyles.dim, style]}
+      style={({ hovered, pressed }) => [styles.badge, (hovered || pressed) && pressedStyles.dim, style]}
       onPress={onPress}
       hitSlop={hitSlopFor(iconSize.md)}
       accessibilityRole="button"

@@ -259,7 +259,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
             <RegisteredNameMark isRegistered={ingredient.food != null} />
           </View>
           <Pressable
-            style={({ pressed }) => [styles.amountButton, pressed && pressedStyles.dim]}
+            style={({ hovered, pressed }) => [styles.amountButton, (hovered || pressed) && pressedStyles.dim]}
             onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
             hitSlop={hitSlopFor(iconSize.md)}
             accessibilityRole="button"

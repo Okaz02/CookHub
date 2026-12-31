@@ -34,10 +34,10 @@ export function Card({ children, variant = "default", onPress, isSelected, style
       accessibilityRole="button"
       accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
     >
-      {({ pressed }) => (
+      {({ hovered, pressed }) => (
         <View
           ref={frameRef}
-          style={[styles.frame, styles[variant], styles.fill, pressed && PRESSED_STYLE_BY_VARIANT[variant]]}
+          style={[styles.frame, styles[variant], styles.fill, (hovered || pressed) && PRESSED_STYLE_BY_VARIANT[variant]]}
           onLayout={(layoutEvent) => setFrameSize(layoutEvent.nativeEvent.layout)}
         >
           {content}

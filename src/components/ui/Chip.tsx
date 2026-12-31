@@ -31,7 +31,7 @@ export function Chip({ label, onPress, isSelected = false, leading, icon, traili
   if (!onPress) return <View style={chipStyle}>{content}</View>;
   return (
     <Pressable
-      style={({ pressed }) => [chipStyle, pressed && pressedStyles.dim]}
+      style={({ hovered, pressed }) => [chipStyle, (hovered || pressed) && pressedStyles.dim]}
       onPress={onPress}
       hitSlop={hitSlopFor(controlHeight.sm)}
       accessibilityRole="button"

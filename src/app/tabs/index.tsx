@@ -64,7 +64,7 @@ export default function Home() {
     // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
     <Card key={event.id} style={styles.feedEvent}>
       <Pressable
-        style={({ pressed }) => pressed && pressedStyles.dim}
+        style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.dim}
         onPress={() =>
           router.push({ pathname: "/tabs/user/[username]", params: { username: event.actor.username } })
         }
@@ -75,9 +75,9 @@ export default function Home() {
         <Avatar user={event.actor} />
       </Pressable>
       <Pressable
-        style={({ pressed }) => [
+        style={({ hovered, pressed }) => [
           styles.feedEventText,
-          pressed && pressedStyles.dim,
+          (hovered || pressed) && pressedStyles.dim,
         ]}
         onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}
         accessibilityRole="link"

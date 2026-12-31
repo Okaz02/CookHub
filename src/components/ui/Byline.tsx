@@ -24,7 +24,7 @@ export function Byline({ user, children, onPress, style }: Props) {
   if (!onPress) return <View style={[styles.byline, style]}>{content}</View>;
   return (
     <Pressable
-      style={({ pressed }) => [styles.byline, pressed && pressedStyles.dim, style]}
+      style={({ hovered, pressed }) => [styles.byline, (hovered || pressed) && pressedStyles.dim, style]}
       onPress={onPress}
       hitSlop={hitSlopFor(iconSize.md)}
       accessibilityRole="link"

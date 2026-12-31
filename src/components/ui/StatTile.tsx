@@ -29,7 +29,7 @@ export function StatTile({ label, icon, count, onPress, isSelected = false }: Pr
   if (!onPress) return <View style={styles.tile}>{countAndLabel}</View>;
   return (
     <Pressable
-      style={({ pressed }) => [styles.tile, styles.tab, pressed && pressedStyles.dim]}
+      style={({ hovered, pressed }) => [styles.tile, styles.tab, (hovered || pressed) && pressedStyles.dim]}
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: isSelected }}

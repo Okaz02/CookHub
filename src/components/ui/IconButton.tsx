@@ -14,7 +14,7 @@ type Props = {
 export function IconButton({ icon, onPress, label, size = "md", disabled = false }: Props) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.button, styles[size], pressed && pressedStyles.highlight, disabled && disabledStyle]}
+      style={({ hovered, pressed }) => [styles.button, styles[size], (hovered || pressed) && pressedStyles.highlight, disabled && disabledStyle]}
       onPress={onPress}
       disabled={disabled}
       hitSlop={hitSlopFor(controlHeight[size])}

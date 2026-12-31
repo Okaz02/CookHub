@@ -46,7 +46,7 @@ export function IconLabel({
   if (onPress) {
     return (
       <Pressable
-        style={({ pressed }) => [layoutStyle, styles.pressable, pressed && pressedStyles.dim]}
+        style={({ hovered, pressed }) => [layoutStyle, styles.pressable, (hovered || pressed) && pressedStyles.dim]}
         onPress={onPress}
         disabled={disabled}
         hitSlop={hitSlopFor(controlHeight.md)}

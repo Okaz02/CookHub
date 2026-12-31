@@ -18,7 +18,7 @@ export function SearchInput({ icon, value = "", onChangeText, onPress, placehold
   const iconNode = <MaterialIcons name={icon} size={iconSize.md} color={colors.outline} />;
   if (onPress) {
     return (
-      <Pressable style={({ pressed }) => [componentStyles.inputBox, pressed && pressedStyles.dim, style]} onPress={onPress} accessibilityRole="search">
+      <Pressable style={({ hovered, pressed }) => [componentStyles.inputBox, (hovered || pressed) && pressedStyles.dim, style]} onPress={onPress} accessibilityRole="search">
         {iconNode}
         <Text preset="input" style={styles.placeholder}>{placeholder}</Text>
       </Pressable>

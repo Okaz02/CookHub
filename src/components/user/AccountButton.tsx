@@ -45,7 +45,7 @@ export function AccountButton() {
     <>
       <Pressable
         ref={accountButtonRef}
-        style={({ pressed }) => [styles.button, pressed && pressedStyles.dim]}
+        style={({ hovered, pressed }) => [styles.button, (hovered || pressed) && pressedStyles.dim]}
         onPress={openMenuUnderButton}
         hitSlop={hitSlopFor(iconSize.md)}
         accessibilityRole="button"
@@ -74,7 +74,7 @@ function MenuItem({ icon, label, onPress, isDestructive = false }: { icon: IconN
   const labelColor = isDestructive ? colors.error : colors.onSurface;
   return (
     <Pressable
-      style={({ pressed }) => [styles.item, pressed && pressedStyles.highlight]}
+      style={({ hovered, pressed }) => [styles.item, (hovered || pressed) && pressedStyles.highlight]}
       onPress={onPress}
       hitSlop={hitSlopFor(controlHeight.md)}
       accessibilityRole="button"

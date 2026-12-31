@@ -61,7 +61,7 @@ export function ImageField({ name, label, style, onUploadingChange }: Props) {
   return (
     <View style={[styles.field, style]}>
       <Pressable
-        style={({ pressed }) => [styles.frame, pressed && pressedStyles.dim]}
+        style={({ hovered, pressed }) => [styles.frame, (hovered || pressed) && pressedStyles.dim]}
         onPress={pickAndUploadImage}
         disabled={isUploading}
         accessibilityRole="button"

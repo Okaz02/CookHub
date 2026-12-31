@@ -91,7 +91,7 @@ export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_chan
   const router = useRouter();
   return (
     <Card style={[styles.card, style]}>
-      <Pressable style={({ pressed }) => pressed && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
+      <Pressable style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
         <View style={styles.photoFrame}>
           <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
           <View style={styles.photoBadges}>

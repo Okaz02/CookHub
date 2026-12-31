@@ -59,7 +59,7 @@ export function ProfileHeader<K extends string = never>({
       <View style={styles.main}>
         {onPressAvatar ? (
           <Pressable
-            style={({ pressed }) => pressed && pressedStyles.dim}
+            style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.dim}
             onPress={onPressAvatar}
             disabled={isAvatarBusy}
             accessibilityRole="button"
@@ -78,7 +78,7 @@ export function ProfileHeader<K extends string = never>({
             {socialLinks.map((socialLink) => (
               <Pressable
                 key={socialLink.key}
-                style={({ pressed }) => [styles.socialLink, pressed && pressedStyles.dim]}
+                style={({ hovered, pressed }) => [styles.socialLink, (hovered || pressed) && pressedStyles.dim]}
                 onPress={() => router.push(socialLink.href)}
                 hitSlop={hitSlopFor(controlHeight.sm)}
                 accessibilityRole="link"

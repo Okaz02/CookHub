@@ -15,7 +15,7 @@ export function ListRow({ children, leading, trailing, onPress }: Props) {
   const hasTrailing = trailing !== undefined;
   return (
     <View style={[styles.row, hasTrailing && styles.withTrailing]}>
-      <Pressable style={({ pressed }) => [styles.content, pressed && pressedStyles.highlight]} onPress={onPress} disabled={!onPress} accessibilityRole={onPress && "button"}>
+      <Pressable style={({ hovered, pressed }) => [styles.content, (hovered || pressed) && pressedStyles.highlight]} onPress={onPress} disabled={!onPress} accessibilityRole={onPress && "button"}>
         {leading}
         <View style={styles.body}>{children}</View>
         {onPress && !hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
