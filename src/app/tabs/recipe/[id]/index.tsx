@@ -567,6 +567,7 @@ function MembersPanel({ recipe }: { recipe: RecipePage }) {
   }
 
   function addMember({ user_id: addedUserId, username, role }: Member) {
+    if (isBusy) return;
     runMemberAction(async () => {
       const addedCollaborator = await addCollaborator(recipeId, username, role, accessToken);
       // A list read again in the meantime may already hold the new member.

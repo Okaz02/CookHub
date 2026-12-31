@@ -55,6 +55,29 @@ test("オーナーには、メンバーと一緒に届いたフォロー中の�
   assert.equal(isStillSuggested, false);
 });
 
+test("見つけた人を二度押ししても、押したあとに並び直した別の人は追加しない", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const FOUND_USER = { user_id: 3, username: "kenta", avatar_url: null };
+  let answerAddition = null;
+  const { requests, app } = await openRecipeScreen(async ({ method, path, body }) => {
+    if (method === "POST") {
+      await new Promise((resolve) => { answerAddition = resolve; });
+      return { status: 201, json: { data: { ...FOUND_USER, role: body.role, created_at: "2026-12-01T00:00:00Z" } } };
+    }
+    if (path === "/api/users") return { json: { data: [FOUND_USER] } };
+    if (path.endsWith("/collaborators")) return { json: { data: { owner: VIEWER, collaborators: [], followed_users: [OTHER_USER] } } };
+    return { json: { data: recipePage({ owner: VIEWER, permissions: { admin: true, push: true, pull: true, member: true } }) } };
+  });
+  await act(() => buttonLabelled("メンバー").onPress());
+  await act(() => inputWithPlaceholder("ユーザー名で探す").onChangeText("kent"));
+  await act(() => t.mock.timers.tick(250));
+  await act(() => buttonLabelled("kenta").onPress());
+  await act(() => buttonLabelled("ken").onPress());
+  await act(() => answerAddition());
+  await app.unmount();
+  assert.deepEqual(requests.filter(({ method }) => method === "POST").map(({ body }) => body.username), ["kenta"]);
+});
+
 test("名前を入力すると、止まってから1回だけ探し、探せなかったときは理由を出す", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   platform.toasts.length = 0;
