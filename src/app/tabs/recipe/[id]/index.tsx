@@ -7,7 +7,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { colors, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../../../theme";
+import { colors, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
 import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import {
@@ -787,6 +787,7 @@ const styles = StyleSheet.create({
   stepBody: {
     flex: 1,
     gap: spacing.sm,
+    paddingTop: (iconSize.md - textStyles.body.lineHeight) / 2,
   },
   stepImage: {
     width: "100%",
