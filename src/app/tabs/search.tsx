@@ -127,7 +127,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
                   {clearFiltersButton}
                 </View>
                 <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper variant="clearable" />} />
-                <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
+                <SettingRow title="器具" hint="足りない器具が少ない順に出ます" hasTopDivider>
                   <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
                 </SettingRow>
               </Card>

@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadFromApp, mount, mountedProps, React } from "./support/app-harness.mjs";
+import { recipePage } from "./support/recipe-screen.mjs";
+
+const { RecipeList } = loadFromApp("components/recipe/RecipeList.tsx");
+
+test("器具の検索結果には、足りない器具があるときだけそれを出す", async () => {
+  const recipes = [recipePage({ id: "a", missing_tools: ["ガス", "鍋"] }), recipePage({ id: "b", missing_tools: [] })];
+  const list = await mount(React.createElement(RecipeList, { recipes }));
+  const notes = mountedProps("Text").map(({ children }) => [children].flat().join("")).filter((text) => text.startsWith("足りない器具"));
+  await list.unmount();
+  assert.deepEqual(notes, ["足りない器具: ガス・鍋"]);
+});

@@ -12,7 +12,7 @@ import { ListRow } from "../ui/ListRow";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
 type Props = {
-  recipes: Recipe[];
+  recipes: (Recipe & { missing_tools?: string[] })[];
   layout?: "cards" | "carousel" | "rows";
   emptyMessage?: string;
   rowOptionsFor?: (recipe: Recipe) => { meta: string; trailing: ReactNode };
@@ -75,6 +75,7 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptions
           <Text preset="itemTitle" numberOfLines={1}>
             {recipe.title}
           </Text>
+          {!!recipe.missing_tools?.length && <Text preset="meta">足りない器具: {recipe.missing_tools.join("・")}</Text>}
           <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} numberOfLines={1} />
           <View style={styles.counts}>
             <IconLabel icon="favorite-border" label={String(recipe.stars_count)} variant="quiet" accessibilityLabel={`いいね ${recipe.stars_count}`} />

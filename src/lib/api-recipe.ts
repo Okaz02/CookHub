@@ -173,7 +173,7 @@ export type Collaborator = Owner & {
 };
 
 // Users are only matched when there is a keyword.
-export type RecipeAndUserSearchResults = { recipes: Recipe[]; users: UserSummary[] };
+export type RecipeAndUserSearchResults = { recipes: (Recipe & { missing_tools: string[] })[]; users: UserSummary[] };
 
 export function searchRecipes({ searchText, tools, servings }: SearchFilters, accessToken?: string | null) {
     const searchParams = new URLSearchParams();
