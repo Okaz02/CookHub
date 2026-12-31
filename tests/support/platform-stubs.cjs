@@ -24,6 +24,7 @@ const dismissToast = (id) => {
   if (shownIndex !== -1) toasts.splice(shownIndex, 1);
 };
 const router = {};
+const secureItems = new Map();
 
 const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null });
 const Tabs = Object.assign(stubComponent("Tabs"), { Screen: () => null });
@@ -68,6 +69,10 @@ module.exports = {
   mountedComponents,
   RouteContext,
   router,
+  secureItems,
+  getItemAsync: async (key) => secureItems.get(key) ?? null,
+  setItemAsync: async (key, item) => void secureItems.set(key, item),
+  deleteItemAsync: async (key) => void secureItems.delete(key),
   toasts,
   toast: Object.assign(recordToast("message"), { error: recordToast("error"), success: recordToast("success"), dismiss: dismissToast }),
   Platform: { OS: process.env.TEST_PLATFORM ?? "web", select: (choices) => choices[process.env.TEST_PLATFORM ?? "web"] ?? choices.default },
