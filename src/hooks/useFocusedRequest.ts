@@ -20,18 +20,23 @@ export function useFocusedRequest<T>(
 ) {
   const [requestState, setState] = useState<RequestState<T>>({ request: requestOnFocus, data: null, isLoading: requestOnFocus !== null });
   const latestState = useRef(requestState);
+  const cancelLatestRun = useRef(() => {});
 
   useEffect(() => {
     latestState.current = requestState;
   }, [requestState]);
 
   const runRequest = useCallback(() => {
+    cancelLatestRun.current();
     if (!requestOnFocus) {
       setState({ request: null, data: null, isLoading: false });
       return undefined;
     }
 
     let isCancelled = false;
+    cancelLatestRun.current = () => {
+      isCancelled = true;
+    };
     const shownDataIn = (state: RequestState<T>) => (state.request === requestOnFocus ? state.data : null);
     setState((previousState) => ({ request: requestOnFocus, data: shownDataIn(previousState), isLoading: true }));
     requestOnFocus(shownDataIn(latestState.current))
@@ -44,9 +49,7 @@ export function useFocusedRequest<T>(
         toast.error(failureMessage, { description: errorReason(error) });
       });
 
-    return () => {
-      isCancelled = true;
-    };
+    return cancelLatestRun.current;
   }, [requestOnFocus, failureMessage, joinAnswer]);
 
   useFocusEffect(runRequest);
