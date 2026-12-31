@@ -45,7 +45,10 @@ export const signUpSchema = v.object({
   password: newPassword(SIGN_UP_REQUIRED_MESSAGE),
 });
 
-const verificationCode = v.pipe(v.string(), v.trim(), v.regex(/^\d{6}$/, "メールに書かれた6桁の確認コードを入力してください。"));
+const verificationCode = v.pipe(
+  v.string(),
+  v.check((code) => /^\d{6}$/.test(code.normalize("NFKC").trim()), "メールに書かれた6桁の確認コードを入力してください。")
+);
 
 export const verificationCodeSchema = v.object({ code: verificationCode });
 

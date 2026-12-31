@@ -17,7 +17,7 @@ async function openScreen(screenPath, answers) {
   return { app, visitedPaths, sentTo };
 }
 
-test("登録は、メールの確認コードを入れてから終わる（メールアドレスの前後の空白は送らない）", async () => {
+test("登録は、メールの確認コードを入れてから終わる（メールアドレスの前後の空白は送らず、全角の数字は半角で送る）", async () => {
   let registrationCount = 0;
   const { app, visitedPaths, sentTo } = await openScreen("app/sign-up.tsx", {
     "/api/accounts/register": () => ({ status: 202, json: { registration_id: `registration-${++registrationCount}` } }),
@@ -41,7 +41,7 @@ test("登録は、メールの確認コードを入れてから終わる（メ�
   assert.deepEqual(visitedPaths, []);
 
   await press("確認コードを送り直す");
-  await type("確認コード", "123456");
+  await type("確認コード", "１２３４５６");
   await press("登録する");
   await app.unmount();
   assert.deepEqual(sentTo("/api/accounts/register/verify").at(-1), { registration_id: "registration-2", code: "123456" });
@@ -55,7 +55,7 @@ test("確認コードと新しいパスワードで再設定し、ログイン�
   });
   await type("登録したメールアドレス", " mika@example.com ");
   await press("確認コードを送る");
-  await type("確認コード", "123456");
+  await type("確認コード", "１２３４５６");
   await type("新しいパスワード・8文字以上", "short");
   await press("パスワードを変更する");
   assert.deepEqual(sentTo("/api/accounts/password-reset/confirm"), []);

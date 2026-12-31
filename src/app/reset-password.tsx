@@ -31,7 +31,7 @@ export default function ResetPassword() {
   const submitNewPassword = newPasswordForm.submitWith(async ({ code, password }) => {
     if (!passwordResetId) return;
     try {
-      await resetPassword(passwordResetId, code.trim(), password);
+      await resetPassword(passwordResetId, code.normalize("NFKC").trim(), password);
       toast.success("パスワードを変更しました。", { description: "新しいパスワードでログインしてください。" });
       router.replace("/login");
     } catch (error) {
