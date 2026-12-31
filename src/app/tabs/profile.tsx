@@ -7,11 +7,12 @@ import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import { errorReason, totalOf, type ListRange } from "../../lib/api";
+import type { OwnPageList, UserPageList } from "../../lib/api-schema";
 import { PULL_REQUEST_STATUS_LABEL } from "../../lib/api-pull-request";
 import { formatRelativeTime } from "../../lib/api-recipe";
 import { fetchOwnPage, updateProfile, uploadImage } from "../../lib/api-user";
 import { usePagedRequest } from "../../hooks/usePagedRequest";
-import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
+import { ProfileHeader } from "../../components/user/ProfileHeader";
 import { profileRecipeRows } from "../../components/user/ProfileRecipeSection";
 import { ProposerByline } from "../../components/proposal/ProposerByline";
 import { ListRow } from "../../components/ui/ListRow";
@@ -24,7 +25,7 @@ import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { Screen } from "../../components/ui/Screen";
 
-type ProposalList = "received_pull_requests" | "sent_pull_requests";
+type ProposalList = Exclude<OwnPageList, UserPageList>;
 
 const NO_PROPOSALS_MESSAGE: Record<ProposalList, string> = {
   received_pull_requests: "まだ届いた提案はありません",
@@ -34,14 +35,14 @@ const NO_PROPOSALS_MESSAGE: Record<ProposalList, string> = {
 export default function Profile() {
   const router = useRouter();
   const { account, accessToken, replaceAccount } = useAuth();
-  const [selectedSection, setSelectedSection] = useState<ProfileStat | "proposals">("original_recipes");
+  const [selectedSection, setSelectedSection] = useState<UserPageList | "proposals">("original_recipes");
   const [selectedProposalList, setSelectedProposalList] = useState<ProposalList>("received_pull_requests");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
   const bioForm = useValidatedForm(bioSchema, { bio: "" });
   const typedBio = useWatch({ control: bioForm.control, name: "bio" });
 
-  const fetchShownOwnPage = useMemo(() => (accessToken ? (range: ListRange) => fetchOwnPage(range, accessToken) : null), [accessToken]);
+  const fetchShownOwnPage = useMemo(() => (accessToken ? (range: ListRange<OwnPageList>) => fetchOwnPage(range, accessToken) : null), [accessToken]);
   const { data: ownPage, isLoading, setData: setOwnPage, nextPartOf } = usePagedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
 
   async function changeAvatar() {

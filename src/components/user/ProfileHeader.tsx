@@ -3,23 +3,21 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { colors, controlHeight, hitSlopFor, pressedStyles, spacing } from "../../theme";
 import { Text } from "../ui/Text";
-import type { UserProfile } from "../../lib/api-user";
+import type { PersonWithBio, UserPageList, UserStats } from "../../lib/api-schema";
 import { Avatar } from "../ui/Avatar";
 import { ImageBadge } from "../ui/ImageBadge";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
 import { LikeCount } from "../recipe/RecipeList";
 
-export type ProfileStat = "original_recipes" | "arrangements";
-
 type Props<K extends string> = {
-  profile: Pick<UserProfile, "username" | "avatar_url"> & Partial<UserProfile>;
+  profile: PersonWithBio & Partial<UserStats>;
   onPressAvatar?: () => void;
   isAvatarBusy?: boolean;
   action?: ReactNode;
   children?: ReactNode;
-  selectedStat: NoInfer<ProfileStat | K>;
-  onSelect: (key: NoInfer<ProfileStat | K>) => void;
+  selectedStat: NoInfer<UserPageList | K>;
+  onSelect: (key: NoInfer<UserPageList | K>) => void;
   extraStats?: { key: K; label: string; count: number }[];
 };
 
@@ -42,7 +40,7 @@ export function ProfileHeader<K extends string = never>({
   extraStats = [],
 }: Props<K>) {
   const router = useRouter();
-  const recipeStats: { key: ProfileStat | K; label: string; count: number | undefined }[] = [
+  const recipeStats: { key: UserPageList | K; label: string; count: number | undefined }[] = [
     { key: "original_recipes", label: "レシピ", count: profile.recipes_count },
     { key: "arrangements", label: "アレンジ", count: profile.arrangements_count },
     ...extraStats,

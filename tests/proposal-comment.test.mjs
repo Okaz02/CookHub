@@ -1,18 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, React, serveApi } from "./support/app-harness.mjs";
+import { proposalDetail, VIEWER } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
 const COMMENT_PLACEHOLDER = "例）砂糖はそのままにしてくれたら取り込みます";
 
-const proposal = (id) => ({
-  id, title: `提案${id}`, content: null, status: "open", created_at: "2026-12-01T00:00:00Z", source_recipe_id: "s", target_recipe_id: "t", source_title: null, target_title: null,
-  proposer: { user_id: id, username: `user${id}`, avatar_url: null }, changes: null, nutrition: null, thread: [], permissions: { merge: false, close: false, comment: true },
-});
-
 test("送っていないコメントは、続けて開いた別の提案に引き継がれない", async () => {
-  serveApi(({ path }) => ({ json: path === "/api/accounts/session" ? { user_id: 9, username: "mika", avatar_url: null } : { data: proposal(Number(path.split("/")[3])) } }));
+  serveApi(({ path }) => ({ json: path === "/api/accounts/session" ? VIEWER : { data: proposalDetail({ id: Number(path.split("/")[3]) }) } }));
   const stack = createTestStack({ index: () => null, proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "index");
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   await act(() => stack.dispatch("PUSH", "proposal", { prId: "1" }));

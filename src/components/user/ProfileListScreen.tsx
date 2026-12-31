@@ -8,18 +8,17 @@ import { Screen } from "../ui/Screen";
 
 type Props<T extends ListRow> = {
   title: string;
-  fetchList: (range: ListRange) => Promise<{ rows: T[] } & ListParts>;
+  fetchList: (range: ListRange<"rows">) => Promise<{ rows: T[] } & ListParts<"rows">>;
   renderRow: (row: T) => ReactElement;
   emptyState: ReactElement;
 };
 
 export function ProfileListScreen<T extends ListRow>({ title, fetchList, renderRow, emptyState }: Props<T>) {
-  const { data: loadedList, isLoading, nextPartOf } = usePagedRequest<{ rows: ListRow[] } & ListParts>(fetchList, "読み込めませんでした。");
-  const loadedRows = (loadedList?.rows ?? []) as T[];
+  const { data: loadedList, isLoading, nextPartOf } = usePagedRequest(fetchList, "読み込めませんでした。");
   return (
     <>
       <Stack.Screen options={{ title }} />
-      <Screen preset="list" rows={loadedRows.map(renderRow)} nextPart={nextPartOf("rows")}>
+      <Screen preset="list" rows={loadedList?.rows.map(renderRow) ?? []} nextPart={nextPartOf("rows")}>
         {isLoading && <ActivityIndicator color={colors.roastedBean} />}
         {loadedList?.rows.length === 0 && emptyState}
       </Screen>

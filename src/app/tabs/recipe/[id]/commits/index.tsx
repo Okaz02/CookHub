@@ -19,7 +19,7 @@ export default function RecipeCommits() {
   const router = useRouter();
   const { accessToken } = useAuth();
 
-  const fetchCommitList = useCallback((range: ListRange) => fetchRecipeCommits(recipeId, range, accessToken), [recipeId, accessToken]);
+  const fetchCommitList = useCallback((range: ListRange<"rows">) => fetchRecipeCommits(recipeId, range, accessToken), [recipeId, accessToken]);
   const { data: commitList, isLoading, nextPartOf } = usePagedRequest(fetchCommitList, "変更履歴を読み込めませんでした。");
 
   if (isLoading) return <LoadingScreen />;
@@ -34,13 +34,9 @@ export default function RecipeCommits() {
         {commit.message}
       </Text>
       <Text preset="meta" numberOfLines={2}>
-        {commit.author.username ? (
-          <Text style={styles.authorLink} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: commit.author.username! } })} accessibilityRole="link">
-            {commit.author.username}
-          </Text>
-        ) : (
-          "unknown"
-        )}{" "}
+        <Text style={styles.authorLink} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: commit.author.username } })} accessibilityRole="link">
+          {commit.author.username}
+        </Text>{" "}
         ・ {formatRelativeTime(commit.date)}
       </Text>
     </ListRow>

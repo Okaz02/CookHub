@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 export default function Following() {
   const username = useUsernameParam();
   const { accessToken } = useAuth();
-  const fetchFollowedUserList = useCallback((range: ListRange) => fetchFollowedUsers(username, range, accessToken), [username, accessToken]);
+  const fetchFollowedUserList = useCallback((range: ListRange<"rows">) => fetchFollowedUsers(username, range, accessToken), [username, accessToken]);
   return (
     <ProfileListScreen
       title={`${username}さんがフォロー中`}

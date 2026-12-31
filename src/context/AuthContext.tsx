@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { fetchSession, login, logout, verifyRegistration, type Account, type AccountWithAccessToken } from "../lib/api-login";
+import { fetchSession, login, logout, verifyRegistration, type AccountWithAccessToken } from "../lib/api-login";
+import type { Account } from "../lib/api-schema";
 import { toast } from "sonner-native";
 import { ApiError, errorReason, setUnauthorizedHandler, usesCookieSession } from "../lib/api";
 import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";

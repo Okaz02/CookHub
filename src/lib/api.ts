@@ -1,4 +1,6 @@
 import { Platform } from "react-native";
+import createClient from "openapi-fetch";
+import type { HasMoreByList, OneList, paths, TotalsByList } from "./api-schema";
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://cookhub-api.unischool.jp";
 
@@ -6,6 +8,12 @@ export const usesCookieSession = Platform.OS === "web";
 
 // Stands in for the access token on the web, where the real one is in an HttpOnly cookie and never sent as a header.
 export const ACCESS_TOKEN_IN_COOKIE = "cookie-session";
+
+export const apiClient = createClient<paths>({
+    baseUrl: API_BASE_URL,
+    credentials: usesCookieSession ? "include" : "omit",
+    headers: usesCookieSession ? { "X-CookHub-Client": "web" } : {},
+});
 
 export class ApiError extends Error {
     status: number;
@@ -22,7 +30,7 @@ export function setUnauthorizedHandler(unauthorizedResponseHandler: (() => void)
     handleUnauthorizedResponse = unauthorizedResponseHandler;
 }
 
-// The message is written for people, by the server or by sendApiRequest, so it can be shown as it is.
+// The message is written for people, by the server or by readApiAnswer, so it can be shown as it is.
 export function errorReason(error: unknown): string | undefined {
     return error instanceof ApiError ? error.message : undefined;
 }
@@ -31,75 +39,37 @@ export function bearerAuthHeaders(accessToken?: string | null): Record<string, s
     return accessToken && accessToken !== ACCESS_TOKEN_IN_COOKIE ? { Authorization: `Bearer ${accessToken}` } : {};
 }
 
-export async function sendApiRequest<T>(path: string, requestInit: RequestInit): Promise<T> {
-    let response: Response;
-    try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
-            ...requestInit,
-            credentials: usesCookieSession ? "include" : "omit",
-            headers: {
-                "Content-Type": "application/json",
-                ...(usesCookieSession ? { "X-CookHub-Client": "web" } : {}),
-                ...requestInit.headers,
-            },
-        });
-    } catch {
+type ApiRequest<Answer> = Promise<{ data?: Answer; error?: { error: string }; response: Response }>;
+
+export async function readApiAnswer<Answer>(request: ApiRequest<Answer>): Promise<Answer> {
+    const { data, error, response } = await request.catch(() => {
         throw new ApiError(0, "サーバーに接続できませんでした。");
-    }
-
-    const parsedResponseBody = await response.json().catch(() => null);
-
-    if (!response.ok) {
-        if (response.status === 401) handleUnauthorizedResponse?.();
-        // Written in English by the server's body parser, not by the API.
-        if (response.status === 413) throw new ApiError(413, "送るデータが大きすぎます。写真や文章を小さくしてください。");
-        throw new ApiError(response.status, parsedResponseBody?.error ?? "リクエストに失敗しました。");
-    }
-
-    return parsedResponseBody as T;
+    });
+    if (data !== undefined) return data;
+    if (response.status === 401) handleUnauthorizedResponse?.();
+    // Written in English by the server's body parser, not by the API.
+    if (response.status === 413) throw new ApiError(413, "送るデータが大きすぎます。写真や文章を小さくしてください。");
+    throw new ApiError(response.status, error?.error ?? "リクエストに失敗しました。");
 }
 
-export async function fetchApiData<T>(path: string, accessToken?: string | null): Promise<T> {
-    const { data } = await sendApiRequest<{ data: T }>(path, { method: "GET", headers: bearerAuthHeaders(accessToken) });
-    return data;
+export async function readApiData<Data>(request: ApiRequest<{ data: Data }>): Promise<Data> {
+    return (await readApiAnswer(request)).data;
 }
 
 export type ListRow = { id: string | number } | { sha: string } | { user_id: number };
 
-export type ListName<T> = { [Name in keyof T]: T[Name] extends ListRow[] ? Name : never }[keyof T] & string;
+export type ListRange<ListName extends string> = { list?: ListName; offset?: number; limit?: number };
 
-export type ListRange = { list?: string; offset?: number; limit?: number };
+export type ListParts<ListName extends string> = Record<ListName, ListRow[]> & { has_more: HasMoreByList; totals: TotalsByList };
 
-export type ListParts = { has_more: Record<string, boolean>; totals: Record<string, number> };
+export const totalOf = <ListName extends string>(parts: ListParts<ListName>, list: ListName): number => parts.totals[list] ?? parts[list].length;
 
-export const totalOf = <T extends ListParts>(data: T, list: ListName<T>): number => data.totals[list] ?? (data[list] as ListRow[]).length;
-
-function withListRange(path: string, range: ListRange): string {
-    const query = new URLSearchParams(Object.entries(range).map(([name, value]) => [name, String(value)])).toString();
-    return query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
+export async function readApiLists<Lists>(request: ApiRequest<{ data: Lists | OneList; has_more?: HasMoreByList; totals?: TotalsByList }>) {
+    const { data, has_more = {}, totals = {} } = await readApiAnswer(request);
+    return { ...(data as Lists), has_more, totals };
 }
 
-export async function fetchApiLists<T>(path: string, range: ListRange, accessToken?: string | null): Promise<T & ListParts> {
-    const { data, has_more = {}, totals = {} } = await sendApiRequest<{ data: T } & Partial<ListParts>>(withListRange(path, range), {
-        method: "GET",
-        headers: bearerAuthHeaders(accessToken),
-    });
-    return { ...data, has_more, totals };
-}
-
-export async function fetchApiRows<T>(path: string, { list: _onlyList, ...range }: ListRange, accessToken?: string | null): Promise<{ rows: T[] } & ListParts> {
-    const { data, has_more = false } = await sendApiRequest<{ data: T[]; has_more?: boolean }>(withListRange(path, range), {
-        method: "GET",
-        headers: bearerAuthHeaders(accessToken),
-    });
+export async function readApiRows<Row>(request: ApiRequest<{ data: Row[]; has_more?: boolean }>) {
+    const { data, has_more = false } = await readApiAnswer(request);
     return { rows: data, has_more: { rows: has_more }, totals: {} };
-}
-
-export async function sendApiMutation<T>(method: string, path: string, accessToken: string, requestBody?: unknown): Promise<T> {
-    const { data } = await sendApiRequest<{ data: T }>(path, {
-        method,
-        headers: bearerAuthHeaders(accessToken),
-        body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
-    });
-    return data;
 }

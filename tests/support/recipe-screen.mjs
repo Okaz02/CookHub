@@ -14,6 +14,12 @@ export const recipePage = (fields) => ({
   arrangements: [], other_setup_recipes: [], serving_variants: [], pull_requests: [], open_pull_requests_count: 0, pending_proposal: null, recent_commits: [], commits_count: 0, ...fields,
 });
 
+export const proposalDetail = (fields) => ({
+  id: 1, title: "提案", content: null, status: "open", merged_commit_hash: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z", merged_at: null, closed_at: null,
+  source_recipe_id: "s", target_recipe_id: "t", source_title: null, target_title: null, source_head: null, changes: null, nutrition: null, thread: [], permissions: { merge: false, close: false, comment: true },
+  proposer: { ...OTHER_USER, stats: { recipes_count: 0, arrangements_count: 0, stars_received: 0, followers_count: 0, following_count: 0, proposals_merged: 0, proposals_closed: 0, proposals_open: 1, followed_by_viewer: false } }, ...fields,
+});
+
 export async function openRecipeScreen(answerFor) {
   const requests = serveApi((request) => (request.path === "/api/accounts/session" ? { json: VIEWER } : answerFor(request)));
   const stack = createTestStack({ recipe: loadFromApp("app/tabs/recipe/[id]/index.tsx").default }, "recipe", { id: "r" });

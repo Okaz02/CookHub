@@ -1,4 +1,4 @@
-import type { FamilyNode, Ingredient, RecipeDetail, Variant } from "./api-recipe";
+import type { FamilyMember, RecipeDetail, Variant } from "./api-schema";
 import { stratify, tree } from "d3-hierarchy";
 import { formatAmountText, parseQuantity } from "./units.ts";
 
@@ -26,7 +26,7 @@ export function clampServings(servingsCount: number): number {
 }
 
 // Same notation as the editor's amount field, so "200g" reads the same everywhere.
-export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "unit">): string {
+export function formatIngredientAmount(ingredient: { amount: number | string | null; unit: string | null }): string {
   return formatAmountText({ amount: parseQuantity(ingredient.amount), unit: ingredient.unit || null });
 }
 
@@ -128,11 +128,11 @@ const FAMILY_TREE_ROOT_ID = "family-tree-root";
 
 // Places each recipe with d3-hierarchy's tidy tree. Recipes whose parent is not in the list hang
 // from one invisible root, so a family cut short still lays out as one tree.
-export function layoutFamilyTree(nodes: FamilyNode[]) {
+export function layoutFamilyTree(nodes: FamilyMember[]) {
   if (nodes.length === 0) return { nodes: [], links: [], columnCount: 0, depthCount: 0 };
   const nodeIds = new Set(nodes.map((node) => node.id));
-  const familyTreeRoot = tree<FamilyNode | null>().nodeSize([1, 1])(
-    stratify<FamilyNode | null>()
+  const familyTreeRoot = tree<FamilyMember | null>().nodeSize([1, 1])(
+    stratify<FamilyMember | null>()
       .id((node) => (node ? node.id : FAMILY_TREE_ROOT_ID))
       .parentId((node) => {
         if (!node) return null;

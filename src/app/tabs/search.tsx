@@ -11,7 +11,8 @@ import {
   type SearchFilters,
   type SearchUrlParams,
 } from "../../lib/api-recipe";
-import { fetchMyKitchens, type Kitchen } from "../../lib/api-user";
+import type { Kitchen } from "../../lib/api-schema";
+import { fetchMyKitchens } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";

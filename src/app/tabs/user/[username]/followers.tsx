@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 export default function Followers() {
   const username = useUsernameParam();
   const { accessToken } = useAuth();
-  const fetchFollowerList = useCallback((range: ListRange) => fetchFollowers(username, range, accessToken), [username, accessToken]);
+  const fetchFollowerList = useCallback((range: ListRange<"rows">) => fetchFollowers(username, range, accessToken), [username, accessToken]);
   return (
     <ProfileListScreen
       title={`${username}さんのフォロワー`}

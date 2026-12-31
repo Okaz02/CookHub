@@ -142,7 +142,7 @@ test("検索の続きは、出ている結果と同じ条件で読み、条件�
   const keys = shownKeys();
   await app.unmount();
   assert.deepEqual(keys, ["meat0"]);
-  assert.ok(queries().includes(`q=${encodeURIComponent("味噌")}&list=recipes&offset=30`));
+  assert.ok(queries().includes(`q=${encodeURIComponent("味噌")}&offset=30`));
 });
 
 test("レシピのアレンジは、直接のアレンジを読み終えてから、ほかの人数・環境を続ける", async () => {

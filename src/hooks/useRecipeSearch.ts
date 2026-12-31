@@ -39,7 +39,7 @@ export function useRecipeSearch(filters: SearchFilters, accessToken: string) {
 
   const nextPartOf = useNextParts(
     searchResults,
-    shownSearch && ((range: ListRange) => searchRecipes(shownSearch.filters, range, accessToken)),
+    shownSearch && ((range: ListRange<"recipes">) => searchRecipes(shownSearch.filters, range, accessToken)),
     (update) =>
       setShownSearch((latestSearch) => (latestSearch && latestSearch.filters === shownSearch?.filters ? { ...latestSearch, results: update(latestSearch.results) } : latestSearch))
   );

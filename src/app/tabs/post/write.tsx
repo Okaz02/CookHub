@@ -15,10 +15,10 @@ import {
   recognizeIngredient,
   saveMembers,
   saveRecipe,
-  type Collaborator,
-  type EditableRecipe,
-  type Visibility,
+  type Member,
+  type RecipeDraft,
 } from "../../../lib/api-recipe";
+import type { Visibility } from "../../../lib/api-schema";
 import { fetchFollowedUsers } from "../../../lib/api-user";
 import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
@@ -45,7 +45,7 @@ const RECOGNITION_DELAY_MS = 250;
 const EMPTY_INGREDIENT = { id: null, name: "", amount: "", registered: false };
 const EMPTY_STEP = { id: null, body: "", image_url: null };
 
-type RecipeForm = EditableRecipe & { members: Collaborator[] };
+type RecipeForm = RecipeDraft & { members: Member[] };
 
 const NEW_RECIPE: RecipeForm = {
   id: null,
@@ -317,7 +317,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   );
 }
 
-type EditableIngredient = EditableRecipe["ingredients"][number];
+type EditableIngredient = RecipeDraft["ingredients"][number];
 
 function IngredientNameInput({ ingredient, onChange }: { ingredient: EditableIngredient; onChange: (ingredient: EditableIngredient) => void }) {
   const accessToken = useAuth().accessToken!;

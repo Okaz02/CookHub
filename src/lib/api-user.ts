@@ -1,67 +1,40 @@
 import { Platform } from "react-native";
-import { bearerAuthHeaders, fetchApiData, fetchApiLists, fetchApiRows, sendApiMutation, sendApiRequest, type ListRange } from "./api";
-import type { Account } from "./api-login";
-import type { Recipe } from "./api-recipe";
-import type { PullRequest } from "./api-pull-request";
+import { apiClient, bearerAuthHeaders, readApiData, readApiLists, readApiRows, type ListRange } from "./api";
+import type { Kitchen, OwnPageList, UserPageList } from "./api-schema";
 
-export type UserStats = {
-    recipes_count: number;
-    arrangements_count: number;
-    stars_received: number;
-    followers_count: number;
-    following_count: number;
-    proposals_merged: number;
-    proposals_closed: number;
-    proposals_open: number;
-    followed_by_viewer: boolean;
-};
-
-export type UserSummary = {
-    user_id: number;
-    username: string;
-    avatar_url: string | null;
-    bio?: string | null;
-};
-
-export type UserProfile = UserStats & UserSummary & { bio: string | null };
-
-type UserPage = UserProfile & { original_recipes: Recipe[]; arrangements: Recipe[] };
-
-type OwnPage = UserPage & { received_pull_requests: PullRequest[]; sent_pull_requests: PullRequest[] };
-
-const userApiPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
-
-export function fetchUserPage(username: string, range: ListRange, accessToken?: string | null) {
-    return fetchApiLists<UserPage>(userApiPath(username), range, accessToken);
+export function fetchUserPage(username: string, range: ListRange<UserPageList>, accessToken?: string | null) {
+    return readApiLists(apiClient.GET("/api/users/{username}", { params: { path: { username }, query: range }, headers: bearerAuthHeaders(accessToken) }));
 }
 
-export function fetchOwnPage(range: ListRange, accessToken: string) {
-    return fetchApiLists<OwnPage>("/api/users/me", range, accessToken);
+export function fetchOwnPage(range: ListRange<OwnPageList>, accessToken: string) {
+    return readApiLists(apiClient.GET("/api/users/me", { params: { query: range }, headers: bearerAuthHeaders(accessToken) }));
 }
 
-export function searchUsers(query: string, accessToken?: string | null) {
-    return fetchApiData<UserSummary[]>(`/api/users?q=${encodeURIComponent(query)}`, accessToken);
+export function searchUsers(searchText: string, accessToken?: string | null) {
+    return readApiData(apiClient.GET("/api/users", { params: { query: { q: searchText } }, headers: bearerAuthHeaders(accessToken) }));
 }
 
 // Your own list includes your private recipes when the access token is yours.
-export function fetchUserRecipesByStars(username: string, range: ListRange, accessToken?: string | null) {
-    return fetchApiRows<Recipe>(`${userApiPath(username)}/recipes?sort=stars`, range, accessToken);
+export function fetchUserRecipesByStars(username: string, { offset, limit }: ListRange<"rows">, accessToken?: string | null) {
+    return readApiRows(
+        apiClient.GET("/api/users/{username}/recipes", { params: { path: { username }, query: { sort: "stars", offset, limit } }, headers: bearerAuthHeaders(accessToken) })
+    );
 }
 
 export function followOrUnfollowUser(username: string, shouldFollow: boolean, accessToken: string) {
-    return sendApiMutation<{ following: boolean }>(shouldFollow ? "POST" : "DELETE", `${userApiPath(username)}/follow`, accessToken);
+    return readApiData(apiClient.request(shouldFollow ? "post" : "delete", "/api/users/{username}/follow", { params: { path: { username } }, headers: bearerAuthHeaders(accessToken) }));
 }
 
-export function fetchFollowers(username: string, range: ListRange, accessToken?: string | null) {
-    return fetchApiRows<UserSummary>(`${userApiPath(username)}/followers`, range, accessToken);
+export function fetchFollowers(username: string, { offset, limit }: ListRange<"rows">, accessToken?: string | null) {
+    return readApiRows(apiClient.GET("/api/users/{username}/followers", { params: { path: { username }, query: { offset, limit } }, headers: bearerAuthHeaders(accessToken) }));
 }
 
-export function fetchFollowedUsers(username: string, range: ListRange, accessToken?: string | null) {
-    return fetchApiRows<UserSummary>(`${userApiPath(username)}/following`, range, accessToken);
+export function fetchFollowedUsers(username: string, { offset, limit }: ListRange<"rows">, accessToken?: string | null) {
+    return readApiRows(apiClient.GET("/api/users/{username}/following", { params: { path: { username }, query: { offset, limit } }, headers: bearerAuthHeaders(accessToken) }));
 }
 
 export function updateProfile(profileChanges: { avatar_url?: string | null; bio?: string | null }, accessToken: string) {
-    return sendApiMutation<Account>("PATCH", "/api/users/me", accessToken, profileChanges);
+    return readApiData(apiClient.PATCH("/api/users/me", { body: profileChanges, headers: bearerAuthHeaders(accessToken) }));
 }
 
 const LARGEST_IMAGE_SIZE = {
@@ -88,33 +61,32 @@ async function cropImageInBrowser(imageBlob: Blob, { width, height }: { width: n
 export async function uploadImage(localImageUri: string, use: keyof typeof LARGEST_IMAGE_SIZE, accessToken: string): Promise<string> {
     const pickedImageBlob = await (await fetch(localImageUri)).blob();
     const imageBlob = Platform.OS === "web" ? await cropImageInBrowser(pickedImageBlob, LARGEST_IMAGE_SIZE[use]) : pickedImageBlob;
-    const { data } = await sendApiRequest<{ data: { url: string } }>(`/api/uploads/images?use=${use}`, {
-        method: "POST",
-        headers: { "Content-Type": imageBlob.type || "application/octet-stream", ...bearerAuthHeaders(accessToken) },
-        body: imageBlob,
-    });
-    return data.url;
+    const { url } = await readApiData(
+        apiClient.POST("/api/uploads/images", {
+            params: { query: { use } },
+            headers: { "Content-Type": imageBlob.type || "application/octet-stream", ...bearerAuthHeaders(accessToken) },
+            body: imageBlob,
+            bodySerializer: () => imageBlob,
+        })
+    );
+    return url;
 }
-
-export type Kitchen = {
-    id: number;
-    name: string;
-    servings: number | null;
-    tools: string[];
-};
 
 export type KitchenInput = Omit<Kitchen, "id">;
 
 export function fetchMyKitchens(accessToken: string) {
-    return fetchApiData<Kitchen[]>("/api/users/me/kitchens", accessToken);
+    return readApiData(apiClient.GET("/api/users/me/kitchens", { headers: bearerAuthHeaders(accessToken) }));
 }
 
-export function saveKitchen(kitchen: KitchenInput & { id?: number }, accessToken: string) {
-    const { id, ...kitchenFields } = kitchen;
-    if (id === undefined) return sendApiMutation<Kitchen>("POST", "/api/users/me/kitchens", accessToken, kitchenFields);
-    return sendApiMutation<Kitchen>("PUT", `/api/users/me/kitchens/${id}`, accessToken, kitchenFields);
+export function saveKitchen({ id, ...kitchenInput }: KitchenInput & { id?: number }, accessToken: string) {
+    const kitchenRequest = { body: kitchenInput, headers: bearerAuthHeaders(accessToken) };
+    return readApiData(
+        id === undefined
+            ? apiClient.POST("/api/users/me/kitchens", kitchenRequest)
+            : apiClient.PUT("/api/users/me/kitchens/{kitchenId}", { ...kitchenRequest, params: { path: { kitchenId: id } } })
+    );
 }
 
 export function deleteKitchen(kitchenId: number, accessToken: string) {
-    return sendApiMutation<{ id: number }>("DELETE", `/api/users/me/kitchens/${kitchenId}`, accessToken);
+    return readApiData(apiClient.DELETE("/api/users/me/kitchens/{kitchenId}", { params: { path: { kitchenId } }, headers: bearerAuthHeaders(accessToken) }));
 }

@@ -6,8 +6,9 @@ import { Text } from "../ui/Text";
 import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import { errorReason } from "../../lib/api";
-import type { Collaborator, CollaboratorRole } from "../../lib/api-recipe";
-import { searchUsers, type UserSummary } from "../../lib/api-user";
+import type { Member } from "../../lib/api-recipe";
+import type { CollaboratorRole, Person, PersonWithBio } from "../../lib/api-schema";
+import { searchUsers } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
@@ -26,7 +27,7 @@ const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
 const MAX_USER_SUGGESTIONS = 8;
 const USER_SEARCH_DEBOUNCE_MS = 250;
 
-export function UserRow({ user }: { user: UserSummary }) {
+export function UserRow({ user }: { user: Person & Partial<PersonWithBio> }) {
   const router = useRouter();
   return (
     <ListRow leading={<Avatar user={user} />} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: user.username } })}>
@@ -42,7 +43,7 @@ export function UserRow({ user }: { user: UserSummary }) {
   );
 }
 
-export function UserList({ users }: { users: UserSummary[] }) {
+export function UserList({ users }: { users: Person[] }) {
   return (
     <View style={styles.list}>
       {users.map((user) => (
@@ -54,15 +55,15 @@ export function UserList({ users }: { users: UserSummary[] }) {
 
 type MemberSearchProps = {
   isPrivate: boolean;
-  members: Collaborator[];
-  suggestedUsers: UserSummary[];
-  onAdd: (member: Collaborator) => void;
+  members: Member[];
+  suggestedUsers: Person[];
+  onAdd: (member: Member) => void;
 };
 
 export function MemberSearch({ isPrivate, members, suggestedUsers, onAdd }: MemberSearchProps) {
   const { accessToken, account } = useAuth();
   const [typedName, setTypedName] = useState("");
-  const [foundUsers, setFoundUsers] = useState<UserSummary[] | null>(null);
+  const [foundUsers, setFoundUsers] = useState<Person[] | null>(null);
   const searchedName = typedName.trim();
 
   useEffect(() => {
@@ -87,7 +88,7 @@ export function MemberSearch({ isPrivate, members, suggestedUsers, onAdd }: Memb
   const addableUsers = ((searchedName ? foundUsers : suggestedUsers) ?? []).filter((user) => !listedUserIds.includes(user.user_id)).slice(0, MAX_USER_SUGGESTIONS);
   const isNobodyFound = searchedName !== "" && foundUsers !== null && addableUsers.length === 0;
 
-  function addUser(user: UserSummary) {
+  function addUser(user: Person) {
     setTypedName("");
     onAdd({ ...user, role: isPrivate ? "viewer" : "editor" });
   }
@@ -108,7 +109,7 @@ export function MemberSearch({ isPrivate, members, suggestedUsers, onAdd }: Memb
 }
 
 type MemberRowProps = {
-  member: Collaborator;
+  member: Member;
   isPrivate: boolean;
   disabled?: boolean;
   onChangeRole?: (role: CollaboratorRole) => void;

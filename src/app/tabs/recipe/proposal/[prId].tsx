@@ -65,7 +65,7 @@ function ProposalDetail({ prId }: { prId: string }) {
   });
 
   async function confirmAndMergeProposal() {
-    if (!pullRequest) return;
+    if (!pullRequest?.source_head) return;
     const isConfirmed = await confirmAction(
       "この提案を取り込みますか？",
       "上の変更があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
@@ -120,7 +120,7 @@ function ProposalDetail({ prId }: { prId: string }) {
     return (
       <View key={`u${entry.commit.sha}`} style={styles.update}>
         <View style={styles.updateSummary}>
-          <IconLabel icon="edit-note" label={`${entry.commit.author.username ?? "提案者"}さんがアレンジを更新: ${entry.commit.message}`} />
+          <IconLabel icon="edit-note" label={`${entry.commit.author.username}さんがアレンジを更新: ${entry.commit.message}`} />
         </View>
         <Text preset="meta">{formatRelativeTime(entry.occurred_at)}</Text>
       </View>
@@ -152,16 +152,14 @@ function ProposalDetail({ prId }: { prId: string }) {
             <Avatar user={proposer} />
             <View style={styles.proposerHeaderText}>
               <Text preset="body">{proposer.username}さんからの提案</Text>
-              {proposer.stats !== undefined && <Text preset="meta" style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text>}
+              <Text preset="meta" style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text>
             </View>
           </View>
-          {proposer.stats !== undefined && (
-            <View style={styles.proposerStats}>
-              <StatTile label="公開レシピ" count={proposer.stats.recipes_count + proposer.stats.arrangements_count} />
-              <StatTile label="もらったいいね" icon="favorite-border" count={proposer.stats.stars_received} />
-              <StatTile label="フォロワー" count={proposer.stats.followers_count} />
-            </View>
-          )}
+          <View style={styles.proposerStats}>
+            <StatTile label="公開レシピ" count={proposer.stats.recipes_count + proposer.stats.arrangements_count} />
+            <StatTile label="もらったいいね" icon="favorite-border" count={proposer.stats.stars_received} />
+            <StatTile label="フォロワー" count={proposer.stats.followers_count} />
+          </View>
         </View>
       </Card>
 

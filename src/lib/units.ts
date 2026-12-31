@@ -1,5 +1,5 @@
 import unitConfig from "../config/units.json" with { type: "json" };
-import type { Ingredient } from "./api-recipe";
+import type { WeighedIngredient } from "./api-schema";
 
 type UnitDefinition = {
   name: string;
@@ -121,7 +121,7 @@ const unitNamesInGroup = (group: string) => UNITS.filter((unitDefinition) => uni
 
 // Units an amount can be shown in. Weight and volume cross only when the ingredient's weight is known;
 // nothing is guessed.
-export function convertibleUnits({ unit, grams_per_ml: gramsPerMl, grams_per_piece: gramsPerPiece }: Ingredient): string[] {
+export function convertibleUnits({ unit, grams_per_ml: gramsPerMl, grams_per_piece: gramsPerPiece }: WeighedIngredient): string[] {
   const group = unit ? UNIT_BY_NAME.get(unit)?.group : undefined;
   const weightUnitNames = unitNamesInGroup("weight");
   const volumeUnitNames = gramsPerMl ? unitNamesInGroup("volume") : [];
@@ -131,7 +131,7 @@ export function convertibleUnits({ unit, grams_per_ml: gramsPerMl, grams_per_pie
   return [];
 }
 
-export function convertAmount({ amount, unit, grams_per_ml: gramsPerMl, grams_per_piece: gramsPerPiece }: Ingredient, toUnit: string): string | null {
+export function convertAmount({ amount, unit, grams_per_ml: gramsPerMl, grams_per_piece: gramsPerPiece }: WeighedIngredient, toUnit: string): string | null {
   const quantity = parseQuantity(amount);
   const sourceUnit = unit ? UNIT_BY_NAME.get(unit) : undefined;
   const targetUnit = UNIT_BY_NAME.get(toUnit);

@@ -58,7 +58,7 @@ export default function CommitDetailScreen() {
       <Stack.Screen options={{ title: "更新内容" }} />
       <Text preset="itemTitle">{commit.message}</Text>
       <Text preset="meta">
-        {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
+        {commit.author.username} ・ {formatCommitDate(commit.date)}
       </Text>
 
       <RecipeChangesView changes={commit.changes} />

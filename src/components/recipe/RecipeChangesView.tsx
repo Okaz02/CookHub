@@ -3,11 +3,12 @@ import { colors, radii, spacing } from "../../theme";
 import { Text } from "../ui/Text";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeVariant } from "../ui/Badge";
-import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
+import { formatGramsDelta, formatIngredientAmount } from "../../lib/api-recipe";
+import type { ChangedAmount, ChangedField, ChangeRow, ChangeSection } from "../../lib/api-schema";
 import { Card } from "../ui/Card";
 import { Section } from "../ui/Section";
 
-type ChangeSectionKey = RecipeChanges[number]["section"];
+type ChangeSectionKey = ChangeSection["section"];
 
 const DIFF_TYPE_LABEL: Record<ChangeRow["diff_type"], string> = {
   added: "追加",
@@ -52,17 +53,16 @@ function formatChangedAmount(changedAmount: ChangedAmount | null) {
   return changedAmount.grams !== null && changedAmount.unit !== "g" ? `${amountText}（${changedAmount.grams}g）` : amountText;
 }
 
-function formatChangedValue(fieldName: string, fieldValue: unknown) {
-  if (fieldName === "amount") return formatChangedAmount(fieldValue as ChangedAmount | null);
-  if (fieldValue === null || fieldValue === undefined) return "";
-  if (fieldName === "sort_order" && typeof fieldValue === "number") return `${fieldValue + 1}番目`;
-  if (fieldName === "servings") return `${fieldValue}人分`;
-  return String(fieldValue);
+function formatChangedValue(field: ChangedField, side: "from" | "to") {
+  if (field.name === "amount") return formatChangedAmount(field[side]);
+  if (field.name === "sort_order") return `${field[side] + 1}番目`;
+  if (field[side] === null) return "";
+  return field.name === "servings" ? `${field[side]}人分` : field[side];
 }
 
 // "量は同じ" for 大さじ1 → 15g, "−30g" for 150g → 120g.
 function gramsChangeNote(field: ChangedField) {
-  if (field.grams_delta === null || field.grams_delta === undefined) return null;
+  if (field.name !== "amount" || typeof field.grams_delta !== "number") return null;
   return Math.abs(field.grams_delta) < 0.5 ? "量は同じ" : formatGramsDelta(field.grams_delta);
 }
 
@@ -79,7 +79,7 @@ function DiffFieldValue({ fieldName, displayText, style }: { fieldName: string; 
   return <Text preset="meta" style={[styles.fieldValue, style]}>{displayText}</Text>;
 }
 
-export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
+export function RecipeChangesView({ changes }: { changes: ChangeSection[] }) {
   if (changes.length === 0) {
     return <Text preset="meta">変更はありません。</Text>;
   }
@@ -96,8 +96,8 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
                 <View style={styles.fields}>
                   {rowSubjectLabel ? <Text preset="body">{rowSubjectLabel}</Text> : null}
                   {row.fields.map((field) => {
-                    const fromText = formatChangedValue(field.name, field.from);
-                    const toText = formatChangedValue(field.name, field.to);
+                    const fromText = formatChangedValue(field, "from");
+                    const toText = formatChangedValue(field, "to");
                     const amountNote = gramsChangeNote(field);
                     if (row.diff_type !== "modified") {
                       return (

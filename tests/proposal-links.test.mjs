@@ -1,19 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act, buttonLabelled, createTestStack, loadFromApp, mount, platform, React, serveApi } from "./support/app-harness.mjs";
+import { proposalDetail, VIEWER } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
 
 async function pathsOpenedFrom(recipes) {
-  serveApi(({ path }) =>
-    path === "/api/accounts/session"
-      ? { json: { user_id: 9, username: "mika", avatar_url: null } }
-      : { json: { data: {
-          id: 1, title: "提案", content: null, status: "closed", created_at: "2026-12-01T00:00:00Z", ...recipes,
-          proposer: { user_id: 2, username: "ken", avatar_url: null }, changes: null, nutrition: null, thread: [], permissions: { merge: false, close: false, comment: true },
-        } } }
-  );
+  serveApi(({ path }) => ({ json: path === "/api/accounts/session" ? VIEWER : { data: proposalDetail({ status: "closed", ...recipes }) } }));
   const openedPaths = [];
   platform.router.push = (path) => openedPaths.push(path);
   const stack = createTestStack({ proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });

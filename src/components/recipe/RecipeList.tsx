@@ -3,7 +3,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View, type StylePro
 import { useRouter } from "expo-router";
 import { colors, pressedStyles, radii, spacing } from "../../theme";
 import { Text } from "../ui/Text";
-import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
+import { formatRelativeTime, VARIANT_LABEL } from "../../lib/api-recipe";
+import type { Recipe } from "../../lib/api-schema";
 import type { NextPart } from "../../hooks/usePagedRequest";
 import { Byline } from "../ui/Byline";
 import { Card } from "../ui/Card";

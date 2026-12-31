@@ -25,12 +25,11 @@ import {
   setCollaboratorRole,
   starOrUnstarRecipe,
   VARIANT_LABEL,
-  type Collaborator,
-  type CollaboratorRole,
-  type Ingredient,
+  type Member,
 } from "../../../../lib/api-recipe";
 import { createPullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { ApiError, errorReason, totalOf, type ListRange } from "../../../../lib/api";
+import type { Collaborator, CollaboratorRole, RecipePageList, WeighedIngredient } from "../../../../lib/api-schema";
 import { confirmAction } from "../../../../lib/confirm";
 import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../../../lib/form-schemas";
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
@@ -64,7 +63,7 @@ import { Screen } from "../../../../components/ui/Screen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
-function conversionBasisNote(ingredient: Ingredient): string {
+function conversionBasisNote(ingredient: WeighedIngredient): string {
   const foodLabel = ingredient.food ? `食品成分表の「${ingredient.food.name}」` : "この材料";
   const weightFacts = [
     ingredient.grams_per_ml ? `大さじ1 = ${Math.round(ingredient.grams_per_ml * 15 * 10) / 10}g` : null,
@@ -86,7 +85,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const auth = useAuth();
   const accessToken = auth.accessToken!;
 
-  const fetchShownRecipePage = useCallback((range: ListRange) => fetchRecipePage(recipeId, range, accessToken), [recipeId, accessToken]);
+  const fetchShownRecipePage = useCallback((range: ListRange<RecipePageList>) => fetchRecipePage(recipeId, range, accessToken), [recipeId, accessToken]);
   const { data: recipe, isLoading, reload, setData: setRecipe, nextPartOf } = usePagedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
@@ -185,7 +184,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
     }
   }
 
-  function addMember({ user_id: addedUserId, username, role }: Collaborator) {
+  function addMember({ user_id: addedUserId, username, role }: Member) {
     runMemberAction(async () => {
       const addedCollaborator = await addCollaborator(recipeId, username, role, accessToken);
       // A list opened again in the meantime may already hold the new member.
@@ -232,16 +231,15 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
     { key: "arrangements", label: `アレンジ ${arrangementCount + otherSetupCount}` },
   ];
 
-  const ingredientRows = recipe.ingredients.map((ingredient, index) => {
-    const ingredientKey = ingredient.id ?? String(index);
+  const ingredientRows = recipe.ingredients.map((ingredient) => {
     const unitChoices = convertibleUnits(ingredient);
     const isConvertible = unitChoices.length > 1 && parseQuantity(ingredient.amount) !== null;
-    const shownUnit = shownUnits[ingredientKey] ?? ingredient.unit;
+    const shownUnit = shownUnits[ingredient.id] ?? ingredient.unit;
     const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
     const amountText = formatIngredientAmount(convertedAmount ? { amount: convertedAmount, unit: shownUnit } : ingredient);
     if (!isConvertible) {
       return (
-        <View key={ingredientKey} style={[styles.ingredientItem, styles.ingredientRow]}>
+        <View key={ingredient.id} style={[styles.ingredientItem, styles.ingredientRow]}>
           <View style={styles.ingredientNameCell}>
             <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
           </View>
@@ -250,17 +248,17 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       );
     }
 
-    const isUnitMenuOpen = unitMenuKey === ingredientKey;
+    const isUnitMenuOpen = unitMenuKey === ingredient.id;
     return (
-      <View key={ingredientKey} style={styles.ingredientItem}>
+      <View key={ingredient.id} style={styles.ingredientItem}>
         <View style={styles.ingredientRow}>
           <View style={styles.ingredientNameCell}>
             <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
-            <RegisteredNameMark isRegistered={ingredient.food != null} />
+            <RegisteredNameMark isRegistered={ingredient.food !== null} />
           </View>
           <Pressable
             style={({ hovered, pressed }) => [styles.amountButton, (hovered || pressed) && pressedStyles.dim]}
-            onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
+            onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredient.id)}
             hitSlop={hitSlopFor(iconSize.md)}
             accessibilityRole="button"
             accessibilityState={{ expanded: isUnitMenuOpen }}
@@ -278,7 +276,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
                   label={unitChoice}
                   isSelected={unitChoice === shownUnit}
                   onPress={() => {
-                    setShownUnits((previousShownUnits) => ({ ...previousShownUnits, [ingredientKey]: unitChoice }));
+                    setShownUnits((previousShownUnits) => ({ ...previousShownUnits, [ingredient.id]: unitChoice }));
                     setUnitMenuKey(null);
                   }}
                 />
@@ -367,7 +365,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
           {recipe.steps.length > 0 && (
             <Section title="作り方">
               {recipe.steps.map((step, index) => (
-                <View key={step.id ?? index} style={styles.stepRow}>
+                <View key={step.id} style={styles.stepRow}>
                   <StepNumber number={index + 1} />
                   <View style={styles.stepBody}>
                     <Text preset="body">{step.body}</Text>
@@ -397,7 +395,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
             {commit.message}
           </Text>
           <Text preset="meta" numberOfLines={2}>
-            {commit.author.username ?? "unknown"} ・ {formatRelativeTime(commit.date)}
+            {commit.author.username} ・ {formatRelativeTime(commit.date)}
           </Text>
         </ListRow>
       ));

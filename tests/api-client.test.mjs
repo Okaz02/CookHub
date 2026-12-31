@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadFromApp, serveApi } from "./support/app-harness.mjs";
 
-const { errorReason, fetchApiData } = loadFromApp("lib/api.ts");
-const { saveRecipe, searchRecipes } = loadFromApp("lib/api-recipe.ts");
+const { errorReason } = loadFromApp("lib/api.ts");
+const { fetchHomeSections, saveRecipe, searchRecipes } = loadFromApp("lib/api-recipe.ts");
 const { fetchFollowedUsers, fetchFollowers } = loadFromApp("lib/api-user.ts");
 
 async function reasonFor(status, error) {
   serveApi(() => ({ status, json: { error } }));
-  return errorReason(await fetchApiData("/api/recipes/home").catch((failure) => failure));
+  return errorReason(await fetchHomeSections({}).catch((failure) => failure));
 }
 
 test("大きすぎて断られたときは、API の英語の文ではなく日本語の理由を出す", async () => {
@@ -30,7 +30,7 @@ test("フォロワーとフォロー中の一覧は、ログイン中ならだ�
   await fetchFollowers("tanaka", {}, "token");
   await fetchFollowedUsers("tanaka", {}, "token");
   await fetchFollowers("tanaka", {});
-  assert.deepEqual(requests.map(({ headers }) => headers.Authorization), ["Bearer token", "Bearer token", undefined]);
+  assert.deepEqual(requests.map(({ headers }) => headers.get("Authorization")), ["Bearer token", "Bearer token", null]);
 });
 
 test("レシピの保存では、API が読まない registered を送らない", async () => {

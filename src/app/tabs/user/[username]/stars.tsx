@@ -10,7 +10,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 export default function Stars() {
   const username = useUsernameParam();
   const { accessToken } = useAuth();
-  const fetchUserRecipeList = useCallback((range: ListRange) => fetchUserRecipesByStars(username, range, accessToken), [username, accessToken]);
+  const fetchUserRecipeList = useCallback((range: ListRange<"rows">) => fetchUserRecipesByStars(username, range, accessToken), [username, accessToken]);
   return (
     <ProfileListScreen
       title="いいねが多い順"

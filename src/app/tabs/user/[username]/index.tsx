@@ -2,10 +2,11 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner-native";
 import { errorReason, type ListRange } from "../../../../lib/api";
 import { useAuth } from "../../../../context/AuthContext";
+import type { UserPageList } from "../../../../lib/api-schema";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
 import { usePagedRequest } from "../../../../hooks/usePagedRequest";
 import { useUsernameParam } from "../../../../hooks/useUsernameParam";
-import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
+import { ProfileHeader } from "../../../../components/user/ProfileHeader";
 import { profileRecipeRows } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
@@ -16,9 +17,9 @@ export default function UserPage() {
   const username = useUsernameParam();
   const { accessToken, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
-  const [selectedStat, setSelectedStat] = useState<ProfileStat>("original_recipes");
+  const [selectedStat, setSelectedStat] = useState<UserPageList>("original_recipes");
 
-  const fetchShownUserPage = useCallback((range: ListRange) => fetchUserPage(username, range, accessToken), [username, accessToken]);
+  const fetchShownUserPage = useCallback((range: ListRange<UserPageList>) => fetchUserPage(username, range, accessToken), [username, accessToken]);
   const { data: userPage, isLoading, setData: setUserPage, nextPartOf } = usePagedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
   const isOwnPage = account?.username === username;
 

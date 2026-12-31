@@ -10,10 +10,9 @@ import {
   feedActionLabel,
   fetchHomeSections,
   formatRelativeTime,
-  type ArrangeSuggestion,
-  type Recipe,
 } from "../../lib/api-recipe";
 import type { ListRange } from "../../lib/api";
+import type { ArrangeSuggestion, HomePageList, Recipe } from "../../lib/api-schema";
 import { useAuth } from "../../context/AuthContext";
 import { useCreateArrangement } from "../../hooks/useCreateArrangement";
 import { usePagedRequest } from "../../hooks/usePagedRequest";
@@ -52,7 +51,7 @@ export default function Home() {
   const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
 
   const fetchShownHomeSections = useCallback(
-    (range: ListRange) => fetchHomeSections(range, accessToken),
+    (range: ListRange<HomePageList>) => fetchHomeSections(range, accessToken),
     [accessToken],
   );
   const { data: homeSections, isLoading, nextPartOf } = usePagedRequest(

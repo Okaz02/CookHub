@@ -1,7 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { spacing } from "../../theme";
 import { Text } from "../ui/Text";
-import { formatGrams, type Nutrition } from "../../lib/api-recipe";
+import { formatGrams } from "../../lib/api-recipe";
+import type { Nutrition } from "../../lib/api-schema";
 import { NutritionCaveats } from "./NutritionCaveats";
 import { Card } from "../ui/Card";
 

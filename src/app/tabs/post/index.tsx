@@ -5,7 +5,8 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
-import { deleteRecipe, formatRelativeTime, fetchMyRecipeGroups, type MyRecipeGroups, type Recipe } from "../../../lib/api-recipe";
+import { deleteRecipe, formatRelativeTime, fetchMyRecipeGroups } from "../../../lib/api-recipe";
+import type { MyRecipesList, Recipe } from "../../../lib/api-schema";
 import { confirmAction } from "../../../lib/confirm";
 import { RecipeRow } from "../../../components/recipe/RecipeList";
 import { Section } from "../../../components/ui/Section";
@@ -15,7 +16,7 @@ import { EmptyState } from "../../../components/ui/EmptyState";
 import { usePagedRequest } from "../../../hooks/usePagedRequest";
 import { Screen } from "../../../components/ui/Screen";
 
-const MY_RECIPE_SECTIONS: { key: keyof MyRecipeGroups; title: string; isShared: boolean }[] = [
+const MY_RECIPE_SECTIONS: { key: MyRecipesList; title: string; isShared: boolean }[] = [
   { key: "public_recipes", title: "公開中", isShared: false },
   { key: "private_recipes", title: "非公開", isShared: false },
   { key: "shared_recipes", title: "共同編集中", isShared: true },
@@ -24,7 +25,7 @@ const MY_RECIPE_SECTIONS: { key: keyof MyRecipeGroups; title: string; isShared: 
 export default function PostList() {
   const router = useRouter();
   const accessToken = useAuth().accessToken!;
-  const fetchShownRecipeGroups = useCallback((range: ListRange) => fetchMyRecipeGroups(range, accessToken), [accessToken]);
+  const fetchShownRecipeGroups = useCallback((range: ListRange<MyRecipesList>) => fetchMyRecipeGroups(range, accessToken), [accessToken]);
   const { data: myRecipeGroups, isLoading, reload, nextPartOf } = usePagedRequest(fetchShownRecipeGroups, "自分のレシピを読み込めませんでした。");
 
   async function confirmAndDeleteRecipe(recipe: Recipe) {

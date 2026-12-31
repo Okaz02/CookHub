@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, requireFromApp, serveApi } from "./support/app-harness.mjs";
-import { openRecipeScreen, OTHER_USER, recipePage } from "./support/recipe-screen.mjs";
+import { openRecipeScreen, OTHER_USER, proposalDetail, recipePage } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
@@ -73,11 +73,7 @@ test("API の列に入らない大きな分量は、送る前に理由を出す"
 
 test("提案へのコメントは、API が受け付ける長さで止まる", async () => {
   const stack = createTestStack({ proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
-  const proposal = {
-    id: 1, title: "提案", content: null, status: "open", created_at: "2026-12-01T00:00:00Z", source_recipe_id: "s", target_recipe_id: "t", source_title: null, target_title: null,
-    proposer: ACCOUNT, changes: null, nutrition: null, thread: [], permissions: { merge: false, close: false, comment: true },
-  };
-  const { app } = await open(React.createElement(stack.TestStack), () => ({ json: { data: proposal } }));
+  const { app } = await open(React.createElement(stack.TestStack), () => ({ json: { data: proposalDetail() } }));
   const limit = limitOf("例）砂糖はそのままにしてくれたら取り込みます");
   await app.unmount();
   assert.equal(limit, 2000);
