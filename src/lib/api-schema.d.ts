@@ -2202,7 +2202,7 @@ export interface components {
             /** @description 変えられるのはオーナーだけ。null は今のまま */
             visibility?: components["schemas"]["Visibility"] | null;
             commit_message: string;
-            /** @description 編集を始めたときのコミット。そのあとに変更されていれば 409 で断る。null か省略なら確かめない */
+            /** @description 編集を始めたときのコミット。そのあとに中身が変更されていれば 409 で断る。null か省略なら確かめない */
             expected_head?: string | null;
         };
         Collaborator: components["schemas"]["Person"] & {
