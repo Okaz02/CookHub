@@ -47,7 +47,7 @@ export default function Profile() {
   async function changeAvatar() {
     if (!accessToken) return;
     const pickerResult = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
-    if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
+    if (pickerResult.canceled || !pickerResult.assets[0]) return;
     setIsAvatarBusy(true);
     try {
       const avatarUrl = await uploadImage(pickerResult.assets[0].uri, "icon", accessToken);

@@ -33,7 +33,7 @@ function joinPart<T extends ListParts>(part: T, shownData: T | null, offset = 0)
     const joinedRows = [...shownRows.slice(0, offset), ...partRows, ...laterRows];
     // A row added at the top in the meantime moves one that is already shown into this part.
     joinedData[list] = [...new Map(joinedRows.map((row) => [rowKey(row), row])).values()] as T[ListName<T>];
-    if (laterRows.length > 0) joinedData.has_more[list] = shownData.has_more[list];
+    if (laterRows.length > 0) joinedData.has_more[list] = shownData.has_more[list] ?? false;
   }
   return joinedData;
 }

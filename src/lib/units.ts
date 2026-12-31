@@ -86,14 +86,12 @@ type AmountParts = { amount: number | null; unit: string | null };
 export function parseAmountText(text: string): AmountParts {
   const normalizedText = text.normalize("NFKC").trim();
   if (!normalizedText) return { amount: null, unit: null };
-  const unitFirstMatch = UNIT_THEN_QUANTITY_PATTERN.exec(normalizedText);
-  if (unitFirstMatch && isLeadingUnit(canonicalUnit(unitFirstMatch[1].trim()))) {
-    return { amount: parseQuantity(unitFirstMatch[2]), unit: canonicalUnit(unitFirstMatch[1].trim()) };
-  }
-  const quantityFirstMatch = QUANTITY_THEN_UNIT_PATTERN.exec(normalizedText);
-  if (quantityFirstMatch) {
-    const trailingUnitText = quantityFirstMatch[2].trim();
-    return { amount: parseQuantity(quantityFirstMatch[1]), unit: trailingUnitText ? canonicalUnit(trailingUnitText) : null };
+  const [, leadingUnitText = "", quantityAfterUnitText = ""] = UNIT_THEN_QUANTITY_PATTERN.exec(normalizedText) ?? [];
+  const leadingUnit = canonicalUnit(leadingUnitText.trim());
+  if (isLeadingUnit(leadingUnit)) return { amount: parseQuantity(quantityAfterUnitText), unit: leadingUnit };
+  const [, leadingQuantityText, trailingUnitText = ""] = QUANTITY_THEN_UNIT_PATTERN.exec(normalizedText) ?? [];
+  if (leadingQuantityText) {
+    return { amount: parseQuantity(leadingQuantityText), unit: trailingUnitText.trim() ? canonicalUnit(trailingUnitText.trim()) : null };
   }
   return { amount: null, unit: canonicalUnit(normalizedText) };
 }

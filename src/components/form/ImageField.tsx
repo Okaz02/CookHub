@@ -40,7 +40,7 @@ export function ImageField({ name, label, style, onUploadingChange }: Props) {
       aspect: [4, 3],
       quality: 0.8,
     });
-    if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
+    if (pickerResult.canceled || !pickerResult.assets[0]) return;
 
     setIsUploading(true);
     onUploadingChange(true);
