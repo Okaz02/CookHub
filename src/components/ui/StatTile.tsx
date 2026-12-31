@@ -1,22 +1,29 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import { colors, pressedStyles, radii, spacing } from "../../theme";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { colors, iconSize, pressedStyles, radii, spacing } from "../../theme";
 import { Text } from "./Text";
+import type { IconName } from "./icons";
 
 type Props = {
   label: string;
+  icon?: IconName;
   // Not loaded yet when undefined; shown as "-".
   count: number | undefined;
   onPress?: () => void;
   isSelected?: boolean;
 };
 
-export function StatTile({ label, count, onPress, isSelected = false }: Props) {
+export function StatTile({ label, icon, count, onPress, isSelected = false }: Props) {
   const countAndLabel = (
     <>
       <Text preset="itemTitle" style={isSelected && styles.selectedText}>{count ?? "-"}</Text>
-      <Text preset="meta" style={isSelected && styles.selectedText} numberOfLines={1}>
-        {label}
-      </Text>
+      {icon ? (
+        <MaterialIcons name={icon} size={iconSize.sm} color={colors.outline} accessibilityLabel={label} />
+      ) : (
+        <Text preset="meta" style={isSelected && styles.selectedText} numberOfLines={1}>
+          {label}
+        </Text>
+      )}
     </>
   );
   if (!onPress) return <View style={styles.tile}>{countAndLabel}</View>;

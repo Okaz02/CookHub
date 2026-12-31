@@ -19,11 +19,35 @@ function recipeMetaLine(recipe: Recipe): string {
   return [
     recipe.visibility === "private" ? "非公開" : null,
     recipe.is_fork ? VARIANT_LABEL.arrange : null,
-    `いいね ${recipe.stars_count}`,
     formatRelativeTime(recipe.updated_at),
   ]
     .filter(Boolean)
     .join(" ・ ");
+}
+
+type LikeVariant = "quiet" | "inverse";
+
+export function LikeCount({ count, variant = "quiet" }: { count: number | undefined; variant?: LikeVariant }) {
+  const shownCount = String(count ?? "-");
+  return <IconLabel icon="favorite-border" label={shownCount} variant={variant} accessibilityLabel={`いいね ${shownCount}`} />;
+}
+
+type MetaWithLikesProps = {
+  likes: number;
+  variant?: LikeVariant;
+  numberOfLines?: number;
+  children: ReactNode;
+};
+
+export function MetaWithLikes({ likes, variant, numberOfLines = 2, children }: MetaWithLikesProps) {
+  return (
+    <View style={styles.metaWithLikes}>
+      <Text preset="meta" style={[styles.metaText, variant === "inverse" && styles.inverseText]} numberOfLines={numberOfLines}>
+        {children}
+      </Text>
+      <LikeCount count={likes} variant={variant} />
+    </View>
+  );
 }
 
 type RecipeRowProps = {
@@ -32,7 +56,7 @@ type RecipeRowProps = {
   trailing?: ReactNode;
 };
 
-export function RecipeRow({ recipe, meta = recipeMetaLine(recipe), trailing }: RecipeRowProps) {
+export function RecipeRow({ recipe, meta, trailing }: RecipeRowProps) {
   const router = useRouter();
   return (
     <ListRow
@@ -43,9 +67,13 @@ export function RecipeRow({ recipe, meta = recipeMetaLine(recipe), trailing }: R
       <Text preset="itemTitle" numberOfLines={2}>
         {recipe.title}
       </Text>
-      <Text preset="meta" numberOfLines={2}>
-        {meta}
-      </Text>
+      {meta === undefined ? (
+        <MetaWithLikes likes={recipe.stars_count}>{recipeMetaLine(recipe)}</MetaWithLikes>
+      ) : (
+        <Text preset="meta" numberOfLines={2}>
+          {meta}
+        </Text>
+      )}
     </ListRow>
   );
 }
@@ -77,7 +105,7 @@ export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_chan
           {!!recipe.missing_tools?.length && <Text preset="meta">このレシピに無い器具: {recipe.missing_tools.join("・")}</Text>}
           <IconLabel icon={icon} label={meta} numberOfLines={1} />
           <View style={styles.counts}>
-            <IconLabel icon="favorite-border" label={String(recipe.stars_count)} variant="quiet" accessibilityLabel={`いいね ${recipe.stars_count}`} />
+            <LikeCount count={recipe.stars_count} />
             <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
             <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
           </View>
@@ -121,6 +149,17 @@ const styles = StyleSheet.create({
   },
   carouselFooter: {
     justifyContent: "center",
+  },
+  metaWithLikes: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  metaText: {
+    flexShrink: 1,
+  },
+  inverseText: {
+    color: colors.linenCream,
   },
   thumbnail: {
     width: 64,

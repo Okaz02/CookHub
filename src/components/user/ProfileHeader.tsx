@@ -8,6 +8,7 @@ import { Avatar } from "../ui/Avatar";
 import { ImageBadge } from "../ui/ImageBadge";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
+import { LikeCount } from "../recipe/RecipeList";
 
 export type ProfileStat = "original_recipes" | "arrangements";
 
@@ -21,6 +22,14 @@ type Props<K extends string> = {
   onSelect: (key: NoInfer<ProfileStat | K>) => void;
   extraStats?: { key: K; label: string; count: number }[];
 };
+
+function peopleCount(count: number | undefined, label: string) {
+  return (
+    <Text preset="meta">
+      <Text style={styles.socialValue}>{count ?? "-"}</Text> {label}
+    </Text>
+  );
+}
 
 export function ProfileHeader<K extends string = never>({
   profile,
@@ -39,10 +48,10 @@ export function ProfileHeader<K extends string = never>({
     ...extraStats,
   ];
   const userPageParams = { username: profile.username };
-  const socialLinks: { label: string; count: number | undefined; href: Href }[] = [
-    { label: "いいね", count: profile.stars_received, href: { pathname: "/tabs/user/[username]/stars", params: userPageParams } },
-    { label: "フォロワー", count: profile.followers_count, href: { pathname: "/tabs/user/[username]/followers", params: userPageParams } },
-    { label: "フォロー中", count: profile.following_count, href: { pathname: "/tabs/user/[username]/following", params: userPageParams } },
+  const socialLinks: { key: string; content: ReactNode; href: Href }[] = [
+    { key: "stars", content: <LikeCount count={profile.stars_received} />, href: { pathname: "/tabs/user/[username]/stars", params: userPageParams } },
+    { key: "followers", content: peopleCount(profile.followers_count, "フォロワー"), href: { pathname: "/tabs/user/[username]/followers", params: userPageParams } },
+    { key: "following", content: peopleCount(profile.following_count, "フォロー中"), href: { pathname: "/tabs/user/[username]/following", params: userPageParams } },
   ];
 
   return (
@@ -68,15 +77,13 @@ export function ProfileHeader<K extends string = never>({
           <View style={styles.social}>
             {socialLinks.map((socialLink) => (
               <Pressable
-                key={socialLink.label}
+                key={socialLink.key}
                 style={({ pressed }) => [styles.socialLink, pressed && pressedStyles.dim]}
                 onPress={() => router.push(socialLink.href)}
                 hitSlop={hitSlopFor(controlHeight.sm)}
                 accessibilityRole="link"
               >
-                <Text preset="meta">
-                  <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
-                </Text>
+                {socialLink.content}
               </Pressable>
             ))}
           </View>

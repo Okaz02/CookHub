@@ -37,6 +37,7 @@ import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../../../li
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
 import { useCreateArrangement } from "../../../../hooks/useCreateArrangement";
 import { usePagedRequest, type NextPart } from "../../../../hooks/usePagedRequest";
+import { MetaWithLikes } from "../../../../components/recipe/RecipeList";
 import { StepNumber } from "../../../../components/recipe/StepNumber";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { RemoteImage } from "../../../../components/ui/RemoteImage";
@@ -495,9 +496,9 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
             <Text preset="itemTitle" numberOfLines={2}>
               {node.title}
             </Text>
-            <Text preset="meta" numberOfLines={2}>
-              {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
-            </Text>
+            <MetaWithLikes likes={node.stars_count}>
+              {node.owner.username} ・ {VARIANT_LABEL[node.variant]}
+            </MetaWithLikes>
           </ListRow>
         )),
       ];
