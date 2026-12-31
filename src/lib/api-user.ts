@@ -64,26 +64,31 @@ export function updateProfile(profileChanges: { avatar_url?: string | null; bio?
     return sendApiMutation<Account>("PATCH", "/api/users/me", accessToken, profileChanges);
 }
 
-const LONGEST_IMAGE_SIDE = 1600;
+const LARGEST_IMAGE_SIZE = {
+    icon: { width: 256, height: 256 },
+    photo: { width: 1600, height: 1200 },
+};
 
 // The phone's picker crops and compresses the photo itself; the browser's hands over the original file.
-async function cropImageInBrowser(imageBlob: Blob, aspectRatio: number): Promise<Blob> {
+async function cropImageInBrowser(imageBlob: Blob, { width, height }: { width: number; height: number }): Promise<Blob> {
     const bitmap = await createImageBitmap(imageBlob).catch(() => null);
     if (!bitmap || imageBlob.type === "image/gif") return imageBlob;
-    const cropWidth = Math.min(bitmap.width, bitmap.height * aspectRatio);
-    const cropHeight = cropWidth / aspectRatio;
-    const scale = Math.min(1, LONGEST_IMAGE_SIDE / Math.max(cropWidth, cropHeight));
+    const cropScale = Math.min(bitmap.width / width, bitmap.height / height);
+    const cropWidth = width * cropScale;
+    const cropHeight = height * cropScale;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(cropWidth * scale);
-    canvas.height = Math.round(cropHeight * scale);
-    canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - cropWidth) / 2, (bitmap.height - cropHeight) / 2, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+    canvas.width = Math.round(Math.min(width, cropWidth));
+    canvas.height = Math.round(Math.min(height, cropHeight));
+    const drawing = canvas.getContext("2d")!;
+    drawing.imageSmoothingQuality = "high";
+    drawing.drawImage(bitmap, (bitmap.width - cropWidth) / 2, (bitmap.height - cropHeight) / 2, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
     return new Promise((resolve) => canvas.toBlob((croppedBlob) => resolve(croppedBlob ?? imageBlob), imageBlob.type, 0.8));
 }
 
-export async function uploadImage(localImageUri: string, aspectRatio: number, accessToken: string): Promise<string> {
+export async function uploadImage(localImageUri: string, use: keyof typeof LARGEST_IMAGE_SIZE, accessToken: string): Promise<string> {
     const pickedImageBlob = await (await fetch(localImageUri)).blob();
-    const imageBlob = Platform.OS === "web" ? await cropImageInBrowser(pickedImageBlob, aspectRatio) : pickedImageBlob;
-    const { data } = await sendApiRequest<{ data: { url: string } }>("/api/uploads/images", {
+    const imageBlob = Platform.OS === "web" ? await cropImageInBrowser(pickedImageBlob, LARGEST_IMAGE_SIZE[use]) : pickedImageBlob;
+    const { data } = await sendApiRequest<{ data: { url: string } }>(`/api/uploads/images?use=${use}`, {
         method: "POST",
         headers: { "Content-Type": imageBlob.type || "application/octet-stream", ...bearerAuthHeaders(accessToken) },
         body: imageBlob,

@@ -45,7 +45,7 @@ export function ImageField({ name, label, style, onUploadingChange }: Props) {
     setIsUploading(true);
     onUploadingChange(true);
     try {
-      const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, 4 / 3, accessToken);
+      const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, "photo", accessToken);
       const changeShownImageUrl = changeShownImageUrlRef.current;
       const isRowRemoved = changeShownImageUrl === null;
       if (!isRowRemoved) changeShownImageUrl(uploadedImageUrl);
