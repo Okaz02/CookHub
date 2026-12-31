@@ -11,7 +11,7 @@ const recipe = (id, title, visibility) => ({
 const PRIVATE_RECIPE = recipe("aaa", "秘伝のたれ", "private");
 const OTHER_RECIPE = recipe("bbb", "共有カレー", "public");
 const CHANGE_NOTE = "味を調えた";
-const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, commit_message: CHANGE_NOTE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
+const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, visibility: null, commit_message: CHANGE_NOTE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
 const ANOTHER_PRIVATE_RECIPE = recipe("ccc", "家族だけのレシピ", "private");
 const SHARED_RECIPE = recipe("ddd", "人から編集を頼まれたレシピ", null);
 const CHANGED_REASON = "このレシピは、開いたあとに変更されています。最新の内容を確かめてから、もう一度保存してください";
@@ -77,7 +77,16 @@ test("保存していない公開への切り替えは、続けて開いた非�
   await editor.openFromAnotherTab(ANOTHER_PRIVATE_RECIPE.id);
   const saved = await editor.save();
   await editor.app.unmount();
-  assert.equal(saved.visibility, "private");
+  assert.equal(saved.visibility, null);
+});
+
+test("公開・非公開は、切り替えたときだけ送る", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id });
+  const savedAsItWas = await editor.save();
+  await act(() => mountedProps("Switch")[0].onValueChange(true));
+  const savedAfterSwitching = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual([savedAsItWas.visibility, savedAfterSwitching.visibility], [null, "public"]);
 });
 
 test("書きかけの新しいレシピは、続けて開いた既存のレシピに混ざらない", async () => {
@@ -187,7 +196,7 @@ test("新しいレシピで選んだメンバーは、レシピを保存した�
   const sentBeforeSaving = editor.memberRequests();
   const saved = await editor.save();
   await editor.app.unmount();
-  assert.deepEqual([sentBeforeSaving, saved.members], [[], undefined]);
+  assert.deepEqual([sentBeforeSaving, saved.members, saved.visibility], [[], undefined, "private"]);
   assert.deepEqual(editor.memberRequests(), [["POST", "/api/recipes/saved/collaborators", { username: "ken", role: "viewer" }]]);
 });
 

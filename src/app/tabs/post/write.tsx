@@ -161,9 +161,10 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   }
 
   async function sendRecipe({ members, ...recipe }: RecipeForm) {
+    const changedVisibility = recipe.visibility === savedValues?.visibility ? null : recipe.visibility;
     let savedRecipeId: string;
     try {
-      ({ id: savedRecipeId } = await saveRecipe({ ...recipe, tools: addTool(recipe.tools, typedToolName) }, accessToken));
+      ({ id: savedRecipeId } = await saveRecipe({ ...recipe, visibility: changedVisibility, tools: addTool(recipe.tools, typedToolName) }, accessToken));
     } catch (error) {
       const isConflict = editingRecipeId && error instanceof ApiError && error.status === 409;
       if (isConflict && (await takeInChangesOfOthers(editingRecipeId))) {
