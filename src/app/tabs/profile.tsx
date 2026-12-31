@@ -50,7 +50,7 @@ export default function Profile() {
     if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
     setIsAvatarBusy(true);
     try {
-      const avatarUrl = await uploadImage(pickerResult.assets[0].uri, accessToken);
+      const avatarUrl = await uploadImage(pickerResult.assets[0].uri, 1, accessToken);
       const updatedAccount = await updateProfile({ avatar_url: avatarUrl }, accessToken);
       replaceAccount(updatedAccount);
       setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl });

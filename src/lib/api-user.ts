@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { bearerAuthHeaders, fetchApiData, fetchApiLists, fetchApiRows, sendApiMutation, sendApiRequest, type ListRange } from "./api";
 import type { Account } from "./api-login";
 import type { Recipe } from "./api-recipe";
@@ -63,8 +64,25 @@ export function updateProfile(profileChanges: { avatar_url?: string | null; bio?
     return sendApiMutation<Account>("PATCH", "/api/users/me", accessToken, profileChanges);
 }
 
-export async function uploadImage(localImageUri: string, accessToken: string): Promise<string> {
-    const imageBlob = await (await fetch(localImageUri)).blob();
+const LONGEST_IMAGE_SIDE = 1600;
+
+// The phone's picker crops and compresses the photo itself; the browser's hands over the original file.
+async function cropImageInBrowser(imageBlob: Blob, aspectRatio: number): Promise<Blob> {
+    const bitmap = await createImageBitmap(imageBlob).catch(() => null);
+    if (!bitmap || imageBlob.type === "image/gif") return imageBlob;
+    const cropWidth = Math.min(bitmap.width, bitmap.height * aspectRatio);
+    const cropHeight = cropWidth / aspectRatio;
+    const scale = Math.min(1, LONGEST_IMAGE_SIDE / Math.max(cropWidth, cropHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(cropWidth * scale);
+    canvas.height = Math.round(cropHeight * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - cropWidth) / 2, (bitmap.height - cropHeight) / 2, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve) => canvas.toBlob((croppedBlob) => resolve(croppedBlob ?? imageBlob), imageBlob.type, 0.8));
+}
+
+export async function uploadImage(localImageUri: string, aspectRatio: number, accessToken: string): Promise<string> {
+    const pickedImageBlob = await (await fetch(localImageUri)).blob();
+    const imageBlob = Platform.OS === "web" ? await cropImageInBrowser(pickedImageBlob, aspectRatio) : pickedImageBlob;
     const { data } = await sendApiRequest<{ data: { url: string } }>("/api/uploads/images", {
         method: "POST",
         headers: { "Content-Type": imageBlob.type || "application/octet-stream", ...bearerAuthHeaders(accessToken) },
