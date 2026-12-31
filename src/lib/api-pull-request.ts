@@ -1,5 +1,5 @@
 import { fetchApiData, sendApiMutation } from "./api";
-import type { Commit, Nutrition, Owner, RecipeChanges, RecipeContent, RecipeId } from "./api-recipe";
+import type { Commit, Nutrition, Owner, RecipeChanges, RecipeId } from "./api-recipe";
 import type { UserStats } from "./api-user";
 
 type PullRequestStatus = "open" | "merged" | "closed";
@@ -34,7 +34,6 @@ export type PullRequest = {
 };
 
 type PullRequestDetail = PullRequest & {
-    before: RecipeContent;
     changes: RecipeChanges | null;
     nutrition: { before: Nutrition; after: Nutrition; delta: { salt: number; sugar: number } } | null;
     source_head: string | null;

@@ -126,9 +126,9 @@ export function buttonLabelled(label) {
 // Answers the API client's fetch calls and keeps what was sent.
 export function serveApi(answerFor) {
   const requests = [];
-  globalThis.fetch = async (url, { method, body }) => {
+  globalThis.fetch = async (url, { method, headers, body }) => {
     const { pathname, searchParams } = new URL(url);
-    const request = { method, path: pathname, searchParams, body: body ? JSON.parse(body) : undefined };
+    const request = { method, path: pathname, searchParams, headers, body: body ? JSON.parse(body) : undefined };
     requests.push(request);
     const { status = 200, json } = (await answerFor(request)) ?? { status: 404, json: { error: "not found" } };
     return new Response(JSON.stringify(json), { status });

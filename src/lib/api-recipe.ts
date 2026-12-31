@@ -226,7 +226,11 @@ export const starOrUnstarRecipe = (recipeId: RecipeId, shouldStar: boolean, acce
 
 export const fetchEditableRecipe = (recipeId: RecipeId, accessToken: string) => fetchApiData<EditableRecipe>(`/api/recipes/${recipeId}/edit`, accessToken);
 
-export const saveRecipe = (recipe: EditableRecipe, accessToken: string) => sendApiMutation<RecipeDetail>("PUT", "/api/recipes", accessToken, recipe);
+export const saveRecipe = (recipe: EditableRecipe, accessToken: string) =>
+    sendApiMutation<RecipeDetail>("PUT", "/api/recipes", accessToken, {
+        ...recipe,
+        ingredients: recipe.ingredients.map(({ id, name, amount }) => ({ id, name, amount })),
+    });
 
 export const deleteRecipe = (recipeId: RecipeId, accessToken: string) => sendApiMutation<{ id: RecipeId }>("DELETE", `/api/recipes/${recipeId}`, accessToken);
 

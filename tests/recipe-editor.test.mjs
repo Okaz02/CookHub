@@ -10,6 +10,7 @@ const recipe = (id, title, visibility) => ({
 });
 const PRIVATE_RECIPE = recipe("aaa", "秘伝のたれ", "private");
 const OTHER_RECIPE = recipe("bbb", "共有カレー", "public");
+const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
 const ANOTHER_PRIVATE_RECIPE = recipe("ccc", "家族だけのレシピ", "private");
 
 async function openEditor(firstParams) {
@@ -43,7 +44,7 @@ test("保存していない非公開レシピの編集は、続けて開いた�
   await editor.openFromAnotherTab(OTHER_RECIPE.id);
   const saved = await editor.save();
   await editor.app.unmount();
-  assert.deepEqual(saved, OTHER_RECIPE);
+  assert.deepEqual(saved, SAVED_OTHER_RECIPE);
 });
 
 test("保存していない公開への切り替えは、続けて開いた非公開レシピに引き継がれない", async () => {
@@ -61,7 +62,7 @@ test("書きかけの新しいレシピは、続けて開いた既存のレシ�
   await editor.openFromAnotherTab(OTHER_RECIPE.id);
   const saved = await editor.save();
   await editor.app.unmount();
-  assert.deepEqual(saved, OTHER_RECIPE);
+  assert.deepEqual(saved, SAVED_OTHER_RECIPE);
 });
 
 test("同じレシピを開き直したときは、保存していない編集を残す", async () => {

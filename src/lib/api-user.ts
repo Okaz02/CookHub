@@ -51,12 +51,12 @@ export function followOrUnfollowUser(username: string, shouldFollow: boolean, ac
     return sendApiMutation<{ following: boolean }>(shouldFollow ? "POST" : "DELETE", `${userApiPath(username)}/follow`, accessToken);
 }
 
-export function fetchFollowers(username: string) {
-    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/followers`);
+export function fetchFollowers(username: string, accessToken?: string | null) {
+    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/followers`, accessToken);
 }
 
-export function fetchFollowedUsers(username: string) {
-    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/following`);
+export function fetchFollowedUsers(username: string, accessToken?: string | null) {
+    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/following`, accessToken);
 }
 
 export function updateProfile(profileChanges: { avatar_url?: string | null; bio?: string | null }, accessToken: string) {

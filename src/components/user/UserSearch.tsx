@@ -28,7 +28,7 @@ export function UserSearch({ excludedUserIds, onPick }: Props) {
   useEffect(() => {
     if (!account) return;
     let isCancelled = false;
-    fetchFollowedUsers(account.username)
+    fetchFollowedUsers(account.username, accessToken)
       .then((users) => !isCancelled && setFollowedUsers(users))
       .catch(() => {});
     return () => {
