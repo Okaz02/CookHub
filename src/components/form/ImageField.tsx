@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   remove: {
     position: "absolute",
-    top: spacing.xs,
-    right: spacing.xs,
+    top: spacing.sm,
+    right: spacing.sm,
   },
 });

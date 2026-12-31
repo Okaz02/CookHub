@@ -15,11 +15,10 @@ import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { Card } from "../../../../components/ui/Card";
-import { CornerAvoidingView } from "../../../../components/ui/CornerAvoidingView";
 import { Screen } from "../../../../components/ui/Screen";
 
 const CARD_WIDTH = 164;
-const CARD_HEIGHT = 80;
+const CARD_HEIGHT = 84;
 const COLUMN_GAP = 14;
 const ROW_GAP = 44;
 const CANVAS_PADDING = 20;
@@ -132,7 +131,7 @@ export default function RecipeFamily() {
                       onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                       style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }]}
                     >
-                      <CornerAvoidingView style={styles.cardContent}>
+                      <View style={styles.cardContent}>
                         <MaterialIcons
                           name={VARIANT_ICON[node.variant]}
                           size={iconSize.sm}
@@ -147,7 +146,7 @@ export default function RecipeFamily() {
                             {node.owner.username}
                           </MetaWithLikes>
                         </View>
-                      </CornerAvoidingView>
+                      </View>
                     </Card>
                   );
                 })}

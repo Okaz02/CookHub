@@ -23,7 +23,6 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { ChipRow } from "../../components/ui/ChipRow";
-import { CornerAvoidingView } from "../../components/ui/CornerAvoidingView";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { IconButton } from "../../components/ui/IconButton";
 import { Screen } from "../../components/ui/Screen";
@@ -120,9 +119,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
           <FormProvider {...filterForm}>
             <Card style={styles.filterPanel}>
               <View style={styles.filterHeader}>
-                <CornerAvoidingView>
-                  <Text preset="heading">絞り込み</Text>
-                </CornerAvoidingView>
+                <Text preset="heading">絞り込み</Text>
                 {clearFiltersButton}
               </View>
               <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper variant="clearable" />} />

@@ -3,7 +3,6 @@ import { StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, spacing, iconSize } from "../../theme";
 import { Text } from "./Text";
-import { CornerAvoidingView } from "./CornerAvoidingView";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -19,13 +18,13 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
   return (
     <View style={[styles.setting, hasTopDivider && styles.topDivider]}>
       <View style={styles.header}>
-        <CornerAvoidingView style={styles.label}>
+        <View style={styles.label}>
           {icon ? <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} /> : null}
           <View style={styles.text}>
             <Text preset="body">{title}</Text>
             {hint ? <Text preset="meta">{hint}</Text> : null}
           </View>
-        </CornerAvoidingView>
+        </View>
         {control}
       </View>
       {children}

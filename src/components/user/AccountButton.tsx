@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   menu: {
     minWidth: 220,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     borderRadius: radii.box,
     borderCurve: "continuous",
     backgroundColor: colors.surfaceContainerLowest,
@@ -112,7 +112,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     minHeight: controlHeight.md,
-    paddingHorizontal: spacing.lg,
+    marginHorizontal: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.pill,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

@@ -20,7 +20,6 @@ import { Text } from "../../components/ui/Text";
 import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { ChipRow } from "../../components/ui/ChipRow";
-import { CornerAvoidingView } from "../../components/ui/CornerAvoidingView";
 import { Screen } from "../../components/ui/Screen";
 import { SettingRow } from "../../components/ui/SettingRow";
 
@@ -119,9 +118,7 @@ export default function Kitchens() {
       {editingKitchenId !== null && (
         <FormProvider {...kitchenForm}>
           <Card style={styles.kitchenFields}>
-            <CornerAvoidingView>
-              <Text preset="heading">{editorTitle}</Text>
-            </CornerAvoidingView>
+            <Text preset="heading">{editorTitle}</Text>
             <SettingRow title="名前">
               <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
             </SettingRow>

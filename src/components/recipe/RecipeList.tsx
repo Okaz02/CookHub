@@ -190,15 +190,15 @@ const styles = StyleSheet.create({
   },
   photoBadges: {
     position: "absolute",
-    top: spacing.sm,
-    left: spacing.sm,
+    top: spacing.lg,
+    left: spacing.lg,
     flexDirection: "row",
     gap: spacing.xs,
   },
   cardBody: {
     gap: spacing.sm,
     paddingTop: spacing.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
   },
   counts: {
@@ -208,13 +208,13 @@ const styles = StyleSheet.create({
   },
   cardTrailing: {
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
   },
   owner: {
     alignSelf: "flex-start",
     maxWidth: "100%",
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
   },
 });
