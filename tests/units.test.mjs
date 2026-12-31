@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { convertAmount, parseAmountText } from "../src/lib/units.ts";
+import { loadFromApp } from "./support/app-harness.mjs";
+
+const { convertAmount, parseAmountText } = loadFromApp("lib/units.ts");
 
 const ingredient = (overrides) => ({ name: "材料", amount: null, unit: null, grams_per_ml: null, grams_per_piece: null, ...overrides });
 

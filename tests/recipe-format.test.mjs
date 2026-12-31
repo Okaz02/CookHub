@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { loadFromApp } from "./support/app-harness.mjs";
+
+const {
   addTool,
   clampServings,
   filtersFromSearchUrlParams,
@@ -10,7 +12,7 @@ import {
   formatRelativeTime,
   hasSameSetup,
   layoutFamilyTree,
-} from "../src/lib/recipe-format.ts";
+} = loadFromApp("lib/recipe-format.ts");
 
 test("入力中の器具名は、空白を除いて最後に加える", () => {
   assert.deepEqual(addTool(["鍋"], " フライパン "), ["鍋", "フライパン"]);

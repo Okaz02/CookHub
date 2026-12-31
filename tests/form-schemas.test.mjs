@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { safeParse } from "valibot";
-import { recipeSchema, signUpSchema } from "../src/lib/form-schemas.ts";
+import { loadFromApp } from "./support/app-harness.mjs";
+
+const { recipeSchema, signUpSchema } = loadFromApp("lib/form-schemas.ts");
 
 function signUpErrors(password) {
   const result = safeParse(signUpSchema, { username: "taro", email: "taro@example.com", password });
