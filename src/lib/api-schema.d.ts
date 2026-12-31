@@ -2170,6 +2170,8 @@ export interface components {
             /** @description オーナー以外には null */
             visibility: components["schemas"]["Visibility"] | null;
             commit_message: string;
+            /** @description 今の中身のコミット。そのまま保存に送る */
+            expected_head: string | null;
         };
         /** @description 書き換えるときは、送らなかった項目が今のまま残る */
         RecipeToSave: {
@@ -2185,6 +2187,7 @@ export interface components {
             ingredients?: {
                 /** @description 無ければ新しい行になる */
                 id?: string | null;
+                /** @description 名前も分量も空の行は捨て、分量だけの行は断る */
                 name: string;
                 /** @description 量と単位をまとめた文字列（"200g"） */
                 amount?: string | number | null;
@@ -2192,13 +2195,15 @@ export interface components {
             steps?: {
                 /** @description 無ければ新しい行になる */
                 id?: string | null;
-                /** @description UTF-8 で65535バイトまで */
+                /** @description UTF-8 で65535バイトまで。本文も写真も無い行は捨て、写真だけの行は断る */
                 body: string;
                 image_url?: string | null;
             }[];
             /** @description 変えられるのはオーナーだけ。null は今のまま */
             visibility?: components["schemas"]["Visibility"] | null;
             commit_message: string;
+            /** @description 編集を始めたときのコミット。そのあとに変更されていれば 409 で断る。null か省略なら確かめない */
+            expected_head?: string | null;
         };
         Collaborator: components["schemas"]["Person"] & {
             role: components["schemas"]["CollaboratorRole"];

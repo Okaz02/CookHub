@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useForm, useFormState, type DefaultValues, type FieldErrors, type FieldValues, type Path, type Resolver } from "react-hook-form";
+import { useForm, useFormState, type DefaultValues, type FieldErrors, type FieldValues, type Resolver } from "react-hook-form";
 import { toast } from "sonner-native";
 import type * as v from "valibot";
 
@@ -30,16 +30,18 @@ export function useValidatedForm<FormValues extends FieldValues>(
     defaultValues: initialValues as DefaultValues<FormValues>,
   });
 
-  const { control, getFieldState, getValues, reset } = form;
+  const { control, getValues, reset } = form;
   const { isSubmitting } = useFormState({ control });
+  const uneditedValues = useRef(initialValues);
 
   useEffect(() => {
     if (!loadedValues) return;
-    const editedLists = Object.fromEntries(
-      Object.entries(getValues()).filter(([name, value]) => Array.isArray(value) && getFieldState(name as Path<FormValues>).isDirty)
+    const editedValues = Object.fromEntries(
+      Object.entries(getValues()).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(uneditedValues.current[name]))
     );
-    reset({ ...loadedValues, ...editedLists }, { keepDirtyValues: true });
-  }, [loadedValues, getFieldState, getValues, reset]);
+    uneditedValues.current = loadedValues;
+    reset({ ...loadedValues, ...editedValues });
+  }, [loadedValues, getValues, reset]);
 
   function submitWith(saveValues: (formValues: FormValues) => Promise<void> | void) {
     return form.handleSubmit(saveValues, notifyFirstFormError);

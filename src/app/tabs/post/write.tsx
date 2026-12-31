@@ -8,7 +8,7 @@ import { controlHeight, iconSize, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../hooks/useValidatedForm";
-import { errorReason } from "../../../lib/api";
+import { ApiError, errorReason } from "../../../lib/api";
 import {
   fetchCollaborators,
   fetchEditableRecipe,
@@ -18,7 +18,7 @@ import {
   type Member,
   type RecipeDraft,
 } from "../../../lib/api-recipe";
-import type { Visibility } from "../../../lib/api-schema";
+import type { Person, Visibility } from "../../../lib/api-schema";
 import { fetchFollowedUsers } from "../../../lib/api-user";
 import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
@@ -46,6 +46,7 @@ const EMPTY_INGREDIENT = { id: null, name: "", amount: "", registered: false };
 const EMPTY_STEP = { id: null, body: "", image_url: null };
 
 type RecipeForm = RecipeDraft & { members: Member[] };
+type SavedRecipe = { formValues: RecipeForm; followedUsers: Person[] };
 
 const NEW_RECIPE: RecipeForm = {
   id: null,
@@ -58,6 +59,7 @@ const NEW_RECIPE: RecipeForm = {
   steps: [EMPTY_STEP],
   visibility: "public",
   commit_message: "",
+  expected_head: null,
   members: [],
 };
 
@@ -65,6 +67,14 @@ const VISIBILITY_LOOK: Record<Visibility, { icon: IconName; title: string }> = {
   public: { icon: "public", title: "公開" },
   private: { icon: "lock", title: "非公開" },
 };
+
+async function fetchSavedRecipe(recipeId: string, accessToken: string): Promise<SavedRecipe> {
+  const [recipe, { collaborators, followed_users: followedUsers }] = await Promise.all([
+    fetchEditableRecipe(recipeId, accessToken),
+    fetchCollaborators(recipeId, accessToken),
+  ]);
+  return { formValues: { ...recipe, members: collaborators }, followedUsers };
+}
 
 // The router keeps this screen mounted when only the id changes, so the key gives each recipe an
 // editor of its own; unsaved edits of one recipe must never reach another.
@@ -79,13 +89,10 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   const accessToken = auth.accessToken!;
   const ownUsername = auth.account!.username;
 
-  const loadRecipe = useCallback(async () => {
-    const [recipe, { collaborators, followed_users: followedUsers }] = await Promise.all([
-      fetchEditableRecipe(editingRecipeId!, accessToken),
-      fetchCollaborators(editingRecipeId!, accessToken),
-    ]);
-    return { formValues: { ...recipe, members: collaborators }, followedUsers };
-  }, [editingRecipeId, accessToken]);
+  const loadRecipe = useCallback(
+    async (openRecipe: SavedRecipe | null) => openRecipe ?? fetchSavedRecipe(editingRecipeId!, accessToken),
+    [editingRecipeId, accessToken],
+  );
   const savedRecipe = useFocusedRequest(
     editingRecipeId ? loadRecipe : null,
     "レシピを読み込めませんでした。",
@@ -126,6 +133,11 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
     setUploadingPhotoCount((previousCount) => previousCount + (isUploading ? 1 : -1));
   }
 
+  async function loadChangesOfOthers(recipeId: string) {
+    const latestRecipe = await fetchSavedRecipe(recipeId, accessToken).catch(() => null);
+    if (latestRecipe) savedRecipe.setData(() => latestRecipe);
+  }
+
   async function sendRecipe({ members, ...recipe }: RecipeForm) {
     let savedRecipeId: string;
     try {
@@ -134,6 +146,8 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
       toast.error("レシピを保存できませんでした。", {
         description: errorReason(error),
       });
+      const isChangedByOthers = editingRecipeId && error instanceof ApiError && error.status === 409;
+      if (isChangedByOthers) await loadChangesOfOthers(editingRecipeId);
       return;
     }
     try {
