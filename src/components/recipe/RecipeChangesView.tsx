@@ -5,6 +5,7 @@ import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeVariant } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
 import { Card } from "../ui/Card";
+import { Section } from "../ui/Section";
 
 type ChangeSectionKey = RecipeChanges[number]["section"];
 
@@ -88,8 +89,7 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
   return (
     <View style={styles.sections}>
       {changes.map(({ section, rows }) => (
-        <View key={section} style={styles.section}>
-          <Text preset="subheading">{CHANGE_SECTION_LABEL[section]}</Text>
+        <Section key={section} title={CHANGE_SECTION_LABEL[section]}>
           {rows.map((row, rowIndex) => {
             const rowSubjectLabel = subjectLabel(row.subject);
             return (
@@ -125,7 +125,7 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
               </Card>
             );
           })}
-        </View>
+        </Section>
       ))}
     </View>
   );
@@ -134,9 +134,6 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
 const styles = StyleSheet.create({
   sections: {
     gap: spacing.lg,
-  },
-  section: {
-    gap: spacing.sm,
   },
   row: {
     flexDirection: "row",

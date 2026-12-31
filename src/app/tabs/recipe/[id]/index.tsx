@@ -2,13 +2,12 @@ import { toast } from "sonner-native";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../../../theme";
+import { colors, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../../../theme";
 import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import {
@@ -57,6 +56,7 @@ import { Byline } from "../../../../components/ui/Byline";
 import { ProposerByline } from "../../../../components/proposal/ProposerByline";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
 import { SearchInput } from "../../../../components/ui/SearchInput";
+import { SettingRow } from "../../../../components/ui/SettingRow";
 import { Sheet } from "../../../../components/ui/Sheet";
 import { TextField } from "../../../../components/ui/TextField";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
@@ -548,55 +548,60 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
 
   const memberRows = memberList?.collaborators.map((member) => {
     const isIdleViewer = !isPrivate && member.role === "viewer";
-    return (
-      <View key={member.user_id} style={styles.memberBlock}>
-        <View style={styles.memberRow}>
-          <View style={[styles.memberRow, styles.memberDetails, isIdleViewer && disabledStyle]}>
-            <Avatar user={member} />
-            <Text preset="body" style={styles.memberName} numberOfLines={1}>
-              {member.username}
-              {youSuffix(member.user_id)}
-            </Text>
-            {isOwner && (
-              <>
-                <ChoiceGroup
-                  options={[
-                    { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: !isPrivate },
-                    { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },
-                  ]}
-                  selectedKey={member.role}
-                  onSelect={(role) => changeMemberRole(member, role)}
-                  disabled={isMemberBusy}
-                />
-                <IconButton icon="close" label={`${member.username}さんを外す`} onPress={() => confirmAndRemoveMember(member)} disabled={isMemberBusy} />
-              </>
-            )}
-            {!isOwner && <Text preset="meta" style={styles.memberRole}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>}
-          </View>
-          {!isOwner && member.user_id === viewerId && (
-            <Button label="抜ける" variant="destructive" onPress={() => confirmAndLeaveRecipe(member)} disabled={isMemberBusy} />
-          )}
-        </View>
-        {isIdleViewer && <Text preset="meta" style={styles.idleNote}>公開中はだれでも見られます</Text>}
+    const idleStyle = isIdleViewer && disabledStyle;
+    const memberControls = isOwner ? (
+      <View style={[styles.memberControls, idleStyle]}>
+        <ChoiceGroup
+          options={[
+            { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: !isPrivate },
+            { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },
+          ]}
+          selectedKey={member.role}
+          onSelect={(role) => changeMemberRole(member, role)}
+          disabled={isMemberBusy}
+        />
+        <IconButton icon="close" label={`${member.username}さんを外す`} onPress={() => confirmAndRemoveMember(member)} disabled={isMemberBusy} />
       </View>
+    ) : (
+      <View style={styles.memberControls}>
+        <Text preset="meta" style={[styles.memberRole, idleStyle]}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>
+        {member.user_id === viewerId && <Button label="抜ける" variant="destructive" onPress={() => confirmAndLeaveRecipe(member)} disabled={isMemberBusy} />}
+      </View>
+    );
+    return (
+      <ListRow
+        key={member.user_id}
+        leading={
+          <View style={idleStyle}>
+            <Avatar user={member} />
+          </View>
+        }
+        trailing={memberControls}
+      >
+        <Text preset="body" style={idleStyle} numberOfLines={2}>
+          {member.username}
+          {youSuffix(member.user_id)}
+        </Text>
+        {isIdleViewer && <Text preset="meta">公開中はだれでも見られます</Text>}
+      </ListRow>
     );
   });
 
   return (
-    <Screen preset="fixed">
-      <Stack.Screen
-        options={{
-          title: recipe.title,
-          headerRight: () => (
-            <View style={styles.headerActions}>
-              {recipe.permissions.member && <IconButton icon="group" label="メンバー" onPress={openMembersPanel} />}
-              <IconButton icon="ios-share" label="共有" onPress={openSharePanel} />
-              <AccountButton />
-            </View>
-          ),
-        }}
-      />
-      <KeyboardAwareScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
+    <>
+      <Screen preset="form">
+        <Stack.Screen
+          options={{
+            title: recipe.title,
+            headerRight: () => (
+              <View style={styles.headerActions}>
+                {recipe.permissions.member && <IconButton icon="group" label="メンバー" onPress={openMembersPanel} />}
+                <IconButton icon="ios-share" label="共有" onPress={openSharePanel} />
+                <AccountButton />
+              </View>
+            ),
+          }}
+        />
         <RemoteImage uri={recipe.thumbnail} style={styles.thumbnail} />
 
         <View style={styles.headerBlock}>
@@ -642,7 +647,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
         <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={selectTab} />
 
         {tabContent}
-      </KeyboardAwareScrollView>
+      </Screen>
 
       <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
         <Text preset="hint">
@@ -669,48 +674,35 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
         {isLoadingMembers && <ActivityIndicator color={colors.roastedBean} />}
         {memberList !== null && isOwner && (
-          <View style={styles.memberSearch}>
-            <Text preset="metaStrong">{addMemberLabel}</Text>
-            <View style={styles.memberSearchField}>
-              <SearchInput
-                icon="person-add-alt"
-                value={typedMemberName}
-                onChangeText={setTypedMemberName}
-                placeholder="ユーザー名で探す"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              {memberSearchResult}
-            </View>
-          </View>
+          <SettingRow title={addMemberLabel}>
+            <SearchInput
+              icon="person-add-alt"
+              value={typedMemberName}
+              onChangeText={setTypedMemberName}
+              placeholder="ユーザー名で探す"
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {memberSearchResult}
+          </SettingRow>
         )}
         {memberList !== null && (
-          <View style={styles.memberRows}>
-            <View style={styles.memberRow}>
-              <Avatar user={memberList.owner} />
-              <Text preset="body" style={styles.memberName} numberOfLines={1}>
+          <>
+            <ListRow leading={<Avatar user={memberList.owner} />} trailing={<Text preset="meta" style={styles.ownerLabel}>オーナー</Text>}>
+              <Text preset="body" numberOfLines={2}>
                 {memberList.owner.username}
                 {youSuffix(memberList.owner.user_id)}
               </Text>
-              <Text preset="meta" style={styles.ownerLabel}>オーナー</Text>
-            </View>
+            </ListRow>
             {memberRows}
-          </View>
+          </>
         )}
       </Sheet>
-    </Screen>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-    paddingBottom: spacing.xxxxl,
-  },
   thumbnail: {
     width: "100%",
     height: 200,
@@ -829,39 +821,15 @@ const styles = StyleSheet.create({
   shareAction: {
     flex: 1,
   },
-  memberSearch: {
-    gap: spacing.xs,
-    marginBottom: spacing.xs,
-  },
-  memberSearchField: {
-    gap: spacing.sm,
-  },
-  memberRows: {
-    gap: spacing.xs,
-  },
-  memberBlock: {
-    gap: spacing.xxs,
-  },
-  memberRow: {
+  memberControls: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: controlHeight.md,
-  },
-  memberDetails: {
-    flex: 1,
-  },
-  memberName: {
-    flex: 1,
   },
   ownerLabel: {
     color: colors.outline,
-    paddingRight: spacing.xs,
   },
   memberRole: {
     color: colors.mutedForest,
-  },
-  idleNote: {
-    marginLeft: spacing.xxxl,
   },
 });

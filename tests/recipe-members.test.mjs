@@ -32,7 +32,7 @@ test("「見るだけ」の人の行は薄いまま、「抜ける」だけは�
   const { app } = await openPublicRecipe({ member: true });
   await act(() => buttonLabelled("メンバー").onPress());
   const labelsAndTextIn = (node) => (Array.isArray(node) ? node.flatMap(labelsAndTextIn) : node?.props ? [node.props.label, ...labelsAndTextIn(node.props.children)] : [node]);
-  const dimmed = mountedProps("View").filter(({ style }) => platform.StyleSheet.flatten(style).opacity < 1).flatMap(({ children }) => labelsAndTextIn(children));
+  const dimmed = [...mountedProps("View"), ...mountedProps("Text")].filter(({ style }) => platform.StyleSheet.flatten(style).opacity < 1).flatMap(({ children }) => labelsAndTextIn(children));
   await app.unmount();
   assert.deepEqual([VIEWER.username, "見るだけ", "抜ける"].map((text) => dimmed.includes(text)), [true, true, false]);
 });

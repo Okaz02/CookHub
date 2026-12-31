@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors, pressedStyles, radii, spacing } from "../../theme";
+import { pressedStyles, radii, spacing } from "../../theme";
 import { Text } from "../ui/Text";
 import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
 import { Byline } from "../ui/Byline";
+import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import { IconLabel } from "../ui/IconLabel";
 import type { IconName } from "../ui/icons";
@@ -65,7 +66,7 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, optionsFor
   const recipeCards = recipes.map((recipe) => {
     const cardOptions = optionsFor?.(recipe);
     return (
-      <View key={recipe.id} style={[styles.card, layout === "carousel" && styles.carouselCard]}>
+      <Card key={recipe.id} style={[styles.card, layout === "carousel" && styles.carouselCard]}>
         <Pressable style={({ pressed }) => pressed && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
           <View style={styles.photoFrame}>
             <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
@@ -91,7 +92,7 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, optionsFor
           {formatRelativeTime(recipe.updated_at)}
         </Byline>
         {cardOptions && <View style={styles.cardTrailing}>{cardOptions.trailing}</View>}
-      </View>
+      </Card>
     );
   });
   if (layout === "carousel") {
@@ -118,10 +119,8 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   card: {
+    padding: 0,
     overflow: "hidden",
-    borderRadius: radii.box,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceContainerLow,
   },
   carouselCard: {
     width: 260,

@@ -13,9 +13,10 @@ import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { Card } from "../../../../components/ui/Card";
+import { CornerAvoidingView } from "../../../../components/ui/CornerAvoidingView";
 import { Screen } from "../../../../components/ui/Screen";
 
-const CARD_WIDTH = 148;
+const CARD_WIDTH = 164;
 const CARD_HEIGHT = 96;
 const COLUMN_GAP = 14;
 const ROW_GAP = 44;
@@ -129,7 +130,7 @@ export default function RecipeFamily() {
                       onPress={() => router.push(`/tabs/recipe/${node.id}`)}
                       style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }]}
                     >
-                      <View style={styles.cardContent}>
+                      <CornerAvoidingView style={styles.cardContent}>
                         <IconLabel
                           icon={VARIANT_ICON[node.variant]}
                           label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
@@ -142,7 +143,7 @@ export default function RecipeFamily() {
                         <Text preset="meta" style={isCurrent && styles.cardTextCurrent} numberOfLines={1}>
                           {node.owner.username} ・ いいね {node.stars_count}
                         </Text>
-                      </View>
+                      </CornerAvoidingView>
                     </Card>
                   );
                 })}

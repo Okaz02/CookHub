@@ -20,7 +20,9 @@ import { Text } from "../../components/ui/Text";
 import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { ChipRow } from "../../components/ui/ChipRow";
+import { CornerAvoidingView } from "../../components/ui/CornerAvoidingView";
 import { Screen } from "../../components/ui/Screen";
+import { SettingRow } from "../../components/ui/SettingRow";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
@@ -117,17 +119,18 @@ export default function Kitchens() {
       {editingKitchenId !== null && (
         <FormProvider {...kitchenForm}>
           <Card style={styles.kitchenFields}>
-            <Text preset="heading">{editorTitle}</Text>
-
-            <Text preset="metaStrong" style={styles.label}>名前</Text>
-            <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
-
-            <Text preset="metaStrong" style={styles.label}>ふだん作る人数</Text>
-            <ServingsStepper />
-
-            <Text preset="metaStrong" style={styles.label}>持っている器具</Text>
-            <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
-
+            <CornerAvoidingView>
+              <Text preset="heading">{editorTitle}</Text>
+            </CornerAvoidingView>
+            <SettingRow title="名前">
+              <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
+            </SettingRow>
+            <SettingRow title="ふだん作る人数">
+              <ServingsStepper />
+            </SettingRow>
+            <SettingRow title="持っている器具">
+              <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
+            </SettingRow>
             <View style={styles.buttons}>
               {deleteButton}
               <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
@@ -156,19 +159,15 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  label: {
-    marginTop: spacing.xs,
-  },
   buttons: {
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: spacing.sm,
-    marginTop: spacing.xs,
   },
   deleteButton: {
     marginRight: "auto",
   },
   kitchenFields: {
-    gap: spacing.sm,
+    gap: spacing.md,
   },
 });

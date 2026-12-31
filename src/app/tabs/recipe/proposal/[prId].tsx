@@ -21,6 +21,7 @@ import { Avatar } from "../../../../components/ui/Avatar";
 import { Badge } from "../../../../components/ui/Badge";
 import { Button } from "../../../../components/ui/Button";
 import { Byline } from "../../../../components/ui/Byline";
+import { IconLabel } from "../../../../components/ui/IconLabel";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { StatTile } from "../../../../components/ui/StatTile";
 import { Card } from "../../../../components/ui/Card";
@@ -118,10 +119,9 @@ function ProposalDetail({ prId }: { prId: string }) {
     }
     return (
       <View key={`u${entry.commit.sha}`} style={styles.update}>
-        <MaterialIcons name="edit-note" size={iconSize.sm} color={colors.mutedForest} />
-        <Text preset="meta" style={styles.updateText}>
-          {entry.commit.author.username ?? "提案者"}さんがアレンジを更新: {entry.commit.message}
-        </Text>
+        <View style={styles.updateSummary}>
+          <IconLabel icon="edit-note" label={`${entry.commit.author.username ?? "提案者"}さんがアレンジを更新: ${entry.commit.message}`} />
+        </View>
         <Text preset="meta">{formatRelativeTime(entry.occurred_at)}</Text>
       </View>
     );
@@ -184,33 +184,35 @@ function ProposalDetail({ prId }: { prId: string }) {
 
       {nutrition !== null && (
         <View style={styles.section}>
-          <Text preset="subheading">取り込むと塩分・糖質はこう変わります</Text>
-          <Card style={styles.nutritionLines}>
-            <Text preset="meta">{nutritionScope}</Text>
-            {NUTRIENTS.map(({ key: nutrient, label }) => {
-              const gramsDelta = nutrition.delta[nutrient];
-              return (
-                <View key={nutrient} style={styles.nutrientRow}>
-                  <Text preset="meta">{label}</Text>
-                  <Text preset="body" style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
-                  <Text preset="body" style={styles.nutrientArrow}>→</Text>
-                  <Text preset="itemTitle">{formatGrams(nutrition.after[nutrient])}</Text>
-                  <Text preset="bodyStrong" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
-                    （{formatGramsDelta(gramsDelta)}）
-                  </Text>
-                </View>
-              );
-            })}
-            {scopeChangeNote}
-            <NutritionCaveats nutrition={nutrition.after} />
-          </Card>
+          <Section title="取り込むと塩分・糖質はこう変わります">
+            <Card style={styles.nutritionLines}>
+              <Text preset="meta">{nutritionScope}</Text>
+              {NUTRIENTS.map(({ key: nutrient, label }) => {
+                const gramsDelta = nutrition.delta[nutrient];
+                return (
+                  <View key={nutrient} style={styles.nutrientRow}>
+                    <Text preset="meta">{label}</Text>
+                    <Text preset="body" style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
+                    <Text preset="body" style={styles.nutrientArrow}>→</Text>
+                    <Text preset="itemTitle">{formatGrams(nutrition.after[nutrient])}</Text>
+                    <Text preset="bodyStrong" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+                      （{formatGramsDelta(gramsDelta)}）
+                    </Text>
+                  </View>
+                );
+              })}
+              {scopeChangeNote}
+              <NutritionCaveats nutrition={nutrition.after} />
+            </Card>
+          </Section>
         </View>
       )}
 
       {changes !== null && (
         <View style={styles.section}>
-          <Text preset="subheading">取り込むと変わるところ</Text>
-          <RecipeChangesView changes={changes} />
+          <Section title="取り込むと変わるところ">
+            <RecipeChangesView changes={changes} />
+          </Section>
         </View>
       )}
 
@@ -265,7 +267,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   section: {
-    gap: spacing.sm,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
@@ -314,9 +315,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.xs,
   },
-  updateText: {
+  updateSummary: {
     flexShrink: 1,
-    color: colors.mutedForest,
   },
   commentButton: {
     alignSelf: "flex-start",

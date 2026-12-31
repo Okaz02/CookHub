@@ -16,6 +16,7 @@ import { NutritionSummary } from "../../../../../components/recipe/NutritionSumm
 import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
 import { EmptyState } from "../../../../../components/ui/EmptyState";
 import { Screen } from "../../../../../components/ui/Screen";
+import { Section } from "../../../../../components/ui/Section";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
@@ -63,10 +64,9 @@ export default function CommitDetailScreen() {
       <RecipeChangesView changes={commit.changes} />
 
       {commit.nutrition !== null && commit.nutrition.counted.length > 0 && (
-        <View style={styles.nutrition}>
-          <Text preset="subheading">この版の塩分・糖質</Text>
+        <Section title="この版の塩分・糖質">
           <NutritionSummary nutrition={commit.nutrition} />
-        </View>
+        </Section>
       )}
 
       {commit.snapshot !== null && commit.permissions.push && (
@@ -84,8 +84,5 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
-  },
-  nutrition: {
-    gap: spacing.sm,
   },
 });
