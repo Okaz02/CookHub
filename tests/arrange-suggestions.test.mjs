@@ -27,11 +27,12 @@ async function openHome(suggestions) {
   return { app, requests };
 }
 
-test("なぜ出ているかを添えて、地元・全国・昔見たレシピをまとめて出す", async () => {
+test("なぜ出ているかを添えて、地元・全国・昔見たレシピをまとめて出す", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 31) });
   const { app } = await openHome([UDON, MISO_SOUP, OLD_CURRY]);
   const texts = shownTexts();
   await app.unmount();
-  for (const text of ["地元・香川県の料理", "愛媛県の料理", "2026/2/3に見たレシピ", "地元の推定: IP Geolocation by DB-IP"]) assert.ok(texts.includes(text), text);
+  for (const text of ["地元・香川県の料理", "愛媛県の料理", "11か月前に見たレシピ", "地元の推定: IP Geolocation by DB-IP"]) assert.ok(texts.includes(text), text);
 });
 
 test("地元の推定を使っていなければ、その出典は出さない", async () => {
