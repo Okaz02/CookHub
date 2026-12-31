@@ -108,7 +108,7 @@ export type RecipeChanges = {
     rows: ChangeRow[];
 }[];
 
-export type RecipeContent = {
+type RecipeContent = {
     title: string;
     description: string | null;
     thumbnail: string | null;

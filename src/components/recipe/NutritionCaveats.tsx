@@ -1,5 +1,3 @@
-import { } from "react-native";
-import {  } from "../../theme";
 import { Text } from "../ui/Text";
 import type { Nutrition } from "../../lib/api-recipe";
 
