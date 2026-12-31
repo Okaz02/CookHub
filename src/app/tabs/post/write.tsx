@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Controller, FormProvider, useFieldArray, useWatch } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -76,6 +76,12 @@ async function fetchSavedRecipe(recipeId: string, accessToken: string): Promise<
   return { formValues: { ...recipe, members: collaborators }, followedUsers };
 }
 
+function changedFields(before: RecipeForm, after: RecipeForm) {
+  return Object.fromEntries(Object.entries(after).filter(([fieldName, fieldValue]) => JSON.stringify(fieldValue) !== JSON.stringify(before[fieldName as keyof RecipeForm])));
+}
+
+const hasChanges = (before: RecipeForm, after: RecipeForm) => Object.keys(changedFields(before, after)).length > 0;
+
 // The router keeps this screen mounted when only the id changes, so the key gives each recipe an
 // editor of its own; unsaved edits of one recipe must never reach another.
 export default function RecipeEditorScreen() {
@@ -89,14 +95,31 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   const accessToken = auth.accessToken!;
   const ownUsername = auth.account!.username;
 
+  const recipeForm = useValidatedForm(recipeSchema, NEW_RECIPE);
+  const { getValues, reset } = recipeForm;
+
   const loadRecipe = useCallback(
-    async (openRecipe: SavedRecipe | null) => openRecipe ?? fetchSavedRecipe(editingRecipeId!, accessToken),
-    [editingRecipeId, accessToken],
+    async (openRecipe: SavedRecipe | null) => {
+      const latestRecipe = await fetchSavedRecipe(editingRecipeId!, accessToken);
+      if (!openRecipe) return latestRecipe;
+      const isEdited = hasChanges(openRecipe.formValues, getValues());
+      const isOutdated = hasChanges(openRecipe.formValues, latestRecipe.formValues);
+      return isOutdated && !isEdited ? latestRecipe : { ...latestRecipe, formValues: openRecipe.formValues };
+    },
+    [editingRecipeId, accessToken, getValues],
   );
   const savedRecipe = useFocusedRequest(
     editingRecipeId ? loadRecipe : null,
     "レシピを読み込めませんでした。",
   );
+  const savedValues = savedRecipe.data?.formValues;
+  const uneditedValues = useRef(NEW_RECIPE);
+  useEffect(() => {
+    if (!savedValues) return;
+    const editedValues = changedFields(uneditedValues.current, getValues());
+    uneditedValues.current = savedValues;
+    reset({ ...savedValues, ...editedValues });
+  }, [savedValues, getValues, reset]);
   const loadFollowedUsers = useCallback(
     async () => (await fetchFollowedUsers(ownUsername, {}, accessToken)).rows,
     [ownUsername, accessToken],
@@ -105,9 +128,6 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
     editingRecipeId ? null : loadFollowedUsers,
     "フォロー中の人を読み込めませんでした。",
   );
-  const recipeForm = useValidatedForm(recipeSchema, NEW_RECIPE, {
-    loadedValues: savedRecipe.data?.formValues,
-  });
   const ingredientLines = useFieldArray({
     control: recipeForm.control,
     name: "ingredients",
@@ -133,9 +153,11 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
     setUploadingPhotoCount((previousCount) => previousCount + (isUploading ? 1 : -1));
   }
 
-  async function loadChangesOfOthers(recipeId: string) {
+  async function takeInChangesOfOthers(recipeId: string) {
     const latestRecipe = await fetchSavedRecipe(recipeId, accessToken).catch(() => null);
-    if (latestRecipe) savedRecipe.setData(() => latestRecipe);
+    const isChangedByOthers = latestRecipe !== null && latestRecipe.formValues.expected_head !== getValues("expected_head");
+    if (isChangedByOthers) savedRecipe.setData(() => latestRecipe);
+    return isChangedByOthers;
   }
 
   async function sendRecipe({ members, ...recipe }: RecipeForm) {
@@ -143,15 +165,19 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
     try {
       ({ id: savedRecipeId } = await saveRecipe({ ...recipe, tools: addTool(recipe.tools, typedToolName) }, accessToken));
     } catch (error) {
-      toast.error("レシピを保存できませんでした。", {
-        description: errorReason(error),
-      });
-      const isChangedByOthers = editingRecipeId && error instanceof ApiError && error.status === 409;
-      if (isChangedByOthers) await loadChangesOfOthers(editingRecipeId);
+      const isConflict = editingRecipeId && error instanceof ApiError && error.status === 409;
+      if (isConflict && (await takeInChangesOfOthers(editingRecipeId))) {
+        toast.error("編集中に、このレシピが変更されました。", {
+          description: "直していない項目は最新にしました。もう一度保存すると、直した項目は今の入力で上書きします。",
+          duration: 10_000,
+        });
+      } else {
+        toast.error("レシピを保存できませんでした。", { description: errorReason(error) });
+      }
       return;
     }
     try {
-      await saveMembers(savedRecipeId, savedRecipe.data?.formValues.members ?? [], members, accessToken);
+      await saveMembers(savedRecipeId, savedValues?.members ?? [], members, accessToken);
     } catch (error) {
       toast.error("メンバーを保存できませんでした。", {
         description: errorReason(error),

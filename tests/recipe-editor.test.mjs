@@ -20,22 +20,21 @@ const KEN = { user_id: 2, username: "ken", avatar_url: null };
 const AYA = { user_id: 3, username: "aya", avatar_url: null };
 const SOTA = { user_id: 4, username: "sota", avatar_url: null };
 
-async function openEditor(firstParams, { recognize = () => ({ registered: false }), savedMembers = [], followedUsers = [], refusal, changedRecipe } = {}) {
+async function openEditor(firstParams, { recognize = () => ({ registered: false }), savedMembers = [], followedUsers = [], refusal } = {}) {
   platform.toasts.length = 0;
   const openedPages = [];
   const savedRecipes = new Map([PRIVATE_RECIPE, OTHER_RECIPE, ANOTHER_PRIVATE_RECIPE, SHARED_RECIPE].map((savedRecipe) => [`/api/recipes/${savedRecipe.id}/edit`, savedRecipe]));
   const requests = serveApi((request) => {
     const { method, path } = request;
-    if (method === "POST" && refusal) return { status: 409, json: { error: refusal } };
+    if (method === refusal?.method) return { status: 409, json: { error: refusal.reason } };
     if (path.endsWith("/collaborators")) return { json: { data: { collaborators: savedMembers, followed_users: followedUsers } } };
     if (path.endsWith("/following")) return { json: { data: followedUsers } };
     if (path === "/api/recipes/ingredients") return { json: { data: recognize(request) } };
     if (path === "/api/accounts/session") return { json: { user_id: 1, username: "mika", avatar_url: null } };
-    if (method === "PUT" && changedRecipe && request.body.expected_head !== changedRecipe.expected_head) {
-      savedRecipes.set(`/api/recipes/${changedRecipe.id}/edit`, changedRecipe);
-      return { status: 409, json: { error: CHANGED_REASON } };
+    if (method === "PUT") {
+      const { expected_head: latestHead = null } = savedRecipes.get(`/api/recipes/${request.body.id}/edit`) ?? {};
+      return request.body.expected_head === latestHead ? { json: { data: { id: "saved" } } } : { status: 409, json: { error: CHANGED_REASON } };
     }
-    if (method === "PUT") return { json: { data: { id: "saved" } } };
     return { json: { data: savedRecipes.get(path) ?? [] } };
   });
   Object.assign(platform.router, { push: (page) => openedPages.push(page), dismissTo() {} });
@@ -49,6 +48,8 @@ async function openEditor(firstParams, { recognize = () => ({ registered: false 
     memberRequests: () => requests.filter(({ method, path }) => method !== "GET" && path.includes("/collaborators")).map(({ method, path, body }) => [method, path, body]),
     savedTimes: () => requests.filter(({ method }) => method === "PUT").length,
     followingRequestCount: () => requests.filter(({ path }) => path.endsWith("/following")).length,
+    shownNotices: () => platform.toasts.map(({ message, description }) => [message, description]),
+    changeOnServer: (changedRecipe) => savedRecipes.set(`/api/recipes/${changedRecipe.id}/edit`, changedRecipe),
     // From another tab the router turns a push into NAVIGATE, which keeps the mounted editor and only changes its id.
     openFromAnotherTab: (id) => act(() => stack.dispatch("NAVIGATE", "write", { id })),
     save: async (changeNote = CHANGE_NOTE) => {
@@ -111,19 +112,48 @@ test("ほかの画面から戻っても、並べ替えた材料と外したメ�
   assert.deepEqual(editor.memberRequests(), [["DELETE", "/api/recipes/saved/collaborators/2", undefined]]);
 });
 
-test("開いたあとにほかの人が変えたら、自分が変えていない項目だけを最新にして、もう一度保存できる", async () => {
-  const changedRecipe = { ...PRIVATE_RECIPE, title: "ほかの人が変えた題名", steps: [{ id: "aaa-s1", body: "ほかの人が変えた手順", image_url: null }], expected_head: "aaa-head-2" };
-  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { changedRecipe });
+const changedRecipe = {
+  ...PRIVATE_RECIPE,
+  title: "ほかの人が変えた題名",
+  ingredients: [...PRIVATE_RECIPE.ingredients, { id: "aaa-i2", name: "ほかの人が足したバター", amount: "10g", registered: false }],
+  steps: [{ id: "aaa-s1", body: "ほかの人が変えた手順", image_url: null }],
+  expected_head: "aaa-head-2",
+};
+
+test("何も直していなければ、ほかの画面から戻ったときに最新のレシピになる", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id });
+  editor.changeOnServer(changedRecipe);
+  await act(() => platform.leaveAndComeBack());
+  const shownTitle = inputWithPlaceholder("我が家の煮込みハンバーグ").value;
   await act(() => inputWithPlaceholder("手順を入力").onChangeText("自分が変えた手順"));
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual([shownTitle, saved.ingredients.map(({ name }) => name), saved.expected_head], [changedRecipe.title, ["秘伝のたれの材料", "ほかの人が足したバター"], changedRecipe.expected_head]);
+  assert.deepEqual(editor.shownNotices(), []);
+});
+
+test("直しているあいだにほかの人が変えたら、保存する前に知らせ、直していない項目だけを最新にする", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id });
+  await act(() => inputWithPlaceholder("手順を入力").onChangeText("自分が変えた手順"));
+  editor.changeOnServer(changedRecipe);
+  await act(() => platform.leaveAndComeBack());
   await editor.save();
-  const reasons = platform.toasts.map(({ message, description }) => [message, description]);
+  const notices = editor.shownNotices();
   const shownTitle = inputWithPlaceholder("我が家の煮込みハンバーグ").value;
   const saved = await editor.save();
   await editor.app.unmount();
-  assert.deepEqual(reasons, [["レシピを保存できませんでした。", CHANGED_REASON]]);
+  assert.deepEqual(notices, [["編集中に、このレシピが変更されました。", "直していない項目は最新にしました。もう一度保存すると、直した項目は今の入力で上書きします。"]]);
   assert.equal(shownTitle, changedRecipe.title);
   assert.deepEqual([saved.title, saved.steps[0].body, saved.commit_message, saved.expected_head], [changedRecipe.title, "自分が変えた手順", CHANGE_NOTE, changedRecipe.expected_head]);
   assert.deepEqual(editor.openedPages, ["/tabs/recipe/saved"]);
+});
+
+test("ほかの人の変更ではない理由で断られたときは、その理由を出す", async () => {
+  const reason = "このレシピのほかの保存が終わっていません。少し待ってからもう一度お試しください";
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { refusal: { method: "PUT", reason } });
+  await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual(editor.shownNotices(), [["レシピを保存できませんでした。", reason]]);
 });
 
 test("変更メモを書かないと保存できない", async () => {
@@ -184,13 +214,12 @@ test("メンバーは、変えた人の分だけを保存のときに送る", as
 });
 
 test("メンバーを保存できなかったときは理由を出し、同じレシピをもう一度作らせない", async () => {
-  const editor = await openEditor(undefined, { followedUsers: [KEN], refusal: "ken さんは既にメンバーです" });
+  const editor = await openEditor(undefined, { followedUsers: [KEN], refusal: { method: "POST", reason: "ken さんは既にメンバーです" } });
   await act(() => inputWithPlaceholder("我が家の煮込みハンバーグ").onChangeText("カレー"));
   await act(() => buttonLabelled("ken").onPress());
   await editor.save();
-  const messages = platform.toasts.map(({ message, description }) => [message, description]);
   await editor.app.unmount();
-  assert.deepEqual(messages, [["メンバーを保存できませんでした。", "ken さんは既にメンバーです"]]);
+  assert.deepEqual(editor.shownNotices(), [["メンバーを保存できませんでした。", "ken さんは既にメンバーです"]]);
   assert.deepEqual([editor.savedTimes(), editor.openedPages], [1, ["/tabs/recipe/saved"]]);
 });
 
