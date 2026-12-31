@@ -88,7 +88,8 @@ export function fetchMyKitchens(accessToken: string) {
 
 export function saveKitchen(kitchen: KitchenInput & { id?: number }, accessToken: string) {
     const { id, ...kitchenFields } = kitchen;
-    return sendApiMutation<Kitchen>(id ? "PUT" : "POST", id ? `/api/users/me/kitchens/${id}` : "/api/users/me/kitchens", accessToken, kitchenFields);
+    if (id === undefined) return sendApiMutation<Kitchen>("POST", "/api/users/me/kitchens", accessToken, kitchenFields);
+    return sendApiMutation<Kitchen>("PUT", `/api/users/me/kitchens/${id}`, accessToken, kitchenFields);
 }
 
 export function deleteKitchen(kitchenId: number, accessToken: string) {

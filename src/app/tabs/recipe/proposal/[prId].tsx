@@ -127,6 +127,17 @@ function ProposalDetail({ prId }: { prId: string }) {
     );
   });
 
+  const nutritionScope = nutrition?.after.per_serving ? "1人分あたり" : "レシピ全体";
+  const scopeChangeNote = nutrition?.before.per_serving !== nutrition?.after.per_serving && (
+    <Text preset="hint">人数の記載が変わるため、単純には比べられません。</Text>
+  );
+  const closeButton = permissions.close && (
+    <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
+  );
+  const mergeButton = permissions.merge && (
+    <Button label="取り込む" size="lg" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
+  );
+
   return (
     <Screen preset="form">
       <Stack.Screen options={{ title: "改良提案" }} />
@@ -175,7 +186,7 @@ function ProposalDetail({ prId }: { prId: string }) {
         <View style={styles.section}>
           <Text preset="subheading">取り込むと塩分・糖質はこう変わります</Text>
           <Card style={styles.nutritionLines}>
-            <Text preset="meta">{nutrition.after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+            <Text preset="meta">{nutritionScope}</Text>
             {NUTRIENTS.map(({ key: nutrient, label }) => {
               const gramsDelta = nutrition.delta[nutrient];
               return (
@@ -190,9 +201,7 @@ function ProposalDetail({ prId }: { prId: string }) {
                 </View>
               );
             })}
-            {nutrition.before.per_serving !== nutrition.after.per_serving && (
-              <Text preset="hint">人数の記載が変わるため、単純には比べられません。</Text>
-            )}
+            {scopeChangeNote}
             <NutritionCaveats nutrition={nutrition.after} />
           </Card>
         </View>
@@ -205,14 +214,10 @@ function ProposalDetail({ prId }: { prId: string }) {
         </View>
       )}
 
-      {(permissions.merge || permissions.close) && (
+      {(closeButton || mergeButton) && (
         <View style={styles.buttonRow}>
-          {permissions.close && (
-            <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
-          )}
-          {permissions.merge && (
-            <Button label="取り込む" size="lg" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
-          )}
+          {closeButton}
+          {mergeButton}
         </View>
       )}
 

@@ -30,6 +30,10 @@ export function TagInput({ typedText, onChangeTypedText, placeholder }: Props) {
   const isFull = selectedTags.length >= MAX_TOOLS;
   const unselectedSuggestions = isFull ? [] : suggestedTags.filter((tag) => !selectedTags.includes(tag)).slice(0, MAX_TAG_SUGGESTIONS);
 
+  let shownPlaceholder = placeholder;
+  if (selectedTags.length > 0) shownPlaceholder = "";
+  if (isFull) shownPlaceholder = `${MAX_TOOLS}個まで`;
+
   function addTag(tag: string) {
     onChangeTags(addTool(selectedTags, tag));
     onChangeTypedText("");
@@ -50,7 +54,7 @@ export function TagInput({ typedText, onChangeTypedText, placeholder }: Props) {
         onKeyPress={({ nativeEvent }) => {
           if (nativeEvent.key === "Backspace" && typedText === "" && selectedTags.length > 0) onChangeTags(selectedTags.slice(0, -1));
         }}
-        placeholder={isFull ? `${MAX_TOOLS}個まで` : selectedTags.length > 0 ? "" : placeholder}
+        placeholder={shownPlaceholder}
         editable={!isFull}
         maxLength={MAX_TOOL_NAME_LENGTH}
         returnKeyType="done"

@@ -15,6 +15,7 @@ import {
   fetchEditableRecipe,
   saveRecipe,
   type EditableRecipe,
+  type Visibility,
 } from "../../../lib/api-recipe";
 import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
@@ -37,6 +38,7 @@ import { Card } from "../../../components/ui/Card";
 import { Chip } from "../../../components/ui/Chip";
 import { ChipRow } from "../../../components/ui/ChipRow";
 import { RowControls } from "../../../components/ui/RowControls";
+import type { IconName } from "../../../components/ui/icons";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
 import { Section } from "../../../components/ui/Section";
@@ -57,6 +59,11 @@ const NEW_RECIPE: EditableRecipe = {
   steps: [EMPTY_STEP],
   visibility: "public",
   commit_message: "",
+};
+
+const VISIBILITY_LOOK: Record<Visibility, { icon: IconName; title: string; hint: string }> = {
+  public: { icon: "public", title: "公開", hint: "だれでも見られます。" },
+  private: { icon: "lock", title: "非公開", hint: "自分と、メンバーだけが見られます。" },
 };
 
 const UNIT_NAMES = UNITS.map((unitDefinition) => unitDefinition.name);
@@ -265,7 +272,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           <Section title="作る環境">
             <Card style={styles.setupRows}>
               <SettingRow title="何人分">
-                <ServingsStepper isEditable />
+                <ServingsStepper variant="typed" />
               </SettingRow>
               <SettingRow title="器具">
                 <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
@@ -331,13 +338,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           {visibility !== null && (
             <Card>
               <SettingRow
-                icon={visibility === "public" ? "public" : "lock"}
-                title={visibility === "public" ? "公開" : "非公開"}
-                hint={
-                  visibility === "public"
-                    ? "だれでも見られます。"
-                    : "自分と、メンバーだけが見られます。"
-                }
+                {...VISIBILITY_LOOK[visibility]}
                 control={
                   <Switch
                     value={visibility === "public"}

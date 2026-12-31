@@ -270,7 +270,10 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const isOwner = recipe.permissions.admin;
   const canEdit = recipe.permissions.push;
   const isPrivate = recipe.visibility === "private";
-  const isVariant = recipe.variant !== "original";
+  const badges = [
+    isPrivate && <Badge key="visibility" label="非公開" variant="outlined" />,
+    recipe.variant !== "original" && <Badge key="variant" label={VARIANT_LABEL[recipe.variant]} variant="soft" />,
+  ].filter(Boolean);
   const { parent: parentRecipe, pending_proposal: pendingProposal, arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
@@ -285,29 +288,36 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
     const isConvertible = unitChoices.length > 1 && parseQuantity(ingredient.amount) !== null;
     const shownUnit = shownUnits[ingredientKey] ?? ingredient.unit;
     const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
-    const amountText = convertedAmount ? formatIngredientAmount({ amount: convertedAmount, unit: shownUnit }) : formatIngredientAmount(ingredient);
+    const amountText = formatIngredientAmount(convertedAmount ? { amount: convertedAmount, unit: shownUnit } : ingredient);
+    if (!isConvertible) {
+      return (
+        <View key={ingredientKey} style={[styles.ingredientItem, styles.ingredientRow]}>
+          <View style={styles.ingredientNameCell}>
+            <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
+          </View>
+          <Text preset="bodyStrong" style={styles.ingredientAmount}>{amountText || "適量"}</Text>
+        </View>
+      );
+    }
+
     const isUnitMenuOpen = unitMenuKey === ingredientKey;
     return (
       <View key={ingredientKey} style={styles.ingredientItem}>
         <View style={styles.ingredientRow}>
           <View style={styles.ingredientNameCell}>
             <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
-            {isConvertible && <RegisteredNameMark isRegistered={ingredient.food != null} />}
+            <RegisteredNameMark isRegistered={ingredient.food != null} />
           </View>
-          {isConvertible ? (
-            <Pressable
-              style={({ pressed }) => [styles.amountButton, pressed && pressedStyles.dim]}
-              onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
-              hitSlop={hitSlopFor(iconSize.md)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isUnitMenuOpen }}
-            >
-              <Text preset="bodyStrong" style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
-              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
-            </Pressable>
-          ) : (
-            <Text preset="bodyStrong" style={styles.ingredientAmount}>{amountText || "適量"}</Text>
-          )}
+          <Pressable
+            style={({ pressed }) => [styles.amountButton, pressed && pressedStyles.dim]}
+            onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
+            hitSlop={hitSlopFor(iconSize.md)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isUnitMenuOpen }}
+          >
+            <Text preset="bodyStrong" style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
+            <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
+          </Pressable>
         </View>
         {isUnitMenuOpen && (
           <>
@@ -357,166 +367,175 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
     </>
   );
 
-  let tabContent: ReactNode;
-  if (selectedTab === "recipe") {
-    tabContent = (
-      <>
-        {(recipe.servings !== null || recipe.tools.length > 0) && (
-          <Card style={styles.environmentRows}>
-            {recipe.servings !== null && (
-              <View style={styles.envRow}>
-                <Text preset="meta" style={styles.envLabel}>人数</Text>
-                <Text preset="body" style={styles.envValue}>{recipe.servings}人分</Text>
-              </View>
-            )}
-            {servingVariants.length > 0 && (
-              <View style={styles.envRow}>
-                <Text preset="meta" style={styles.envLabel}>ほか</Text>
-                <ChipRow style={styles.servingLinks}>
-                  {servingVariants.map((node) => (
-                    <Chip
-                      key={node.id}
-                      label={`${node.servings}人分`}
-                      trailingIcon="chevron-right"
-                      onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                    />
-                  ))}
-                </ChipRow>
-              </View>
-            )}
-            {recipe.tools.length > 0 && (
-              <View style={styles.envRow}>
-                <Text preset="meta" style={styles.envLabel}>器具</Text>
-                <Text preset="body" style={styles.envValue}>{recipe.tools.join("・")}</Text>
-              </View>
-            )}
-          </Card>
-        )}
-
-        {recipe.ingredients.length > 0 && (
-          <Section title="材料">
-            <View style={styles.ingredientTable}>{ingredientRows}</View>
-          </Section>
-        )}
-
-        {recipe.steps.length > 0 && (
-          <Section title="作り方">
-            {recipe.steps.map((step, index) => (
-              <View key={step.id ?? index} style={styles.stepRow}>
-                <StepNumber number={index + 1} />
-                <View style={styles.stepBody}>
-                  <Text preset="body">{step.body}</Text>
-                  <RemoteImage uri={step.image_url} style={styles.stepImage} />
-                </View>
-              </View>
-            ))}
-          </Section>
-        )}
-
-        {recipe.ingredients.length > 0 && (
-          <Section title="塩分・糖質の目安">
-            <NutritionSummary nutrition={recipe.nutrition} />
-          </Section>
-        )}
-      </>
-    );
-  } else if (selectedTab === "history") {
-    tabContent = (
-      <Section
-        title="変更履歴"
-        count={recipe.commits_count}
-        action={
-          recipe.commits_count > recipe.recent_commits.length && (
-            <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
-          )
-        }
-      >
-        {recipe.recent_commits.map((commit) => (
-          <ListRow
-            key={commit.sha}
-            leading={<View style={styles.timelineDot} />}
-            onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
-          >
-            <Text preset="itemTitle" numberOfLines={2}>
-              {commit.message}
-            </Text>
-            <Text preset="meta" numberOfLines={2}>
-              {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
-            </Text>
-          </ListRow>
+  const servingsRow = recipe.servings !== null && (
+    <View style={styles.envRow}>
+      <Text preset="meta" style={styles.envLabel}>人数</Text>
+      <Text preset="body" style={styles.envValue}>{recipe.servings}人分</Text>
+    </View>
+  );
+  const otherServingsRow = servingVariants.length > 0 && (
+    <View style={styles.envRow}>
+      <Text preset="meta" style={styles.envLabel}>ほか</Text>
+      <ChipRow style={styles.servingLinks}>
+        {servingVariants.map((node) => (
+          <Chip
+            key={node.id}
+            label={`${node.servings}人分`}
+            trailingIcon="chevron-right"
+            onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+          />
         ))}
-      </Section>
-    );
-  } else if (selectedTab === "proposals") {
-    tabContent = (
-      <View style={styles.tabSections}>
-        {isOwner && parentRecipe !== null && (
-          <Section title="元のレシピに改良を提案する">{pendingProposal ? pendingProposalRow : proposalFields}</Section>
-        )}
+      </ChipRow>
+    </View>
+  );
+  const toolsRow = recipe.tools.length > 0 && (
+    <View style={styles.envRow}>
+      <Text preset="meta" style={styles.envLabel}>器具</Text>
+      <Text preset="body" style={styles.envValue}>{recipe.tools.join("・")}</Text>
+    </View>
+  );
 
+  let tabContent: ReactNode;
+  switch (selectedTab) {
+    case "recipe":
+      tabContent = (
+        <>
+          {(servingsRow || toolsRow) && (
+            <Card style={styles.environmentRows}>
+              {servingsRow}
+              {otherServingsRow}
+              {toolsRow}
+            </Card>
+          )}
+
+          {recipe.ingredients.length > 0 && (
+            <Section title="材料">
+              <View style={styles.ingredientTable}>{ingredientRows}</View>
+            </Section>
+          )}
+
+          {recipe.steps.length > 0 && (
+            <Section title="作り方">
+              {recipe.steps.map((step, index) => (
+                <View key={step.id ?? index} style={styles.stepRow}>
+                  <StepNumber number={index + 1} />
+                  <View style={styles.stepBody}>
+                    <Text preset="body">{step.body}</Text>
+                    <RemoteImage uri={step.image_url} style={styles.stepImage} />
+                  </View>
+                </View>
+              ))}
+            </Section>
+          )}
+
+          {recipe.ingredients.length > 0 && (
+            <Section title="塩分・糖質の目安">
+              <NutritionSummary nutrition={recipe.nutrition} />
+            </Section>
+          )}
+        </>
+      );
+      break;
+    case "history":
+      tabContent = (
         <Section
-          title={isOwner ? "届いた改良提案" : "改良提案"}
-          count={recipe.pull_requests.length}
-          action={openProposalCount > 0 && <Text preset="hint">返事待ち {openProposalCount}</Text>}
+          title="変更履歴"
+          count={recipe.commits_count}
+          action={
+            recipe.commits_count > recipe.recent_commits.length && (
+              <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
+            )
+          }
         >
-          {recipe.pull_requests.length === 0 && <EmptyState icon="inbox">まだ提案はありません</EmptyState>}
-          {recipe.pull_requests.map((pullRequest) => (
-            <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+          {recipe.recent_commits.map((commit) => (
+            <ListRow
+              key={commit.sha}
+              leading={<View style={styles.timelineDot} />}
+              onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
+            >
               <Text preset="itemTitle" numberOfLines={2}>
-                {pullRequest.title}
+                {commit.message}
               </Text>
-              <ProposerByline proposer={pullRequest.proposer} />
               <Text preset="meta" numberOfLines={2}>
-                {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+                {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
               </Text>
             </ListRow>
           ))}
         </Section>
-      </View>
-    );
-  } else {
-    tabContent = (
-      <View style={styles.tabSections}>
-        <Button
-          label="家系図で見る"
-          icon="account-tree"
-          variant="secondary"
-          onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
-        />
-        <Section title="このレシピからのアレンジ" count={arrangements.length}>
-          {arrangements.length === 0 && <EmptyState icon="inbox">まだアレンジはありません</EmptyState>}
-          {arrangements.map((node) => (
-            <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-              <Text preset="itemTitle" numberOfLines={2}>
-                {node.title}
-              </Text>
-              <Text preset="meta" numberOfLines={2}>
-                {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
-              </Text>
-            </ListRow>
-          ))}
-        </Section>
+      );
+      break;
+    case "proposals":
+      tabContent = (
+        <View style={styles.tabSections}>
+          {isOwner && parentRecipe !== null && (
+            <Section title="元のレシピに改良を提案する">{pendingProposalRow ?? proposalFields}</Section>
+          )}
 
-        {otherSetups.length > 0 && (
-          <Section title="ほかの人数・環境で作る" count={otherSetups.length}>
-            {otherSetups.map((node) => (
-              <ListRow
-                key={node.id}
-                leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
-                onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-              >
+          <Section
+            title={isOwner ? "届いた改良提案" : "改良提案"}
+            count={recipe.pull_requests.length}
+            action={openProposalCount > 0 && <Text preset="hint">返事待ち {openProposalCount}</Text>}
+          >
+            {recipe.pull_requests.length === 0 && <EmptyState icon="inbox">まだ提案はありません</EmptyState>}
+            {recipe.pull_requests.map((pullRequest) => (
+              <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
                 <Text preset="itemTitle" numberOfLines={2}>
-                  {formatSetup(node) || "指定なし"}
+                  {pullRequest.title}
                 </Text>
+                <ProposerByline proposer={pullRequest.proposer} />
                 <Text preset="meta" numberOfLines={2}>
-                  {node.owner.username}さんの「{node.title}」
+                  {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
                 </Text>
               </ListRow>
             ))}
           </Section>
-        )}
-      </View>
-    );
+        </View>
+      );
+      break;
+    case "arrangements":
+      tabContent = (
+        <View style={styles.tabSections}>
+          <Button
+            label="家系図で見る"
+            icon="account-tree"
+            variant="secondary"
+            onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
+          />
+          <Section title="このレシピからのアレンジ" count={arrangements.length}>
+            {arrangements.length === 0 && <EmptyState icon="inbox">まだアレンジはありません</EmptyState>}
+            {arrangements.map((node) => (
+              <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+                <Text preset="itemTitle" numberOfLines={2}>
+                  {node.title}
+                </Text>
+                <Text preset="meta" numberOfLines={2}>
+                  {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
+                </Text>
+              </ListRow>
+            ))}
+          </Section>
+
+          {otherSetups.length > 0 && (
+            <Section title="ほかの人数・環境で作る" count={otherSetups.length}>
+              {otherSetups.map((node) => (
+                <ListRow
+                  key={node.id}
+                  leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
+                  onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                >
+                  <Text preset="itemTitle" numberOfLines={2}>
+                    {formatSetup(node) || "指定なし"}
+                  </Text>
+                  <Text preset="meta" numberOfLines={2}>
+                    {node.owner.username}さんの「{node.title}」
+                  </Text>
+                </ListRow>
+              ))}
+            </Section>
+          )}
+        </View>
+      );
+      break;
   }
 
   const youSuffix = (userId: number) => (userId === viewerId ? "（あなた）" : "");
@@ -524,7 +543,21 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const memberIds = memberList?.collaborators.map((member) => member.user_id) ?? [];
   const suggestedUsers = (searchedMemberName ? foundUsers : memberList?.followed_users) ?? [];
   const memberSuggestions = suggestedUsers.filter((user) => user.user_id !== viewerId && !memberIds.includes(user.user_id)).slice(0, MAX_USER_SUGGESTIONS);
-  const hasNoFoundUsers = searchedMemberName !== "" && foundUsers !== null && memberSuggestions.length === 0;
+  const addMemberLabel = isPrivate ? "見られる人・一緒に作る人を追加" : "一緒に作る人を追加";
+  const addedRole = isPrivate ? "viewer" : "editor";
+
+  let memberSearchResult: ReactNode = null;
+  if (memberSuggestions.length > 0) {
+    memberSearchResult = (
+      <ChipRow layout="scroll">
+        {memberSuggestions.map((user) => (
+          <Chip key={user.user_id} label={user.username} leading={<Avatar user={user} />} onPress={() => addMember(user, addedRole)} />
+        ))}
+      </ChipRow>
+    );
+  } else if (searchedMemberName !== "" && foundUsers !== null) {
+    memberSearchResult = <Text preset="meta">見つかりませんでした。</Text>;
+  }
 
   const memberRows = memberList?.collaborators.map((member) => {
     const isIdleViewer = !isPrivate && member.role === "viewer";
@@ -595,12 +628,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
           <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}>
             {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
           </Byline>
-          {(isPrivate || isVariant) && (
-            <ChipRow>
-              {isPrivate && <Badge label="非公開" variant="outlined" />}
-              {isVariant && <Badge label={VARIANT_LABEL[recipe.variant]} variant="soft" />}
-            </ChipRow>
-          )}
+          {badges.length > 0 && <ChipRow>{badges}</ChipRow>}
           {parentRecipe !== null && (
             <ListRow onPress={() => router.push(`/tabs/recipe/${parentRecipe.id}`)}>
               <Text preset="meta">
@@ -655,7 +683,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
         {isLoadingMembers && <ActivityIndicator color={colors.roastedBean} />}
         {memberList !== null && isOwner && (
           <View style={styles.memberSearch}>
-            <Text preset="metaStrong">{isPrivate ? "見られる人・一緒に作る人を追加" : "一緒に作る人を追加"}</Text>
+            <Text preset="metaStrong">{addMemberLabel}</Text>
             <View style={styles.memberSearchField}>
               <SearchInput
                 icon="person-add-alt"
@@ -665,14 +693,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              {memberSuggestions.length > 0 && (
-                <ChipRow layout="scroll">
-                  {memberSuggestions.map((user) => (
-                    <Chip key={user.user_id} label={user.username} leading={<Avatar user={user} />} onPress={() => addMember(user, isPrivate ? "viewer" : "editor")} />
-                  ))}
-                </ChipRow>
-              )}
-              {hasNoFoundUsers && <Text preset="meta">見つかりませんでした。</Text>}
+              {memberSearchResult}
             </View>
           </View>
         )}

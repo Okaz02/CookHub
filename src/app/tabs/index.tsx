@@ -41,6 +41,44 @@ export default function Home() {
     "ホームを読み込めませんでした。",
   );
 
+  const feedCards = (homeSections?.feed_events ?? []).map((event) => (
+    // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
+    <Card key={event.id} style={styles.feedEvent}>
+      <Pressable
+        style={({ pressed }) => pressed && pressedStyles.dim}
+        onPress={() =>
+          router.push({ pathname: "/tabs/user/[username]", params: { username: event.actor.username } })
+        }
+        hitSlop={hitSlopFor(iconSize.md)}
+        accessibilityRole="link"
+        accessibilityLabel={event.actor.username}
+      >
+        <Avatar user={event.actor} />
+      </Pressable>
+      <Pressable
+        style={({ pressed }) => [
+          styles.feedEventText,
+          pressed && pressedStyles.dim,
+        ]}
+        onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}
+        accessibilityRole="link"
+      >
+        <Text preset="meta">
+          {event.actor.username}さんが{feedActionLabel(event.kind)} ・{" "}
+          {formatRelativeTime(event.created_at)}
+        </Text>
+        <Text preset="itemTitle" numberOfLines={2}>
+          {event.recipe.title}
+        </Text>
+        {event.feed_note ? (
+          <Text preset="meta" numberOfLines={2}>
+            {event.feed_note}
+          </Text>
+        ) : null}
+      </Pressable>
+    </Card>
+  ));
+
   return (
     <Screen preset="scroll">
       <SearchInput
@@ -54,46 +92,7 @@ export default function Home() {
       {homeSections !== null && (
         <>
           <Section title="フォロー中の動き">
-            {homeSections.feed_events.map((event) => (
-              // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
-              <Card key={event.id} style={styles.feedEvent}>
-                <Pressable
-                  style={({ pressed }) => pressed && pressedStyles.dim}
-                  onPress={() =>
-                    router.push({ pathname: "/tabs/user/[username]", params: { username: event.actor.username } })
-                  }
-                  hitSlop={hitSlopFor(iconSize.md)}
-                  accessibilityRole="link"
-                  accessibilityLabel={event.actor.username}
-                >
-                  <Avatar user={event.actor} />
-                </Pressable>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.feedEventText,
-                    pressed && pressedStyles.dim,
-                  ]}
-                  onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}
-                  accessibilityRole="link"
-                >
-                  <Text preset="meta">
-                    {event.actor.username}さんが{feedActionLabel(event.kind)} ・{" "}
-                    {formatRelativeTime(event.created_at)}
-                  </Text>
-                  <Text preset="itemTitle" numberOfLines={2}>
-                    {event.recipe.title}
-                  </Text>
-                  {event.feed_note ? (
-                    <Text preset="meta" numberOfLines={2}>
-                      {event.feed_note}
-                    </Text>
-                  ) : null}
-                </Pressable>
-              </Card>
-            ))}
-            {homeSections.feed_events.length === 0 && (
-              <EmptyState icon="group">まだ動きはありません</EmptyState>
-            )}
+            {feedCards.length > 0 ? feedCards : <EmptyState icon="group">まだ動きはありません</EmptyState>}
           </Section>
 
           <Section title="いま改良が進んでいるレシピ">

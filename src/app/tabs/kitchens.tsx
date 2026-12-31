@@ -50,13 +50,19 @@ export default function Kitchens() {
     setEditingKitchenId((currentKitchenId) => (currentKitchenId === finishedKitchenId ? null : currentKitchenId));
   }
 
+  const isNewKitchen = editingKitchenId === "new";
+  const editorTitle = isNewKitchen ? "新しいキッチン" : "キッチンを編集";
+  const deleteButton = !isNewKitchen && <Button label="削除" variant="destructive" onPress={deleteEditingKitchen} style={styles.deleteButton} />;
+
   async function saveEditingKitchen(kitchenInput: KitchenInput) {
     if (editingKitchenId === null) return;
     try {
-      const savedKitchen = await saveKitchen({ ...kitchenInput, tools: addTool(kitchenInput.tools, typedToolName), ...(editingKitchenId === "new" ? {} : { id: editingKitchenId }) }, accessToken);
+      const id = editingKitchenId === "new" ? undefined : editingKitchenId;
+      const savedKitchen = await saveKitchen({ ...kitchenInput, tools: addTool(kitchenInput.tools, typedToolName), id }, accessToken);
       setLoadedKitchens((previousKitchens) => {
         const currentKitchens = previousKitchens ?? [];
-        return editingKitchenId === "new" ? [...currentKitchens, savedKitchen] : currentKitchens.map((existingKitchen) => (existingKitchen.id === savedKitchen.id ? savedKitchen : existingKitchen));
+        if (isNewKitchen) return [...currentKitchens, savedKitchen];
+        return currentKitchens.map((existingKitchen) => (existingKitchen.id === savedKitchen.id ? savedKitchen : existingKitchen));
       });
       closeEditorOf(editingKitchenId);
     } catch (error) {
@@ -111,7 +117,7 @@ export default function Kitchens() {
       {editingKitchenId !== null && (
         <FormProvider {...kitchenForm}>
           <Card style={styles.kitchenFields}>
-            <Text preset="heading">{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
+            <Text preset="heading">{editorTitle}</Text>
 
             <Text preset="metaStrong" style={styles.label}>名前</Text>
             <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
@@ -123,7 +129,7 @@ export default function Kitchens() {
             <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
 
             <View style={styles.buttons}>
-              {editingKitchenId !== "new" && <Button label="削除" variant="destructive" onPress={deleteEditingKitchen} style={styles.deleteButton} />}
+              {deleteButton}
               <Button label="やめる" variant="subtle" onPress={() => setEditingKitchenId(null)} />
               <Button label="保存" onPress={kitchenForm.submitWith(saveEditingKitchen)} isLoading={kitchenForm.isSubmitting} />
             </View>

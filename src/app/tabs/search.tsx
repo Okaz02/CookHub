@@ -55,6 +55,9 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
   const shouldShowKitchens = kitchens !== null && (searchFocus.isFocused || filters.searchText !== "" || activeKitchen !== null);
 
+  const filterTitle = activeKitchen ? `「${activeKitchen.name}」の条件` : "絞り込み";
+  const clearFiltersButton = activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />;
+
   function clearFilters() {
     filterForm.reset({ ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText });
   }
@@ -119,11 +122,11 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
               <Card style={styles.filterPanel}>
                 <View style={styles.filterHeader}>
                   <CornerAvoidingView>
-                    <Text preset="heading">{activeKitchen ? `「${activeKitchen.name}」の条件` : "絞り込み"}</Text>
+                    <Text preset="heading">{filterTitle}</Text>
                   </CornerAvoidingView>
-                  {activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />}
+                  {clearFiltersButton}
                 </View>
-                <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper isClearable />} />
+                <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper variant="clearable" />} />
                 <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
                   <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
                 </SettingRow>

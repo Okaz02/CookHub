@@ -101,19 +101,23 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
                     const fromText = formatChangedValue(field.name, field.from);
                     const toText = formatChangedValue(field.name, field.to);
                     const amountNote = gramsChangeNote(field);
+                    if (row.diff_type !== "modified") {
+                      return (
+                        <View key={field.name} style={styles.field}>
+                          <Text preset="meta">{diffFieldLabel(section, field.name)}</Text>
+                          <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
+                        </View>
+                      );
+                    }
                     return (
                       <View key={field.name} style={styles.field}>
                         <Text preset="meta">{diffFieldLabel(section, field.name)}</Text>
-                        {row.diff_type === "modified" ? (
-                          <View style={styles.change}>
-                            <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
-                            <Text preset="meta" style={styles.fieldValue}>→</Text>
-                            <DiffFieldValue fieldName={field.name} displayText={toText} style={styles.to} />
-                            {amountNote !== null && <Text preset="metaStrong" style={styles.note}>{amountNote}</Text>}
-                          </View>
-                        ) : (
-                          <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
-                        )}
+                        <View style={styles.change}>
+                          <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
+                          <Text preset="meta" style={styles.fieldValue}>→</Text>
+                          <DiffFieldValue fieldName={field.name} displayText={toText} style={styles.to} />
+                          {amountNote !== null && <Text preset="metaStrong" style={styles.note}>{amountNote}</Text>}
+                        </View>
                       </View>
                     );
                   })}

@@ -47,7 +47,7 @@ export default function UserPage() {
   if (isLoading) return <LoadingScreen />;
   if (!userPage) return <EmptyState icon="error-outline">ユーザーを読み込めませんでした</EmptyState>;
 
-  const isFollowing = userPage.followed_by_viewer;
+  const followLook = userPage.followed_by_viewer ? ({ label: "フォロー中", variant: "secondary" } as const) : ({ label: "フォローする", variant: "primary" } as const);
 
   return (
     <Screen preset="scroll">
@@ -56,17 +56,7 @@ export default function UserPage() {
         profile={userPage}
         selectedStat={selectedStat}
         onSelect={setSelectedStat}
-        action={
-          isOwnPage ? null : (
-            <Button
-              label={isFollowing ? "フォロー中" : "フォローする"}
-              variant={isFollowing ? "secondary" : "primary"}
-              size="sm"
-              onPress={toggleFollow}
-              disabled={isFollowBusy}
-            />
-          )
-        }
+        action={!isOwnPage && <Button {...followLook} size="sm" onPress={toggleFollow} disabled={isFollowBusy} />}
       />
       <ProfileRecipeSection selectedStat={selectedStat} page={userPage} />
     </Screen>

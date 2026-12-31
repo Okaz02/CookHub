@@ -6,7 +6,7 @@ import { Stack } from "expo-router/stack";
 import { colors, spacing } from "../../../../theme";
 import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
-import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
+import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type Variant } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
@@ -27,10 +27,11 @@ const MIN_SCALE = 0.2;
 const MAX_SCALE = 1.5;
 const ZOOM_STEP = 1.25;
 
-function variantIcon(node: FamilyNode): IconName {
-  if (node.variant === "original") return "restaurant";
-  return node.variant === "port" ? "swap-horiz" : "fork-right";
-}
+const VARIANT_ICON: Record<Variant, IconName> = {
+  original: "restaurant",
+  arrange: "fork-right",
+  port: "swap-horiz",
+};
 
 function cardLeft(column: number) {
   return CANVAS_PADDING + column * COLUMN_WIDTH;
@@ -64,6 +65,8 @@ export default function RecipeFamily() {
 
   if (isLoading) return <LoadingScreen />;
 
+  const truncationNote = familyTree?.truncated ? "\n派生が多いため、一部のみ表示しています。" : "";
+
   return (
     <Screen preset="fixed">
       <Stack.Screen options={{ title: "家系図" }} />
@@ -72,13 +75,13 @@ export default function RecipeFamily() {
         <View style={styles.header}>
           <Text preset="meta">
             {treeLayout.nodes.length}件のレシピ
-            {familyTree.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
+            {truncationNote}
           </Text>
           <View style={styles.toolbar}>
             <View style={styles.legend}>
-              <IconLabel icon="restaurant" label={VARIANT_LABEL.original} />
-              <IconLabel icon="fork-right" label={VARIANT_LABEL.arrange} />
-              <IconLabel icon="swap-horiz" label={VARIANT_LABEL.port} />
+              <IconLabel icon={VARIANT_ICON.original} label={VARIANT_LABEL.original} />
+              <IconLabel icon={VARIANT_ICON.arrange} label={VARIANT_LABEL.arrange} />
+              <IconLabel icon={VARIANT_ICON.port} label={VARIANT_LABEL.port} />
             </View>
             <View style={styles.zoomControls}>
               <IconButton icon="zoom-out" label="縮小" onPress={() => setZoomScale(clampScale(scale / ZOOM_STEP))} />
@@ -128,7 +131,7 @@ export default function RecipeFamily() {
                     >
                       <View style={styles.cardContent}>
                         <IconLabel
-                          icon={variantIcon(node)}
+                          icon={VARIANT_ICON[node.variant]}
                           label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
                           variant={isCurrent ? "inverse" : "accent"}
                           numberOfLines={1}

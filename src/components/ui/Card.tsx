@@ -11,6 +11,11 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
+const PRESSED_STYLE_BY_VARIANT = {
+  default: pressedStyles.highlight,
+  inverse: pressedStyles.dim,
+};
+
 export function Card({ children, variant = "default", onPress, isSelected, style }: Props) {
   const frameRef = useRef<ViewInstance>(null);
   const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
@@ -32,7 +37,7 @@ export function Card({ children, variant = "default", onPress, isSelected, style
       {({ pressed }) => (
         <View
           ref={frameRef}
-          style={[styles.frame, styles[variant], styles.fill, pressed && (variant === "inverse" ? pressedStyles.dim : pressedStyles.highlight)]}
+          style={[styles.frame, styles[variant], styles.fill, pressed && PRESSED_STYLE_BY_VARIANT[variant]]}
           onLayout={(layoutEvent) => setFrameSize(layoutEvent.nativeEvent.layout)}
         >
           {content}

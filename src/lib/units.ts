@@ -164,6 +164,8 @@ export function convertAmount({ amount, unit, grams_per_ml: gramsPerMl, grams_pe
   if (grams === null && milliliters !== null && gramsPerMl) grams = milliliters * gramsPerMl;
   if (milliliters === null && grams !== null && gramsPerMl) milliliters = grams / gramsPerMl;
 
-  const amountInBaseUnit = targetUnit.group === "weight" ? grams : targetUnit.group === "volume" ? milliliters : null;
+  let amountInBaseUnit: number | null = null;
+  if (targetUnit.group === "weight") amountInBaseUnit = grams;
+  if (targetUnit.group === "volume") amountInBaseUnit = milliliters;
   return amountInBaseUnit === null ? null : formatQuantity(amountInBaseUnit / targetUnit.factor!, targetUnit);
 }

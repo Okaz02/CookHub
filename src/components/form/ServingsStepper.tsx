@@ -7,41 +7,50 @@ import { IconButton } from "../ui/IconButton";
 import { InputBox } from "../ui/InputBox";
 
 type Props = {
-  isClearable?: boolean;
-  isEditable?: boolean;
+  variant?: "plain" | "typed" | "clearable";
 };
 
-export function ServingsStepper({ isClearable = false, isEditable = false }: Props) {
+export function ServingsStepper({ variant = "plain" }: Props) {
+  const isClearable = variant === "clearable";
   const {
     field: { value: servings, onChange: onChangeServings },
   } = useController<Record<string, number | null>>({ name: "servings" });
-  const decreaseServings = () => {
-    if (servings === null) onChangeServings(1);
-    else if (servings > 1) onChangeServings(clampServings(servings - 1));
-    else if (isClearable) onChangeServings(null);
-  };
+
+  function decreaseServings() {
+    if (servings === null) return onChangeServings(1);
+    if (servings > 1) return onChangeServings(clampServings(servings - 1));
+    if (isClearable) onChangeServings(null);
+  }
+
   const increaseServings = () => onChangeServings(servings === null ? 1 : clampServings(servings + 1));
+
+  function changeTypedServings(typedText: string) {
+    const typedDigits = typedText.replace(/[^0-9]/g, "").slice(0, String(MAX_SERVINGS).length);
+    onChangeServings(typedDigits ? clampServings(Number(typedDigits)) : null);
+  }
+
+  const servingsLabel = servings === null ? "指定なし" : `${servings}人分`;
 
   return (
     <View style={styles.stepper}>
       <IconButton icon="remove" label="1人減らす" onPress={decreaseServings} disabled={!isClearable && servings === 1} />
-      {isEditable ? (
+      {variant === "typed" && (
         <View style={styles.typed}>
           <InputBox
             style={styles.typedBox}
             inputStyle={styles.typedInput}
-            value={servings === null ? "" : String(servings)}
-            onChangeText={(text) => {
-              const typedDigits = text.replace(/[^0-9]/g, "").slice(0, String(MAX_SERVINGS).length);
-              onChangeServings(typedDigits ? clampServings(Number(typedDigits)) : null);
-            }}
+            value={servings?.toString() ?? ""}
+            onChangeText={changeTypedServings}
             placeholder="-"
             keyboardType="number-pad"
           />
           <Text preset="body" style={styles.value}>人分</Text>
         </View>
-      ) : (
-        <Text preset="body" style={[styles.value, servings === null && styles.unset]}>{servings === null ? "指定なし" : `${servings}人分`}</Text>
+      )}
+      {variant !== "typed" && (
+        <Text preset="body" style={[styles.value, servings === null && styles.unset]}>
+          {servingsLabel}
+        </Text>
       )}
       <IconButton icon="add" label="1人増やす" onPress={increaseServings} />
       {isClearable && servings !== null && <IconButton icon="close" label="人数の指定をやめる" onPress={() => onChangeServings(null)} />}
