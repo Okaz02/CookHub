@@ -37,6 +37,17 @@ async function restoreSession(): Promise<Session> {
   }
 }
 
+async function endServerSession(accessToken: string) {
+  try {
+    await logout(accessToken);
+  } catch (error) {
+    const isSessionAlreadyGone = error instanceof ApiError && error.status === 401;
+    if (isSessionAlreadyGone) return;
+    if (usesCookieSession) throw error;
+    console.warn("サーバー側のログアウトに失敗しました。", error);
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>(LOADING_SESSION);
   const sessionChannelRef = useRef<ReturnType<typeof openSessionChannel>>(null);
@@ -100,15 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
-    if (session.accessToken) {
-      try {
-        await logout(session.accessToken);
-      } catch (error) {
-        const isSessionAlreadyGone = error instanceof ApiError && error.status === 401;
-        if (usesCookieSession && !isSessionAlreadyGone) throw error;
-        if (!isSessionAlreadyGone) console.warn("サーバー側のログアウトに失敗しました。", error);
-      }
-    }
+    if (session.accessToken) await endServerSession(session.accessToken);
     await clearSession();
     sessionChannelRef.current?.announce("signedOut");
   }
