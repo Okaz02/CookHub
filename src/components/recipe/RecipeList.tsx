@@ -15,10 +15,10 @@ import { ListRow } from "../ui/ListRow";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
 // The title carries the row; everything else shares one quiet line.
-function recipeMetaLine(recipe: Recipe): string {
+function recipeMetaLine(recipe: Recipe, hasVariantLabel: boolean): string {
   return [
     recipe.visibility === "private" ? "非公開" : null,
-    recipe.is_fork ? VARIANT_LABEL.arrange : null,
+    hasVariantLabel && recipe.is_fork ? VARIANT_LABEL.arrange : null,
     formatRelativeTime(recipe.updated_at),
   ]
     .filter(Boolean)
@@ -53,10 +53,11 @@ export function MetaWithLikes({ likes, variant, numberOfLines = 2, children }: M
 type RecipeRowProps = {
   recipe: Recipe;
   meta?: string;
+  hasVariantLabel?: boolean;
   trailing?: ReactNode;
 };
 
-export function RecipeRow({ recipe, meta, trailing }: RecipeRowProps) {
+export function RecipeRow({ recipe, meta, hasVariantLabel = false, trailing }: RecipeRowProps) {
   const router = useRouter();
   return (
     <ListRow
@@ -68,7 +69,7 @@ export function RecipeRow({ recipe, meta, trailing }: RecipeRowProps) {
         {recipe.title}
       </Text>
       {meta === undefined ? (
-        <MetaWithLikes likes={recipe.stars_count}>{recipeMetaLine(recipe)}</MetaWithLikes>
+        <MetaWithLikes likes={recipe.stars_count}>{recipeMetaLine(recipe, hasVariantLabel)}</MetaWithLikes>
       ) : (
         <Text preset="meta" numberOfLines={2}>
           {meta}

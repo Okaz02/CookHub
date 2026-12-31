@@ -15,7 +15,7 @@ export default function Stars() {
     <ProfileListScreen
       title="いいねが多い順"
       fetchList={fetchUserRecipeList}
-      renderRow={(recipe) => <RecipeRow key={recipe.id} recipe={recipe} />}
+      renderRow={(recipe) => <RecipeRow key={recipe.id} recipe={recipe} hasVariantLabel />}
       emptyState={<EmptyState icon="restaurant">まだレシピがありません</EmptyState>}
     />
   );

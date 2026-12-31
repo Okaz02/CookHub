@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
 import { errorReason, type ListRange } from "../../../../lib/api";
 import { useAuth } from "../../../../context/AuthContext";
@@ -51,7 +50,6 @@ export default function UserPage() {
 
   return (
     <Screen preset="list" rows={profileRecipeRows(selectedStat, userPage)} nextPart={nextPartOf(selectedStat)}>
-      <Stack.Screen options={{ title: username }} />
       <ProfileHeader
         profile={userPage}
         selectedStat={selectedStat}

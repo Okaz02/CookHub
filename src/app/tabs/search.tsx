@@ -55,7 +55,6 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
   const shouldShowKitchens = kitchens !== null && (searchFocus.isFocused || filters.searchText !== "" || activeKitchen !== null);
 
-  const filterTitle = activeKitchen ? `「${activeKitchen.name}」の条件` : "絞り込み";
   const clearFiltersButton = activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />;
   const recipeCards = (searchResults?.recipes ?? []).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />);
 
@@ -101,7 +100,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
                 <Chip
                   key={kitchen.id}
                   label={kitchen.name}
-                  icon={isActiveKitchen ? "check" : "kitchen"}
+                  icon="kitchen"
                   isSelected={isActiveKitchen}
                   onPress={() => selectKitchen(kitchen)}
                 />
@@ -122,7 +121,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
             <Card style={styles.filterPanel}>
               <View style={styles.filterHeader}>
                 <CornerAvoidingView>
-                  <Text preset="heading">{filterTitle}</Text>
+                  <Text preset="heading">絞り込み</Text>
                 </CornerAvoidingView>
                 {clearFiltersButton}
               </View>
@@ -133,7 +132,6 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
             </Card>
           </FormProvider>
         )}
-        {!isSearchActive && <EmptyState icon="search">レシピを探す</EmptyState>}
         {isSearchActive && isLoading && <ActivityIndicator color={colors.roastedBean} />}
         {!!searchResults?.users.length && <UserList users={searchResults.users} />}
         {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}

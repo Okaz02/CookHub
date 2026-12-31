@@ -6,5 +6,5 @@ import { AccountButton } from "../../../../components/user/AccountButton";
 export const unstable_settings = { anchor: "index" };
 
 export default function UserLayout() {
-  return <Stack screenOptions={{ ...headerOptions, headerRight: () => <AccountButton /> }} />;
+  return <Stack screenOptions={{ ...headerOptions, title: "", headerRight: () => <AccountButton /> }} />;
 }

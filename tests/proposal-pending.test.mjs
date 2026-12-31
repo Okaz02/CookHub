@@ -96,7 +96,7 @@ test("書きかけの提案は、ほかのタブに移ると消える", async ()
   const { app } = await openRecipeScreen(() => arrangement(null));
   await openProposalTab();
   await act(() => inputWithPlaceholder("何を変えましたか？").onChangeText("塩を減らす"));
-  await act(() => buttonLabelled("歩み").onPress());
+  await act(() => buttonLabelled("変更履歴").onPress());
   await openProposalTab();
   const title = inputWithPlaceholder("何を変えましたか？").value;
   await app.unmount();

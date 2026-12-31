@@ -160,7 +160,6 @@ function ProposalDetail({ prId }: { prId: string }) {
               <StatTile label="公開レシピ" count={proposer.stats.recipes_count + proposer.stats.arrangements_count} />
               <StatTile label="もらったいいね" icon="favorite-border" count={proposer.stats.stars_received} />
               <StatTile label="フォロワー" count={proposer.stats.followers_count} />
-              <StatTile label="見送られた提案" count={proposer.stats.proposals_closed} />
             </View>
           )}
         </View>

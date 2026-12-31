@@ -23,7 +23,7 @@ const DIFF_TYPE_BADGE_VARIANT: Record<ChangeRow["diff_type"], BadgeVariant> = {
 
 const CHANGE_SECTION_LABEL: Record<ChangeSectionKey, string> = {
   info: "レシピ情報",
-  tools: "作る環境",
+  tools: "器具",
   ingredients: "材料",
   steps: "手順",
 };
@@ -35,15 +35,13 @@ const DIFF_FIELD_LABEL: Record<string, string> = {
   servings: "人数",
   name: "名前",
   amount: "分量",
-  body: "手順",
   image_url: "写真",
   sort_order: "順番",
 };
 
-function diffFieldLabel(section: ChangeSectionKey, fieldName: string) {
-  // Every tools row is equipment; older 'heat' rows read the same way.
-  if (section === "tools" && fieldName === "name") return "器具";
-  return DIFF_FIELD_LABEL[fieldName] ?? fieldName;
+function DiffFieldLabel({ section, fieldName }: { section: ChangeSectionKey; fieldName: string }) {
+  const isNamedByHeading = section === "tools" || fieldName === "body";
+  return isNamedByHeading ? null : <Text preset="meta">{DIFF_FIELD_LABEL[fieldName] ?? fieldName}</Text>;
 }
 
 const IMAGE_DIFF_FIELDS = new Set(["thumbnail", "image_url"]);
@@ -104,14 +102,14 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
                     if (row.diff_type !== "modified") {
                       return (
                         <View key={field.name} style={styles.field}>
-                          <Text preset="meta">{diffFieldLabel(section, field.name)}</Text>
+                          <DiffFieldLabel section={section} fieldName={field.name} />
                           <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
                         </View>
                       );
                     }
                     return (
                       <View key={field.name} style={styles.field}>
-                        <Text preset="meta">{diffFieldLabel(section, field.name)}</Text>
+                        <DiffFieldLabel section={section} fieldName={field.name} />
                         <View style={styles.change}>
                           <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
                           <Text preset="meta" style={styles.fieldValue}>→</Text>

@@ -33,8 +33,8 @@ test("下まで進むたびに続きの30件を読み、最後まで読んだら
   }
   const keys = shownKeys();
   await app.unmount();
-  assert.deepEqual(lengths, [31, 61, 71, 71]);
-  assert.deepEqual(keys, ["heading", ...idsOf(original_recipes)]);
+  assert.deepEqual(lengths, [30, 60, 70, 70]);
+  assert.deepEqual(keys, idsOf(original_recipes));
   assert.deepEqual(queries(), ["", "list=original_recipes&offset=30", "list=original_recipes&offset=60"]);
 });
 
@@ -45,7 +45,7 @@ test("読んでいる間に先頭に増えたレシピで、同じ行を2回出�
   await reachEnd();
   const keys = shownKeys();
   await app.unmount();
-  assert.deepEqual(keys, ["heading", ...idsOf(recipes(59, "r"))]);
+  assert.deepEqual(keys, idsOf(recipes(59, "r")));
 });
 
 test("画面に戻ると、出していた行を全部読み直し、その間に読んだ続きも残す", async () => {
@@ -67,11 +67,11 @@ test("画面に戻ると、出していた行を全部読み直し、その間�
   await act(() => answerReload());
   const keys = shownKeys();
   await app.unmount();
-  assert.equal(lengthBeforeAnswer, 91);
+  assert.equal(lengthBeforeAnswer, 90);
   assert.equal(queries().at(-2), "limit=60");
   assert.ok(!keys.includes("r5"));
-  assert.deepEqual(keys, ["heading", ...idsOf(lists.original_recipes.slice(0, keys.length - 1))]);
-  assert.ok(keys.length >= 90);
+  assert.deepEqual(keys, idsOf(lists.original_recipes.slice(0, keys.length)));
+  assert.ok(keys.length >= 89);
 });
 
 test("続きを読めなかったら知らせ、もう一度下まで進めば読める", async () => {
@@ -91,7 +91,7 @@ test("続きを読めなかったら知らせ、もう一度下まで進めば�
   const length = shownKeys().length;
   await app.unmount();
   assert.deepEqual(platform.toasts, [{ kind: "error", message: "続きを読み込めませんでした。", description: "サーバーで問題が起きました" }]);
-  assert.deepEqual([lengthAfterFailure, length], [31, 41]);
+  assert.deepEqual([lengthAfterFailure, length], [30, 40]);
 });
 
 test("自分のレシピは、公開中を最後まで読んでから非公開を続け、見出しには全部の件数を出す", async () => {
@@ -155,6 +155,6 @@ test("レシピのアレンジは、直接のアレンジを読み終えてか�
   lengths.push(shownKeys().length);
   const keys = shownKeys();
   await app.unmount();
-  assert.deepEqual(lengths, [31, 37]);
+  assert.deepEqual(lengths, [30, 36]);
   assert.deepEqual(keys.slice(-3), ["otherSetups", "o0", "o1"]);
 });

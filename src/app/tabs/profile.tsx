@@ -15,7 +15,6 @@ import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHe
 import { profileRecipeRows } from "../../components/user/ProfileRecipeSection";
 import { ProposerByline } from "../../components/proposal/ProposerByline";
 import { ListRow } from "../../components/ui/ListRow";
-import { Section } from "../../components/ui/Section";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
@@ -85,21 +84,17 @@ export default function Profile() {
   const receivedProposalCount = ownPage ? totalOf(ownPage, "received_pull_requests") : 0;
   const sentProposalCount = ownPage ? totalOf(ownPage, "sent_pull_requests") : 0;
 
-  const proposalHeading = (
-    <Section
-      key="heading"
-      title="提案"
-      action={
-        <ChoiceGroup
-          options={[
-            { key: "received_pull_requests", label: `届いた ${receivedProposalCount}` },
-            { key: "sent_pull_requests", label: `送った ${sentProposalCount}` },
-          ]}
-          selectedKey={selectedProposalList}
-          onSelect={setSelectedProposalList}
-        />
-      }
-    />
+  const proposalListChoice = (
+    <View key="choice" style={styles.proposalListChoice}>
+      <ChoiceGroup
+        options={[
+          { key: "received_pull_requests", label: `届いた ${receivedProposalCount}` },
+          { key: "sent_pull_requests", label: `送った ${sentProposalCount}` },
+        ]}
+        selectedKey={selectedProposalList}
+        onSelect={setSelectedProposalList}
+      />
+    </View>
   );
   const proposalRows = ownPage?.[selectedProposalList].map((pullRequest) => (
     <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
@@ -125,7 +120,7 @@ export default function Profile() {
   let shownRows: ReactElement[] = [];
   if (ownPage && selectedSection === "proposals") {
     shownRows = [
-      proposalHeading,
+      proposalListChoice,
       ...(proposalRows?.length ? proposalRows : [<EmptyState key="empty" icon="inbox">{NO_PROPOSALS_MESSAGE[selectedProposalList]}</EmptyState>]),
     ];
   } else if (ownPage && selectedSection !== "proposals") {
@@ -171,6 +166,9 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
+  proposalListChoice: {
+    flexDirection: "row",
+  },
   bioForm: {
     gap: spacing.xs,
   },

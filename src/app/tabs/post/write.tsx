@@ -29,7 +29,6 @@ import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { RowControls } from "../../../components/ui/RowControls";
-import type { IconName } from "../../../components/ui/icons";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { InputBox } from "../../../components/ui/InputBox";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
@@ -55,9 +54,9 @@ const NEW_RECIPE: EditableRecipe = {
   commit_message: "",
 };
 
-const VISIBILITY_LOOK: Record<Visibility, { icon: IconName; title: string; hint: string }> = {
-  public: { icon: "public", title: "公開", hint: "だれでも見られます。" },
-  private: { icon: "lock", title: "非公開", hint: "自分と、メンバーだけが見られます。" },
+const VISIBILITY_HINT: Record<Visibility, string> = {
+  public: "だれでも見られます。",
+  private: "自分と、メンバーだけが見られます。",
 };
 
 // The router keeps this screen mounted when only the id changes, so the key gives each recipe an
@@ -254,7 +253,8 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           {visibility !== null && (
             <Card>
               <SettingRow
-                {...VISIBILITY_LOOK[visibility]}
+                title="公開"
+                hint={VISIBILITY_HINT[visibility]}
                 control={
                   <Switch
                     value={visibility === "public"}

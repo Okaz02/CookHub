@@ -257,16 +257,12 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const isOwner = recipe.permissions.admin;
   const canEdit = recipe.permissions.push;
   const isPrivate = recipe.visibility === "private";
-  const badges = [
-    isPrivate && <Badge key="visibility" label="非公開" variant="outlined" />,
-    recipe.variant !== "original" && <Badge key="variant" label={VARIANT_LABEL[recipe.variant]} variant="soft" />,
-  ].filter(Boolean);
   const { parent: parentRecipe, pending_proposal: pendingProposal, arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
   const arrangementCount = totalOf(recipe, "arrangements");
   const otherSetupCount = totalOf(recipe, "other_setup_recipes");
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
-    { key: "history", label: `歩み ${recipe.commits_count}` },
+    { key: "history", label: `変更履歴 ${recipe.commits_count}` },
     { key: "proposals", label: openProposalCount > 0 ? `提案 ${openProposalCount}` : "提案" },
     { key: "arrangements", label: `アレンジ ${arrangementCount + otherSetupCount}` },
   ];
@@ -337,9 +333,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
         <Text preset="itemTitle" numberOfLines={2}>
           {pendingProposal.title}
         </Text>
-        <Text preset="meta">
-          {formatRelativeTime(pendingProposal.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pendingProposal.status]}
-        </Text>
+        <Text preset="meta">{formatRelativeTime(pendingProposal.created_at)}</Text>
       </ListRow>
     </>
   );
@@ -428,57 +422,43 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       );
       break;
     case "history":
-      tabContent = (
-        <Section
-          title="変更履歴"
-          count={recipe.commits_count}
-          action={
-            recipe.commits_count > recipe.recent_commits.length && (
-              <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
-            )
-          }
+      tabRows = recipe.recent_commits.map((commit) => (
+        <ListRow
+          key={commit.sha}
+          leading={<View style={styles.timelineDot} />}
+          onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
         >
-          {recipe.recent_commits.map((commit) => (
-            <ListRow
-              key={commit.sha}
-              leading={<View style={styles.timelineDot} />}
-              onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
-            >
-              <Text preset="itemTitle" numberOfLines={2}>
-                {commit.message}
-              </Text>
-              <Text preset="meta" numberOfLines={2}>
-                {commit.author.username ?? "unknown"} ・ {formatRelativeTime(commit.date)}
-              </Text>
-            </ListRow>
-          ))}
-        </Section>
-      );
+          <Text preset="itemTitle" numberOfLines={2}>
+            {commit.message}
+          </Text>
+          <Text preset="meta" numberOfLines={2}>
+            {commit.author.username ?? "unknown"} ・ {formatRelativeTime(commit.date)}
+          </Text>
+        </ListRow>
+      ));
+      if (recipe.commits_count > recipe.recent_commits.length) {
+        tabRows.push(<Button key="all" label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />);
+      }
       break;
-    case "proposals":
-      tabContent = isOwner && parentRecipe !== null && <Section title="元のレシピに改良を提案する">{pendingProposalRow ?? proposalFields}</Section>;
-      tabRows = [
-        <Section
-          key="proposals"
-          title={isOwner ? "届いた改良提案" : "改良提案"}
-          count={totalOf(recipe, "pull_requests")}
-          action={openProposalCount > 0 && <Text preset="meta">返事待ち {openProposalCount}</Text>}
-        />,
-        ...recipe.pull_requests.map((pullRequest) => (
-          <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-            <Text preset="itemTitle" numberOfLines={2}>
-              {pullRequest.title}
-            </Text>
-            <ProposerByline proposer={pullRequest.proposer} />
-            <Text preset="meta" numberOfLines={2}>
-              {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-            </Text>
-          </ListRow>
-        )),
-      ];
-      if (recipe.pull_requests.length === 0) tabRows.push(<EmptyState key="empty" icon="inbox">まだ提案はありません</EmptyState>);
+    case "proposals": {
+      const canProposeToParent = isOwner && parentRecipe !== null;
+      tabContent = canProposeToParent && <Section title="元のレシピに改良を提案する">{pendingProposalRow ?? proposalFields}</Section>;
+      tabRows = recipe.pull_requests.map((pullRequest) => (
+        <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+          <Text preset="itemTitle" numberOfLines={2}>
+            {pullRequest.title}
+          </Text>
+          <ProposerByline proposer={pullRequest.proposer} />
+          <Text preset="meta" numberOfLines={2}>
+            {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+          </Text>
+        </ListRow>
+      ));
+      if (tabRows.length === 0) tabRows.push(<EmptyState key="empty" icon="inbox">まだ提案はありません</EmptyState>);
+      if (canProposeToParent) tabRows.unshift(<Section key="received" title="届いた改良提案" />);
       nextTabPart = nextPartOf("pull_requests");
       break;
+    }
     case "arrangements": {
       const nextArrangements = nextPartOf("arrangements");
       tabContent = (
@@ -489,19 +469,16 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
           onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
         />
       );
-      tabRows = [
-        <Section key="arrangements" title="このレシピからのアレンジ" count={arrangementCount} />,
-        ...arrangements.map((node) => (
-          <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-            <Text preset="itemTitle" numberOfLines={2}>
-              {node.title}
-            </Text>
-            <MetaWithLikes likes={node.stars_count}>
-              {node.owner.username} ・ {VARIANT_LABEL[node.variant]}
-            </MetaWithLikes>
-          </ListRow>
-        )),
-      ];
+      tabRows = arrangements.map((node) => (
+        <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+          <Text preset="itemTitle" numberOfLines={2}>
+            {node.title}
+          </Text>
+          <MetaWithLikes likes={node.stars_count}>
+            {node.variant === "port" ? `${node.owner.username} ・ ${VARIANT_LABEL.port}` : node.owner.username}
+          </MetaWithLikes>
+        </ListRow>
+      ));
       if (arrangements.length === 0) tabRows.push(<EmptyState key="empty" icon="inbox">まだアレンジはありません</EmptyState>);
       if (nextArrangements === null && otherSetups.length > 0) {
         tabRows.push(
@@ -594,7 +571,6 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       <Screen preset="list" rows={tabRows} nextPart={nextTabPart}>
         <Stack.Screen
           options={{
-            title: recipe.title,
             headerRight: () => (
               <View style={styles.headerActions}>
                 {recipe.permissions.member && <IconButton icon="group" label="メンバー" onPress={openMembersPanel} />}
@@ -620,9 +596,9 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
             />
           </View>
           <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}>
-            {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
+            {formatRelativeTime(recipe.updated_at)}
           </Byline>
-          {badges.length > 0 && <ChipRow>{badges}</ChipRow>}
+          {isPrivate && <Badge label="非公開" variant="outlined" />}
           {parentRecipe !== null && (
             <ListRow onPress={() => router.push(`/tabs/recipe/${parentRecipe.id}`)}>
               <Text preset="meta">
