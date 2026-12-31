@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { Controller, FormProvider, useFieldArray, useWatch } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
-import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { useBottomTabBarHeight } from "expo-router/tabs";
 import { toast } from "sonner-native";
-import { colors, controlHeight, iconSize, spacing } from "../../../theme";
+import { controlHeight, iconSize, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../hooks/useValidatedForm";
@@ -96,8 +94,6 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   });
   const isIngredientListFull = ingredientLines.fields.length >= MAX_RECIPE_LINES;
   const isStepListFull = stepLines.fields.length >= MAX_RECIPE_LINES;
-  const tabBarHeight = useBottomTabBarHeight();
-  const [saveBarHeight, setSaveBarHeight] = useState(0);
   const [typedToolName, setTypedToolName] = useState("");
   const [uploadingPhotoCount, setUploadingPhotoCount] = useState(0);
 
@@ -148,133 +144,121 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   ));
 
   return (
-    <Screen preset="fixed">
+    <Screen preset="form">
       <Stack.Screen
         options={{ title: editingRecipeId ? "レシピを編集" : "レシピを書く" }}
       />
       <FormProvider {...recipeForm}>
-        <KeyboardAwareScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          bottomOffset={saveBarHeight + spacing.xxxl}
-        >
-          <View style={styles.row}>
-            <ImageField
-              name="thumbnail"
-              label="写真を追加"
-              style={styles.thumbnailField}
-              onUploadingChange={countUploadingPhotos}
-            />
-            <View style={styles.column}>
-              <SettingRow title="タイトル*">
-                <TextField
-                  name="title"
-                  placeholder="我が家の煮込みハンバーグ"
-                  maxLength={MAX_NAME_LENGTH}
+        <View style={styles.row}>
+          <ImageField
+            name="thumbnail"
+            label="写真を追加"
+            style={styles.thumbnailField}
+            onUploadingChange={countUploadingPhotos}
+          />
+          <View style={styles.column}>
+            <SettingRow title="タイトル*">
+              <TextField
+                name="title"
+                placeholder="我が家の煮込みハンバーグ"
+                maxLength={MAX_NAME_LENGTH}
+              />
+            </SettingRow>
+            <SettingRow title="説明">
+              <TextField
+                name="description"
+                multiline
+                placeholder="このレシピのこだわりやポイント"
+                maxLength={MAX_TEXT_LENGTH}
+              />
+            </SettingRow>
+          </View>
+        </View>
+
+        <Section title="作る環境">
+          <Card style={styles.cardRows}>
+            <SettingRow title="何人分">
+              <ServingsStepper variant="typed" />
+            </SettingRow>
+            <SettingRow title="器具">
+              <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
+            </SettingRow>
+          </Card>
+        </Section>
+
+        <Section title="材料">
+          {ingredientRows.length > 0 && <Card style={styles.cardRows}>{ingredientRows}</Card>}
+          <Button
+            label={isIngredientListFull ? `材料は${MAX_RECIPE_LINES}行まで` : "材料を追加"}
+            icon="add"
+            variant="dashed"
+            onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
+            disabled={isIngredientListFull}
+          />
+        </Section>
+
+        <Section title="作り方">
+          {stepLines.fields.map((stepLine, index) => (
+            <Card key={stepLine.id} style={styles.editableRow}>
+              <View style={styles.rowHeader}>
+                <StepNumber number={index + 1} />
+                <RowControls
+                  rowIndex={index}
+                  rowCount={stepLines.fields.length}
+                  onMove={(offset) => stepLines.move(index, index + offset)}
+                  onRemove={() => stepLines.remove(index)}
                 />
-              </SettingRow>
-              <SettingRow title="説明">
+              </View>
+              <View style={styles.rowContent}>
                 <TextField
-                  name="description"
+                  name={`steps.${index}.body`}
+                  style={styles.stepText}
                   multiline
-                  placeholder="このレシピのこだわりやポイント"
+                  placeholder="手順を入力"
                   maxLength={MAX_TEXT_LENGTH}
                 />
-              </SettingRow>
-            </View>
-          </View>
-
-          <Section title="作る環境">
-            <Card style={styles.setupRows}>
-              <SettingRow title="何人分">
-                <ServingsStepper variant="typed" />
-              </SettingRow>
-              <SettingRow title="器具">
-                <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
-              </SettingRow>
+                <ImageField
+                  name={`steps.${index}.image_url`}
+                  label="写真"
+                  style={styles.stepImageField}
+                  onUploadingChange={countUploadingPhotos}
+                />
+              </View>
             </Card>
-          </Section>
+          ))}
+          <Button
+            label={isStepListFull ? `手順は${MAX_RECIPE_LINES}行まで` : "手順を追加"}
+            icon="add"
+            variant="dashed"
+            onPress={() => stepLines.append(EMPTY_STEP)}
+            disabled={isStepListFull}
+          />
+        </Section>
 
-          <Section title="材料">
-            {ingredientRows.length > 0 && <Card style={styles.ingredientRows}>{ingredientRows}</Card>}
-            <Button
-              label={isIngredientListFull ? `材料は${MAX_RECIPE_LINES}行まで` : "材料を追加"}
-              icon="add"
-              variant="dashed"
-              onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
-              disabled={isIngredientListFull}
+        {visibility !== null && (
+          <Card>
+            <SettingRow
+              {...VISIBILITY_LOOK[visibility]}
+              control={
+                <Switch
+                  value={visibility === "public"}
+                  onValueChange={(shouldBePublic) =>
+                    recipeForm.setValue(
+                      "visibility",
+                      shouldBePublic ? "public" : "private",
+                      { shouldDirty: true },
+                    )
+                  }
+                />
+              }
             />
-          </Section>
+          </Card>
+        )}
 
-          <Section title="作り方">
-            {stepLines.fields.map((stepLine, index) => (
-              <Card key={stepLine.id} style={styles.editableRow}>
-                <View style={styles.rowHeader}>
-                  <StepNumber number={index + 1} />
-                  <RowControls
-                    rowIndex={index}
-                    rowCount={stepLines.fields.length}
-                    onMove={(offset) => stepLines.move(index, index + offset)}
-                    onRemove={() => stepLines.remove(index)}
-                  />
-                </View>
-                <View style={styles.rowContent}>
-                  <TextField
-                    name={`steps.${index}.body`}
-                    style={styles.stepText}
-                    multiline
-                    placeholder="手順を入力"
-                    maxLength={MAX_TEXT_LENGTH}
-                  />
-                  <ImageField
-                    name={`steps.${index}.image_url`}
-                    label="写真"
-                    style={styles.stepImageField}
-                    onUploadingChange={countUploadingPhotos}
-                  />
-                </View>
-              </Card>
-            ))}
-            <Button
-              label={isStepListFull ? `手順は${MAX_RECIPE_LINES}行まで` : "手順を追加"}
-              icon="add"
-              variant="dashed"
-              onPress={() => stepLines.append(EMPTY_STEP)}
-              disabled={isStepListFull}
-            />
-          </Section>
+        <SettingRow title="変更メモ*">
+          <TextField name="commit_message" placeholder="手順を修正" maxLength={MAX_NAME_LENGTH} />
+        </SettingRow>
 
-          <SettingRow title="変更メモ*">
-            <TextField name="commit_message" placeholder="手順を修正" maxLength={MAX_NAME_LENGTH} />
-          </SettingRow>
-
-          {visibility !== null && (
-            <Card>
-              <SettingRow
-                {...VISIBILITY_LOOK[visibility]}
-                control={
-                  <Switch
-                    value={visibility === "public"}
-                    onValueChange={(shouldBePublic) =>
-                      recipeForm.setValue(
-                        "visibility",
-                        shouldBePublic ? "public" : "private",
-                        { shouldDirty: true },
-                      )
-                    }
-                  />
-                }
-              />
-            </Card>
-          )}
-        </KeyboardAwareScrollView>
-      </FormProvider>
-      <KeyboardStickyView
-        offset={{ opened: tabBarHeight }}
-        onLayout={(layoutEvent) => setSaveBarHeight(layoutEvent.nativeEvent.layout.height)}
-        style={styles.bottomBar}
-      >
         <Button
           label="保存する"
           size="lg"
@@ -282,7 +266,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           isLoading={recipeForm.isSubmitting}
           disabled={uploadingPhotoCount > 0}
         />
-      </KeyboardStickyView>
+      </FormProvider>
     </Screen>
   );
 }
@@ -330,14 +314,6 @@ function IngredientNameInput({ ingredient, onChange }: { ingredient: EditableIng
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-    paddingBottom: spacing.xxxxl,
-  },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -355,16 +331,6 @@ const styles = StyleSheet.create({
   },
   stepImageField: {
     width: 96,
-  },
-  bottomBar: {
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xl,
-    borderTopWidth: 1,
-    borderTopColor: colors.outlineVariant,
-    backgroundColor: colors.surface,
-  },
-  ingredientRows: {
-    gap: spacing.sm,
   },
   ingredientName: {
     flex: 3,
@@ -388,7 +354,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     gap: spacing.sm,
   },
-  setupRows: {
+  cardRows: {
     gap: spacing.sm,
   },
 });
