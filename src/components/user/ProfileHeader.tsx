@@ -5,15 +5,13 @@ import { colors, controlHeight, hitSlopFor, pressedStyles, spacing } from "../..
 import { Text } from "../ui/Text";
 import type { PersonWithBio, UserPageList, UserStats } from "../../lib/api-schema";
 import { Avatar } from "../ui/Avatar";
-import { ImageBadge } from "../ui/ImageBadge";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
 import { LikeCount } from "../recipe/RecipeList";
 
 type Props<K extends string> = {
   profile: PersonWithBio & Partial<UserStats>;
-  onPressAvatar?: () => void;
-  isAvatarBusy?: boolean;
+  avatar?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
   selectedStat: NoInfer<UserPageList | K>;
@@ -31,8 +29,7 @@ function peopleCount(count: number | undefined, label: string) {
 
 export function ProfileHeader<K extends string = never>({
   profile,
-  onPressAvatar,
-  isAvatarBusy = false,
+  avatar,
   action,
   children,
   selectedStat,
@@ -55,21 +52,7 @@ export function ProfileHeader<K extends string = never>({
   return (
     <Card style={styles.profileSummary}>
       <View style={styles.main}>
-        {onPressAvatar ? (
-          <Pressable
-            style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.dim}
-            onPress={onPressAvatar}
-            disabled={isAvatarBusy}
-            accessibilityRole="button"
-            accessibilityLabel="アイコンを変更"
-            accessibilityState={{ disabled: isAvatarBusy, busy: isAvatarBusy }}
-          >
-            <Avatar user={profile} size="lg" />
-            <ImageBadge icon="photo-camera" isBusy={isAvatarBusy} style={styles.avatarBadge} />
-          </Pressable>
-        ) : (
-          <Avatar user={profile} size="lg" />
-        )}
+        {avatar ?? <Avatar user={profile} size="lg" />}
         <View style={styles.identity}>
           <Text preset="title">{profile.username}</Text>
           <View style={styles.social}>
@@ -107,11 +90,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.lg,
-  },
-  avatarBadge: {
-    position: "absolute",
-    right: -spacing.xxs,
-    bottom: -spacing.xxs,
   },
   identity: {
     flex: 1,

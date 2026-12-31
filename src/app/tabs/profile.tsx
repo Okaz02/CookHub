@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactElement } from "react";
 import { FormProvider, useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
 import { useAuth } from "../../context/AuthContext";
 import { errorReason, totalOf, type ListRange } from "../../lib/api";
-import type { OwnPageList, UserPageList } from "../../lib/api-schema";
+import type { OwnPageList, Person, UserPageList } from "../../lib/api-schema";
 import { PULL_REQUEST_STATUS_LABEL } from "../../lib/api-pull-request";
 import { formatRelativeTime } from "../../lib/api-recipe";
 import { fetchOwnPage, updateProfile, uploadImage } from "../../lib/api-user";
@@ -16,8 +16,10 @@ import { profileRecipeRows } from "../../components/user/ProfileRecipeSection";
 import { ProposalRow } from "../../components/proposal/ProposerByline";
 import { rowsOrEmptyState } from "../../components/ui/EmptyState";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
+import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
-import { colors, spacing } from "../../theme";
+import { ImageBadge } from "../../components/ui/ImageBadge";
+import { colors, pressedStyles, spacing } from "../../theme";
 import { Text } from "../../components/ui/Text";
 import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
@@ -31,31 +33,13 @@ const NO_PROPOSALS_MESSAGE: Record<ProposalList, string> = {
 };
 
 export default function Profile() {
-  const { account, accessToken, replaceAccount } = useAuth();
+  const { account, accessToken } = useAuth();
   const [selectedSection, setSelectedSection] = useState<UserPageList | "proposals">("original_recipes");
   const [selectedProposalList, setSelectedProposalList] = useState<ProposalList>("received_pull_requests");
-  const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
 
   const fetchShownOwnPage = useMemo(() => (accessToken ? (range: ListRange<OwnPageList>) => fetchOwnPage(range, accessToken) : null), [accessToken]);
   const { data: ownPage, isLoading, setData: setOwnPage, nextPartOf } = usePagedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
-
-  async function changeAvatar() {
-    if (!accessToken) return;
-    const pickerResult = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
-    if (pickerResult.canceled || !pickerResult.assets[0]) return;
-    setIsAvatarBusy(true);
-    try {
-      const avatarUrl = await uploadImage(pickerResult.assets[0].uri, "icon", accessToken);
-      const updatedAccount = await updateProfile({ avatar_url: avatarUrl }, accessToken);
-      replaceAccount(updatedAccount);
-      setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl });
-    } catch (error) {
-      toast.error("アイコンを変更できませんでした。", { description: errorReason(error) });
-    } finally {
-      setIsAvatarBusy(false);
-    }
-  }
 
   if (!account) return null;
 
@@ -101,8 +85,12 @@ export default function Profile() {
     <Screen preset="list" rows={shownRows} nextPart={nextPartOf(selectedSection === "proposals" ? selectedProposalList : selectedSection)}>
       <ProfileHeader
         profile={isEditingBio ? { ...displayedProfile, bio: null } : displayedProfile}
-        onPressAvatar={changeAvatar}
-        isAvatarBusy={isAvatarBusy}
+        avatar={
+          <AvatarButton
+            user={displayedProfile}
+            onChanged={(avatarUrl) => setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl })}
+          />
+        }
         selectedStat={selectedSection}
         onSelect={setSelectedSection}
         action={bioButton}
@@ -122,6 +110,49 @@ export default function Profile() {
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
     </Screen>
+  );
+}
+
+type AvatarButtonProps = {
+  user: Person;
+  onChanged: (avatarUrl: string) => void;
+};
+
+function AvatarButton({ user, onChanged }: AvatarButtonProps) {
+  const { accessToken, replaceAccount } = useAuth();
+  const [isBusy, setIsBusy] = useState(false);
+
+  async function changeAvatar() {
+    if (!accessToken) return;
+    const pickerResult = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+    if (pickerResult.canceled || !pickerResult.assets[0]) return;
+    setIsBusy(true);
+    try {
+      const avatarUrl = await uploadImage(pickerResult.assets[0].uri, "icon", accessToken);
+      const updatedAccount = await updateProfile({ avatar_url: avatarUrl }, accessToken);
+      replaceAccount(updatedAccount);
+      onChanged(avatarUrl);
+    } catch (error) {
+      toast.error("アイコンを変更できませんでした。", { description: errorReason(error) });
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return (
+    <Pressable
+      style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.dim}
+      onPress={changeAvatar}
+      disabled={isBusy}
+      accessibilityRole="button"
+      accessibilityLabel="アイコンを変更"
+      accessibilityState={{ disabled: isBusy, busy: isBusy }}
+    >
+      <Avatar user={user} size="lg" />
+      <View style={styles.avatarBadge}>
+        <ImageBadge icon="photo-camera" isBusy={isBusy} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -170,6 +201,11 @@ function BioForm({ savedBio, onSaved, onCancel }: BioFormProps) {
 }
 
 const styles = StyleSheet.create({
+  avatarBadge: {
+    position: "absolute",
+    right: -spacing.xxs,
+    bottom: -spacing.xxs,
+  },
   proposalListChoice: {
     flexDirection: "row",
   },
