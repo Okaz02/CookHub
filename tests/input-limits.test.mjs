@@ -90,7 +90,11 @@ async function openRecipeWithLines(count) {
     steps: Array.from({ length: count }, (_, index) => ({ id: `s${index}`, body: `手順${index}`, image_url: null })),
   };
   const stack = createTestStack({ write: loadFromApp("app/tabs/post/write.tsx").default }, "write", { id: "r" });
-  return open(React.createElement(stack.TestStack), ({ method, path }) => (method === "PUT" ? { json: { data: { id: "r" } } } : path.endsWith("/edit") ? { json: { data: recipe } } : undefined));
+  return open(React.createElement(stack.TestStack), ({ method, path }) => {
+    if (method === "PUT") return { json: { data: { id: "r" } } };
+    if (path.endsWith("/collaborators")) return { json: { data: { collaborators: [], followed_users: [] } } };
+    return path.endsWith("/edit") ? { json: { data: recipe } } : undefined;
+  });
 }
 
 test("材料と手順は、それぞれ200行まで足せる", async () => {

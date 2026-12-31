@@ -167,10 +167,7 @@ export type EditableRecipe = {
     commit_message: string;
 };
 
-export type Collaborator = Owner & {
-    role: CollaboratorRole;
-    created_at: string;
-};
+export type Collaborator = Owner & { role: CollaboratorRole };
 
 // Users are only matched when there is a keyword.
 export type RecipeAndUserSearchResults = { recipes: (Recipe & { missing_tools: string[] })[]; users: UserSummary[] };
@@ -243,6 +240,21 @@ export const saveRecipe = (recipe: EditableRecipe, accessToken: string) =>
         ...recipe,
         ingredients: recipe.ingredients.map(({ id, name, amount }) => ({ id, name, amount })),
     });
+
+export async function saveMembers(recipeId: RecipeId, savedMembers: Collaborator[], editedMembers: Collaborator[], accessToken: string) {
+    const savedRoles = new Map(savedMembers.map(({ user_id, role }) => [user_id, role]));
+    const editedIds = new Set(editedMembers.map(({ user_id }) => user_id));
+    const removedMembers = savedMembers.filter(({ user_id }) => !editedIds.has(user_id));
+    // First, because a full list refuses new members.
+    await Promise.all(removedMembers.map(({ user_id }) => removeCollaborator(recipeId, user_id, accessToken)));
+
+    const changedMembers = editedMembers.filter(({ user_id, role }) => savedRoles.get(user_id) !== role);
+    await Promise.all(
+        changedMembers.map(({ user_id, username, role }) =>
+            savedRoles.has(user_id) ? setCollaboratorRole(recipeId, user_id, role, accessToken) : addCollaborator(recipeId, username, role, accessToken)
+        )
+    );
+}
 
 export const deleteRecipe = (recipeId: RecipeId, accessToken: string) => sendApiMutation<{ id: RecipeId }>("DELETE", `/api/recipes/${recipeId}`, accessToken);
 

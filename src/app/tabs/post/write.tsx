@@ -10,12 +10,16 @@ import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../hooks/useValidatedForm";
 import { errorReason } from "../../../lib/api";
 import {
+  fetchCollaborators,
   fetchEditableRecipe,
   recognizeIngredient,
+  saveMembers,
   saveRecipe,
+  type Collaborator,
   type EditableRecipe,
   type Visibility,
 } from "../../../lib/api-recipe";
+import { fetchFollowedUsers } from "../../../lib/api-user";
 import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
 import { ImageField } from "../../../components/form/ImageField";
@@ -23,6 +27,7 @@ import { RegisteredNameMark } from "../../../components/form/RegisteredNameMark"
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { TagInput } from "../../../components/form/TagInput";
 import { StepNumber } from "../../../components/recipe/StepNumber";
+import { MemberRow, MemberSearch } from "../../../components/user/UserList";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
@@ -40,7 +45,9 @@ const RECOGNITION_DELAY_MS = 250;
 const EMPTY_INGREDIENT = { id: null, name: "", amount: "", registered: false };
 const EMPTY_STEP = { id: null, body: "", image_url: null };
 
-const NEW_RECIPE: EditableRecipe = {
+type RecipeForm = EditableRecipe & { members: Collaborator[] };
+
+const NEW_RECIPE: RecipeForm = {
   id: null,
   title: "",
   description: "",
@@ -51,6 +58,7 @@ const NEW_RECIPE: EditableRecipe = {
   steps: [EMPTY_STEP],
   visibility: "public",
   commit_message: "",
+  members: [],
 };
 
 const VISIBILITY_LOOK: Record<Visibility, { icon: IconName; title: string }> = {
@@ -67,16 +75,26 @@ export default function RecipeEditorScreen() {
 
 function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   const router = useRouter();
-  const accessToken = useAuth().accessToken!;
+  const auth = useAuth();
+  const accessToken = auth.accessToken!;
+  const ownUsername = auth.account!.username;
 
-  const loadRecipe = useCallback(
-    () => fetchEditableRecipe(editingRecipeId!, accessToken),
-    [editingRecipeId, accessToken],
-  );
+  const loadRecipe = useCallback(async () => {
+    const [recipe, { collaborators }] = await Promise.all([
+      fetchEditableRecipe(editingRecipeId!, accessToken),
+      fetchCollaborators(editingRecipeId!, accessToken),
+    ]);
+    return { ...recipe, members: collaborators };
+  }, [editingRecipeId, accessToken]);
   const savedRecipe = useFocusedRequest(
     editingRecipeId ? loadRecipe : null,
     "レシピを読み込めませんでした。",
   );
+  const loadFollowedUsers = useCallback(
+    () => fetchFollowedUsers(ownUsername, {}, accessToken),
+    [ownUsername, accessToken],
+  );
+  const followedUsers = useFocusedRequest(loadFollowedUsers, "フォロー中の人を読み込めませんでした。");
   const recipeForm = useValidatedForm(recipeSchema, NEW_RECIPE, {
     loadedValues: savedRecipe.data,
   });
@@ -87,6 +105,10 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   const stepLines = useFieldArray({
     control: recipeForm.control,
     name: "steps",
+  });
+  const memberLines = useFieldArray({
+    control: recipeForm.control,
+    name: "members",
   });
   const visibility = useWatch({
     control: recipeForm.control,
@@ -101,16 +123,25 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
     setUploadingPhotoCount((previousCount) => previousCount + (isUploading ? 1 : -1));
   }
 
-  async function sendRecipe(recipe: EditableRecipe) {
+  async function sendRecipe({ members, ...recipe }: RecipeForm) {
+    let savedRecipeId: string;
     try {
-      const { id: savedRecipeId } = await saveRecipe({ ...recipe, tools: addTool(recipe.tools, typedToolName) }, accessToken);
-      router.dismissTo("/tabs/post");
-      router.push(`/tabs/recipe/${savedRecipeId}`);
+      ({ id: savedRecipeId } = await saveRecipe({ ...recipe, tools: addTool(recipe.tools, typedToolName) }, accessToken));
     } catch (error) {
       toast.error("レシピを保存できませんでした。", {
         description: errorReason(error),
       });
+      return;
     }
+    try {
+      await saveMembers(savedRecipeId, savedRecipe.data?.members ?? [], members, accessToken);
+    } catch (error) {
+      toast.error("メンバーを保存できませんでした。", {
+        description: errorReason(error),
+      });
+    }
+    router.dismissTo("/tabs/post");
+    router.push(`/tabs/recipe/${savedRecipeId}`);
   }
 
   if (savedRecipe.isLoading) return <LoadingScreen />;
@@ -236,7 +267,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         </Section>
 
         {visibility !== null && (
-          <Card>
+          <Card style={styles.cardRows}>
             <SettingRow
               {...VISIBILITY_LOOK[visibility]}
               control={
@@ -252,6 +283,21 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
                 />
               }
             />
+            <MemberSearch
+              isPrivate={visibility === "private"}
+              members={memberLines.fields}
+              suggestedUsers={followedUsers.data?.rows ?? []}
+              onAdd={(member) => memberLines.append(member)}
+            />
+            {memberLines.fields.map((member, index) => (
+              <MemberRow
+                key={member.user_id}
+                member={member}
+                isPrivate={visibility === "private"}
+                onChangeRole={(role) => memberLines.update(index, { ...member, role })}
+                onRemove={() => memberLines.remove(index)}
+              />
+            ))}
           </Card>
         )}
 

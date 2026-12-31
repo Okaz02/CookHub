@@ -13,24 +13,36 @@ const OTHER_RECIPE = recipe("bbb", "共有カレー", "public");
 const CHANGE_NOTE = "味を調えた";
 const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, commit_message: CHANGE_NOTE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
 const ANOTHER_PRIVATE_RECIPE = recipe("ccc", "家族だけのレシピ", "private");
+const SHARED_RECIPE = recipe("ddd", "人から編集を頼まれたレシピ", null);
 
-async function openEditor(firstParams, recognize = () => ({ registered: false })) {
+const KEN = { user_id: 2, username: "ken", avatar_url: null };
+const AYA = { user_id: 3, username: "aya", avatar_url: null };
+const SOTA = { user_id: 4, username: "sota", avatar_url: null };
+
+async function openEditor(firstParams, { recognize = () => ({ registered: false }), savedMembers = [], followedUsers = [], refusal } = {}) {
   platform.toasts.length = 0;
+  const openedPages = [];
   const requests = serveApi((request) => {
     const { method, path } = request;
+    if (method === "POST" && refusal) return { status: 409, json: { error: refusal } };
+    if (path.endsWith("/collaborators")) return { json: { data: { collaborators: savedMembers, followed_users: [] } } };
+    if (path.endsWith("/following")) return { json: { data: followedUsers } };
     if (path === "/api/recipes/ingredients") return { json: { data: recognize(request) } };
     if (path === "/api/accounts/session") return { json: { user_id: 1, username: "mika", avatar_url: null } };
     if (method === "PUT") return { json: { data: { id: "saved" } } };
-    const opened = [PRIVATE_RECIPE, OTHER_RECIPE, ANOTHER_PRIVATE_RECIPE].find(({ id }) => path === `/api/recipes/${id}/edit`);
+    const opened = [PRIVATE_RECIPE, OTHER_RECIPE, ANOTHER_PRIVATE_RECIPE, SHARED_RECIPE].find(({ id }) => path === `/api/recipes/${id}/edit`);
     return { json: { data: opened ?? [] } };
   });
-  Object.assign(platform.router, { push() {}, dismissTo() {} });
+  Object.assign(platform.router, { push: (page) => openedPages.push(page), dismissTo() {} });
   const stack = createTestStack({ index: () => null, write: loadFromApp("app/tabs/post/write.tsx").default }, "index");
   const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   await act(() => stack.dispatch("PUSH", "write", firstParams));
   return {
     app,
+    openedPages,
+    memberRequests: () => requests.filter(({ method, path }) => method !== "GET" && path.includes("/collaborators")).map(({ method, path, body }) => [method, path, body]),
+    savedTimes: () => requests.filter(({ method }) => method === "PUT").length,
     // From another tab the router turns a push into NAVIGATE, which keeps the mounted editor and only changes its id.
     openFromAnotherTab: (id) => act(() => stack.dispatch("NAVIGATE", "write", { id })),
     save: async (changeNote = CHANGE_NOTE) => {
@@ -100,8 +112,55 @@ test("公開の切り替えに合わせて、文字も変わる", async () => {
   assert.deepEqual([before, after], [["公開"], ["非公開"]]);
 });
 
+const chooseRole = (roleLabel, rowIndex) => act(() => mountedProps("Pressable").filter(({ accessibilityRole, children }) => accessibilityRole === "radio" && children.props.children === roleLabel)[rowIndex].onPress());
+
+test("新しいレシピで選んだメンバーは、レシピを保存したあとに追加する", async () => {
+  const editor = await openEditor(undefined, { followedUsers: [KEN] });
+  await act(() => inputWithPlaceholder("我が家の煮込みハンバーグ").onChangeText("カレー"));
+  await act(() => mountedProps("Switch")[0].onValueChange(false));
+  await act(() => buttonLabelled("ken").onPress());
+  const sentBeforeSaving = editor.memberRequests();
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual([sentBeforeSaving, saved.members], [[], undefined]);
+  assert.deepEqual(editor.memberRequests(), [["POST", "/api/recipes/saved/collaborators", { username: "ken", role: "viewer" }]]);
+});
+
+test("メンバーは、変えた人の分だけを保存のときに送る", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { savedMembers: [{ ...KEN, role: "viewer" }, { ...AYA, role: "editor" }, { ...SOTA, role: "viewer" }] });
+  await chooseRole("一緒に作る", 0);
+  await act(() => buttonLabelled("ayaさんを外す").onPress());
+  const sentBeforeSaving = editor.memberRequests();
+  await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual(sentBeforeSaving, []);
+  assert.deepEqual(editor.memberRequests(), [
+    ["DELETE", "/api/recipes/saved/collaborators/3", undefined],
+    ["PATCH", "/api/recipes/saved/collaborators/2", { role: "editor" }],
+  ]);
+});
+
+test("メンバーを保存できなかったときは理由を出し、同じレシピをもう一度作らせない", async () => {
+  const editor = await openEditor(undefined, { followedUsers: [KEN], refusal: "ken さんは既にメンバーです" });
+  await act(() => inputWithPlaceholder("我が家の煮込みハンバーグ").onChangeText("カレー"));
+  await act(() => buttonLabelled("ken").onPress());
+  await editor.save();
+  const messages = platform.toasts.map(({ message, description }) => [message, description]);
+  await editor.app.unmount();
+  assert.deepEqual(messages, [["メンバーを保存できませんでした。", "ken さんは既にメンバーです"]]);
+  assert.deepEqual([editor.savedTimes(), editor.openedPages], [1, ["/tabs/recipe/saved"]]);
+});
+
+test("オーナーでない人の編集画面には、公開とメンバーの設定を出さない", async () => {
+  const editor = await openEditor({ id: SHARED_RECIPE.id }, { savedMembers: [{ ...KEN, role: "editor" }] });
+  const isShown = [mountedProps("Switch").length > 0, inputWithPlaceholder("ユーザー名で探す") !== undefined, buttonLabelled("kenさんを外す") !== undefined];
+  await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual([isShown, editor.memberRequests()], [[false, false, false], []]);
+});
+
 test("材料と単位は、候補を選ばなくても入力した文字から認識する", async () => {
-  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, ({ searchParams }) => ({ registered: searchParams.get("q") === "玉ねぎ" }));
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { recognize: ({ searchParams }) => ({ registered: searchParams.get("q") === "玉ねぎ" }) });
   const isRegistered = () => mountedProps("Icon").some(({ accessibilityLabel }) => accessibilityLabel === "登録済み");
   const typeName = async (name) => {
     await act(() => inputWithPlaceholder("材料名").onChangeText(name));
@@ -119,7 +178,7 @@ test("材料と単位は、候補を選ばなくても入力した文字から�
 });
 
 test("材料名を調べているあいだに書いた分量は、答えが届いても残る", async () => {
-  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, () => ({ registered: true }));
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { recognize: () => ({ registered: true }) });
   await act(() => inputWithPlaceholder("材料名").onChangeText("玉ねぎ"));
   await act(() => inputWithPlaceholder("200g、大さじ1").onChangeText("3個"));
   await act(() => new Promise((resolve) => { setTimeout(resolve, 350); }));

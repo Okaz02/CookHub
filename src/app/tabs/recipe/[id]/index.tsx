@@ -1,5 +1,5 @@
 import { toast } from "sonner-native";
-import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useState, type ReactElement, type ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -7,7 +7,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { colors, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
+import { colors, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
 import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import {
@@ -30,7 +30,6 @@ import {
   type Ingredient,
 } from "../../../../lib/api-recipe";
 import { createPullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
-import { searchUsers, type UserSummary } from "../../../../lib/api-user";
 import { ApiError, errorReason, totalOf, type ListRange } from "../../../../lib/api";
 import { confirmAction } from "../../../../lib/confirm";
 import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../../../lib/form-schemas";
@@ -48,6 +47,7 @@ import { Badge } from "../../../../components/ui/Badge";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import { AccountButton } from "../../../../components/user/AccountButton";
+import { MemberRow, MemberSearch } from "../../../../components/user/UserList";
 import { Button } from "../../../../components/ui/Button";
 import { Section } from "../../../../components/ui/Section";
 import { EmptyState } from "../../../../components/ui/EmptyState";
@@ -55,8 +55,6 @@ import { Avatar } from "../../../../components/ui/Avatar";
 import { Byline } from "../../../../components/ui/Byline";
 import { ProposerByline } from "../../../../components/proposal/ProposerByline";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
-import { SearchInput } from "../../../../components/ui/SearchInput";
-import { SettingRow } from "../../../../components/ui/SettingRow";
 import { Sheet } from "../../../../components/ui/Sheet";
 import { TextField } from "../../../../components/ui/TextField";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
@@ -65,14 +63,6 @@ import { Card } from "../../../../components/ui/Card";
 import { Screen } from "../../../../components/ui/Screen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
-
-const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
-  viewer: "見るだけ",
-  editor: "一緒に作る",
-};
-
-const MAX_USER_SUGGESTIONS = 8;
-const USER_SEARCH_DEBOUNCE_MS = 250;
 
 function conversionBasisNote(ingredient: Ingredient): string {
   const foodLabel = ingredient.food ? `食品成分表の「${ingredient.food.name}」` : "この材料";
@@ -95,7 +85,6 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const router = useRouter();
   const auth = useAuth();
   const accessToken = auth.accessToken!;
-  const viewerId = auth.account?.user_id;
 
   const fetchShownRecipePage = useCallback((range: ListRange) => fetchRecipePage(recipeId, range, accessToken), [recipeId, accessToken]);
   const { data: recipe, isLoading, reload, setData: setRecipe, nextPartOf } = usePagedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
@@ -113,27 +102,6 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const [memberList, setMemberList] = useState<Awaited<ReturnType<typeof fetchCollaborators>> | null>(null);
   const [isLoadingMembers, setIsLoadingMembers] = useState(false);
   const [isMemberBusy, setIsMemberBusy] = useState(false);
-  const [typedMemberName, setTypedMemberName] = useState("");
-  const [foundUsers, setFoundUsers] = useState<UserSummary[] | null>(null);
-  const searchedMemberName = typedMemberName.trim();
-
-  useEffect(() => {
-    if (!searchedMemberName) return;
-    let isCancelled = false;
-    const debounceTimer = setTimeout(() => {
-      searchUsers(searchedMemberName, accessToken)
-        .then((users) => !isCancelled && setFoundUsers(users))
-        .catch((error: unknown) => {
-          if (isCancelled) return;
-          setFoundUsers(null);
-          toast.error("ユーザーを検索できませんでした。", { description: errorReason(error) });
-        });
-    }, USER_SEARCH_DEBOUNCE_MS);
-    return () => {
-      isCancelled = true;
-      clearTimeout(debounceTimer);
-    };
-  }, [searchedMemberName, accessToken]);
 
   function selectTab(tab: RecipeTabKey) {
     setSelectedTab(tab);
@@ -191,8 +159,6 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
 
   async function openMembersPanel() {
     setMemberList(null);
-    setTypedMemberName("");
-    setFoundUsers(null);
     setIsLoadingMembers(true);
     setShownPanel("members");
     try {
@@ -219,12 +185,11 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
     }
   }
 
-  function addMember(user: UserSummary, role: CollaboratorRole) {
-    setTypedMemberName("");
+  function addMember({ user_id: addedUserId, username, role }: Collaborator) {
     runMemberAction(async () => {
-      const addedCollaborator = await addCollaborator(recipeId, user.username, role, accessToken);
+      const addedCollaborator = await addCollaborator(recipeId, username, role, accessToken);
       // A list opened again in the meantime may already hold the new member.
-      updateCollaborators((previousCollaborators) => [...previousCollaborators.filter(({ user_id }) => user_id !== user.user_id), addedCollaborator]);
+      updateCollaborators((previousCollaborators) => [...previousCollaborators.filter(({ user_id }) => user_id !== addedUserId), addedCollaborator]);
     }, "メンバーを追加できませんでした。");
   }
 
@@ -504,68 +469,6 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
     }
   }
 
-  const youSuffix = (userId: number) => (userId === viewerId ? "（あなた）" : "");
-
-  const memberIds = memberList?.collaborators.map((member) => member.user_id) ?? [];
-  const suggestedUsers = (searchedMemberName ? foundUsers : memberList?.followed_users) ?? [];
-  const memberSuggestions = suggestedUsers.filter((user) => user.user_id !== viewerId && !memberIds.includes(user.user_id)).slice(0, MAX_USER_SUGGESTIONS);
-  const addMemberLabel = isPrivate ? "見られる人・一緒に作る人を追加" : "一緒に作る人を追加";
-  const addedRole = isPrivate ? "viewer" : "editor";
-
-  let memberSearchResult: ReactNode = null;
-  if (memberSuggestions.length > 0) {
-    memberSearchResult = (
-      <ChipRow layout="scroll">
-        {memberSuggestions.map((user) => (
-          <Chip key={user.user_id} label={user.username} leading={<Avatar user={user} />} onPress={() => addMember(user, addedRole)} />
-        ))}
-      </ChipRow>
-    );
-  } else if (searchedMemberName !== "" && foundUsers !== null) {
-    memberSearchResult = <Text preset="meta">見つかりませんでした。</Text>;
-  }
-
-  const memberRows = memberList?.collaborators.map((member) => {
-    const isIdleViewer = !isPrivate && member.role === "viewer";
-    const idleStyle = isIdleViewer && disabledStyle;
-    const memberControls = isOwner ? (
-      <View style={[styles.memberControls, idleStyle]}>
-        <ChoiceGroup
-          options={[
-            { key: "viewer", label: COLLABORATOR_ROLE_LABEL.viewer, disabled: !isPrivate },
-            { key: "editor", label: COLLABORATOR_ROLE_LABEL.editor },
-          ]}
-          selectedKey={member.role}
-          onSelect={(role) => changeMemberRole(member, role)}
-          disabled={isMemberBusy}
-        />
-        <IconButton icon="close" label={`${member.username}さんを外す`} onPress={() => confirmAndRemoveMember(member)} disabled={isMemberBusy} />
-      </View>
-    ) : (
-      <View style={styles.memberControls}>
-        <Text preset="meta" style={[styles.memberRole, idleStyle]}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>
-        {member.user_id === viewerId && <Button label="抜ける" variant="destructive" onPress={() => confirmAndLeaveRecipe(member)} disabled={isMemberBusy} />}
-      </View>
-    );
-    return (
-      <ListRow
-        key={member.user_id}
-        leading={
-          <View style={idleStyle}>
-            <Avatar user={member} />
-          </View>
-        }
-        trailing={memberControls}
-      >
-        <Text preset="body" style={idleStyle} numberOfLines={2}>
-          {member.username}
-          {youSuffix(member.user_id)}
-        </Text>
-        {isIdleViewer && <Text preset="meta">公開中はだれでも見られます</Text>}
-      </ListRow>
-    );
-  });
-
   return (
     <>
       <Screen preset="list" rows={tabRows} nextPart={nextTabPart}>
@@ -651,28 +554,26 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       </Sheet>
       <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
         {isLoadingMembers && <ActivityIndicator color={colors.roastedBean} />}
-        {memberList !== null && isOwner && (
-          <SettingRow title={addMemberLabel}>
-            <SearchInput
-              icon="person-add-alt"
-              value={typedMemberName}
-              onChangeText={setTypedMemberName}
-              placeholder="ユーザー名で探す"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {memberSearchResult}
-          </SettingRow>
-        )}
         {memberList !== null && (
           <>
+            {isOwner && <MemberSearch isPrivate={isPrivate} members={memberList.collaborators} suggestedUsers={memberList.followed_users} onAdd={addMember} />}
             <ListRow leading={<Avatar user={memberList.owner} />} trailing={<Text preset="meta" style={styles.ownerLabel}>オーナー</Text>}>
               <Text preset="body" numberOfLines={2}>
                 {memberList.owner.username}
-                {youSuffix(memberList.owner.user_id)}
+                {isOwner ? "（あなた）" : ""}
               </Text>
             </ListRow>
-            {memberRows}
+            {memberList.collaborators.map((member) => (
+              <MemberRow
+                key={member.user_id}
+                member={member}
+                isPrivate={isPrivate}
+                disabled={isMemberBusy}
+                onChangeRole={isOwner ? (role) => changeMemberRole(member, role) : undefined}
+                onRemove={() => confirmAndRemoveMember(member)}
+                onLeave={() => confirmAndLeaveRecipe(member)}
+              />
+            ))}
           </>
         )}
       </Sheet>
@@ -797,15 +698,7 @@ const styles = StyleSheet.create({
   shareAction: {
     flex: 1,
   },
-  memberControls: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
   ownerLabel: {
     color: colors.outline,
-  },
-  memberRole: {
-    color: colors.mutedForest,
   },
 });
