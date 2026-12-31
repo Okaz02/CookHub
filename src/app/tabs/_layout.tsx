@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import { StyleSheet, type ColorValue } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, headerOptions, textStyles } from "../../theme";
+import { colors, headerOptions } from "../../theme";
 import type { IconName } from "../../components/ui/icons";
 import { AuthGate } from "../../components/user/AuthGate";
 import { AccountButton } from "../../components/user/AccountButton";
@@ -20,14 +20,14 @@ export default function TabsLayout() {
           ...headerOptions,
           tabBarActiveTintColor: colors.roastedBean,
           tabBarInactiveTintColor: colors.outlineVariant,
-          tabBarLabelStyle: styles.label,
+          tabBarShowLabel: false,
           tabBarStyle: styles.bar,
           headerRight: () => <AccountButton />,
         }}
       >
-        <Tabs.Screen name="index" options={{ title: "ホーム", tabBarIcon: createTabIcon("home") }} />
-        <Tabs.Screen name="search" options={{ title: "検索", tabBarIcon: createTabIcon("search") }} />
-        <Tabs.Screen name="post" options={{ title: "投稿", headerShown: false, tabBarIcon: createTabIcon("add-circle-outline") }} />
+        <Tabs.Screen name="index" options={{ title: "ホーム", tabBarAccessibilityLabel: "ホーム", tabBarIcon: createTabIcon("home") }} />
+        <Tabs.Screen name="search" options={{ title: "検索", tabBarAccessibilityLabel: "検索", tabBarIcon: createTabIcon("search") }} />
+        <Tabs.Screen name="post" options={{ title: "投稿", tabBarAccessibilityLabel: "投稿", headerShown: false, tabBarIcon: createTabIcon("add-circle-outline") }} />
         {/* Opened from the icon at the top right, not from the tab bar. */}
         <Tabs.Screen name="profile" options={{ href: null, title: "プロフィール" }} />
         <Tabs.Screen name="recipe" options={{ href: null, headerShown: false }} />
@@ -43,5 +43,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderTopColor: colors.surfaceContainerHigh,
   },
-  label: textStyles.metaStrong,
 });
