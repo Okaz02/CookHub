@@ -19,6 +19,10 @@ function stubComponent(name) {
 const RouteContext = React.createContext(null);
 const toasts = [];
 const recordToast = (kind) => (message, options) => toasts.push({ kind, message, ...options });
+const dismissToast = (id) => {
+  const shownIndex = toasts.findIndex((shownToast) => shownToast.id === id);
+  if (shownIndex !== -1) toasts.splice(shownIndex, 1);
+};
 const router = {};
 
 const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null });
@@ -65,7 +69,7 @@ module.exports = {
   RouteContext,
   router,
   toasts,
-  toast: Object.assign(recordToast("message"), { error: recordToast("error"), success: recordToast("success") }),
+  toast: Object.assign(recordToast("message"), { error: recordToast("error"), success: recordToast("success"), dismiss: dismissToast }),
   Platform: { OS: process.env.TEST_PLATFORM ?? "web", select: (choices) => choices[process.env.TEST_PLATFORM ?? "web"] ?? choices.default },
   StyleSheet: { create: (styles) => styles, flatten: (style) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean)), absoluteFill: {}, hairlineWidth: 1 },
   Alert: { alert() {} },

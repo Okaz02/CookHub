@@ -58,3 +58,19 @@ test("片方のタブで別のアカウントに入り直すと、もう片方�
   await secondTab.unmount();
   assert.deepEqual(result, { account: "ken", previous: 0, current: 2 });
 });
+
+test("サーバーにつながらないあいだは、払っても消えない再試行の知らせを1つだけ出し、つながったら消す", async () => {
+  platform.toasts.length = 0;
+  let isDown = true;
+  serveApi(({ path }) => (isDown ? { status: 500, json: { error: "サーバーで問題が起きました" } } : { json: path === "/api/recipes/mine" ? { data: { public_recipes: [], private_recipes: [], shared_recipes: [] } } : ACCOUNTS.mika }));
+  const tab = await openTab();
+  const retry = () => act(() => platform.toasts.at(-1).action.onClick());
+  await retry();
+  const shownWhileDown = platform.toasts.map(({ message, description, dismissible }) => ({ message, description, dismissible }));
+  isDown = false;
+  await retry();
+  const { status } = tab.auth;
+  await tab.unmount();
+  assert.deepEqual(shownWhileDown, [{ message: "サーバーに接続できませんでした。", description: "サーバーで問題が起きました", dismissible: false }]);
+  assert.deepEqual([status, platform.toasts], ["signedIn", []]);
+});

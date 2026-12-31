@@ -21,6 +21,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 const SIGNED_OUT_SESSION: Session = { status: "signedOut", account: null, accessToken: null };
 const LOADING_SESSION: Session = { status: "loading", account: null, accessToken: null };
+const CONNECTION_FAILURE_TOAST_ID = "connection-failure";
 
 // A 401 means the stored session is gone; any other failure leaves it for a retry.
 async function restoreSession(): Promise<Session> {
@@ -62,13 +63,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let latestRestoreId = 0;
     function restoreAndApplySession() {
       const restoreId = ++latestRestoreId;
+      toast.dismiss(CONNECTION_FAILURE_TOAST_ID);
       restoreSession()
         .then((restoredSession) => {
           if (restoreId === latestRestoreId) setSession(restoredSession);
         })
-        .catch((error: unknown) =>
-          toast.error("サーバーに接続できませんでした。", { description: errorReason(error), duration: Infinity, action: { label: "再試行", onClick: restoreAndApplySession } })
-        );
+        .catch((error: unknown) => {
+          if (restoreId !== latestRestoreId) return;
+          toast.error("サーバーに接続できませんでした。", {
+            id: CONNECTION_FAILURE_TOAST_ID,
+            description: errorReason(error),
+            duration: Infinity,
+            dismissible: false,
+            action: { label: "再試行", onClick: restoreAndApplySession },
+          });
+        });
     }
     restoreAndApplySession();
 
@@ -88,6 +97,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sessionChannel?.close();
     };
   }, []);
+
+  useEffect(() => {
+    if (session.status !== "loading") toast.dismiss(CONNECTION_FAILURE_TOAST_ID);
+  }, [session.status]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
