@@ -23,7 +23,7 @@ function rangeOfShownRows<ListName extends string>(shownParts: ListParts<ListNam
 
 function joinPart<ListName extends string, Parts extends ListParts<ListName>>(part: Parts, shownParts: Parts | null, offset = 0): Parts {
   if (!shownParts) return part;
-  const joinedParts = { ...shownParts, ...part, has_more: { ...shownParts.has_more, ...part.has_more }, totals: { ...shownParts.totals, ...part.totals } };
+  const joinedParts = { ...shownParts, ...(offset === 0 && part), has_more: { ...shownParts.has_more, ...part.has_more }, totals: { ...shownParts.totals, ...part.totals } };
   for (const list of pagedListNames<ListName>(part)) {
     const [partRows, shownRows] = [part[list], shownParts[list]];
     // Rows that were read while this part was on its way stay after it.

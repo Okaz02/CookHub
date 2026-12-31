@@ -145,6 +145,21 @@ test("検索の続きは、出ている結果と同じ条件で読み、条件�
   assert.ok(queries().includes(`q=${encodeURIComponent("味噌")}&offset=30`));
 });
 
+test("検索の結果を下まで読み進めても、見つかった人は残る", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { app } = await openScreen("app/tabs/search.tsx", ({ path, searchParams }) => {
+    if (path !== "/api/recipes/search") return { json: { data: [] } };
+    return answerInParts({ recipes: recipes(50, "miso") }, { searchParams }, { users: searchParams.has("offset") ? [] : [{ user_id: 3, username: "miso_taro", avatar_url: null }] });
+  });
+  await act(() => inputWithPlaceholder("レシピ名・材料・作者で検索").onChangeText("miso"));
+  await act(() => t.mock.timers.tick(300));
+  await reachEnd();
+  const shownRecipes = shownKeys().length;
+  const isPersonShown = mountedProps("Text").some(({ children }) => children === "miso_taro");
+  await app.unmount();
+  assert.deepEqual([shownRecipes, isPersonShown], [50, true]);
+});
+
 test("レシピのアレンジは、直接のアレンジを読み終えてから、ほかの人数・環境を続ける", async () => {
   const node = (fields) => ({ ...fields, variant: "arrange", tree_parent_id: "r" });
   const lists = { arrangements: recipes(33, "a").map(node), other_setup_recipes: recipes(2, "o").map(node), pull_requests: [] };
