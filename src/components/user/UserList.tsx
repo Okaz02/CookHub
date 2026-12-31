@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { toast } from "sonner-native";
 import { colors, disabledStyle, spacing } from "../../theme";
 import { Text } from "../ui/Text";
 import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
+import { useSuggestions } from "../../hooks/useSuggestions";
 import { errorReason } from "../../lib/api";
 import type { Member } from "../../lib/api-recipe";
 import type { CollaboratorRole, Person, PersonWithBio } from "../../lib/api-schema";
@@ -25,7 +26,6 @@ const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
 };
 
 const MAX_USER_SUGGESTIONS = 8;
-const USER_SEARCH_DEBOUNCE_MS = 250;
 
 export function UserRow({ user }: { user: Person & Partial<PersonWithBio> }) {
   const router = useRouter();
@@ -63,26 +63,12 @@ type MemberSearchProps = {
 export function MemberSearch({ isPrivate, members, suggestedUsers, onAdd }: MemberSearchProps) {
   const { accessToken, account } = useAuth();
   const [typedName, setTypedName] = useState("");
-  const [foundUsers, setFoundUsers] = useState<Person[] | null>(null);
   const searchedName = typedName.trim();
-
-  useEffect(() => {
-    if (!searchedName) return;
-    let isCancelled = false;
-    const debounceTimer = setTimeout(() => {
-      searchUsers(searchedName, accessToken)
-        .then((users) => !isCancelled && setFoundUsers(users))
-        .catch((error: unknown) => {
-          if (isCancelled) return;
-          setFoundUsers(null);
-          toast.error("ユーザーを検索できませんでした。", { description: errorReason(error) });
-        });
-    }, USER_SEARCH_DEBOUNCE_MS);
-    return () => {
-      isCancelled = true;
-      clearTimeout(debounceTimer);
-    };
-  }, [searchedName, accessToken]);
+  const foundUsers = useSuggestions(
+    searchedName || null,
+    (name) => searchUsers(name, accessToken),
+    (error) => toast.error("ユーザーを検索できませんでした。", { description: errorReason(error) })
+  );
 
   const listedUserIds = [account?.user_id, ...members.map((member) => member.user_id)];
   const addableUsers = ((searchedName ? foundUsers : suggestedUsers) ?? []).filter((user) => !listedUserIds.includes(user.user_id)).slice(0, MAX_USER_SUGGESTIONS);
