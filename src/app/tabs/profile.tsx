@@ -4,7 +4,6 @@ import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
-import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import { errorReason, totalOf, type ListRange } from "../../lib/api";
 import type { OwnPageList, UserPageList } from "../../lib/api-schema";
@@ -14,8 +13,7 @@ import { fetchOwnPage, updateProfile, uploadImage } from "../../lib/api-user";
 import { usePagedRequest } from "../../hooks/usePagedRequest";
 import { ProfileHeader } from "../../components/user/ProfileHeader";
 import { profileRecipeRows } from "../../components/user/ProfileRecipeSection";
-import { ProposerByline } from "../../components/proposal/ProposerByline";
-import { ListRow } from "../../components/ui/ListRow";
+import { ProposalRow } from "../../components/proposal/ProposerByline";
 import { rowsOrEmptyState } from "../../components/ui/EmptyState";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
@@ -33,7 +31,6 @@ const NO_PROPOSALS_MESSAGE: Record<ProposalList, string> = {
 };
 
 export default function Profile() {
-  const router = useRouter();
   const { account, accessToken, replaceAccount } = useAuth();
   const [selectedSection, setSelectedSection] = useState<UserPageList | "proposals">("original_recipes");
   const [selectedProposalList, setSelectedProposalList] = useState<ProposalList>("received_pull_requests");
@@ -91,15 +88,9 @@ export default function Profile() {
   let shownRows: ReactElement[] = [];
   if (ownPage && selectedSection === "proposals") {
     const proposalRows = ownPage[selectedProposalList].map((pullRequest) => (
-      <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-        <Text preset="itemTitle" numberOfLines={2}>
-          {pullRequest.title}
-        </Text>
-        {selectedProposalList === "received_pull_requests" && <ProposerByline proposer={pullRequest.proposer} />}
-        <Text preset="meta" numberOfLines={2}>
-          「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
-        </Text>
-      </ListRow>
+      <ProposalRow key={pullRequest.id} proposal={pullRequest} proposer={selectedProposalList === "received_pull_requests" ? pullRequest.proposer : undefined}>
+        「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
+      </ProposalRow>
     ));
     shownRows = [proposalListChoice, ...rowsOrEmptyState(proposalRows, "inbox", NO_PROPOSALS_MESSAGE[selectedProposalList])];
   } else if (ownPage && selectedSection !== "proposals") {

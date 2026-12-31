@@ -53,7 +53,7 @@ import { Section } from "../../../../components/ui/Section";
 import { EmptyState, rowsOrEmptyState } from "../../../../components/ui/EmptyState";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Byline } from "../../../../components/ui/Byline";
-import { ProposerByline } from "../../../../components/proposal/ProposerByline";
+import { ProposalRow } from "../../../../components/proposal/ProposerByline";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
 import { Sheet } from "../../../../components/ui/Sheet";
 import { TextField } from "../../../../components/ui/TextField";
@@ -190,15 +190,9 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       );
       tabRows = rowsOrEmptyState(
         recipe.pull_requests.map((pullRequest) => (
-          <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-            <Text preset="itemTitle" numberOfLines={2}>
-              {pullRequest.title}
-            </Text>
-            <ProposerByline proposer={pullRequest.proposer} />
-            <Text preset="meta" numberOfLines={2}>
-              {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-            </Text>
-          </ListRow>
+          <ProposalRow key={pullRequest.id} proposal={pullRequest} proposer={pullRequest.proposer}>
+            {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+          </ProposalRow>
         )),
         "inbox",
         "まだ提案はありません"
@@ -453,7 +447,6 @@ type ProposalToParentProps = {
 };
 
 function ProposalToParent({ recipe, onSent, onRefused }: ProposalToParentProps) {
-  const router = useRouter();
   const accessToken = useAuth().accessToken!;
   const proposalForm = useValidatedForm(proposalSchema, { title: "", reason: "" });
   const pendingProposal = recipe.pending_proposal;
@@ -475,12 +468,7 @@ function ProposalToParent({ recipe, onSent, onRefused }: ProposalToParentProps) 
       {pendingProposal ? (
         <>
           <Text preset="meta">このアレンジからの提案は、返事待ちです。返事が来るか、自分で見送ると、新しく出せます。</Text>
-          <ListRow onPress={() => router.push(`/tabs/recipe/proposal/${pendingProposal.id}`)}>
-            <Text preset="itemTitle" numberOfLines={2}>
-              {pendingProposal.title}
-            </Text>
-            <Text preset="meta">{formatRelativeTime(pendingProposal.created_at)}</Text>
-          </ListRow>
+          <ProposalRow proposal={pendingProposal}>{formatRelativeTime(pendingProposal.created_at)}</ProposalRow>
         </>
       ) : (
         <>
