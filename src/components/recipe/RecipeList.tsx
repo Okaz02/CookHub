@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import type { ReactElement, ReactNode } from "react";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors, pressedStyles, radii, spacing } from "../../theme";
 import { Text } from "../ui/Text";
@@ -85,13 +85,12 @@ type RecipeCardProps = {
   icon?: IconName;
   meta?: string;
   trailing?: ReactNode;
-  style?: StyleProp<ViewStyle>;
 };
 
-export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_change ?? "まだ変更はありません", trailing, style }: RecipeCardProps) {
+export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_change ?? "まだ変更はありません", trailing }: RecipeCardProps) {
   const router = useRouter();
   return (
-    <Card style={[styles.card, style]}>
+    <Card style={styles.card}>
       <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
         {({ hovered, pressed }) => (
           <>
@@ -127,21 +126,20 @@ export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_chan
 }
 
 type RecipeCarouselProps = {
-  recipes: Recipe[];
+  cards: ReactElement[];
   emptyMessage: string;
-  optionsFor?: (recipe: Recipe) => Pick<RecipeCardProps, "icon" | "meta" | "trailing">;
   nextPart: NextPart | null;
 };
 
-export function RecipeCarousel({ recipes, emptyMessage, optionsFor, nextPart }: RecipeCarouselProps) {
-  if (recipes.length === 0) return <EmptyState icon="restaurant">{emptyMessage}</EmptyState>;
+export function RecipeCarousel({ cards, emptyMessage, nextPart }: RecipeCarouselProps) {
+  if (cards.length === 0) return <EmptyState icon="restaurant">{emptyMessage}</EmptyState>;
   return (
     <FlatList
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.carousel}
-      data={recipes}
-      renderItem={({ item: recipe }) => <RecipeCard recipe={recipe} {...optionsFor?.(recipe)} style={styles.carouselCard} />}
+      data={cards}
+      renderItem={({ item: card }) => <View style={styles.carouselCard}>{card}</View>}
       ListFooterComponent={nextPart ? <ActivityIndicator animating={nextPart.isLoading} color={colors.roastedBean} /> : undefined}
       ListFooterComponentStyle={styles.carouselFooter}
       onEndReached={nextPart?.load}
@@ -175,6 +173,7 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   card: {
+    flexGrow: 1,
     padding: 0,
     overflow: "hidden",
   },

@@ -6,26 +6,27 @@ import {
 } from "react-native";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {
   feedActionLabel,
   fetchHomeSections,
   formatRelativeTime,
 } from "../../lib/api-recipe";
 import type { ListRange } from "../../lib/api";
-import type { ArrangeSuggestion, HomePageList, Recipe } from "../../lib/api-schema";
+import type { ArrangeSuggestion, HomePageList } from "../../lib/api-schema";
 import { useAuth } from "../../context/AuthContext";
 import { useCreateArrangement } from "../../hooks/useCreateArrangement";
 import { usePagedRequest } from "../../hooks/usePagedRequest";
-import { RecipeCarousel } from "../../components/recipe/RecipeList";
+import { RecipeCard, RecipeCarousel } from "../../components/recipe/RecipeList";
 import { Section } from "../../components/ui/Section";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { rowsOrEmptyState } from "../../components/ui/EmptyState";
 import type { IconName } from "../../components/ui/icons";
-import { SearchInput } from "../../components/ui/SearchInput";
 import {
   colors,
+  componentStyles,
   hitSlopFor,
   iconSize,
   pressedStyles,
@@ -98,46 +99,52 @@ export default function Home() {
   ));
 
   const arrangeSuggestions = homeSections?.arrange_suggestions ?? [];
-  const arrangeSuggestionByRecipeId = new Map(arrangeSuggestions.map((suggestion) => [suggestion.recipe.id, suggestion]));
-
-  function arrangeOptionsFor(recipe: Recipe) {
-    const suggestion = arrangeSuggestionByRecipeId.get(recipe.id)!;
-    const latestArrangement = suggestion.latest_arrangement;
-    return {
-      icon: ARRANGE_REASON_ICON[suggestion.reason],
-      meta: arrangeReasonText(suggestion),
-      trailing: (
-        <>
-          <Button
-            label="アレンジする"
-            icon="fork-right"
-            onPress={() => createArrangement(recipe.id)}
-            isLoading={arrangingRecipeId === recipe.id}
-            disabled={arrangingRecipeId !== null}
-          />
-          {latestArrangement && (
+  const suggestionCards = arrangeSuggestions.map((suggestion) => {
+    const { recipe, reason, latest_arrangement: latestArrangement } = suggestion;
+    return (
+      <RecipeCard
+        key={recipe.id}
+        recipe={recipe}
+        icon={ARRANGE_REASON_ICON[reason]}
+        meta={arrangeReasonText(suggestion)}
+        trailing={
+          <>
             <Button
-              label="前のアレンジをアレンジする"
-              variant="secondary"
-              onPress={() => createArrangement(latestArrangement.id)}
-              isLoading={arrangingRecipeId === latestArrangement.id}
+              label="アレンジする"
+              icon="fork-right"
+              onPress={() => createArrangement(recipe.id)}
+              isLoading={arrangingRecipeId === recipe.id}
               disabled={arrangingRecipeId !== null}
             />
-          )}
-        </>
-      ),
-    };
-  }
+            {latestArrangement && (
+              <Button
+                label="前のアレンジをアレンジする"
+                variant="secondary"
+                onPress={() => createArrangement(latestArrangement.id)}
+                isLoading={arrangingRecipeId === latestArrangement.id}
+                disabled={arrangingRecipeId !== null}
+              />
+            )}
+          </>
+        }
+      />
+    );
+  });
 
   const feedRows = feedCards ? [<Section key="heading" title="フォロー中の動き" />, ...rowsOrEmptyState(feedCards, "group", "まだ動きはありません")] : [];
 
   return (
     <Screen preset="list" rows={feedRows} nextPart={nextPartOf("feed_events")}>
-      <SearchInput
-        icon="search"
-        placeholder="レシピ名・材料・作者で検索"
+      <Pressable
+        style={({ hovered, pressed }) => [componentStyles.inputBox, (hovered || pressed) && pressedStyles.dim]}
         onPress={() => router.push("/tabs/search")}
-      />
+        accessibilityRole="search"
+      >
+        <MaterialIcons name="search" size={iconSize.md} color={colors.outline} />
+        <Text preset="input" style={styles.searchPlaceholder}>
+          レシピ名・材料・作者で検索
+        </Text>
+      </Pressable>
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
 
@@ -145,9 +152,8 @@ export default function Home() {
         <>
           <Section title="アレンジしよう">
             <RecipeCarousel
-              recipes={arrangeSuggestions.map((suggestion) => suggestion.recipe)}
+              cards={suggestionCards}
               emptyMessage="まだアレンジできるレシピがありません"
-              optionsFor={arrangeOptionsFor}
               nextPart={null}
             />
             {arrangeSuggestions.some(({ reason }) => reason === "nearby") && (
@@ -159,14 +165,18 @@ export default function Home() {
 
           <Section title="いま改良が進んでいるレシピ">
             <RecipeCarousel
-              recipes={homeSections.active_recipes}
+              cards={homeSections.active_recipes.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
               emptyMessage="まだ改良中のレシピがありません"
               nextPart={nextPartOf("active_recipes")}
             />
           </Section>
           <Section title="人気のレシピ">
             <RecipeCarousel
-              recipes={homeSections.popular_recipes}
+              cards={homeSections.popular_recipes.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
               emptyMessage="まだ公開されたレシピがありません"
               nextPart={nextPartOf("popular_recipes")}
             />
@@ -178,6 +188,10 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  searchPlaceholder: {
+    flex: 1,
+    color: colors.outline,
+  },
   feedEvent: {
     flexDirection: "row",
     gap: spacing.sm,
