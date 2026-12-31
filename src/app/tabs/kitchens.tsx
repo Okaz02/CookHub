@@ -84,7 +84,7 @@ export default function Kitchens() {
 
   return (
     <Screen preset="form">
-      <Text preset="hint">登録した環境を検索で選ぶと、その環境で作りやすいレシピから順に出ます。</Text>
+      <Text preset="hint">登録した環境を検索で選ぶと、その環境の器具と多く一致するレシピから順に出ます。</Text>
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
       <View style={styles.cards}>

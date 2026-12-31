@@ -5,10 +5,10 @@ import { recipePage } from "./support/recipe-screen.mjs";
 
 const { RecipeList } = loadFromApp("components/recipe/RecipeList.tsx");
 
-test("器具の検索結果には、足りない器具があるときだけそれを出す", async () => {
+test("器具の検索結果には、レシピに無い器具があるときだけそれを出す", async () => {
   const recipes = [recipePage({ id: "a", missing_tools: ["ガス", "鍋"] }), recipePage({ id: "b", missing_tools: [] })];
   const list = await mount(React.createElement(RecipeList, { recipes }));
-  const notes = mountedProps("Text").map(({ children }) => [children].flat().join("")).filter((text) => text.startsWith("足りない器具"));
+  const notes = mountedProps("Text").map(({ children }) => [children].flat().join("")).filter((text) => text.startsWith("このレシピに無い器具"));
   await list.unmount();
-  assert.deepEqual(notes, ["足りない器具: ガス・鍋"]);
+  assert.deepEqual(notes, ["このレシピに無い器具: ガス・鍋"]);
 });
