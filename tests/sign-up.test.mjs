@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, buttonLabelled, inputWithPlaceholder, loadFromApp, mount, platform, React, serveApi } from "./support/app-harness.mjs";
+import { act, buttonLabelled, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, serveApi } from "./support/app-harness.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 
@@ -66,4 +66,11 @@ test("確認コードと新しいパスワードで再設定し、ログイン�
   assert.deepEqual(sentTo("/api/accounts/password-reset"), [{ email: "mika@example.com" }]);
   assert.deepEqual(sentTo("/api/accounts/password-reset/confirm"), [{ reset_id: "reset-1", code: "123456", password: "battery staple" }]);
   assert.deepEqual(visitedPaths, ["/login"]);
+});
+
+test("ログインしたあとに最初の画面へ戻ると、ホームへ進む", async () => {
+  const { app } = await openScreen("app/welcome.tsx", { "/api/accounts/session": () => ({ json: { user_id: 1, username: "mika", avatar_url: null } }) });
+  const destinations = mountedProps("Redirect").map(({ href }) => href);
+  await app.unmount();
+  assert.deepEqual(destinations, ["/tabs"]);
 });
