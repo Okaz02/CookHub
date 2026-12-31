@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, radii, spacing, iconSize } from "../../theme";
@@ -19,6 +19,10 @@ export function EmptyState({ icon, children }: Props) {
       <Text preset="itemTitle" style={styles.title}>{children}</Text>
     </View>
   );
+}
+
+export function rowsOrEmptyState(rows: ReactElement[], icon: IconName, emptyMessage: string): ReactElement[] {
+  return rows.length > 0 ? rows : [<EmptyState key="empty" icon={icon}>{emptyMessage}</EmptyState>];
 }
 
 const styles = StyleSheet.create({

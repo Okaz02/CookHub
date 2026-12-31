@@ -21,7 +21,7 @@ import { Section } from "../../components/ui/Section";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
-import { EmptyState } from "../../components/ui/EmptyState";
+import { rowsOrEmptyState } from "../../components/ui/EmptyState";
 import type { IconName } from "../../components/ui/icons";
 import { SearchInput } from "../../components/ui/SearchInput";
 import {
@@ -129,12 +129,7 @@ export default function Home() {
     };
   }
 
-  const feedRows = feedCards
-    ? [
-        <Section key="heading" title="フォロー中の動き" />,
-        ...(feedCards.length > 0 ? feedCards : [<EmptyState key="empty" icon="group">まだ動きはありません</EmptyState>]),
-      ]
-    : [];
+  const feedRows = feedCards ? [<Section key="heading" title="フォロー中の動き" />, ...rowsOrEmptyState(feedCards, "group", "まだ動きはありません")] : [];
 
   return (
     <Screen preset="list" rows={feedRows} nextPart={nextPartOf("feed_events")}>
