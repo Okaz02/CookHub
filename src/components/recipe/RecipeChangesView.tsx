@@ -63,7 +63,9 @@ function formatChangedValue(field: ChangedField, side: "from" | "to") {
 // "量は同じ" for 大さじ1 → 15g, "−30g" for 150g → 120g.
 function gramsChangeNote(field: ChangedField) {
   if (field.name !== "amount" || typeof field.grams_delta !== "number") return null;
-  return Math.abs(field.grams_delta) < 0.5 ? "量は同じ" : formatGramsDelta(field.grams_delta);
+  const gramsDifference = Math.abs(field.grams_delta);
+  const isOnlyRounded = gramsDifference < 0.5 && gramsDifference <= (field.from?.grams ?? 0) * 0.05;
+  return isOnlyRounded ? "量は同じ" : formatGramsDelta(field.grams_delta);
 }
 
 function subjectLabel(subject: ChangeRow["subject"]) {
