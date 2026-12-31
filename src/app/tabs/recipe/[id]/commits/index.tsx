@@ -7,7 +7,7 @@ import { colors, iconSize } from "../../../../../theme";
 import { Text } from "../../../../../components/ui/Text";
 import { useAuth } from "../../../../../context/AuthContext";
 import type { ListRange } from "../../../../../lib/api";
-import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-recipe";
+import { formatRelativeTime, fetchRecipeCommits } from "../../../../../lib/api-recipe";
 import { usePagedRequest } from "../../../../../hooks/usePagedRequest";
 import { ListRow } from "../../../../../components/ui/ListRow";
 import { EmptyState } from "../../../../../components/ui/EmptyState";
@@ -41,7 +41,7 @@ export default function RecipeCommits() {
         ) : (
           "unknown"
         )}{" "}
-        ・ {formatCommitDate(commit.date)}
+        ・ {formatRelativeTime(commit.date)}
       </Text>
     </ListRow>
   ));

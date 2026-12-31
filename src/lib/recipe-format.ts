@@ -113,15 +113,15 @@ export function formatCommitDate(isoDateText: string): string {
 }
 
 export function formatRelativeTime(isoDateText: string): string {
-  const pastDate = new Date(isoDateText);
-  const diffMinutes = Math.floor((Date.now() - pastDate.getTime()) / 60000);
+  const diffMinutes = Math.floor((Date.now() - new Date(isoDateText).getTime()) / 60000);
   if (diffMinutes < 1) return "たった今";
   if (diffMinutes < 60) return `${diffMinutes}分前`;
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) return `${diffHours}時間前`;
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 30) return `${diffDays}日前`;
-  return pastDate.toLocaleDateString("ja-JP");
+  if (diffDays < 365) return `${Math.floor(diffDays / 30)}か月前`;
+  return `${Math.floor(diffDays / 365)}年前`;
 }
 
 const FAMILY_TREE_ROOT_ID = "family-tree-root";

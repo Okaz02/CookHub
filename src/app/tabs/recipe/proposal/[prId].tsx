@@ -11,7 +11,7 @@ import { useAuth } from "../../../../context/AuthContext";
 import { ApiError, errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
-import { formatCommitDate, formatGrams, formatGramsDelta, formatRelativeTime } from "../../../../lib/api-recipe";
+import { formatGrams, formatGramsDelta, formatRelativeTime } from "../../../../lib/api-recipe";
 import { closePullRequest, fetchPullRequestDetail, mergePullRequest, postPullRequestComment, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { MAX_COMMENT_LENGTH, proposalCommentSchema } from "../../../../lib/form-schemas";
 import { confirmAction } from "../../../../lib/confirm";
@@ -143,7 +143,7 @@ function ProposalDetail({ prId }: { prId: string }) {
       <Stack.Screen options={{ title: "改良提案" }} />
       <Badge label={PULL_REQUEST_STATUS_LABEL[pullRequest.status]} />
       <Text preset="itemTitle">{pullRequest.title}</Text>
-      <Text preset="meta">{formatCommitDate(pullRequest.created_at)}</Text>
+      <Text preset="meta">{formatRelativeTime(pullRequest.created_at)}</Text>
       {pullRequest.content ? <Text preset="body">{pullRequest.content}</Text> : null}
 
       <Card onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: proposer.username } })}>

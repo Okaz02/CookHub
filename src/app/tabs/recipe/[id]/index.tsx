@@ -14,7 +14,6 @@ import {
   addCollaborator,
   convertAmount,
   convertibleUnits,
-  formatCommitDate,
   formatIngredientAmount,
   formatRecipeForSharing,
   formatRelativeTime,
@@ -448,7 +447,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
                 {commit.message}
               </Text>
               <Text preset="meta" numberOfLines={2}>
-                {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
+                {commit.author.username ?? "unknown"} ・ {formatRelativeTime(commit.date)}
               </Text>
             </ListRow>
           ))}
