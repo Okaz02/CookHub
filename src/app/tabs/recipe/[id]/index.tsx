@@ -422,7 +422,7 @@ function IngredientRow({ ingredient, shownUnit, isUnitMenuOpen, onToggleUnitMenu
       <View style={styles.ingredientRow}>
         <View style={styles.ingredientNameCell}>
           <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
-          <RegisteredNameMark isRegistered={ingredient.food !== null} />
+          <RegisteredNameMark isRegistered={ingredient.food?.exact ?? false} />
         </View>
         <Pressable
           style={({ hovered, pressed }) => [styles.amountButton, (hovered || pressed) && pressedStyles.dim]}

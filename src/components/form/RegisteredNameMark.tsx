@@ -3,7 +3,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, iconSize } from "../../theme";
 import { Badge } from "../ui/Badge";
 
-// Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do not.
+// Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do only when part of the name matches one.
 export function RegisteredNameMark({ isRegistered }: { isRegistered: boolean }) {
   if (!isRegistered) {
     return (
