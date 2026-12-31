@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useBottomTabBarHeight } from "expo-router/tabs";
 import { toast } from "sonner-native";
-import { colors, spacing } from "../../../theme";
+import { colors, controlHeight, iconSize, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../hooks/useValidatedForm";
@@ -29,6 +29,7 @@ import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { RowControls } from "../../../components/ui/RowControls";
+import type { IconName } from "../../../components/ui/icons";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { InputBox } from "../../../components/ui/InputBox";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
@@ -54,9 +55,9 @@ const NEW_RECIPE: EditableRecipe = {
   commit_message: "",
 };
 
-const VISIBILITY_HINT: Record<Visibility, string> = {
-  public: "だれでも見られます。",
-  private: "自分と、メンバーだけが見られます。",
+const VISIBILITY_LOOK: Record<Visibility, { icon: IconName; title: string }> = {
+  public: { icon: "public", title: "公開" },
+  private: { icon: "lock", title: "非公開" },
 };
 
 // The router keeps this screen mounted when only the id changes, so the key gives each recipe an
@@ -196,16 +197,14 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           </Section>
 
           <Section title="材料">
-            <Card style={styles.ingredientRows}>
-              {ingredientRows}
-              <Button
-                label={isIngredientListFull ? `材料は${MAX_RECIPE_LINES}行まで` : "材料を追加"}
-                icon="add"
-                variant="dashed"
-                onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
-                disabled={isIngredientListFull}
-              />
-            </Card>
+            {ingredientRows.length > 0 && <Card style={styles.ingredientRows}>{ingredientRows}</Card>}
+            <Button
+              label={isIngredientListFull ? `材料は${MAX_RECIPE_LINES}行まで` : "材料を追加"}
+              icon="add"
+              variant="dashed"
+              onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
+              disabled={isIngredientListFull}
+            />
           </Section>
 
           <Section title="作り方">
@@ -253,8 +252,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           {visibility !== null && (
             <Card>
               <SettingRow
-                title="公開"
-                hint={VISIBILITY_HINT[visibility]}
+                {...VISIBILITY_LOOK[visibility]}
                 control={
                   <Switch
                     value={visibility === "public"}
@@ -356,7 +354,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stepImageField: {
-    width: 88,
+    width: 96,
   },
   bottomBar: {
     paddingVertical: spacing.md,
@@ -383,6 +381,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    paddingLeft: (controlHeight.md - iconSize.md) / 2,
   },
   rowContent: {
     flexDirection: "row",

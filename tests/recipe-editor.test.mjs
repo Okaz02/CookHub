@@ -76,6 +76,16 @@ test("同じレシピを開き直したときは、保存していない編集�
   assert.equal(saved.ingredients[0].name, "書きかけの材料");
 });
 
+test("公開の切り替えに合わせて、文字も変わる", async () => {
+  const editor = await openEditor({ id: OTHER_RECIPE.id });
+  const shownVisibility = () => mountedProps("Text").map(({ children }) => children).filter((text) => text === "公開" || text === "非公開");
+  const before = shownVisibility();
+  await act(() => mountedProps("Switch")[0].onValueChange(false));
+  const after = shownVisibility();
+  await editor.app.unmount();
+  assert.deepEqual([before, after], [["公開"], ["非公開"]]);
+});
+
 test("材料と単位は、候補を選ばなくても入力した文字から認識する", async () => {
   const editor = await openEditor({ id: PRIVATE_RECIPE.id }, ({ searchParams }) => ({ registered: searchParams.get("q") === "玉ねぎ" }));
   const isRegistered = () => mountedProps("Icon").some(({ accessibilityLabel }) => accessibilityLabel === "登録済み");
