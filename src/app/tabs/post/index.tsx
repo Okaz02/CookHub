@@ -56,7 +56,7 @@ export default function PostList() {
           <RecipeList
             recipes={group.recipes}
             layout="rows"
-            rowOptionsFor={(recipe) => ({
+            optionsFor={(recipe) => ({
               trailing: (
                 <View style={styles.actions}>
                   <IconButton

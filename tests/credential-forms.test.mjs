@@ -20,7 +20,7 @@ async function openWelcome() {
     return null;
   }
   const { TestStack, dispatch } = createTestStack(
-    { welcome: () => null, "sign-up": loadFromApp("app/sign-up.tsx").default, login: loadFromApp("app/login.tsx").default, tabs: SignedInTabs },
+    { welcome: () => null, "sign-up": loadFromApp("app/sign-up.tsx").default, login: loadFromApp("app/login.tsx").default, "reset-password": loadFromApp("app/reset-password.tsx").default, tabs: SignedInTabs },
     "welcome"
   );
   platform.router.push = (href) => dispatch("PUSH", href.slice(1));

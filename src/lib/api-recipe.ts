@@ -202,7 +202,15 @@ type FeedEvent = {
     recipe: { id: RecipeId; title: string; thumbnail: string | null };
 };
 
-type HomeSections = { feed_events: FeedEvent[]; active_recipes: Recipe[]; popular_recipes: Recipe[] };
+export type ArrangeSuggestion = {
+    recipe: Recipe;
+    reason: "nearby" | "nationwide" | "seen_long_ago";
+    prefecture: string | null;
+    last_viewed_at: string | null;
+    latest_arrangement: { id: RecipeId; title: string } | null;
+};
+
+type HomeSections = { arrange_suggestions: ArrangeSuggestion[]; feed_events: FeedEvent[]; active_recipes: Recipe[]; popular_recipes: Recipe[] };
 
 // Signed-out viewers get an empty feed.
 export const fetchHomeSections = (accessToken?: string | null) => fetchApiData<HomeSections>("/api/recipes/home", accessToken);

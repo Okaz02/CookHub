@@ -15,6 +15,7 @@ export default function RootLayout() {
             <Stack.Screen name="tabs" />
             <Stack.Screen name="login" options={{ presentation: "modal" }} />
             <Stack.Screen name="sign-up" options={{ presentation: "modal" }} />
+            <Stack.Screen name="reset-password" options={{ presentation: "modal" }} />
           </Stack>
         </AuthProvider>
         <Toaster richColors />

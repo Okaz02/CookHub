@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { fetchSession, login, logout, register, type Account, type AccountWithAccessToken } from "../lib/api-login";
+import { fetchSession, login, logout, verifyRegistration, type Account, type AccountWithAccessToken } from "../lib/api-login";
 import { toast } from "sonner-native";
 import { ApiError, errorReason, setUnauthorizedHandler, usesCookieSession } from "../lib/api";
 import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";
@@ -11,7 +11,7 @@ type Session =
 
 type AuthContextValue = Session & {
   signIn: (username: string, password: string) => Promise<void>;
-  signUp: (username: string, email: string, password: string) => Promise<void>;
+  finishSignUp: (registrationId: string, verificationCode: string) => Promise<void>;
   signOut: () => Promise<void>;
   replaceAccount: (account: Account) => void;
 };
@@ -94,8 +94,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await startSession(await login(username, password));
   }
 
-  async function signUp(username: string, email: string, password: string) {
-    await startSession(await register(username, email, password));
+  async function finishSignUp(registrationId: string, verificationCode: string) {
+    await startSession(await verifyRegistration(registrationId, verificationCode));
   }
 
   async function signOut() {
@@ -116,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession((previousSession) => (previousSession.status === "signedIn" ? { ...previousSession, account } : previousSession));
   }
 
-  return <AuthContext.Provider value={{ ...session, signIn, signUp, signOut, replaceAccount }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ ...session, signIn, finishSignUp, signOut, replaceAccount }}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

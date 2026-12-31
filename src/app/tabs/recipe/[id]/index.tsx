@@ -15,7 +15,6 @@ import {
   addCollaborator,
   convertAmount,
   convertibleUnits,
-  forkRecipe,
   formatCommitDate,
   formatIngredientAmount,
   formatRecipeForSharing,
@@ -38,6 +37,7 @@ import { ApiError, errorReason } from "../../../../lib/api";
 import { confirmAction } from "../../../../lib/confirm";
 import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../../../lib/form-schemas";
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
+import { useCreateArrangement } from "../../../../hooks/useCreateArrangement";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { StepNumber } from "../../../../components/recipe/StepNumber";
 import { ListRow } from "../../../../components/ui/ListRow";
@@ -101,7 +101,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const { data: recipe, isLoading, reload, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
-  const [isForking, setIsForking] = useState(false);
+  const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
   const [isStarring, setIsStarring] = useState(false);
   const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
@@ -138,19 +138,6 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   function selectTab(tab: RecipeTabKey) {
     setSelectedTab(tab);
     proposalForm.reset();
-  }
-
-  async function createArrangement() {
-    if (!recipe) return;
-    setIsForking(true);
-    try {
-      const arrangement = await forkRecipe(recipe.id, accessToken);
-      router.push({ pathname: "/tabs/post/write", params: { id: arrangement.id } });
-    } catch (error) {
-      toast.error("アレンジを作れませんでした。", { description: errorReason(error) });
-    } finally {
-      setIsForking(false);
-    }
   }
 
   async function toggleStar() {
@@ -650,7 +637,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
             onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
           />
         ) : (
-          <Button label="アレンジして作る" icon="fork-right" onPress={createArrangement} isLoading={isForking} />
+          <Button label="アレンジして作る" icon="fork-right" onPress={() => createArrangement(recipe.id)} isLoading={arrangingRecipeId !== null} />
         )}
         <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={selectTab} />
 

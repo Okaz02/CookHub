@@ -23,6 +23,12 @@ export const loginSchema = v.object({
 
 const SIGN_UP_REQUIRED_MESSAGE = "ユーザー名・メールアドレス・パスワードを入力してください。";
 
+const emailAddress = (requiredMessage: string) =>
+  v.pipe(nonBlankString(requiredMessage), v.maxLength(MAX_NAME_LENGTH, `メールアドレスは${MAX_NAME_LENGTH}文字以内にしてください。`), v.email("メールアドレスの形が正しくありません。"));
+
+const newPassword = (requiredMessage: string) =>
+  v.pipe(v.string(), v.regex(/\S/, requiredMessage), v.minLength(8, "パスワードは8文字以上にしてください。"), v.maxBytes(72, "パスワードが長すぎます。半角で72文字、日本語だけなら24文字までにしてください。"));
+
 const EMOJI_SEQUENCES = new RegExp(v.EMOJI_REGEX.source.slice(1, -1), "gu");
 const INVISIBLE_CHARACTER = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}\u2800]|(?![ \u3000])\p{Z}/u;
 const RESERVED_USERNAMES = ["me", ".", ".."];
@@ -36,9 +42,17 @@ export const signUpSchema = v.object({
     v.check((username) => !/[<>]/.test(username) && !INVISIBLE_CHARACTER.test(username.replace(EMOJI_SEQUENCES, "")), "ユーザー名に「<」「>」や見えない文字は使えません。"),
     v.check((username) => !RESERVED_USERNAMES.includes(comparableUsername(username)), "このユーザー名は使えません。別の名前にしてください。")
   ),
-  email: v.pipe(nonBlankString(SIGN_UP_REQUIRED_MESSAGE), v.maxLength(MAX_NAME_LENGTH, `メールアドレスは${MAX_NAME_LENGTH}文字以内にしてください。`), v.email("メールアドレスの形が正しくありません。")),
-  password: v.pipe(v.string(), v.regex(/\S/, SIGN_UP_REQUIRED_MESSAGE), v.minLength(8, "パスワードは8文字以上にしてください。"), v.maxBytes(72, "パスワードが長すぎます。半角で72文字、日本語だけなら24文字までにしてください。")),
+  email: emailAddress(SIGN_UP_REQUIRED_MESSAGE),
+  password: newPassword(SIGN_UP_REQUIRED_MESSAGE),
 });
+
+const verificationCode = v.pipe(v.string(), v.trim(), v.regex(/^\d{6}$/, "メールに書かれた6桁の確認コードを入力してください。"));
+
+export const verificationCodeSchema = v.object({ code: verificationCode });
+
+export const passwordResetRequestSchema = v.object({ email: emailAddress("メールアドレスを入力してください。") });
+
+export const passwordResetSchema = v.object({ code: verificationCode, password: newPassword("新しいパスワードを入力してください。") });
 
 const MAX_AMOUNT = 99999999.99;
 

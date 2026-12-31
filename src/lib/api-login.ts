@@ -31,12 +31,35 @@ export async function login(username: string, password: string): Promise<Account
   return splitAccountAndAccessToken(authResponseBody);
 }
 
-export async function register(username: string, email: string, password: string): Promise<AccountWithAccessToken> {
-  const authResponseBody = await sendApiRequest<AuthResponseBody>("/api/accounts/register", {
+export async function requestRegistration(username: string, email: string, password: string): Promise<string> {
+  const { registration_id: registrationId } = await sendApiRequest<{ registration_id: string }>("/api/accounts/register", {
     method: "POST",
     body: JSON.stringify({ username, email, password }),
   });
+  return registrationId;
+}
+
+export async function verifyRegistration(registrationId: string, verificationCode: string): Promise<AccountWithAccessToken> {
+  const authResponseBody = await sendApiRequest<AuthResponseBody>("/api/accounts/register/verify", {
+    method: "POST",
+    body: JSON.stringify({ registration_id: registrationId, code: verificationCode }),
+  });
   return splitAccountAndAccessToken(authResponseBody);
+}
+
+export async function requestPasswordReset(email: string): Promise<string> {
+  const { reset_id: passwordResetId } = await sendApiRequest<{ reset_id: string }>("/api/accounts/password-reset", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+  return passwordResetId;
+}
+
+export async function resetPassword(passwordResetId: string, verificationCode: string, newPassword: string): Promise<void> {
+  await sendApiRequest<{ ok: boolean }>("/api/accounts/password-reset/confirm", {
+    method: "POST",
+    body: JSON.stringify({ reset_id: passwordResetId, code: verificationCode, password: newPassword }),
+  });
 }
 
 export async function logout(accessToken: string): Promise<void> {
