@@ -7,12 +7,12 @@ type Props = {
   title: string;
   count?: number;
   action?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 export function Section({ title, count, action, children }: Props) {
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, children === undefined && styles.headingRow]}>
       <View style={styles.header}>
         <Text preset="heading" style={styles.title}>
           {title}
@@ -28,6 +28,9 @@ export function Section({ title, count, action, children }: Props) {
 const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
+  },
+  headingRow: {
+    paddingTop: spacing.sm,
   },
   header: {
     flexDirection: "row",

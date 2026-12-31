@@ -1,23 +1,28 @@
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
 import { ActivityIndicator } from "react-native";
 import { Stack } from "expo-router/stack";
 import { colors } from "../../theme";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
+import type { ListParts, ListRange, ListRow } from "../../lib/api";
+import { usePagedRequest } from "../../hooks/usePagedRequest";
 import { Screen } from "../ui/Screen";
 
-type Props<T> = {
+type Props<T extends ListRow> = {
   title: string;
-  fetchList: () => Promise<T>;
-  children: (loadedList: T) => ReactNode;
+  fetchList: (range: ListRange) => Promise<{ rows: T[] } & ListParts>;
+  renderRow: (row: T) => ReactElement;
+  emptyState: ReactElement;
 };
 
-export function ProfileListScreen<T>({ title, fetchList, children }: Props<T>) {
-  const { data: loadedList, isLoading } = useFocusedRequest(fetchList, "読み込めませんでした。");
+export function ProfileListScreen<T extends ListRow>({ title, fetchList, renderRow, emptyState }: Props<T>) {
+  const { data: loadedList, isLoading, nextPartOf } = usePagedRequest<{ rows: ListRow[] } & ListParts>(fetchList, "読み込めませんでした。");
+  const loadedRows = (loadedList?.rows ?? []) as T[];
   return (
-    <Screen preset="scroll">
+    <>
       <Stack.Screen options={{ title }} />
-      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
-      {loadedList !== null && children(loadedList)}
-    </Screen>
+      <Screen preset="list" rows={loadedRows.map(renderRow)} nextPart={nextPartOf("rows")}>
+        {isLoading && <ActivityIndicator color={colors.roastedBean} />}
+        {loadedList?.rows.length === 0 && emptyState}
+      </Screen>
+    </>
   );
 }

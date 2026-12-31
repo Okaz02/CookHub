@@ -136,6 +136,17 @@ export function serveApi(answerFor) {
   return requests;
 }
 
+// What the API answers for lists it sends in parts, 30 rows at a time.
+export function answerInParts(lists, { searchParams }, answer = {}) {
+  const offset = Number(searchParams.get("offset") ?? 0);
+  const end = offset + Number(searchParams.get("limit") ?? 30);
+  const [onlyList] = searchParams.getAll("list");
+  const names = onlyList ? [onlyList] : Object.keys(lists);
+  const perList = (valueOf) => Object.fromEntries(names.map((name) => [name, valueOf(lists[name])]));
+  const totals = onlyList ? {} : { totals: perList((rows) => rows.length) };
+  return { json: { data: { ...(onlyList ? {} : answer), ...perList((rows) => rows.slice(offset, end)) }, has_more: perList((rows) => rows.length > end), ...totals } };
+}
+
 // A stack navigator on expo-router's own StackRouter. It keeps every route of the stack mounted, as the web build does.
 export function createTestStack(screens, initialRouteName, initialParams) {
   const { StackRouter } = require("expo-router/build/react-navigation/routers/StackRouter");

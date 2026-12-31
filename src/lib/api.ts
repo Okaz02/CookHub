@@ -64,6 +64,37 @@ export async function fetchApiData<T>(path: string, accessToken?: string | null)
     return data;
 }
 
+export type ListRow = { id: string | number } | { sha: string } | { user_id: number };
+
+export type ListName<T> = { [Name in keyof T]: T[Name] extends ListRow[] ? Name : never }[keyof T] & string;
+
+export type ListRange = { list?: string; offset?: number; limit?: number };
+
+export type ListParts = { has_more: Record<string, boolean>; totals: Record<string, number> };
+
+export const totalOf = <T extends ListParts>(data: T, list: ListName<T>): number => data.totals[list] ?? (data[list] as ListRow[]).length;
+
+function withListRange(path: string, range: ListRange): string {
+    const query = new URLSearchParams(Object.entries(range).map(([name, value]) => [name, String(value)])).toString();
+    return query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
+}
+
+export async function fetchApiLists<T>(path: string, range: ListRange, accessToken?: string | null): Promise<T & ListParts> {
+    const { data, has_more = {}, totals = {} } = await sendApiRequest<{ data: T } & Partial<ListParts>>(withListRange(path, range), {
+        method: "GET",
+        headers: bearerAuthHeaders(accessToken),
+    });
+    return { ...data, has_more, totals };
+}
+
+export async function fetchApiRows<T>(path: string, { list: _onlyList, ...range }: ListRange, accessToken?: string | null): Promise<{ rows: T[] } & ListParts> {
+    const { data, has_more = false } = await sendApiRequest<{ data: T[]; has_more?: boolean }>(withListRange(path, range), {
+        method: "GET",
+        headers: bearerAuthHeaders(accessToken),
+    });
+    return { rows: data, has_more: { rows: has_more }, totals: {} };
+}
+
 export async function sendApiMutation<T>(method: string, path: string, accessToken: string, requestBody?: unknown): Promise<T> {
     const { data } = await sendApiRequest<{ data: T }>(path, {
         method,

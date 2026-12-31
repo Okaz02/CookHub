@@ -1,4 +1,4 @@
-import { fetchApiData, sendApiMutation } from "./api";
+import { fetchApiData, fetchApiLists, fetchApiRows, sendApiMutation, type ListRange } from "./api";
 import type { PullRequest } from "./api-pull-request";
 import type { UserSummary } from "./api-user";
 import type { SearchFilters } from "./recipe-format";
@@ -175,12 +175,12 @@ export type Collaborator = Owner & {
 // Users are only matched when there is a keyword.
 export type RecipeAndUserSearchResults = { recipes: (Recipe & { missing_tools: string[] })[]; users: UserSummary[] };
 
-export function searchRecipes({ searchText, tools, servings }: SearchFilters, accessToken?: string | null) {
+export function searchRecipes({ searchText, tools, servings }: SearchFilters, range: ListRange, accessToken?: string | null) {
     const searchParams = new URLSearchParams();
     if (searchText.trim()) searchParams.set("q", searchText.trim());
     tools.forEach((tool) => searchParams.append("tool", tool));
     if (servings !== null) searchParams.set("servings", String(servings));
-    return fetchApiData<RecipeAndUserSearchResults>(`/api/recipes/search?${searchParams.toString()}`, accessToken);
+    return fetchApiLists<RecipeAndUserSearchResults>(`/api/recipes/search?${searchParams.toString()}`, range, accessToken);
 }
 
 // Equipment names anyone has used, most used first.
@@ -213,14 +213,16 @@ export type ArrangeSuggestion = {
 type HomeSections = { arrange_suggestions: ArrangeSuggestion[]; feed_events: FeedEvent[]; active_recipes: Recipe[]; popular_recipes: Recipe[] };
 
 // Signed-out viewers get an empty feed.
-export const fetchHomeSections = (accessToken?: string | null) => fetchApiData<HomeSections>("/api/recipes/home", accessToken);
+export const fetchHomeSections = (range: ListRange, accessToken?: string | null) => fetchApiLists<HomeSections>("/api/recipes/home", range, accessToken);
 
 export type MyRecipeGroups = { public_recipes: Recipe[]; private_recipes: Recipe[]; shared_recipes: Recipe[] };
-export const fetchMyRecipeGroups = (accessToken: string) => fetchApiData<MyRecipeGroups>("/api/recipes/mine", accessToken);
+export const fetchMyRecipeGroups = (range: ListRange, accessToken: string) => fetchApiLists<MyRecipeGroups>("/api/recipes/mine", range, accessToken);
 
-export const fetchRecipePage = (recipeId: RecipeId, accessToken?: string | null) => fetchApiData<RecipePage>(`/api/recipes/${recipeId}`, accessToken);
+export const fetchRecipePage = (recipeId: RecipeId, range: ListRange, accessToken?: string | null) =>
+    fetchApiLists<RecipePage>(`/api/recipes/${recipeId}`, range, accessToken);
 
-export const fetchRecipeCommits = (recipeId: RecipeId, accessToken?: string | null) => fetchApiData<Commit[]>(`/api/recipes/${recipeId}/commits`, accessToken);
+export const fetchRecipeCommits = (recipeId: RecipeId, range: ListRange, accessToken?: string | null) =>
+    fetchApiRows<Commit>(`/api/recipes/${recipeId}/commits`, range, accessToken);
 
 export const fetchRecipeCommitDetail = (recipeId: RecipeId, commitId: string, accessToken?: string | null) =>
     fetchApiData<CommitDetail>(`/api/recipes/${recipeId}/commits/${commitId}`, accessToken);

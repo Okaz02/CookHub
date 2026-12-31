@@ -1,25 +1,32 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner-native";
-import { errorReason } from "../lib/api";
-import { hasSearchCriteria, searchRecipes, type RecipeAndUserSearchResults, type SearchFilters } from "../lib/api-recipe";
+import { errorReason, type ListRange } from "../lib/api";
+import { hasSearchCriteria, searchRecipes, type SearchFilters } from "../lib/api-recipe";
+import { useNextParts } from "./usePagedRequest";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+type ShownSearch = {
+  filters: SearchFilters;
+  results: Awaited<ReturnType<typeof searchRecipes>>;
+};
+
 export function useRecipeSearch(filters: SearchFilters, accessToken: string) {
   const isSearchActive = hasSearchCriteria(filters);
-  const [searchResults, setResults] = useState<RecipeAndUserSearchResults | null>(null);
+  const [shownSearch, setShownSearch] = useState<ShownSearch | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const searchResults = isSearchActive && shownSearch ? shownSearch.results : null;
 
   useEffect(() => {
     if (!isSearchActive) return;
     let isCancelled = false;
     const debounceTimer = setTimeout(() => {
       setIsLoading(true);
-      searchRecipes(filters, accessToken)
-        .then((foundResults) => !isCancelled && setResults(foundResults))
+      searchRecipes(filters, {}, accessToken)
+        .then((results) => !isCancelled && setShownSearch({ filters, results }))
         .catch((error: unknown) => {
           if (isCancelled) return;
-          setResults(null);
+          setShownSearch(null);
           toast.error("検索できませんでした。", { description: errorReason(error) });
         })
         .finally(() => !isCancelled && setIsLoading(false));
@@ -30,5 +37,12 @@ export function useRecipeSearch(filters: SearchFilters, accessToken: string) {
     };
   }, [isSearchActive, filters, accessToken]);
 
-  return { isSearchActive, searchResults: isSearchActive ? searchResults : null, isLoading };
+  const nextPartOf = useNextParts(
+    searchResults,
+    shownSearch && ((range: ListRange) => searchRecipes(shownSearch.filters, range, accessToken)),
+    (update) =>
+      setShownSearch((latestSearch) => (latestSearch && latestSearch.filters === shownSearch?.filters ? { ...latestSearch, results: update(latestSearch.results) } : latestSearch))
+  );
+
+  return { isSearchActive, searchResults, isLoading, nextPart: nextPartOf("recipes") };
 }

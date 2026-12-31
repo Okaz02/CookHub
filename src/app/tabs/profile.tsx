@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { FormProvider, useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
@@ -6,13 +6,13 @@ import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
-import { errorReason } from "../../lib/api";
+import { errorReason, totalOf, type ListRange } from "../../lib/api";
 import { PULL_REQUEST_STATUS_LABEL } from "../../lib/api-pull-request";
 import { formatRelativeTime } from "../../lib/api-recipe";
 import { fetchOwnPage, updateProfile, uploadImage } from "../../lib/api-user";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
+import { usePagedRequest } from "../../hooks/usePagedRequest";
 import { ProfileHeader, type ProfileStat } from "../../components/user/ProfileHeader";
-import { ProfileRecipeSection } from "../../components/user/ProfileRecipeSection";
+import { profileRecipeRows } from "../../components/user/ProfileRecipeSection";
 import { ProposerByline } from "../../components/proposal/ProposerByline";
 import { ListRow } from "../../components/ui/ListRow";
 import { Section } from "../../components/ui/Section";
@@ -25,25 +25,25 @@ import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { Screen } from "../../components/ui/Screen";
 
-type ProposalDirection = "received" | "sent";
+type ProposalList = "received_pull_requests" | "sent_pull_requests";
 
-const NO_PROPOSALS_MESSAGE: Record<ProposalDirection, string> = {
-  received: "まだ届いた提案はありません",
-  sent: "まだ送った提案はありません",
+const NO_PROPOSALS_MESSAGE: Record<ProposalList, string> = {
+  received_pull_requests: "まだ届いた提案はありません",
+  sent_pull_requests: "まだ送った提案はありません",
 };
 
 export default function Profile() {
   const router = useRouter();
   const { account, accessToken, replaceAccount } = useAuth();
-  const [selectedSection, setSelectedSection] = useState<ProfileStat | "proposals">("recipes");
-  const [proposalDirection, setProposalDirection] = useState<ProposalDirection>("received");
+  const [selectedSection, setSelectedSection] = useState<ProfileStat | "proposals">("original_recipes");
+  const [selectedProposalList, setSelectedProposalList] = useState<ProposalList>("received_pull_requests");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
   const bioForm = useValidatedForm(bioSchema, { bio: "" });
   const typedBio = useWatch({ control: bioForm.control, name: "bio" });
 
-  const fetchShownOwnPage = useMemo(() => (accessToken ? () => fetchOwnPage(accessToken) : null), [accessToken]);
-  const { data: ownPage, isLoading, setData: setOwnPage } = useFocusedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
+  const fetchShownOwnPage = useMemo(() => (accessToken ? (range: ListRange) => fetchOwnPage(range, accessToken) : null), [accessToken]);
+  const { data: ownPage, isLoading, setData: setOwnPage, nextPartOf } = usePagedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
 
   async function changeAvatar() {
     if (!accessToken) return;
@@ -82,40 +82,36 @@ export default function Profile() {
   if (!account) return null;
 
   const displayedProfile = ownPage ?? account;
-  const receivedProposals = ownPage?.received_pull_requests ?? [];
-  const sentProposals = ownPage?.sent_pull_requests ?? [];
-  const shownProposals = proposalDirection === "received" ? receivedProposals : sentProposals;
+  const receivedProposalCount = ownPage ? totalOf(ownPage, "received_pull_requests") : 0;
+  const sentProposalCount = ownPage ? totalOf(ownPage, "sent_pull_requests") : 0;
 
-  const proposalSection = (
+  const proposalHeading = (
     <Section
+      key="heading"
       title="提案"
       action={
         <ChoiceGroup
           options={[
-            { key: "received", label: `届いた ${receivedProposals.length}` },
-            { key: "sent", label: `送った ${sentProposals.length}` },
+            { key: "received_pull_requests", label: `届いた ${receivedProposalCount}` },
+            { key: "sent_pull_requests", label: `送った ${sentProposalCount}` },
           ]}
-          selectedKey={proposalDirection}
-          onSelect={setProposalDirection}
+          selectedKey={selectedProposalList}
+          onSelect={setSelectedProposalList}
         />
       }
-    >
-      {shownProposals.length === 0 && (
-        <EmptyState icon="inbox">{NO_PROPOSALS_MESSAGE[proposalDirection]}</EmptyState>
-      )}
-      {shownProposals.map((pullRequest) => (
-        <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-          <Text preset="itemTitle" numberOfLines={2}>
-            {pullRequest.title}
-          </Text>
-          {proposalDirection === "received" && <ProposerByline proposer={pullRequest.proposer} />}
-          <Text preset="meta" numberOfLines={2}>
-            「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
-          </Text>
-        </ListRow>
-      ))}
-    </Section>
+    />
   );
+  const proposalRows = ownPage?.[selectedProposalList].map((pullRequest) => (
+    <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+      <Text preset="itemTitle" numberOfLines={2}>
+        {pullRequest.title}
+      </Text>
+      {selectedProposalList === "received_pull_requests" && <ProposerByline proposer={pullRequest.proposer} />}
+      <Text preset="meta" numberOfLines={2}>
+        「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
+      </Text>
+    </ListRow>
+  ));
   const bioButton = !isEditingBio && (
     <Button
       label={displayedProfile.bio ? "自己紹介を編集" : "自己紹介を書く"}
@@ -126,8 +122,18 @@ export default function Profile() {
     />
   );
 
+  let shownRows: ReactElement[] = [];
+  if (ownPage && selectedSection === "proposals") {
+    shownRows = [
+      proposalHeading,
+      ...(proposalRows?.length ? proposalRows : [<EmptyState key="empty" icon="inbox">{NO_PROPOSALS_MESSAGE[selectedProposalList]}</EmptyState>]),
+    ];
+  } else if (ownPage && selectedSection !== "proposals") {
+    shownRows = profileRecipeRows(selectedSection, ownPage);
+  }
+
   return (
-    <Screen preset="form">
+    <Screen preset="list" rows={shownRows} nextPart={nextPartOf(selectedSection === "proposals" ? selectedProposalList : selectedSection)}>
       <ProfileHeader
         profile={isEditingBio ? { ...displayedProfile, bio: null } : displayedProfile}
         onPressAvatar={changeAvatar}
@@ -135,7 +141,7 @@ export default function Profile() {
         selectedStat={selectedSection}
         onSelect={setSelectedSection}
         action={bioButton}
-        extraStats={[{ key: "proposals", label: "提案", count: receivedProposals.length + sentProposals.length }]}
+        extraStats={[{ key: "proposals", label: "提案", count: receivedProposalCount + sentProposalCount }]}
       >
         {isEditingBio && (
           <FormProvider {...bioForm}>
@@ -160,8 +166,6 @@ export default function Profile() {
       </ProfileHeader>
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
-      {ownPage !== null && selectedSection === "proposals" && proposalSection}
-      {ownPage !== null && selectedSection !== "proposals" && <ProfileRecipeSection selectedStat={selectedSection} page={ownPage} />}
     </Screen>
   );
 }

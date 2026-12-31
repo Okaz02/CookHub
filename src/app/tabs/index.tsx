@@ -13,10 +13,11 @@ import {
   type ArrangeSuggestion,
   type Recipe,
 } from "../../lib/api-recipe";
+import type { ListRange } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import { useCreateArrangement } from "../../hooks/useCreateArrangement";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { RecipeList } from "../../components/recipe/RecipeList";
+import { usePagedRequest } from "../../hooks/usePagedRequest";
+import { RecipeCarousel } from "../../components/recipe/RecipeList";
 import { Section } from "../../components/ui/Section";
 import { Avatar } from "../../components/ui/Avatar";
 import { Button } from "../../components/ui/Button";
@@ -51,15 +52,15 @@ export default function Home() {
   const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
 
   const fetchShownHomeSections = useCallback(
-    () => fetchHomeSections(accessToken),
+    (range: ListRange) => fetchHomeSections(range, accessToken),
     [accessToken],
   );
-  const { data: homeSections, isLoading } = useFocusedRequest(
+  const { data: homeSections, isLoading, nextPartOf } = usePagedRequest(
     fetchShownHomeSections,
     "ホームを読み込めませんでした。",
   );
 
-  const feedCards = (homeSections?.feed_events ?? []).map((event) => (
+  const feedCards = homeSections?.feed_events.map((event) => (
     // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
     <Card key={event.id} style={styles.feedEvent}>
       <Pressable
@@ -129,8 +130,15 @@ export default function Home() {
     };
   }
 
+  const feedRows = feedCards
+    ? [
+        <Section key="heading" title="フォロー中の動き" />,
+        ...(feedCards.length > 0 ? feedCards : [<EmptyState key="empty" icon="group">まだ動きはありません</EmptyState>]),
+      ]
+    : [];
+
   return (
-    <Screen preset="scroll">
+    <Screen preset="list" rows={feedRows} nextPart={nextPartOf("feed_events")}>
       <SearchInput
         icon="search"
         placeholder="レシピ名・材料・作者で検索"
@@ -141,16 +149,12 @@ export default function Home() {
 
       {homeSections !== null && (
         <>
-          <Section title="フォロー中の動き">
-            {feedCards.length > 0 ? feedCards : <EmptyState icon="group">まだ動きはありません</EmptyState>}
-          </Section>
-
           <Section title="アレンジしよう">
-            <RecipeList
+            <RecipeCarousel
               recipes={arrangeSuggestions.map((suggestion) => suggestion.recipe)}
-              layout="carousel"
               emptyMessage="まだアレンジできるレシピがありません"
               optionsFor={arrangeOptionsFor}
+              nextPart={null}
             />
             {arrangeSuggestions.some(({ reason }) => reason === "nearby") && (
               <Text preset="meta" onPress={() => Linking.openURL("https://db-ip.com")} accessibilityRole="link">
@@ -160,17 +164,17 @@ export default function Home() {
           </Section>
 
           <Section title="いま改良が進んでいるレシピ">
-            <RecipeList
+            <RecipeCarousel
               recipes={homeSections.active_recipes}
-              layout="carousel"
               emptyMessage="まだ改良中のレシピがありません"
+              nextPart={nextPartOf("active_recipes")}
             />
           </Section>
           <Section title="人気のレシピ">
-            <RecipeList
+            <RecipeCarousel
               recipes={homeSections.popular_recipes}
-              layout="carousel"
               emptyMessage="まだ公開されたレシピがありません"
+              nextPart={nextPartOf("popular_recipes")}
             />
           </Section>
         </>

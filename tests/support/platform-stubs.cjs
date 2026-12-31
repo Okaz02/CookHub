@@ -29,10 +29,35 @@ for (const name of ["View", "Text", "Image", "TextInput", "Pressable", "ScrollVi
   components[name] = stubComponent(name);
 }
 
+const FlatListProps = stubComponent("FlatList");
+function FlatList(props) {
+  const rows = props.data.map((item, index) => React.createElement(React.Fragment, { key: item.key ?? item.id }, props.renderItem({ item, index })));
+  return React.createElement(FlatListProps, props, props.ListHeaderComponent, rows, props.ListFooterComponent);
+}
+
+const focusEffects = new Set();
+function useFocusEffect(effect) {
+  React.useEffect(() => {
+    const focusEffect = { effect, cleanUp: effect() };
+    focusEffects.add(focusEffect);
+    return () => {
+      focusEffects.delete(focusEffect);
+      focusEffect.cleanUp?.();
+    };
+  }, [effect]);
+}
+function leaveAndComeBack() {
+  for (const focusEffect of focusEffects) {
+    focusEffect.cleanUp?.();
+    focusEffect.cleanUp = focusEffect.effect();
+  }
+}
+
 module.exports = {
   __esModule: true,
   default: stubComponent("Icon"),
   ...components,
+  FlatList,
   BottomSheet: ({ isPresented, children }) => (isPresented ? children : null),
   Stack,
   Tabs,
@@ -49,6 +74,7 @@ module.exports = {
   useLocalSearchParams,
   useRoute: () => React.useContext(RouteContext),
   useRouter: () => router,
-  useFocusEffect: (effect) => React.useEffect(effect, [effect]),
+  useFocusEffect,
+  leaveAndComeBack,
   useBottomTabBarHeight: () => 0,
 };

@@ -21,15 +21,15 @@ test("ほかの失敗は、API が書いた理由をそのまま出す", async (
 
 test("カンマの入った器具の名前は、1つの器具として検索に送る", async () => {
   const requests = serveApi(() => ({ json: { data: { recipes: [], users: [] } } }));
-  await searchRecipes({ searchText: "", tools: ["鍋,大", "IH"], servings: 2 });
+  await searchRecipes({ searchText: "", tools: ["鍋,大", "IH"], servings: 2 }, {});
   assert.deepEqual([...requests[0].searchParams], [["tool", "鍋,大"], ["tool", "IH"], ["servings", "2"]]);
 });
 
 test("フォロワーとフォロー中の一覧は、ログイン中ならだれが読んだかを伝える", async () => {
   const requests = serveApi(() => ({ json: { data: [] } }));
-  await fetchFollowers("tanaka", "token");
-  await fetchFollowedUsers("tanaka", "token");
-  await fetchFollowers("tanaka");
+  await fetchFollowers("tanaka", {}, "token");
+  await fetchFollowedUsers("tanaka", {}, "token");
+  await fetchFollowers("tanaka", {});
   assert.deepEqual(requests.map(({ headers }) => headers.Authorization), ["Bearer token", "Bearer token", undefined]);
 });
 

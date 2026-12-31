@@ -9,7 +9,7 @@ import { ImageBadge } from "../ui/ImageBadge";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
 
-export type ProfileStat = "recipes" | "arrangements";
+export type ProfileStat = "original_recipes" | "arrangements";
 
 type Props<K extends string> = {
   profile: Pick<UserProfile, "username" | "avatar_url"> & Partial<UserProfile>;
@@ -34,7 +34,7 @@ export function ProfileHeader<K extends string = never>({
 }: Props<K>) {
   const router = useRouter();
   const recipeStats: { key: ProfileStat | K; label: string; count: number | undefined }[] = [
-    { key: "recipes", label: "レシピ", count: profile.recipes_count },
+    { key: "original_recipes", label: "レシピ", count: profile.recipes_count },
     { key: "arrangements", label: "アレンジ", count: profile.arrangements_count },
     ...extraStats,
   ];

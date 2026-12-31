@@ -1,4 +1,4 @@
-import { bearerAuthHeaders, fetchApiData, sendApiMutation, sendApiRequest } from "./api";
+import { bearerAuthHeaders, fetchApiData, fetchApiLists, fetchApiRows, sendApiMutation, sendApiRequest, type ListRange } from "./api";
 import type { Account } from "./api-login";
 import type { Recipe } from "./api-recipe";
 import type { PullRequest } from "./api-pull-request";
@@ -30,12 +30,12 @@ type OwnPage = UserPage & { received_pull_requests: PullRequest[]; sent_pull_req
 
 const userApiPath = (username: string) => `/api/users/${encodeURIComponent(username)}`;
 
-export function fetchUserPage(username: string, accessToken?: string | null) {
-    return fetchApiData<UserPage>(userApiPath(username), accessToken);
+export function fetchUserPage(username: string, range: ListRange, accessToken?: string | null) {
+    return fetchApiLists<UserPage>(userApiPath(username), range, accessToken);
 }
 
-export function fetchOwnPage(accessToken: string) {
-    return fetchApiData<OwnPage>("/api/users/me", accessToken);
+export function fetchOwnPage(range: ListRange, accessToken: string) {
+    return fetchApiLists<OwnPage>("/api/users/me", range, accessToken);
 }
 
 export function searchUsers(query: string, accessToken?: string | null) {
@@ -43,20 +43,20 @@ export function searchUsers(query: string, accessToken?: string | null) {
 }
 
 // Your own list includes your private recipes when the access token is yours.
-export function fetchUserRecipesByStars(username: string, accessToken?: string | null) {
-    return fetchApiData<Recipe[]>(`${userApiPath(username)}/recipes?sort=stars`, accessToken);
+export function fetchUserRecipesByStars(username: string, range: ListRange, accessToken?: string | null) {
+    return fetchApiRows<Recipe>(`${userApiPath(username)}/recipes?sort=stars`, range, accessToken);
 }
 
 export function followOrUnfollowUser(username: string, shouldFollow: boolean, accessToken: string) {
     return sendApiMutation<{ following: boolean }>(shouldFollow ? "POST" : "DELETE", `${userApiPath(username)}/follow`, accessToken);
 }
 
-export function fetchFollowers(username: string, accessToken?: string | null) {
-    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/followers`, accessToken);
+export function fetchFollowers(username: string, range: ListRange, accessToken?: string | null) {
+    return fetchApiRows<UserSummary>(`${userApiPath(username)}/followers`, range, accessToken);
 }
 
-export function fetchFollowedUsers(username: string, accessToken?: string | null) {
-    return fetchApiData<UserSummary[]>(`${userApiPath(username)}/following`, accessToken);
+export function fetchFollowedUsers(username: string, range: ListRange, accessToken?: string | null) {
+    return fetchApiRows<UserSummary>(`${userApiPath(username)}/following`, range, accessToken);
 }
 
 export function updateProfile(profileChanges: { avatar_url?: string | null; bio?: string | null }, accessToken: string) {

@@ -1,13 +1,13 @@
 import { useCallback, useState } from "react";
 import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
-import { errorReason } from "../../../../lib/api";
+import { errorReason, type ListRange } from "../../../../lib/api";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
-import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { usePagedRequest } from "../../../../hooks/usePagedRequest";
 import { useUsernameParam } from "../../../../hooks/useUsernameParam";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
-import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
+import { profileRecipeRows } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { EmptyState } from "../../../../components/ui/EmptyState";
@@ -17,10 +17,10 @@ export default function UserPage() {
   const username = useUsernameParam();
   const { accessToken, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
-  const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
+  const [selectedStat, setSelectedStat] = useState<ProfileStat>("original_recipes");
 
-  const fetchShownUserPage = useCallback(() => fetchUserPage(username, accessToken), [username, accessToken]);
-  const { data: userPage, isLoading, setData: setUserPage } = useFocusedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
+  const fetchShownUserPage = useCallback((range: ListRange) => fetchUserPage(username, range, accessToken), [username, accessToken]);
+  const { data: userPage, isLoading, setData: setUserPage, nextPartOf } = usePagedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
   const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
@@ -50,7 +50,7 @@ export default function UserPage() {
   const followLook = userPage.followed_by_viewer ? ({ label: "フォロー中", variant: "secondary" } as const) : ({ label: "フォローする", variant: "primary" } as const);
 
   return (
-    <Screen preset="scroll">
+    <Screen preset="list" rows={profileRecipeRows(selectedStat, userPage)} nextPart={nextPartOf(selectedStat)}>
       <Stack.Screen options={{ title: username }} />
       <ProfileHeader
         profile={userPage}
@@ -58,7 +58,6 @@ export default function UserPage() {
         onSelect={setSelectedStat}
         action={!isOwnPage && <Button {...followLook} size="sm" onPress={toggleFollow} disabled={isFollowBusy} />}
       />
-      <ProfileRecipeSection selectedStat={selectedStat} page={userPage} />
     </Screen>
   );
 }

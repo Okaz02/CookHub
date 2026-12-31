@@ -4,33 +4,29 @@ import { Text } from "../ui/Text";
 import { useRouter } from "expo-router";
 import type { UserSummary } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
-import { EmptyState } from "../ui/EmptyState";
 import { ListRow } from "../ui/ListRow";
 
-type Props = {
-  users: UserSummary[];
-  emptyMessage?: string;
-};
-
-export function UserList({ users, emptyMessage }: Props) {
+export function UserRow({ user }: { user: UserSummary }) {
   const router = useRouter();
-  if (users.length === 0) {
-    return emptyMessage ? <EmptyState icon="group">{emptyMessage}</EmptyState> : null;
-  }
+  return (
+    <ListRow leading={<Avatar user={user} />} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: user.username } })}>
+      <Text preset="itemTitle" numberOfLines={2}>
+        {user.username}
+      </Text>
+      {user.bio ? (
+        <Text preset="meta" numberOfLines={2}>
+          {user.bio}
+        </Text>
+      ) : null}
+    </ListRow>
+  );
+}
 
+export function UserList({ users }: { users: UserSummary[] }) {
   return (
     <View style={styles.list}>
       {users.map((user) => (
-        <ListRow key={user.user_id} leading={<Avatar user={user} />} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: user.username } })}>
-          <Text preset="itemTitle" numberOfLines={2}>
-            {user.username}
-          </Text>
-          {user.bio ? (
-            <Text preset="meta" numberOfLines={2}>
-              {user.bio}
-            </Text>
-          ) : null}
-        </ListRow>
+        <UserRow key={user.user_id} user={user} />
       ))}
     </View>
   );

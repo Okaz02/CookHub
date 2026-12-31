@@ -1,5 +1,5 @@
 import { toast } from "sonner-native";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -32,12 +32,12 @@ import {
 } from "../../../../lib/api-recipe";
 import { createPullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { searchUsers, type UserSummary } from "../../../../lib/api-user";
-import { ApiError, errorReason } from "../../../../lib/api";
+import { ApiError, errorReason, totalOf, type ListRange } from "../../../../lib/api";
 import { confirmAction } from "../../../../lib/confirm";
 import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../../../lib/form-schemas";
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
 import { useCreateArrangement } from "../../../../hooks/useCreateArrangement";
-import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { usePagedRequest, type NextPart } from "../../../../hooks/usePagedRequest";
 import { StepNumber } from "../../../../components/recipe/StepNumber";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { RemoteImage } from "../../../../components/ui/RemoteImage";
@@ -97,8 +97,8 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const accessToken = auth.accessToken!;
   const viewerId = auth.account?.user_id;
 
-  const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken), [recipeId, accessToken]);
-  const { data: recipe, isLoading, reload, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
+  const fetchShownRecipePage = useCallback((range: ListRange) => fetchRecipePage(recipeId, range, accessToken), [recipeId, accessToken]);
+  const { data: recipe, isLoading, reload, setData: setRecipe, nextPartOf } = usePagedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
   const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
@@ -262,11 +262,13 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
     recipe.variant !== "original" && <Badge key="variant" label={VARIANT_LABEL[recipe.variant]} variant="soft" />,
   ].filter(Boolean);
   const { parent: parentRecipe, pending_proposal: pendingProposal, arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
+  const arrangementCount = totalOf(recipe, "arrangements");
+  const otherSetupCount = totalOf(recipe, "other_setup_recipes");
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
     { key: "history", label: `歩み ${recipe.commits_count}` },
     { key: "proposals", label: openProposalCount > 0 ? `提案 ${openProposalCount}` : "提案" },
-    { key: "arrangements", label: `アレンジ ${arrangements.length + otherSetups.length}` },
+    { key: "arrangements", label: `アレンジ ${arrangementCount + otherSetupCount}` },
   ];
 
   const ingredientRows = recipe.ingredients.map((ingredient, index) => {
@@ -383,6 +385,8 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   );
 
   let tabContent: ReactNode;
+  let tabRows: ReactElement[] = [];
+  let nextTabPart: NextPart | null = null;
   switch (selectedTab) {
     case "recipe":
       tabContent = (
@@ -452,77 +456,75 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       );
       break;
     case "proposals":
-      tabContent = (
-        <View style={styles.tabSections}>
-          {isOwner && parentRecipe !== null && (
-            <Section title="元のレシピに改良を提案する">{pendingProposalRow ?? proposalFields}</Section>
-          )}
-
-          <Section
-            title={isOwner ? "届いた改良提案" : "改良提案"}
-            count={recipe.pull_requests.length}
-            action={openProposalCount > 0 && <Text preset="hint">返事待ち {openProposalCount}</Text>}
-          >
-            {recipe.pull_requests.length === 0 && <EmptyState icon="inbox">まだ提案はありません</EmptyState>}
-            {recipe.pull_requests.map((pullRequest) => (
-              <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-                <Text preset="itemTitle" numberOfLines={2}>
-                  {pullRequest.title}
-                </Text>
-                <ProposerByline proposer={pullRequest.proposer} />
-                <Text preset="meta" numberOfLines={2}>
-                  {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-                </Text>
-              </ListRow>
-            ))}
-          </Section>
-        </View>
-      );
+      tabContent = isOwner && parentRecipe !== null && <Section title="元のレシピに改良を提案する">{pendingProposalRow ?? proposalFields}</Section>;
+      tabRows = [
+        <Section
+          key="proposals"
+          title={isOwner ? "届いた改良提案" : "改良提案"}
+          count={totalOf(recipe, "pull_requests")}
+          action={openProposalCount > 0 && <Text preset="hint">返事待ち {openProposalCount}</Text>}
+        />,
+        ...recipe.pull_requests.map((pullRequest) => (
+          <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+            <Text preset="itemTitle" numberOfLines={2}>
+              {pullRequest.title}
+            </Text>
+            <ProposerByline proposer={pullRequest.proposer} />
+            <Text preset="meta" numberOfLines={2}>
+              {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+            </Text>
+          </ListRow>
+        )),
+      ];
+      if (recipe.pull_requests.length === 0) tabRows.push(<EmptyState key="empty" icon="inbox">まだ提案はありません</EmptyState>);
+      nextTabPart = nextPartOf("pull_requests");
       break;
-    case "arrangements":
+    case "arrangements": {
+      const nextArrangements = nextPartOf("arrangements");
       tabContent = (
-        <View style={styles.tabSections}>
-          <Button
-            label="家系図で見る"
-            icon="account-tree"
-            variant="secondary"
-            onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
-          />
-          <Section title="このレシピからのアレンジ" count={arrangements.length}>
-            {arrangements.length === 0 && <EmptyState icon="inbox">まだアレンジはありません</EmptyState>}
-            {arrangements.map((node) => (
-              <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-                <Text preset="itemTitle" numberOfLines={2}>
-                  {node.title}
-                </Text>
-                <Text preset="meta" numberOfLines={2}>
-                  {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
-                </Text>
-              </ListRow>
-            ))}
-          </Section>
-
-          {otherSetups.length > 0 && (
-            <Section title="ほかの人数・環境で作る" count={otherSetups.length}>
-              {otherSetups.map((node) => (
-                <ListRow
-                  key={node.id}
-                  leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
-                  onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                >
-                  <Text preset="itemTitle" numberOfLines={2}>
-                    {formatSetup(node) || "指定なし"}
-                  </Text>
-                  <Text preset="meta" numberOfLines={2}>
-                    {node.owner.username}さんの「{node.title}」
-                  </Text>
-                </ListRow>
-              ))}
-            </Section>
-          )}
-        </View>
+        <Button
+          label="家系図で見る"
+          icon="account-tree"
+          variant="secondary"
+          onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
+        />
       );
+      tabRows = [
+        <Section key="arrangements" title="このレシピからのアレンジ" count={arrangementCount} />,
+        ...arrangements.map((node) => (
+          <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+            <Text preset="itemTitle" numberOfLines={2}>
+              {node.title}
+            </Text>
+            <Text preset="meta" numberOfLines={2}>
+              {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
+            </Text>
+          </ListRow>
+        )),
+      ];
+      if (arrangements.length === 0) tabRows.push(<EmptyState key="empty" icon="inbox">まだアレンジはありません</EmptyState>);
+      if (nextArrangements === null && otherSetups.length > 0) {
+        tabRows.push(
+          <Section key="otherSetups" title="ほかの人数・環境で作る" count={otherSetupCount} />,
+          ...otherSetups.map((node) => (
+            <ListRow
+              key={node.id}
+              leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
+              onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+            >
+              <Text preset="itemTitle" numberOfLines={2}>
+                {formatSetup(node) || "指定なし"}
+              </Text>
+              <Text preset="meta" numberOfLines={2}>
+                {node.owner.username}さんの「{node.title}」
+              </Text>
+            </ListRow>
+          ))
+        );
+      }
+      nextTabPart = nextArrangements ?? nextPartOf("other_setup_recipes");
       break;
+    }
   }
 
   const youSuffix = (userId: number) => (userId === viewerId ? "（あなた）" : "");
@@ -589,7 +591,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
 
   return (
     <>
-      <Screen preset="form">
+      <Screen preset="list" rows={tabRows} nextPart={nextTabPart}>
         <Stack.Screen
           options={{
             title: recipe.title,
@@ -708,9 +710,6 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: radii.inner,
     borderCurve: "continuous",
-  },
-  tabSections: {
-    gap: spacing.xxl,
   },
   servingLinks: {
     flex: 1,
