@@ -4,16 +4,16 @@ import { colors } from "../../theme";
 import { InputBox, type InputBoxProps } from "./InputBox";
 import { Text } from "./Text";
 
-type Props = Omit<InputBoxProps, "ref" | "leading" | "trailing" | "hasError" | "inputStyle" | "value" | "onChangeText" | "onBlur"> & {
+type Props = Omit<InputBoxProps, "ref" | "leading" | "trailing" | "inputStyle" | "value" | "onChangeText" | "onBlur"> & {
   name: string;
 };
 
-export function TextField({ name, ...inputBoxProps }: Props) {
+export function TextField({ name, style, ...inputBoxProps }: Props) {
   const {
     field: { ref, value, onChange, onBlur },
     fieldState: { error },
   } = useController<Record<string, string>>({ name });
-  return <InputBox ref={ref} value={value} onChangeText={onChange} onBlur={onBlur} hasError={!!error} {...inputBoxProps} />;
+  return <InputBox ref={ref} value={value} onChangeText={onChange} onBlur={onBlur} style={[error && styles.error, style]} {...inputBoxProps} />;
 }
 
 export function VerificationCodeField({ sentTo }: { sentTo: string }) {
@@ -35,6 +35,9 @@ export function VerificationCodeField({ sentTo }: { sentTo: string }) {
 }
 
 const styles = StyleSheet.create({
+  error: {
+    borderColor: colors.error,
+  },
   codeGuide: {
     color: colors.onSurfaceVariant,
   },

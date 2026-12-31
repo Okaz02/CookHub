@@ -6,20 +6,16 @@ import { Text } from "./Text";
 type Props = {
   title: string;
   count?: number;
-  action?: ReactNode;
   children?: ReactNode;
 };
 
-export function Section({ title, count, action, children }: Props) {
+export function Section({ title, count, children }: Props) {
   return (
     <View style={[styles.section, children === undefined && styles.headingRow]}>
-      <View style={styles.header}>
-        <Text preset="heading" style={styles.title}>
-          {title}
-          {count === undefined ? "" : <Text style={styles.count}> {count}</Text>}
-        </Text>
-        {action}
-      </View>
+      <Text preset="heading">
+        {title}
+        {count === undefined ? "" : <Text style={styles.count}> {count}</Text>}
+      </Text>
       {children}
     </View>
   );
@@ -31,16 +27,6 @@ const styles = StyleSheet.create({
   },
   headingRow: {
     paddingTop: spacing.sm,
-  },
-  header: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  title: {
-    flexShrink: 1,
   },
   count: {
     color: colors.outline,

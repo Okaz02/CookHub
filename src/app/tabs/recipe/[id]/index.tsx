@@ -7,7 +7,7 @@ import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { colors, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
 import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import {
@@ -316,15 +316,22 @@ function RecipeHeading({ recipe, onStarChange }: RecipeHeadingProps) {
     <View style={styles.headerBlock}>
       <View style={styles.titleRow}>
         <Text preset="title" style={styles.title}>{recipe.title}</Text>
-        <IconLabel
-          icon={recipe.starred ? "favorite" : "favorite-border"}
-          label={String(recipe.stars_count)}
-          variant={recipe.starred ? "favorite" : "accent"}
-          layout="stacked"
+        <Pressable
+          style={({ hovered, pressed }) => [styles.starButton, (hovered || pressed) && pressedStyles.dim]}
           onPress={toggleStar}
           disabled={isStarring}
+          hitSlop={hitSlopFor(controlHeight.md)}
+          accessibilityRole="button"
           accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
-        />
+          accessibilityState={{ disabled: isStarring }}
+        >
+          <IconLabel
+            icon={recipe.starred ? "favorite" : "favorite-border"}
+            label={String(recipe.stars_count)}
+            variant={recipe.starred ? "favorite" : "accent"}
+            layout="stacked"
+          />
+        </Pressable>
       </View>
       <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}>
         {formatRelativeTime(recipe.updated_at)}
@@ -361,16 +368,18 @@ function RecipeSetup({ recipe }: { recipe: RecipePage }) {
       {recipe.serving_variants.length > 0 && (
         <View style={styles.envRow}>
           <Text preset="meta" style={styles.envLabel}>ほか</Text>
-          <ChipRow style={styles.servingLinks}>
-            {recipe.serving_variants.map((node) => (
-              <Chip
-                key={node.id}
-                label={`${node.servings}人分`}
-                trailingIcon="chevron-right"
-                onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-              />
-            ))}
-          </ChipRow>
+          <View style={styles.envValue}>
+            <ChipRow>
+              {recipe.serving_variants.map((node) => (
+                <Chip
+                  key={node.id}
+                  label={`${node.servings}人分`}
+                  trailingIcon="chevron-right"
+                  onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                />
+              ))}
+            </ChipRow>
+          </View>
         </View>
       )}
       {recipe.tools.length > 0 && (
@@ -606,8 +615,7 @@ function MembersPanel({ recipe }: { recipe: RecipePage }) {
           isPrivate={isPrivate}
           disabled={isBusy}
           onChangeRole={isOwner ? (role) => changeMemberRole(member, role) : undefined}
-          onRemove={() => confirmAndRemoveMember(member)}
-          onLeave={() => confirmAndLeaveRecipe(member)}
+          onRemove={() => (isOwner ? confirmAndRemoveMember(member) : confirmAndLeaveRecipe(member))}
         />
       ))}
     </>
@@ -620,9 +628,6 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: radii.inner,
     borderCurve: "continuous",
-  },
-  servingLinks: {
-    flex: 1,
   },
   amountButton: {
     flex: 1,
@@ -642,6 +647,10 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+  },
+  starButton: {
+    minHeight: controlHeight.md,
+    justifyContent: "center",
   },
   headerActions: {
     flexDirection: "row",

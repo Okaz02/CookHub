@@ -99,11 +99,10 @@ type MemberRowProps = {
   isPrivate: boolean;
   disabled?: boolean;
   onChangeRole?: (role: CollaboratorRole) => void;
-  onRemove?: () => void;
-  onLeave?: () => void;
+  onRemove: () => void;
 };
 
-export function MemberRow({ member, isPrivate, disabled = false, onChangeRole, onRemove, onLeave }: MemberRowProps) {
+export function MemberRow({ member, isPrivate, disabled = false, onChangeRole, onRemove }: MemberRowProps) {
   const isOwnRow = member.user_id === useAuth().account?.user_id;
   const isIdleViewer = !isPrivate && member.role === "viewer";
   const idleStyle = isIdleViewer && disabledStyle;
@@ -118,12 +117,12 @@ export function MemberRow({ member, isPrivate, disabled = false, onChangeRole, o
         onSelect={onChangeRole}
         disabled={disabled}
       />
-      {onRemove && <IconButton icon="close" label={`${member.username}さんを外す`} onPress={onRemove} disabled={disabled} />}
+      <IconButton icon="close" label={`${member.username}さんを外す`} onPress={onRemove} disabled={disabled} />
     </View>
   ) : (
     <View style={styles.memberControls}>
       <Text preset="meta" style={[styles.memberRole, idleStyle]}>{COLLABORATOR_ROLE_LABEL[member.role]}</Text>
-      {isOwnRow && onLeave && <Button label="抜ける" variant="destructive" onPress={onLeave} disabled={disabled} />}
+      {isOwnRow && <Button label="抜ける" variant="destructive" onPress={onRemove} disabled={disabled} />}
     </View>
   );
   return (

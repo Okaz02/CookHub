@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useController } from "react-hook-form";
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { colors, pressedStyles, radii, spacing } from "../../theme";
+import { colors, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../theme";
 import { uploadImage } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { IconLabel } from "../ui/IconLabel";
@@ -72,7 +72,17 @@ export function ImageField({ name, label, style, onUploadingChange }: Props) {
         {isUploading && <ActivityIndicator color={colors.roastedBean} />}
         {!isUploading && !hasImage && <IconLabel icon="add-photo-alternate" label={label} variant="quiet" layout="stacked" />}
       </Pressable>
-      {!isUploading && hasImage && <ImageBadge icon="close" label="写真を外す" onPress={() => onChangeImageUrl(null)} style={styles.remove} />}
+      {!isUploading && hasImage && (
+        <Pressable
+          style={({ hovered, pressed }) => [styles.remove, (hovered || pressed) && pressedStyles.dim]}
+          onPress={() => onChangeImageUrl(null)}
+          hitSlop={hitSlopFor(iconSize.md)}
+          accessibilityRole="button"
+          accessibilityLabel="写真を外す"
+        >
+          <ImageBadge icon="close" />
+        </Pressable>
+      )}
     </View>
   );
 }

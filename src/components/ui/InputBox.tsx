@@ -6,15 +6,14 @@ export type InputBoxProps = Omit<TextInputProps, "style"> & {
   ref?: Ref<TextInputInstance>;
   leading?: ReactNode;
   trailing?: ReactNode;
-  hasError?: boolean;
   style?: StyleProp<ViewStyle>;
   inputStyle?: StyleProp<TextStyle>;
 };
 
-export function InputBox({ ref, leading, trailing, hasError = false, style, inputStyle, multiline, onFocus, onBlur, ...textInputProps }: InputBoxProps) {
+export function InputBox({ ref, leading, trailing, style, inputStyle, multiline, onFocus, onBlur, ...textInputProps }: InputBoxProps) {
   const [isFocused, setIsFocused] = useState(false);
   return (
-    <View style={[styles.box, multiline && styles.multilineBox, isFocused && styles.focused, hasError && styles.error, style]}>
+    <View style={[styles.box, multiline && styles.multilineBox, isFocused && styles.focused, style]}>
       {leading}
       <TextInput
         ref={ref}
@@ -46,9 +45,6 @@ const styles = StyleSheet.create({
   },
   focused: {
     borderColor: colors.dustyRose,
-  },
-  error: {
-    borderColor: colors.error,
   },
   input: {
     ...textStyles.input,
