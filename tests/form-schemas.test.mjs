@@ -65,7 +65,7 @@ test("決まった名前と長さは、API と同じく全角や大文字をそ�
 });
 
 test("材料と手順の行数は、保存される行だけを数える", () => {
-  const messagesFor = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps }).issues?.map((issue) => issue.message) ?? [];
+  const messagesFor = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps, commit_message: "書いた" }).issues?.map((issue) => issue.message) ?? [];
   const ingredients = Array(200).fill({ name: "水", amount: "" });
   const steps = Array(200).fill({ body: "煮る" });
   assert.deepEqual(messagesFor([...ingredients, { name: " ", amount: "" }], [...steps, { body: " " }]), []);

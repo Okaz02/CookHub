@@ -10,10 +10,12 @@ const recipe = (id, title, visibility) => ({
 });
 const PRIVATE_RECIPE = recipe("aaa", "秘伝のたれ", "private");
 const OTHER_RECIPE = recipe("bbb", "共有カレー", "public");
-const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
+const CHANGE_NOTE = "味を調えた";
+const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, commit_message: CHANGE_NOTE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
 const ANOTHER_PRIVATE_RECIPE = recipe("ccc", "家族だけのレシピ", "private");
 
 async function openEditor(firstParams, recognize = () => ({ registered: false })) {
+  platform.toasts.length = 0;
   const requests = serveApi((request) => {
     const { method, path } = request;
     if (path === "/api/recipes/ingredients") return { json: { data: recognize(request) } };
@@ -31,7 +33,8 @@ async function openEditor(firstParams, recognize = () => ({ registered: false })
     app,
     // From another tab the router turns a push into NAVIGATE, which keeps the mounted editor and only changes its id.
     openFromAnotherTab: (id) => act(() => stack.dispatch("NAVIGATE", "write", { id })),
-    save: async () => {
+    save: async (changeNote = CHANGE_NOTE) => {
+      await act(() => inputWithPlaceholder("手順を修正").onChangeText(changeNote));
       await act(() => buttonLabelled("保存する").onPress());
       return requests.find(({ method }) => method === "PUT")?.body;
     },
@@ -74,6 +77,17 @@ test("同じレシピを開き直したときは、保存していない編集�
   const saved = await editor.save();
   await editor.app.unmount();
   assert.equal(saved.ingredients[0].name, "書きかけの材料");
+});
+
+test("変更メモを書かないと保存できない", async () => {
+  const editor = await openEditor({ id: OTHER_RECIPE.id });
+  const savedWithoutNote = [await editor.save(""), await editor.save("  ")];
+  const messages = platform.toasts.map(({ message }) => message);
+  const savedWithNote = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual(savedWithoutNote, [undefined, undefined]);
+  assert.deepEqual(messages, ["変更メモを入力してください。", "変更メモを入力してください。"]);
+  assert.equal(savedWithNote.commit_message, CHANGE_NOTE);
 });
 
 test("公開の切り替えに合わせて、文字も変わる", async () => {

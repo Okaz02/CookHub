@@ -63,6 +63,7 @@ test("API の列に入らない大きな分量は、送る前に理由を出す"
     await type("我が家の煮込みハンバーグ", "カレー");
     await type("材料名", "水");
     await type("200g、大さじ1", amount);
+    await type("手順を修正", "はじめて書いた");
     await act(() => buttonLabelled("保存する").onPress());
     const messages = platform.toasts.map(({ message }) => message);
     await app.unmount();
@@ -107,6 +108,7 @@ test("材料と手順は、それぞれ200行まで足せる", async () => {
 test("200行を超えて保存されている昔のレシピは、送る前に理由を出す", async () => {
   for (const [count, isSent] of [[200, true], [201, false]]) {
     const { app, requests } = await openRecipeWithLines(count);
+    await type("手順を修正", "行を減らした");
     await act(() => buttonLabelled("保存する").onPress());
     const messages = platform.toasts.map(({ message }) => message);
     await app.unmount();

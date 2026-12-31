@@ -245,7 +245,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
             />
           </Section>
 
-          <SettingRow title="変更メモ">
+          <SettingRow title="変更メモ*">
             <TextField name="commit_message" placeholder="手順を修正" maxLength={MAX_NAME_LENGTH} />
           </SettingRow>
 

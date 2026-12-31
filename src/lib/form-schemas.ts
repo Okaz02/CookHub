@@ -68,6 +68,7 @@ export const recipeSchema = v.object({
     v.array(v.object({ body: v.string() })),
     v.check((steps) => steps.filter(({ body }) => body.trim()).length <= MAX_RECIPE_LINES, `手順は${MAX_RECIPE_LINES}行までにしてください。`)
   ),
+  commit_message: nonBlankString("変更メモを入力してください。"),
 });
 
 export const kitchenSchema = v.object({
