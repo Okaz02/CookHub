@@ -10,7 +10,6 @@ import { useAuth } from "../../../../context/AuthContext";
 import {
   convertAmount,
   convertibleUnits,
-  forkRecipe,
   formatCommitDate,
   formatIngredientAmount,
   formatRelativeTime,
@@ -23,6 +22,7 @@ import {
 } from "../../../../lib/api-recipe";
 import { PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { errorReason } from "../../../../lib/api";
+import { useCreateArrangement } from "../../../../hooks/useCreateArrangement";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { StepNumber } from "../../../../components/recipe/StepNumber";
 import { RecipeMemberSection } from "../../../../components/recipe/RecipeMemberSection";
@@ -70,24 +70,11 @@ export default function RecipeDetailScreen() {
   const { data: recipe, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
-  const [isForking, setIsForking] = useState(false);
+  const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
   const [isStarring, setIsStarring] = useState(false);
   const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
-
-  async function createArrangement() {
-    if (!accessToken || !recipe) return;
-    setIsForking(true);
-    try {
-      const arrangement = await forkRecipe(recipe.id, accessToken);
-      router.push({ pathname: "/tabs/post/write", params: { id: arrangement.id } });
-    } catch (error) {
-      toast.error("アレンジを作れませんでした。", { description: errorReason(error) });
-    } finally {
-      setIsForking(false);
-    }
-  }
 
   async function toggleStar() {
     if (!accessToken || !recipe) return;
@@ -389,7 +376,7 @@ export default function RecipeDetailScreen() {
             onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
           />
         ) : (
-          <Button label="アレンジして作る" icon="fork-right" onPress={createArrangement} isLoading={isForking} />
+          <Button label="アレンジして作る" icon="fork-right" onPress={() => createArrangement(recipe.id)} isLoading={arrangingRecipeId !== null} />
         )}
         <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 

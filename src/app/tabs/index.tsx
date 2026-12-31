@@ -14,6 +14,7 @@ import {
 } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
+import { ArrangeSuggestionSection } from "../../components/recipe/ArrangeSuggestionSection";
 import { RecipeList } from "../../components/recipe/RecipeList";
 import { Section } from "../../components/ui/Section";
 import { Avatar } from "../../components/ui/Avatar";
@@ -100,6 +101,8 @@ export default function Home() {
               <EmptyState icon="group">まだ動きはありません</EmptyState>
             )}
           </Section>
+
+          <ArrangeSuggestionSection suggestions={homeSections.arrange_suggestions} accessToken={accessToken} />
 
           <Section title="いま改良が進んでいるレシピ">
             <RecipeList

@@ -6,6 +6,7 @@ import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-re
 import { Byline } from "../ui/Byline";
 import { EmptyState } from "../ui/EmptyState";
 import { IconLabel } from "../ui/IconLabel";
+import type { IconName } from "../ui/icons";
 import { ImageBadge } from "../ui/ImageBadge";
 import { ListRow } from "../ui/ListRow";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
@@ -14,7 +15,7 @@ type Props = {
   recipes: Recipe[];
   layout?: "cards" | "carousel" | "rows";
   emptyMessage?: string;
-  rowOptionsFor?: (recipe: Recipe) => { meta: string; trailing: ReactNode };
+  optionsFor?: (recipe: Recipe) => { icon?: IconName; meta: string; trailing: ReactNode };
 };
 
 // The title carries the row; everything else shares one quiet line.
@@ -29,7 +30,7 @@ function recipeMetaLine(recipe: Recipe): string {
     .join(" ・ ");
 }
 
-export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptionsFor }: Props) {
+export function RecipeList({ recipes, layout = "cards", emptyMessage, optionsFor }: Props) {
   const router = useRouter();
   if (recipes.length === 0) {
     return emptyMessage ? <EmptyState icon="restaurant">{emptyMessage}</EmptyState> : null;
@@ -39,7 +40,7 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptions
     return (
       <View style={styles.rows}>
         {recipes.map((recipe) => {
-          const rowOptions = rowOptionsFor?.(recipe);
+          const rowOptions = optionsFor?.(recipe);
           return (
             <ListRow
               key={recipe.id}
@@ -60,33 +61,37 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptions
     );
   }
 
-  const recipeCards = recipes.map((recipe) => (
-    <View key={recipe.id} style={[styles.card, layout === "carousel" && styles.carouselCard]}>
-      <Pressable style={({ pressed }) => pressed && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
-        <View style={styles.photoFrame}>
-          <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
-          <View style={styles.photoBadges}>
-            {recipe.is_fork && <ImageBadge icon="fork-right" label="アレンジ" />}
-            {recipe.visibility === "private" && <ImageBadge icon="lock" label="非公開" />}
+  const recipeCards = recipes.map((recipe) => {
+    const cardOptions = optionsFor?.(recipe);
+    return (
+      <View key={recipe.id} style={[styles.card, layout === "carousel" && styles.carouselCard]}>
+        <Pressable style={({ pressed }) => pressed && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
+          <View style={styles.photoFrame}>
+            <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
+            <View style={styles.photoBadges}>
+              {recipe.is_fork && <ImageBadge icon="fork-right" label="アレンジ" />}
+              {recipe.visibility === "private" && <ImageBadge icon="lock" label="非公開" />}
+            </View>
           </View>
-        </View>
-        <View style={styles.cardBody}>
-          <Text style={textStyles.itemTitle} numberOfLines={1}>
-            {recipe.title}
-          </Text>
-          <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} numberOfLines={1} />
-          <View style={styles.counts}>
-            <IconLabel icon="favorite-border" label={String(recipe.stars_count)} variant="quiet" accessibilityLabel={`いいね ${recipe.stars_count}`} />
-            <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
-            <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
+          <View style={styles.cardBody}>
+            <Text style={textStyles.itemTitle} numberOfLines={1}>
+              {recipe.title}
+            </Text>
+            <IconLabel icon={cardOptions?.icon ?? "edit-note"} label={cardOptions?.meta ?? recipe.last_change ?? "まだ変更はありません"} numberOfLines={1} />
+            <View style={styles.counts}>
+              <IconLabel icon="favorite-border" label={String(recipe.stars_count)} variant="quiet" accessibilityLabel={`いいね ${recipe.stars_count}`} />
+              <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
+              <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
+            </View>
           </View>
-        </View>
-      </Pressable>
-      <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })} style={styles.owner}>
-        {formatRelativeTime(recipe.updated_at)}
-      </Byline>
-    </View>
-  ));
+        </Pressable>
+        <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })} style={styles.owner}>
+          {formatRelativeTime(recipe.updated_at)}
+        </Byline>
+        {cardOptions && <View style={styles.cardTrailing}>{cardOptions.trailing}</View>}
+      </View>
+    );
+  });
   if (layout === "carousel") {
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
@@ -149,6 +154,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
+  },
+  cardTrailing: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
   },
   owner: {
     alignSelf: "flex-start",
