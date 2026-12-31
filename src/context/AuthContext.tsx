@@ -105,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         const isSessionAlreadyGone = error instanceof ApiError && error.status === 401;
         if (usesCookieSession && !isSessionAlreadyGone) throw error;
+        if (!isSessionAlreadyGone) console.warn("サーバー側のログアウトに失敗しました。", error);
       }
     }
     await clearSession();

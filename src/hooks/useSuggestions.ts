@@ -11,7 +11,7 @@ export function useSuggestions<T>(searchText: string, fetchSuggestions: (searchT
     const debounceTimer = setTimeout(() => {
       fetchLatestSuggestions(searchText)
         .then((foundSuggestions) => !isCancelled && setSuggestions(foundSuggestions))
-        .catch(() => {});
+        .catch((error: unknown) => console.warn("候補を読み込めませんでした。", error));
     }, SUGGESTION_DEBOUNCE_MS);
     return () => {
       isCancelled = true;
