@@ -8,33 +8,22 @@ import { Chip } from "../ui/Chip";
 import { ChipRow } from "../ui/ChipRow";
 import { SearchInput } from "../ui/SearchInput";
 import { useAuth } from "../../context/AuthContext";
-import { fetchFollowedUsers, searchUsers, type UserSummary } from "../../lib/api-user";
+import { searchUsers, type UserSummary } from "../../lib/api-user";
 
 const MAX_USER_SUGGESTIONS = 8;
 const USER_SEARCH_DEBOUNCE_MS = 250;
 
 type Props = {
+  followedUsers: UserSummary[];
   excludedUserIds: number[];
   onPick: (user: UserSummary) => void;
 };
 
-export function UserSearch({ excludedUserIds, onPick }: Props) {
+export function UserSearch({ followedUsers, excludedUserIds, onPick }: Props) {
   const { account, accessToken } = useAuth();
   const [typedText, setTypedText] = useState("");
-  const [followedUsers, setFollowedUsers] = useState<UserSummary[]>([]);
   const [foundUsers, setFoundUsers] = useState<UserSummary[] | null>(null);
   const trimmedTypedText = typedText.trim();
-
-  useEffect(() => {
-    if (!account) return;
-    let isCancelled = false;
-    fetchFollowedUsers(account.username, accessToken)
-      .then((users) => !isCancelled && setFollowedUsers(users))
-      .catch(() => {});
-    return () => {
-      isCancelled = true;
-    };
-  }, [account]);
 
   useEffect(() => {
     if (!trimmedTypedText) return;

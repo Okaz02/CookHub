@@ -100,6 +100,7 @@ export function RecipeMemberSection({ recipeId, accessToken, visibility, current
         <View style={styles.add}>
           <Text style={styles.label}>{isPublic ? "一緒に作る人を追加" : "見られる人・一緒に作る人を追加"}</Text>
           <UserSearch
+            followedUsers={memberList.followed_users}
             excludedUserIds={memberList.collaborators.map((member) => member.user_id)}
             onPick={(user) => addMember(user, isPublic ? "editor" : "viewer")}
           />

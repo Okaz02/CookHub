@@ -67,7 +67,7 @@ export default function RecipeDetailScreen() {
   const { accessToken, account } = useAuth();
 
   const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken), [recipeId, accessToken]);
-  const { data: recipe, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
+  const { data: recipe, isLoading, reload, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
   const [isForking, setIsForking] = useState(false);
@@ -262,7 +262,16 @@ export default function RecipeDetailScreen() {
   } else if (selectedTab === "proposals") {
     tabContent = (
       <View style={styles.tabSections}>
-        {isOwner && parentRecipe !== null && <ProposeForm recipeId={recipe.id} parentRecipe={parentRecipe} accessToken={accessToken} />}
+        {isOwner && parentRecipe !== null && (
+          <ProposeForm
+            recipeId={recipe.id}
+            parentRecipe={parentRecipe}
+            accessToken={accessToken}
+            pendingProposal={recipe.pending_proposal}
+            onSent={(sentProposal) => setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, pending_proposal: sentProposal })}
+            onAlreadyPending={reload}
+          />
+        )}
 
         <Section
           title={isOwner ? "届いた改良提案" : "改良提案"}

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, requireFromApp, serveApi } from "./support/app-harness.mjs";
+import { openRecipeScreen, OTHER_USER, recipePage } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
@@ -26,15 +27,17 @@ test("レシピの入力欄は、API が受け付ける長さで止まる", asyn
 });
 
 test("提案と検索の入力欄は、API が受け付ける長さで止まる", async () => {
-  const { ProposeForm } = loadFromApp("components/proposal/ProposeForm.tsx");
   const { SearchInput } = loadFromApp("components/ui/SearchInput.tsx");
-  const { app } = await open([
-    React.createElement(ProposeForm, { key: "propose", recipeId: "a", parentRecipe: { owner: ACCOUNT }, accessToken: "t" }),
-    React.createElement(SearchInput, { key: "search", icon: "search", placeholder: "探す" }),
-  ]);
-  const limits = ["何を変えましたか？", "なぜ変えましたか？（任意）", "探す"].map(limitOf);
-  await app.unmount();
-  assert.deepEqual(limits, [255, 21845, 100]);
+  const search = await open(React.createElement(SearchInput, { icon: "search", placeholder: "探す" }));
+  const searchLimit = limitOf("探す");
+  await search.app.unmount();
+  const recipe = await openRecipeScreen(() => ({
+    json: { data: recipePage({ permissions: { admin: true, push: true, pull: true, member: true }, is_fork: true, parent: { id: "t", title: "元", owner: OTHER_USER } }) },
+  }));
+  await act(() => buttonLabelled("提案").onPress());
+  const proposalLimits = ["何を変えましたか？", "なぜ変えましたか？（任意）"].map(limitOf);
+  await recipe.app.unmount();
+  assert.deepEqual([...proposalLimits, searchLimit], [255, 21845, 100]);
 });
 
 test("器具は30個まで選べて、それ以上は入力できない", async () => {

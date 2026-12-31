@@ -52,10 +52,6 @@ export function createPullRequest(forkRecipeId: RecipeId, pullRequestDraft: { ti
     return sendApiMutation<PullRequest>("POST", `/api/recipes/${forkRecipeId}/pull-request/create`, accessToken, pullRequestDraft);
 }
 
-export function fetchSentPullRequests(accessToken: string) {
-    return fetchApiData<PullRequest[]>("/api/recipes/pull-requests/mine", accessToken);
-}
-
 export function fetchPullRequestDetail(pullRequestId: number, accessToken?: string | null) {
     return fetchApiData<PullRequestDetail>(`/api/recipes/${pullRequestId}/pull-request`, accessToken);
 }

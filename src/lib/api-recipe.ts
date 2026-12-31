@@ -146,6 +146,8 @@ type RecipePage = RecipeDetail & {
     serving_variants: FamilyNode[];
     pull_requests: PullRequest[];
     open_pull_requests_count: number;
+    // Only for the owner: the proposal sent from this recipe that still waits for an answer.
+    pending_proposal: PullRequest | null;
     recent_commits: Commit[];
     commits_count: number;
 };
@@ -237,7 +239,7 @@ export const deleteRecipe = (recipeId: RecipeId, accessToken: string) => sendApi
 export const forkRecipe = (recipeId: RecipeId, accessToken: string) => sendApiMutation<RecipeDetail>("POST", `/api/recipes/${recipeId}/fork`, accessToken, {});
 
 export const fetchCollaborators = (recipeId: RecipeId, accessToken: string) =>
-    fetchApiData<{ owner: Owner; collaborators: Collaborator[] }>(`/api/recipes/${recipeId}/collaborators`, accessToken);
+    fetchApiData<{ owner: Owner; collaborators: Collaborator[]; followed_users: UserSummary[] }>(`/api/recipes/${recipeId}/collaborators`, accessToken);
 
 export const addCollaborator = (recipeId: RecipeId, username: string, role: CollaboratorRole, accessToken: string) =>
     sendApiMutation<Collaborator>("POST", `/api/recipes/${recipeId}/collaborators`, accessToken, { username, role });

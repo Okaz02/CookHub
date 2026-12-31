@@ -1,15 +1,13 @@
-import { useCallback } from "react";
-import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
 import { TextField } from "../ui/TextField";
-import { colors, textStyles } from "../../theme";
+import { textStyles } from "../../theme";
 import { ApiError, errorReason } from "../../lib/api";
 import { formatRelativeTime, type RecipeId } from "../../lib/api-recipe";
-import { createPullRequest, fetchSentPullRequests, PULL_REQUEST_STATUS_LABEL } from "../../lib/api-pull-request";
+import { createPullRequest, PULL_REQUEST_STATUS_LABEL, type PullRequest } from "../../lib/api-pull-request";
 import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../lib/form-schemas";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
 import { Button } from "../ui/Button";
 import { ListRow } from "../ui/ListRow";
@@ -19,13 +17,13 @@ type Props = {
   recipeId: RecipeId;
   parentRecipe: { owner: { username: string } };
   accessToken: string;
+  pendingProposal: PullRequest | null;
+  onSent: (sentProposal: PullRequest) => void;
+  onAlreadyPending: () => void;
 };
 
-export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
+export function ProposeForm({ recipeId, parentRecipe, accessToken, pendingProposal, onSent, onAlreadyPending }: Props) {
   const router = useRouter();
-  const fetchSentProposals = useCallback(() => fetchSentPullRequests(accessToken), [accessToken]);
-  const { data: sentProposals, isLoading, reload, setData: setSentProposals } = useFocusedRequest(fetchSentProposals, "返事待ちの提案があるか確かめられませんでした。");
-  const pendingProposal = sentProposals?.find(({ source_recipe_id, status }) => source_recipe_id === recipeId && status === "open");
   const proposalForm = useValidatedForm(proposalSchema, { title: "", reason: "" });
 
   const sendProposal = proposalForm.submitWith(async ({ title, reason }) => {
@@ -33,20 +31,12 @@ export function ProposeForm({ recipeId, parentRecipe, accessToken }: Props) {
       const sentProposal = await createPullRequest(recipeId, { title, content: reason || undefined }, accessToken);
       toast.success("送りました。返事はプロフィールの「送った提案」で確認できます。");
       proposalForm.reset();
-      setSentProposals((previousProposals) => [sentProposal, ...(previousProposals ?? [])]);
+      onSent(sentProposal);
     } catch (error) {
       toast.error("提案を送れませんでした。", { description: errorReason(error) });
-      if (error instanceof ApiError && error.status === 409) reload();
+      if (error instanceof ApiError && error.status === 409) onAlreadyPending();
     }
   });
-
-  if (isLoading) {
-    return (
-      <Section title="元のレシピに改良を提案する">
-        <ActivityIndicator color={colors.roastedBean} />
-      </Section>
-    );
-  }
 
   if (pendingProposal) {
     return (
