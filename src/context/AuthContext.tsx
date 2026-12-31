@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { fetchSession, login, logout, verifyRegistration, type AccountWithAccessToken } from "../lib/api-login";
 import type { Account } from "../lib/api-schema";
 import { toast } from "sonner-native";
@@ -52,6 +52,8 @@ async function endServerSession(accessToken: string) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session>(LOADING_SESSION);
   const sessionChannelRef = useRef<ReturnType<typeof openSessionChannel>>(null);
+  // Signing in here, or signing in or out in another tab, makes an answer that is still on its way outdated.
+  const latestRestoreId = useRef(0);
 
   const clearSession = useCallback(async () => {
     await deleteStoredAccessToken();
@@ -59,17 +61,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // A sign-out or sign-in in another tab makes an answer that is still on its way outdated.
-    let latestRestoreId = 0;
     function restoreAndApplySession() {
-      const restoreId = ++latestRestoreId;
+      const restoreId = ++latestRestoreId.current;
       toast.dismiss(CONNECTION_FAILURE_TOAST_ID);
       restoreSession()
         .then((restoredSession) => {
-          if (restoreId === latestRestoreId) setSession(restoredSession);
+          if (restoreId === latestRestoreId.current) setSession(restoredSession);
         })
         .catch((error: unknown) => {
-          if (restoreId !== latestRestoreId) return;
+          if (restoreId !== latestRestoreId.current) return;
           toast.error("サーバーに接続できませんでした。", {
             id: CONNECTION_FAILURE_TOAST_ID,
             description: errorReason(error),
@@ -82,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     restoreAndApplySession();
 
     const sessionChannel = openSessionChannel((sessionChange) => {
-      latestRestoreId++;
+      latestRestoreId.current++;
       if (sessionChange === "signedOut") {
         setSession(SIGNED_OUT_SESSION);
       } else {
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (session.status !== "loading") toast.dismiss(CONNECTION_FAILURE_TOAST_ID);
   }, [session.status]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setUnauthorizedHandler(() => {
       if (session.status === "signedIn") clearSession();
     });
@@ -110,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session.status, clearSession]);
 
   async function startSession({ account, accessToken }: AccountWithAccessToken) {
+    latestRestoreId.current++;
     await saveAccessToken(accessToken);
     setSession({ status: "signedIn", account, accessToken });
     sessionChannelRef.current?.announce("signedIn");

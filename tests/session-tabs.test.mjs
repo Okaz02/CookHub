@@ -59,6 +59,28 @@ test("片方のタブで別のアカウントに入り直すと、もう片方�
   assert.deepEqual(result, { account: "ken", previous: 0, current: 2 });
 });
 
+test("開いたときの確認の答えが遅れて届いても、先に済んだログインを取り消さない", async () => {
+  let answerSessionCheck = null;
+  serveApi(({ path }) => {
+    if (path === "/api/accounts/session") return new Promise((resolve) => { answerSessionCheck = () => resolve({ status: 401, json: { error: "ログインしてください。" } }); });
+    return { json: path === "/api/accounts/login" ? ACCOUNTS.mika : { data: { public_recipes: [], private_recipes: [], shared_recipes: [] } } };
+  });
+  const tab = await openTab();
+  await act(() => tab.auth.signIn("mika", "password"));
+  await act(() => answerSessionCheck());
+  const { status } = tab.auth;
+  await tab.unmount();
+  assert.equal(status, "signedIn");
+});
+
+test("開いてすぐの読み込みで、ログインが切れていると分かったら、ログアウトした画面にする", async () => {
+  serveApi(({ path }) => (path === "/api/accounts/session" ? { json: ACCOUNTS.mika } : { status: 401, json: { error: "ログインしてください。" } }));
+  const tab = await openTab();
+  const { status } = tab.auth;
+  await tab.unmount();
+  assert.equal(status, "signedOut");
+});
+
 test("サーバーにつながらないあいだは、払っても消えない再試行の知らせを1つだけ出し、つながったら消す", async () => {
   platform.toasts.length = 0;
   let isDown = true;
