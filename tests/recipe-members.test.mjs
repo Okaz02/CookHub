@@ -57,7 +57,7 @@ test("オーナーには、メンバーと一緒に届いたフォロー中の�
 
 test("見つけた人を二度押ししても、押したあとに並び直した別の人は追加しない", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const FOUND_USER = { user_id: 3, username: "kenta", avatar_url: null };
+  const FOUND_USER = { user_id: 3, username: "aya", avatar_url: null };
   let answerAddition = null;
   const { requests, app } = await openRecipeScreen(async ({ method, path, body }) => {
     if (method === "POST") {
@@ -69,13 +69,19 @@ test("見つけた人を二度押ししても、押したあとに並び直し�
     return { json: { data: recipePage({ owner: VIEWER, permissions: { admin: true, push: true, pull: true, member: true } }) } };
   });
   await act(() => buttonLabelled("メンバー").onPress());
-  await act(() => inputWithPlaceholder("ユーザー名で探す").onChangeText("kent"));
+  await act(() => inputWithPlaceholder("ユーザー名で探す").onChangeText("ay"));
   await act(() => t.mock.timers.tick(250));
-  await act(() => buttonLabelled("kenta").onPress());
-  await act(() => buttonLabelled("ken").onPress());
+  const addedNames = () => requests.filter(({ method }) => method === "POST").map(({ body }) => body.username);
+  await act(() => void buttonLabelled("aya").onPress());
+  await act(() => void buttonLabelled("ken").onPress());
   await act(() => answerAddition());
+  await act(() => void buttonLabelled("ken").onPress());
+  const addedByDoubleTap = addedNames();
+  await act(() => t.mock.timers.tick(500));
+  await act(() => void buttonLabelled("ken").onPress());
+  const addedLater = addedNames();
   await app.unmount();
-  assert.deepEqual(requests.filter(({ method }) => method === "POST").map(({ body }) => body.username), ["kenta"]);
+  assert.deepEqual([addedByDoubleTap, addedLater], [["aya"], ["aya", "ken"]]);
 });
 
 test("名前を入力すると、止まってから1回だけ探し、探せなかったときは理由を出す", async (t) => {

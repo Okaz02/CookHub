@@ -200,6 +200,20 @@ test("新しいレシピで選んだメンバーは、レシピを保存した�
   assert.deepEqual(editor.memberRequests(), [["POST", "/api/recipes/saved/collaborators", { username: "ken", role: "viewer" }]]);
 });
 
+test("続けて押しても、押したあとに並び直した別の人は選ばない", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const editor = await openEditor(undefined, { followedUsers: [KEN, AYA] });
+  const chosen = () => [KEN, AYA].map(({ username }) => username).filter((username) => buttonLabelled(`${username}さんを外す`));
+  await act(() => void buttonLabelled("ken").onPress());
+  await act(() => void buttonLabelled("aya").onPress());
+  const chosenByDoubleTap = chosen();
+  await act(() => t.mock.timers.tick(500));
+  await act(() => void buttonLabelled("aya").onPress());
+  const chosenLater = chosen();
+  await editor.app.unmount();
+  assert.deepEqual([chosenByDoubleTap, chosenLater], [["ken"], ["ken", "aya"]]);
+});
+
 test("レシピを編集するときは、フォロー中の人をメンバーと一緒に受け取る", async () => {
   const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { followedUsers: [KEN] });
   const suggestedUser = buttonLabelled("ken");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { toast } from "sonner-native";
 import { colors, disabledStyle, spacing } from "../../theme";
@@ -26,6 +26,7 @@ const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
 };
 
 const MAX_USER_SUGGESTIONS = 8;
+const DOUBLE_TAP_MS = 500;
 
 export function UserRow({ user }: { user: Person & Partial<PersonWithBio> }) {
   const router = useRouter();
@@ -57,12 +58,13 @@ type MemberSearchProps = {
   isPrivate: boolean;
   members: Member[];
   suggestedUsers: Person[];
-  onAdd: (member: Member) => void;
+  onAdd: (member: Member) => Promise<void> | void;
 };
 
 export function MemberSearch({ isPrivate, members, suggestedUsers, onAdd }: MemberSearchProps) {
   const { accessToken, account } = useAuth();
   const [typedName, setTypedName] = useState("");
+  const isAdding = useRef(false);
   const searchedName = typedName.trim();
   const foundUsers = useSuggestions(
     searchedName || null,
@@ -74,9 +76,12 @@ export function MemberSearch({ isPrivate, members, suggestedUsers, onAdd }: Memb
   const addableUsers = ((searchedName ? foundUsers : suggestedUsers) ?? []).filter((user) => !listedUserIds.includes(user.user_id)).slice(0, MAX_USER_SUGGESTIONS);
   const isNobodyFound = searchedName !== "" && foundUsers !== null && addableUsers.length === 0;
 
-  function addUser(user: Person) {
+  async function addUser(user: Person) {
+    if (isAdding.current) return;
+    isAdding.current = true;
     setTypedName("");
-    onAdd({ ...user, role: isPrivate ? "viewer" : "editor" });
+    await Promise.all([onAdd({ ...user, role: isPrivate ? "viewer" : "editor" }), new Promise((resolve) => setTimeout(resolve, DOUBLE_TAP_MS))]);
+    isAdding.current = false;
   }
 
   return (
