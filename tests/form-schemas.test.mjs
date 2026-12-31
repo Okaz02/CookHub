@@ -66,10 +66,16 @@ test("決まった名前と長さは、API と同じく全角や大文字をそ�
   }
 });
 
+const recipeErrors = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps, commit_message: "書いた" }).issues?.map((issue) => issue.message) ?? [];
+
+test("書きかけの材料と手順は、黙って捨てずに理由を出す", () => {
+  assert.deepEqual(recipeErrors([{ name: " ", amount: "200g" }], []), ["名前の無い材料があります。名前を入れるか、その行を消してください。"]);
+  assert.deepEqual(recipeErrors([], [{ body: " ", image_url: "https://img.example.com/images/a.png" }]), ["写真だけの手順があります。文章を入れるか、写真を外してください。"]);
+});
+
 test("材料と手順の行数は、保存される行だけを数える", () => {
-  const messagesFor = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps, commit_message: "書いた" }).issues?.map((issue) => issue.message) ?? [];
   const ingredients = Array(200).fill({ name: "水", amount: "" });
-  const steps = Array(200).fill({ body: "煮る" });
-  assert.deepEqual(messagesFor([...ingredients, { name: " ", amount: "" }], [...steps, { body: " " }]), []);
-  assert.deepEqual(messagesFor([...ingredients, ingredients[0]], [...steps, steps[0]]), ["材料は200行までにしてください。", "手順は200行までにしてください。"]);
+  const steps = Array(200).fill({ body: "煮る", image_url: null });
+  assert.deepEqual(recipeErrors([...ingredients, { name: " ", amount: "" }], [...steps, { body: " ", image_url: null }]), []);
+  assert.deepEqual(recipeErrors([...ingredients, ingredients[0]], [...steps, steps[0]]), ["材料は200行までにしてください。", "手順は200行までにしてください。"]);
 });

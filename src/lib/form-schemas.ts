@@ -60,12 +60,13 @@ export const recipeSchema = v.object({
   title: nonBlankString("レシピのタイトルを入力してください。"),
   ingredients: v.pipe(
     v.array(v.object({ name: v.string(), amount: v.string() })),
-    // Lines without a name are not saved.
-    v.check((ingredients) => ingredients.every(({ name, amount }) => !name.trim() || (parseAmountText(amount).amount ?? 0) <= MAX_AMOUNT), "材料の分量に使えない数があります。"),
+    v.check((ingredients) => ingredients.every(({ name, amount }) => name.trim() || !amount.trim()), "名前の無い材料があります。名前を入れるか、その行を消してください。"),
+    v.check((ingredients) => ingredients.every(({ amount }) => (parseAmountText(amount).amount ?? 0) <= MAX_AMOUNT), "材料の分量に使えない数があります。"),
     v.check((ingredients) => ingredients.filter(({ name }) => name.trim()).length <= MAX_RECIPE_LINES, `材料は${MAX_RECIPE_LINES}行までにしてください。`)
   ),
   steps: v.pipe(
-    v.array(v.object({ body: v.string() })),
+    v.array(v.object({ body: v.string(), image_url: v.nullable(v.string()) })),
+    v.check((steps) => steps.every(({ body, image_url: imageUrl }) => body.trim() || !imageUrl), "写真だけの手順があります。文章を入れるか、写真を外してください。"),
     v.check((steps) => steps.filter(({ body }) => body.trim()).length <= MAX_RECIPE_LINES, `手順は${MAX_RECIPE_LINES}行までにしてください。`)
   ),
   commit_message: nonBlankString("変更メモを入力してください。"),
