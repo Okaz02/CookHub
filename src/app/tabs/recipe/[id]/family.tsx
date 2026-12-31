@@ -1,13 +1,15 @@
 import { useCallback, useMemo, useState } from "react";
 import Svg, { Path } from "react-native-svg";
 import { ScrollView, StyleSheet, View } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, spacing } from "../../../../theme";
+import { colors, iconSize, spacing, textStyles } from "../../../../theme";
 import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type Variant } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { MetaWithLikes } from "../../../../components/recipe/RecipeList";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
@@ -17,7 +19,7 @@ import { CornerAvoidingView } from "../../../../components/ui/CornerAvoidingView
 import { Screen } from "../../../../components/ui/Screen";
 
 const CARD_WIDTH = 164;
-const CARD_HEIGHT = 96;
+const CARD_HEIGHT = 80;
 const COLUMN_GAP = 14;
 const ROW_GAP = 44;
 const CANVAS_PADDING = 20;
@@ -131,18 +133,20 @@ export default function RecipeFamily() {
                       style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }]}
                     >
                       <CornerAvoidingView style={styles.cardContent}>
-                        <IconLabel
-                          icon={VARIANT_ICON[node.variant]}
-                          label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
-                          variant={isCurrent ? "inverse" : "accent"}
-                          numberOfLines={1}
+                        <MaterialIcons
+                          name={VARIANT_ICON[node.variant]}
+                          size={iconSize.sm}
+                          color={isCurrent ? colors.linenCream : colors.mutedForest}
+                          accessibilityLabel={isCurrent ? `いま見ているレシピ、${VARIANT_LABEL[node.variant]}` : VARIANT_LABEL[node.variant]}
                         />
-                        <Text preset="body" style={isCurrent && styles.cardTextCurrent} numberOfLines={2}>
-                          {node.title}
-                        </Text>
-                        <Text preset="meta" style={isCurrent && styles.cardTextCurrent} numberOfLines={1}>
-                          {node.owner.username} ・ いいね {node.stars_count}
-                        </Text>
+                        <View style={styles.cardText}>
+                          <Text preset="body" style={isCurrent && styles.cardTitleCurrent} numberOfLines={2}>
+                            {node.title}
+                          </Text>
+                          <MetaWithLikes likes={node.stars_count} variant={isCurrent ? "inverse" : "quiet"} numberOfLines={1}>
+                            {node.owner.username}
+                          </MetaWithLikes>
+                        </View>
                       </CornerAvoidingView>
                     </Card>
                   );
@@ -191,9 +195,16 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
   },
   cardContent: {
-    gap: spacing.xxs,
+    flexDirection: "row",
+    gap: spacing.xs,
+    marginVertical: "auto",
   },
-  cardTextCurrent: {
+  cardText: {
+    flex: 1,
+    gap: spacing.xxs,
+    paddingTop: (iconSize.sm - textStyles.body.lineHeight) / 2,
+  },
+  cardTitleCurrent: {
     color: colors.linenCream,
   },
 });
