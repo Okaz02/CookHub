@@ -58,6 +58,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   multilineInput: {
+    lineHeight: textStyles.body.lineHeight,
     textAlignVertical: "top",
   },
 });

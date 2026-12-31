@@ -322,7 +322,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
                 />
               ))}
             </ChipRow>
-            <Text preset="hint">{conversionBasisNote(ingredient)}</Text>
+            <Text preset="meta">{conversionBasisNote(ingredient)}</Text>
           </>
         )}
       </View>
@@ -331,7 +331,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
 
   const pendingProposalRow = pendingProposal && (
     <>
-      <Text preset="hint">このアレンジからの提案は、返事待ちです。返事が来るか、自分で見送ると、新しく出せます。</Text>
+      <Text preset="meta">このアレンジからの提案は、返事待ちです。返事が来るか、自分で見送ると、新しく出せます。</Text>
       <ListRow onPress={() => router.push(`/tabs/recipe/proposal/${pendingProposal.id}`)}>
         <Text preset="itemTitle" numberOfLines={2}>
           {pendingProposal.title}
@@ -344,7 +344,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   );
   const proposalFields = (
     <>
-      <Text preset="hint">
+      <Text preset="meta">
         このアレンジで変えたところを{parentRecipe?.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
       </Text>
       <FormProvider {...proposalForm}>
@@ -461,7 +461,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
           key="proposals"
           title={isOwner ? "届いた改良提案" : "改良提案"}
           count={totalOf(recipe, "pull_requests")}
-          action={openProposalCount > 0 && <Text preset="hint">返事待ち {openProposalCount}</Text>}
+          action={openProposalCount > 0 && <Text preset="meta">返事待ち {openProposalCount}</Text>}
         />,
         ...recipe.pull_requests.map((pullRequest) => (
           <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
@@ -651,12 +651,12 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
       </Screen>
 
       <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
-        <Text preset="hint">
+        <Text preset="meta">
           投稿サイトの入力欄に合わせた形で書き出しました。コピーして貼り付けるか、共有メニューから送れます。写真はレシピの写真をそのまま使ってください。
         </Text>
         <Card>
           <ScrollView style={styles.sharePreview} nestedScrollEnabled>
-            <Text preset="hint" style={styles.sharePreviewText} selectable>
+            <Text preset="meta" style={styles.sharePreviewText} selectable>
               {sharedRecipe.text}
             </Text>
           </ScrollView>

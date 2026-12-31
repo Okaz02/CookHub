@@ -6,13 +6,13 @@ export function NutritionCaveats({ nutrition }: { nutrition: Nutrition }) {
   const uncountedIngredients = [...nutrition.unknown, ...nutrition.unmeasured];
   return (
     <>
-      {uncountedIngredients.length > 0 ? <Text preset="hint">計算に入っていない材料: {uncountedIngredients.join("、")}</Text> : null}
+      {uncountedIngredients.length > 0 ? <Text preset="meta">計算に入っていない材料: {uncountedIngredients.join("、")}</Text> : null}
       {nutrition.guessed.map((guessedIngredient) => (
-        <Text key={guessedIngredient.name} preset="hint">
+        <Text key={guessedIngredient.name} preset="meta">
           「{guessedIngredient.name}」は「{guessedIngredient.food}」として計算しています。
         </Text>
       ))}
-      <Text preset="hint">日本食品標準成分表2023から計算した目安です。</Text>
+      <Text preset="meta">日本食品標準成分表2023から計算した目安です。</Text>
     </>
   );
 }

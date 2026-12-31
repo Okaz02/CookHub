@@ -7,7 +7,7 @@ import { Card } from "../ui/Card";
 
 export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
   if (nutrition.counted.length === 0) {
-    return <Text preset="hint">塩分・糖質を計算できる材料がありません。</Text>;
+    return <Text preset="meta">塩分・糖質を計算できる材料がありません。</Text>;
   }
   return (
     <Card style={styles.nutritionLines}>

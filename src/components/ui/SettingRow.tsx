@@ -23,7 +23,7 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
           {icon ? <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} /> : null}
           <View style={styles.text}>
             <Text preset="body">{title}</Text>
-            {hint ? <Text preset="hint">{hint}</Text> : null}
+            {hint ? <Text preset="meta">{hint}</Text> : null}
           </View>
         </CornerAvoidingView>
         {control}

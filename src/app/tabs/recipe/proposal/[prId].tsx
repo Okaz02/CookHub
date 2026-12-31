@@ -129,7 +129,7 @@ function ProposalDetail({ prId }: { prId: string }) {
 
   const nutritionScope = nutrition?.after.per_serving ? "1人分あたり" : "レシピ全体";
   const scopeChangeNote = nutrition?.before.per_serving !== nutrition?.after.per_serving && (
-    <Text preset="hint">人数の記載が変わるため、単純には比べられません。</Text>
+    <Text preset="meta">人数の記載が変わるため、単純には比べられません。</Text>
   );
   const closeButton = permissions.close && (
     <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />

@@ -67,15 +67,16 @@ export const pressedStyles = {
   highlight: { backgroundColor: colors.pressedTint },
 } satisfies Record<string, ViewStyle>;
 
+export const fontFamily = "LINESeedJP-Regular";
+
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
-  title: { fontSize: 20, color: colors.onSurface },
-  heading: { fontSize: 14, color: colors.roastedBean },
-  itemTitle: { fontSize: 14, color: colors.onSurface },
-  body: { fontSize: 12, lineHeight: 16, color: colors.onSurface },
-  input: { fontSize: 12, color: colors.onSurface },
-  meta: { fontSize: 11, color: colors.onSurfaceVariant },
-  hint: { fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
+  title: { fontFamily, fontSize: 20, lineHeight: 28, color: colors.onSurface },
+  heading: { fontFamily, fontSize: 14, lineHeight: 20, color: colors.roastedBean },
+  itemTitle: { fontFamily, fontSize: 14, lineHeight: 20, color: colors.onSurface },
+  body: { fontFamily, fontSize: 12, lineHeight: 16, color: colors.onSurface },
+  input: { fontFamily, fontSize: 12, color: colors.onSurface },
+  meta: { fontFamily, fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
 } satisfies Record<string, TextStyle>;
 
 export const componentStyles = {
@@ -96,6 +97,7 @@ export const headerOptions = {
   headerStyle: { backgroundColor: colors.surface },
   headerTintColor: colors.roastedBean,
   headerTitleStyle: { ...textStyles.heading, fontWeight: "400" },
+  headerBackTitleStyle: { fontFamily },
   headerTitleAlign: "center",
   headerShadowVisible: false,
 } as const;
