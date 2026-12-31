@@ -39,7 +39,6 @@ export default function Search() {
 }
 
 function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
-  const router = useRouter();
   const accessToken = useAuth().accessToken!;
   const filterForm = useForm({ defaultValues: initialFilters });
   const filters = useWatch({ control: filterForm.control }) as SearchFilters;
@@ -50,11 +49,6 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
   const searchFocus = useDelayedBlur(!isSearchActive);
 
-  const fetchKitchens = useCallback(() => fetchMyKitchens(accessToken), [accessToken]);
-  const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
-  const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
-  const shouldShowKitchens = kitchens !== null && (searchFocus.isFocused || filters.searchText !== "" || activeKitchen !== null);
-
   const clearFiltersButton = activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />;
   const recipeCards = (searchResults?.recipes ?? []).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />);
 
@@ -62,11 +56,11 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
     filterForm.reset({ ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText });
   }
 
-  function selectKitchen(kitchen: Kitchen) {
-    if (kitchen.id === activeKitchen?.id) {
-      clearFilters();
-    } else {
+  function applyKitchen(kitchen: Kitchen | null) {
+    if (kitchen) {
       filterForm.reset(filtersFromSetup(kitchen, filters.searchText));
+    } else {
+      clearFilters();
     }
     setIsFilterPanelOpen(true);
   }
@@ -92,27 +86,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
           </View>
         </View>
 
-        {shouldShowKitchens && (
-          <ChipRow layout="scroll">
-            {kitchens.map((kitchen) => {
-              const isActiveKitchen = kitchen.id === activeKitchen?.id;
-              return (
-                <Chip
-                  key={kitchen.id}
-                  label={kitchen.name}
-                  icon="kitchen"
-                  isSelected={isActiveKitchen}
-                  onPress={() => selectKitchen(kitchen)}
-                />
-              );
-            })}
-            <Chip
-              label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
-              icon={kitchens.length > 0 ? "edit" : "add"}
-              onPress={() => router.push("/tabs/kitchens")}
-            />
-          </ChipRow>
-        )}
+        <KitchenChips filters={filters} isSearchFocused={searchFocus.isFocused} onSelect={applyKitchen} />
       </View>
 
       <Screen preset="list" rows={recipeCards} rowGap={spacing.lg} nextPart={nextPart}>
@@ -135,6 +109,36 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
         {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}
       </Screen>
     </Screen>
+  );
+}
+
+type KitchenChipsProps = {
+  filters: SearchFilters;
+  isSearchFocused: boolean;
+  onSelect: (kitchen: Kitchen | null) => void;
+};
+
+function KitchenChips({ filters, isSearchFocused, onSelect }: KitchenChipsProps) {
+  const router = useRouter();
+  const accessToken = useAuth().accessToken!;
+  const fetchKitchens = useCallback(() => fetchMyKitchens(accessToken), [accessToken]);
+  const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
+  const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
+  const isUseful = isSearchFocused || filters.searchText !== "" || activeKitchen !== null;
+  if (kitchens === null || !isUseful) return null;
+
+  return (
+    <ChipRow layout="scroll">
+      {kitchens.map((kitchen) => {
+        const isActive = kitchen.id === activeKitchen?.id;
+        return <Chip key={kitchen.id} label={kitchen.name} icon="kitchen" isSelected={isActive} onPress={() => onSelect(isActive ? null : kitchen)} />;
+      })}
+      <Chip
+        label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
+        icon={kitchens.length > 0 ? "edit" : "add"}
+        onPress={() => router.push("/tabs/kitchens")}
+      />
+    </ChipRow>
   );
 }
 

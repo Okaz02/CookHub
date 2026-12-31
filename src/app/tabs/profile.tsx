@@ -16,7 +16,7 @@ import { ProfileHeader } from "../../components/user/ProfileHeader";
 import { profileRecipeRows } from "../../components/user/ProfileRecipeSection";
 import { ProposerByline } from "../../components/proposal/ProposerByline";
 import { ListRow } from "../../components/ui/ListRow";
-import { EmptyState } from "../../components/ui/EmptyState";
+import { rowsOrEmptyState } from "../../components/ui/EmptyState";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
 import { colors, spacing } from "../../theme";
@@ -39,8 +39,6 @@ export default function Profile() {
   const [selectedProposalList, setSelectedProposalList] = useState<ProposalList>("received_pull_requests");
   const [isAvatarBusy, setIsAvatarBusy] = useState(false);
   const [isEditingBio, setIsEditingBio] = useState(false);
-  const bioForm = useValidatedForm(bioSchema, { bio: "" });
-  const typedBio = useWatch({ control: bioForm.control, name: "bio" });
 
   const fetchShownOwnPage = useMemo(() => (accessToken ? (range: ListRange<OwnPageList>) => fetchOwnPage(range, accessToken) : null), [accessToken]);
   const { data: ownPage, isLoading, setData: setOwnPage, nextPartOf } = usePagedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
@@ -62,23 +60,6 @@ export default function Profile() {
     }
   }
 
-  function startEditingBio(savedBio: string | null) {
-    bioForm.reset({ bio: savedBio ?? "" });
-    setIsEditingBio(true);
-  }
-
-  const saveBio = bioForm.submitWith(async ({ bio }) => {
-    if (!accessToken) return;
-    try {
-      const updatedAccount = await updateProfile({ bio }, accessToken);
-      replaceAccount(updatedAccount);
-      setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio: updatedAccount.bio });
-      setIsEditingBio(false);
-    } catch (error) {
-      toast.error("自己紹介を保存できませんでした。", { description: errorReason(error) });
-    }
-  });
-
   if (!account) return null;
 
   const displayedProfile = ownPage ?? account;
@@ -97,33 +78,30 @@ export default function Profile() {
       />
     </View>
   );
-  const proposalRows = ownPage?.[selectedProposalList].map((pullRequest) => (
-    <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-      <Text preset="itemTitle" numberOfLines={2}>
-        {pullRequest.title}
-      </Text>
-      {selectedProposalList === "received_pull_requests" && <ProposerByline proposer={pullRequest.proposer} />}
-      <Text preset="meta" numberOfLines={2}>
-        「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
-      </Text>
-    </ListRow>
-  ));
   const bioButton = !isEditingBio && (
     <Button
       label={displayedProfile.bio ? "自己紹介を編集" : "自己紹介を書く"}
       icon="edit"
       variant="text"
       size="sm"
-      onPress={() => startEditingBio(displayedProfile.bio)}
+      onPress={() => setIsEditingBio(true)}
     />
   );
 
   let shownRows: ReactElement[] = [];
   if (ownPage && selectedSection === "proposals") {
-    shownRows = [
-      proposalListChoice,
-      ...(proposalRows?.length ? proposalRows : [<EmptyState key="empty" icon="inbox">{NO_PROPOSALS_MESSAGE[selectedProposalList]}</EmptyState>]),
-    ];
+    const proposalRows = ownPage[selectedProposalList].map((pullRequest) => (
+      <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
+        <Text preset="itemTitle" numberOfLines={2}>
+          {pullRequest.title}
+        </Text>
+        {selectedProposalList === "received_pull_requests" && <ProposerByline proposer={pullRequest.proposer} />}
+        <Text preset="meta" numberOfLines={2}>
+          「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
+        </Text>
+      </ListRow>
+    ));
+    shownRows = [proposalListChoice, ...rowsOrEmptyState(proposalRows, "inbox", NO_PROPOSALS_MESSAGE[selectedProposalList])];
   } else if (ownPage && selectedSection !== "proposals") {
     shownRows = profileRecipeRows(selectedSection, ownPage);
   }
@@ -140,29 +118,63 @@ export default function Profile() {
         extraStats={[{ key: "proposals", label: "提案", count: receivedProposalCount + sentProposalCount }]}
       >
         {isEditingBio && (
-          <FormProvider {...bioForm}>
-            <View style={styles.bioForm}>
-              <TextField
-                name="bio"
-                maxLength={MAX_BIO_LENGTH}
-                multiline
-                autoFocus
-                placeholder="どんな料理を作っているか、どんな環境で作っているか"
-              />
-              <View style={styles.bioActions}>
-                <Text preset="meta" style={styles.bioCount}>
-                  {typedBio.length}/{MAX_BIO_LENGTH}
-                </Text>
-                <Button label="やめる" variant="subtle" size="sm" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
-                <Button label="保存" size="sm" onPress={saveBio} isLoading={bioForm.isSubmitting} />
-              </View>
-            </View>
-          </FormProvider>
+          <BioForm
+            savedBio={displayedProfile.bio}
+            onSaved={(bio) => {
+              setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio });
+              setIsEditingBio(false);
+            }}
+            onCancel={() => setIsEditingBio(false)}
+          />
         )}
       </ProfileHeader>
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
     </Screen>
+  );
+}
+
+type BioFormProps = {
+  savedBio: string | null;
+  onSaved: (bio: string | null) => void;
+  onCancel: () => void;
+};
+
+function BioForm({ savedBio, onSaved, onCancel }: BioFormProps) {
+  const { accessToken, replaceAccount } = useAuth();
+  const bioForm = useValidatedForm(bioSchema, { bio: savedBio ?? "" });
+  const typedBio = useWatch({ control: bioForm.control, name: "bio" });
+
+  const saveBio = bioForm.submitWith(async ({ bio }) => {
+    if (!accessToken) return;
+    try {
+      const updatedAccount = await updateProfile({ bio }, accessToken);
+      replaceAccount(updatedAccount);
+      onSaved(updatedAccount.bio);
+    } catch (error) {
+      toast.error("自己紹介を保存できませんでした。", { description: errorReason(error) });
+    }
+  });
+
+  return (
+    <FormProvider {...bioForm}>
+      <View style={styles.bioForm}>
+        <TextField
+          name="bio"
+          maxLength={MAX_BIO_LENGTH}
+          multiline
+          autoFocus
+          placeholder="どんな料理を作っているか、どんな環境で作っているか"
+        />
+        <View style={styles.bioActions}>
+          <Text preset="meta" style={styles.bioCount}>
+            {typedBio.length}/{MAX_BIO_LENGTH}
+          </Text>
+          <Button label="やめる" variant="subtle" size="sm" onPress={onCancel} disabled={bioForm.isSubmitting} />
+          <Button label="保存" size="sm" onPress={saveBio} isLoading={bioForm.isSubmitting} />
+        </View>
+      </View>
+    </FormProvider>
   );
 }
 

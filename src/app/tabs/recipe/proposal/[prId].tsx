@@ -12,6 +12,7 @@ import { ApiError, errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
 import { useValidatedForm } from "../../../../hooks/useValidatedForm";
 import { formatGrams, formatGramsDelta, formatRelativeTime } from "../../../../lib/api-recipe";
+import type { PullRequestDetail } from "../../../../lib/api-schema";
 import { closePullRequest, fetchPullRequestDetail, mergePullRequest, postPullRequestComment, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
 import { MAX_COMMENT_LENGTH, proposalCommentSchema } from "../../../../lib/form-schemas";
 import { confirmAction } from "../../../../lib/confirm";
@@ -51,92 +52,10 @@ function ProposalDetail({ prId }: { prId: string }) {
 
   const fetchPullRequest = useCallback(() => fetchPullRequestDetail(pullRequestId, accessToken), [pullRequestId, accessToken]);
   const { data: pullRequest, isLoading, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
-
-  const sendComment = commentForm.submitWith(async ({ body }) => {
-    try {
-      await postPullRequestComment(pullRequestId, body.trim(), accessToken);
-      commentForm.reset();
-      reload();
-    } catch (error) {
-      toast.error("コメントを送れませんでした。", { description: errorReason(error) });
-    }
-  });
-
-  async function confirmAndMergeProposal() {
-    if (!pullRequest?.source_head) return;
-    const isConfirmed = await confirmAction(
-      "この提案を取り込みますか？",
-      "上の変更があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
-      "取り込む",
-      false
-    );
-    if (!isConfirmed) return;
-    setIsSubmitting(true);
-    try {
-      await mergePullRequest(pullRequest.id, pullRequest.source_head, accessToken);
-      toast.success("取り込みました。");
-      reload();
-    } catch (mergeError) {
-      toast.error("取り込めませんでした。", { description: errorReason(mergeError) });
-      // 409 means the proposal or the recipe moved on; show what it is now.
-      if (mergeError instanceof ApiError && mergeError.status === 409) reload();
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
-  async function confirmAndCloseProposal() {
-    if (!pullRequest) return;
-    if (!(await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る"))) return;
-    setIsSubmitting(true);
-    try {
-      await closePullRequest(pullRequest.id, accessToken);
-      toast.success("見送りました。");
-      reload();
-    } catch (closeError) {
-      toast.error("見送れませんでした。", { description: errorReason(closeError) });
-      if (closeError instanceof ApiError && closeError.status === 409) reload();
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
-
   if (isLoading) return <LoadingScreen />;
   if (!pullRequest) return <EmptyState icon="error-outline">提案を読み込めませんでした</EmptyState>;
 
-  const { changes, nutrition, permissions, proposer } = pullRequest;
-
-  const threadEntries = pullRequest.thread.map((entry) => {
-    if (entry.kind === "comment") {
-      return (
-        <Card key={`c${entry.comment.id}`} style={styles.comment}>
-          <Byline user={entry.comment.author}>{formatRelativeTime(entry.occurred_at)}</Byline>
-          <Text preset="body">{entry.comment.body}</Text>
-        </Card>
-      );
-    }
-    return (
-      <View key={`u${entry.commit.sha}`} style={styles.update}>
-        <View style={styles.updateSummary}>
-          <IconLabel icon="edit-note" label={`${entry.commit.author.username}さんがアレンジを更新: ${entry.commit.message}`} />
-        </View>
-        <Text preset="meta">{formatRelativeTime(entry.occurred_at)}</Text>
-      </View>
-    );
-  });
-
-  const nutritionScope = nutrition?.after.per_serving ? "1人分あたり" : "レシピ全体";
-  const scopeChangeNote = nutrition?.before.per_serving !== nutrition?.after.per_serving && (
-    <Text preset="meta">人数の記載が変わるため、単純には比べられません。</Text>
-  );
-  const closeButton = permissions.close && (
-    <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
-  );
-  const mergeButton = permissions.merge && (
-    <Button label="取り込む" size="lg" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />
-  );
+  const { changes, nutrition, proposer } = pullRequest;
 
   return (
     <Screen preset="form">
@@ -182,25 +101,7 @@ function ProposalDetail({ prId }: { prId: string }) {
       {nutrition !== null && (
         <View style={styles.section}>
           <Section title="取り込むと塩分・糖質はこう変わります">
-            <Card style={styles.nutritionLines}>
-              <Text preset="meta">{nutritionScope}</Text>
-              {NUTRIENTS.map(({ key: nutrient, label }) => {
-                const gramsDelta = nutrition.delta[nutrient];
-                return (
-                  <View key={nutrient} style={styles.nutrientRow}>
-                    <Text preset="meta">{label}</Text>
-                    <Text preset="body" style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
-                    <Text preset="body" style={styles.nutrientArrow}>→</Text>
-                    <Text preset="itemTitle">{formatGrams(nutrition.after[nutrient])}</Text>
-                    <Text preset="body" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
-                      （{formatGramsDelta(gramsDelta)}）
-                    </Text>
-                  </View>
-                );
-              })}
-              {scopeChangeNote}
-              <NutritionCaveats nutrition={nutrition.after} />
-            </Card>
+            <NutritionChange nutrition={nutrition} />
           </Section>
         </View>
       )}
@@ -213,27 +114,130 @@ function ProposalDetail({ prId }: { prId: string }) {
         </View>
       )}
 
-      {(closeButton || mergeButton) && (
-        <View style={styles.buttonRow}>
-          {closeButton}
-          {mergeButton}
-        </View>
-      )}
+      <ProposalDecision pullRequest={pullRequest} onProposalChanged={reload} />
 
       <View style={styles.section}>
         <Section title="やり取り">
-          {threadEntries}
-          {permissions.comment ? (
-            <FormProvider {...commentForm}>
-              <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline maxLength={MAX_COMMENT_LENGTH} />
-              <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
-            </FormProvider>
-          ) : (
-            <Text preset="meta">コメントするにはログインしてください。</Text>
-          )}
+          <ProposalThread pullRequest={pullRequest} onCommentSent={reload} />
         </Section>
       </View>
     </Screen>
+  );
+}
+
+function NutritionChange({ nutrition }: { nutrition: NonNullable<PullRequestDetail["nutrition"]> }) {
+  const { before, after, delta } = nutrition;
+  return (
+    <Card style={styles.nutritionLines}>
+      <Text preset="meta">{after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+      {NUTRIENTS.map(({ key: nutrient, label }) => {
+        const gramsDelta = delta[nutrient];
+        return (
+          <View key={nutrient} style={styles.nutrientRow}>
+            <Text preset="meta">{label}</Text>
+            <Text preset="body" style={styles.nutrientBefore}>{formatGrams(before[nutrient])}</Text>
+            <Text preset="body" style={styles.nutrientArrow}>→</Text>
+            <Text preset="itemTitle">{formatGrams(after[nutrient])}</Text>
+            <Text preset="body" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+              （{formatGramsDelta(gramsDelta)}）
+            </Text>
+          </View>
+        );
+      })}
+      {before.per_serving !== after.per_serving && <Text preset="meta">人数の記載が変わるため、単純には比べられません。</Text>}
+      <NutritionCaveats nutrition={after} />
+    </Card>
+  );
+}
+
+function ProposalDecision({ pullRequest, onProposalChanged }: { pullRequest: PullRequestDetail; onProposalChanged: () => void }) {
+  const accessToken = useAuth().accessToken!;
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { source_head: sourceHead, permissions } = pullRequest;
+
+  async function sendDecision(decide: () => Promise<unknown>, doneMessage: string, failureMessage: string) {
+    setIsSubmitting(true);
+    try {
+      await decide();
+      toast.success(doneMessage);
+      onProposalChanged();
+    } catch (error) {
+      toast.error(failureMessage, { description: errorReason(error) });
+      // 409 means the proposal or the recipe moved on; show what it is now.
+      if (error instanceof ApiError && error.status === 409) onProposalChanged();
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function confirmAndMergeProposal() {
+    if (!sourceHead) return;
+    const isConfirmed = await confirmAction(
+      "この提案を取り込みますか？",
+      "上の変更があなたのレシピに反映されます。あとから変更履歴で元に戻せます。",
+      "取り込む",
+      false
+    );
+    if (!isConfirmed) return;
+    await sendDecision(() => mergePullRequest(pullRequest.id, sourceHead, accessToken), "取り込みました。", "取り込めませんでした。");
+  }
+
+  async function confirmAndCloseProposal() {
+    if (!(await confirmAction("この提案を見送りますか？", "レシピは変更されません。", "見送る"))) return;
+    await sendDecision(() => closePullRequest(pullRequest.id, accessToken), "見送りました。", "見送れませんでした。");
+  }
+
+  if (!permissions.close && !permissions.merge) return null;
+  return (
+    <View style={styles.buttonRow}>
+      {permissions.close && (
+        <Button label="見送る" variant="subtle" size="lg" onPress={confirmAndCloseProposal} disabled={isSubmitting} style={styles.closeButton} />
+      )}
+      {permissions.merge && <Button label="取り込む" size="lg" onPress={confirmAndMergeProposal} isLoading={isSubmitting} style={styles.mergeButton} />}
+    </View>
+  );
+}
+
+function ProposalThread({ pullRequest, onCommentSent }: { pullRequest: PullRequestDetail; onCommentSent: () => void }) {
+  const accessToken = useAuth().accessToken!;
+  const commentForm = useValidatedForm(proposalCommentSchema, { body: "" });
+
+  const sendComment = commentForm.submitWith(async ({ body }) => {
+    try {
+      await postPullRequestComment(pullRequest.id, body.trim(), accessToken);
+      commentForm.reset();
+      onCommentSent();
+    } catch (error) {
+      toast.error("コメントを送れませんでした。", { description: errorReason(error) });
+    }
+  });
+
+  return (
+    <>
+      {pullRequest.thread.map((entry) =>
+        entry.kind === "comment" ? (
+          <Card key={`c${entry.comment.id}`} style={styles.comment}>
+            <Byline user={entry.comment.author}>{formatRelativeTime(entry.occurred_at)}</Byline>
+            <Text preset="body">{entry.comment.body}</Text>
+          </Card>
+        ) : (
+          <View key={`u${entry.commit.sha}`} style={styles.update}>
+            <View style={styles.updateSummary}>
+              <IconLabel icon="edit-note" label={`${entry.commit.author.username}さんがアレンジを更新: ${entry.commit.message}`} />
+            </View>
+            <Text preset="meta">{formatRelativeTime(entry.occurred_at)}</Text>
+          </View>
+        )
+      )}
+      {pullRequest.permissions.comment ? (
+        <FormProvider {...commentForm}>
+          <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline maxLength={MAX_COMMENT_LENGTH} />
+          <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
+        </FormProvider>
+      ) : (
+        <Text preset="meta">コメントするにはログインしてください。</Text>
+      )}
+    </>
   );
 }
 
