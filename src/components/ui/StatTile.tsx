@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { Pressable, StyleSheet, View } from "react-native";
+import { colors, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "./Text";
 
 type Props = {
   label: string;
@@ -12,8 +13,8 @@ type Props = {
 export function StatTile({ label, count, onPress, isSelected = false }: Props) {
   const countAndLabel = (
     <>
-      <Text style={[styles.count, isSelected && styles.selectedText]}>{count ?? "-"}</Text>
-      <Text style={[styles.label, isSelected && styles.selectedText]} numberOfLines={1}>
+      <Text preset="itemTitle" style={isSelected && styles.selectedText}>{count ?? "-"}</Text>
+      <Text preset="meta" style={isSelected && styles.selectedText} numberOfLines={1}>
         {label}
       </Text>
     </>
@@ -41,8 +42,6 @@ const styles = StyleSheet.create({
   tab: {
     paddingTop: spacing.xs,
   },
-  count: textStyles.itemTitle,
-  label: textStyles.meta,
   selectedText: {
     color: colors.roastedBean,
     fontWeight: "700",

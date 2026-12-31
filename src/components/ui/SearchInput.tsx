@@ -1,12 +1,13 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, componentStyles, iconSize, pressedStyles, textStyles } from "../../theme";
+import { colors, componentStyles, iconSize, pressedStyles } from "../../theme";
+import { Text } from "./Text";
 import { MAX_SEARCH_LENGTH } from "../../lib/form-schemas";
 import type { IconName } from "./icons";
 import { IconButton } from "./IconButton";
 import { InputBox, type InputBoxProps } from "./InputBox";
 
-type Props = Omit<InputBoxProps, "leading" | "trailing" | "value" | "onChangeText"> & {
+type Props = Omit<InputBoxProps, "ref" | "leading" | "trailing" | "hasError" | "inputStyle" | "value" | "onChangeText"> & {
   icon: IconName;
   value?: string;
   onChangeText?: (text: string) => void;
@@ -19,7 +20,7 @@ export function SearchInput({ icon, value = "", onChangeText, onPress, placehold
     return (
       <Pressable style={({ pressed }) => [componentStyles.inputBox, pressed && pressedStyles.dim, style]} onPress={onPress} accessibilityRole="search">
         {iconNode}
-        <Text style={styles.placeholder}>{placeholder}</Text>
+        <Text preset="input" style={styles.placeholder}>{placeholder}</Text>
       </Pressable>
     );
   }
@@ -39,7 +40,6 @@ export function SearchInput({ icon, value = "", onChangeText, onPress, placehold
 
 const styles = StyleSheet.create({
   placeholder: {
-    ...textStyles.input,
     flex: 1,
     color: colors.outline,
   },

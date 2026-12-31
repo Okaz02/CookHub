@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { BottomSheet, RNHostView } from "@expo/ui";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, spacing } from "../../theme";
+import { Text } from "./Text";
 import { IconButton } from "./IconButton";
 
 type Props = {
@@ -17,7 +18,7 @@ export function Sheet({ isVisible, title, onClose, children }: Props) {
       <RNHostView>
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
+            <Text preset="heading">{title}</Text>
             <IconButton icon="close" label="閉じる" onPress={onClose} />
           </View>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
@@ -42,7 +43,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.sm,
   },
-  title: textStyles.heading,
   content: {
     gap: spacing.sm,
     paddingHorizontal: spacing.xl,

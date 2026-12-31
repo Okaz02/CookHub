@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   countActiveSetupFilters,
@@ -26,10 +26,12 @@ import { ChipRow } from "../../components/ui/ChipRow";
 import { CornerAvoidingView } from "../../components/ui/CornerAvoidingView";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { IconButton } from "../../components/ui/IconButton";
+import { Screen } from "../../components/ui/Screen";
 import { SearchInput } from "../../components/ui/SearchInput";
 import { SettingRow } from "../../components/ui/SettingRow";
 import { UserList } from "../../components/user/UserList";
-import { colors, radii, spacing, textStyles } from "../../theme";
+import { colors, radii, spacing } from "../../theme";
+import { Text } from "../../components/ui/Text";
 
 export default function Search() {
   const searchUrlParams = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
@@ -67,82 +69,83 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.searchBar}>
-        <View style={styles.searchRow}>
-          <SearchInput
-            icon="search"
-            style={styles.searchInput}
-            placeholder="レシピ名・材料・作者で検索"
-            value={filters.searchText}
-            onChangeText={(searchText) => filterForm.setValue("searchText", searchText)}
-            onFocus={searchFocus.focus}
-            onBlur={searchFocus.blurAfterDelay}
-            autoFocus={!isSearchActive}
-            returnKeyType="search"
-          />
-          <View>
-            <IconButton icon="tune" label="絞り込み" onPress={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)} />
-            {activeFilterCount > 0 && <Text style={styles.filterCount}>{activeFilterCount}</Text>}
+    <Screen preset="fixed">
+      <View style={styles.page}>
+        <View style={styles.searchBar}>
+          <View style={styles.searchRow}>
+            <SearchInput
+              icon="search"
+              style={styles.searchInput}
+              placeholder="レシピ名・材料・作者で検索"
+              value={filters.searchText}
+              onChangeText={(searchText) => filterForm.setValue("searchText", searchText)}
+              onFocus={searchFocus.focus}
+              onBlur={searchFocus.blurAfterDelay}
+              autoFocus={!isSearchActive}
+              returnKeyType="search"
+            />
+            <View>
+              <IconButton icon="tune" label="絞り込み" onPress={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)} />
+              {activeFilterCount > 0 && <Text preset="meta" style={styles.filterCount}>{activeFilterCount}</Text>}
+            </View>
           </View>
+
+          {shouldShowKitchens && (
+            <ChipRow layout="scroll">
+              {kitchens.map((kitchen) => {
+                const isActiveKitchen = kitchen.id === activeKitchen?.id;
+                return (
+                  <Chip
+                    key={kitchen.id}
+                    label={kitchen.name}
+                    icon={isActiveKitchen ? "check" : "kitchen"}
+                    isSelected={isActiveKitchen}
+                    onPress={() => selectKitchen(kitchen)}
+                  />
+                );
+              })}
+              <Chip
+                label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
+                icon={kitchens.length > 0 ? "edit" : "add"}
+                onPress={() => router.push("/tabs/kitchens")}
+              />
+            </ChipRow>
+          )}
         </View>
 
-        {shouldShowKitchens && (
-          <ChipRow layout="scroll">
-            {kitchens.map((kitchen) => {
-              const isActiveKitchen = kitchen.id === activeKitchen?.id;
-              return (
-                <Chip
-                  key={kitchen.id}
-                  label={kitchen.name}
-                  icon={isActiveKitchen ? "check" : "kitchen"}
-                  isSelected={isActiveKitchen}
-                  onPress={() => selectKitchen(kitchen)}
-                />
-              );
-            })}
-            <Chip
-              label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
-              icon={kitchens.length > 0 ? "edit" : "add"}
-              onPress={() => router.push("/tabs/kitchens")}
-            />
-          </ChipRow>
-        )}
+        <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
+          {isFilterPanelOpen && (
+            <FormProvider {...filterForm}>
+              <Card style={styles.filterPanel}>
+                <View style={styles.filterHeader}>
+                  <CornerAvoidingView>
+                    <Text preset="heading">{activeKitchen ? `「${activeKitchen.name}」の条件` : "絞り込み"}</Text>
+                  </CornerAvoidingView>
+                  {activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />}
+                </View>
+                <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper isClearable />} />
+                <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
+                  <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
+                </SettingRow>
+              </Card>
+            </FormProvider>
+          )}
+          {!isSearchActive && <EmptyState icon="search">レシピを探す</EmptyState>}
+          {isSearchActive && isLoading && <ActivityIndicator color={colors.roastedBean} />}
+          {searchResults !== null && <UserList users={searchResults.users} />}
+          {searchResults !== null && <RecipeList recipes={searchResults.recipes} />}
+          {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}
+        </ScrollView>
       </View>
-
-      <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
-        {isFilterPanelOpen && (
-          <FormProvider {...filterForm}>
-            <Card style={styles.filterPanel}>
-              <View style={styles.filterHeader}>
-                <CornerAvoidingView>
-                  <Text style={styles.filterTitle}>{activeKitchen ? `「${activeKitchen.name}」の条件` : "絞り込み"}</Text>
-                </CornerAvoidingView>
-                {activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />}
-              </View>
-              <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper isClearable />} />
-              <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
-                <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
-              </SettingRow>
-            </Card>
-          </FormProvider>
-        )}
-        {!isSearchActive && <EmptyState icon="search">レシピを探す</EmptyState>}
-        {isSearchActive && isLoading && <ActivityIndicator color={colors.roastedBean} />}
-        {searchResults !== null && <UserList users={searchResults.users} />}
-        {searchResults !== null && <RecipeList recipes={searchResults.recipes} />}
-        {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}
-      </ScrollView>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  page: {
     flex: 1,
     gap: spacing.lg,
     padding: spacing.xl,
-    backgroundColor: colors.surface,
   },
   searchBar: {
     gap: spacing.sm,
@@ -155,7 +158,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filterCount: {
-    ...textStyles.meta,
     position: "absolute",
     top: -spacing.xs,
     right: -spacing.xs,
@@ -182,5 +184,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  filterTitle: textStyles.heading,
 });

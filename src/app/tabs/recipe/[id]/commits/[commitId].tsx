@@ -1,10 +1,11 @@
 import { toast } from "sonner-native";
 import { errorReason } from "../../../../../lib/api";
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, textStyles, spacing } from "../../../../../theme";
+import { colors, spacing } from "../../../../../theme";
+import { Text } from "../../../../../components/ui/Text";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, fetchRecipeCommitDetail, restoreRecipe } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
@@ -14,6 +15,7 @@ import { Button } from "../../../../../components/ui/Button";
 import { NutritionSummary } from "../../../../../components/recipe/NutritionSummary";
 import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
 import { EmptyState } from "../../../../../components/ui/EmptyState";
+import { Screen } from "../../../../../components/ui/Screen";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();
@@ -51,10 +53,10 @@ export default function CommitDetailScreen() {
   if (!commit) return <EmptyState icon="error-outline">変更内容を読み込めませんでした</EmptyState>;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen preset="scroll">
       <Stack.Screen options={{ title: "更新内容" }} />
-      <Text style={styles.message}>{commit.message}</Text>
-      <Text style={styles.meta}>
+      <Text preset="itemTitle">{commit.message}</Text>
+      <Text preset="meta">
         {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
       </Text>
 
@@ -62,7 +64,7 @@ export default function CommitDetailScreen() {
 
       {commit.nutrition !== null && commit.nutrition.counted.length > 0 && (
         <View style={styles.nutrition}>
-          <Text style={styles.nutritionTitle}>この版の塩分・糖質</Text>
+          <Text preset="subheading">この版の塩分・糖質</Text>
           <NutritionSummary nutrition={commit.nutrition} />
         </View>
       )}
@@ -72,21 +74,11 @@ export default function CommitDetailScreen() {
           <Button label="この時点の作り方に戻す" size="lg" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
         </View>
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    padding: spacing.xl,
-    gap: spacing.lg,
-  },
-  message: textStyles.itemTitle,
-  meta: textStyles.meta,
   section: {
     gap: spacing.sm,
     paddingTop: spacing.sm,
@@ -96,5 +88,4 @@ const styles = StyleSheet.create({
   nutrition: {
     gap: spacing.sm,
   },
-  nutritionTitle: textStyles.subheading,
 });

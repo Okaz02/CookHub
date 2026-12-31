@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
 import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
 import { errorReason } from "../../../../lib/api";
@@ -10,9 +9,9 @@ import { useUsernameParam } from "../../../../hooks/useUsernameParam";
 import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
 import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
-import { colors, spacing } from "../../../../theme";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { EmptyState } from "../../../../components/ui/EmptyState";
+import { Screen } from "../../../../components/ui/Screen";
 
 export default function UserPage() {
   const username = useUsernameParam();
@@ -51,7 +50,7 @@ export default function UserPage() {
   const isFollowing = userPage.followed_by_viewer;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen preset="scroll">
       <Stack.Screen options={{ title: username }} />
       <ProfileHeader
         profile={userPage}
@@ -70,17 +69,6 @@ export default function UserPage() {
         }
       />
       <ProfileRecipeSection selectedStat={selectedStat} page={userPage} />
-    </ScrollView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
-});

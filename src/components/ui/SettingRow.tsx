@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, spacing, iconSize } from "../../theme";
+import { colors, spacing, iconSize } from "../../theme";
+import { Text } from "./Text";
 import { CornerAvoidingView } from "./CornerAvoidingView";
 import type { IconName } from "./icons";
 
@@ -21,8 +22,8 @@ export function SettingRow({ title, hint, icon, control, hasTopDivider = false, 
         <CornerAvoidingView style={styles.label}>
           {icon ? <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} /> : null}
           <View style={styles.text}>
-            <Text style={styles.title}>{title}</Text>
-            {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+            <Text preset="bodyStrong">{title}</Text>
+            {hint ? <Text preset="hint">{hint}</Text> : null}
           </View>
         </CornerAvoidingView>
         {control}
@@ -56,6 +57,4 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: spacing.xxs,
   },
-  title: textStyles.bodyStrong,
-  hint: textStyles.hint,
 });

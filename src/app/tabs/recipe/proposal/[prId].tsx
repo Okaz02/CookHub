@@ -1,12 +1,12 @@
 import { toast } from "sonner-native";
 import { useCallback, useState } from "react";
 import { FormProvider } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, spacing, iconSize } from "../../../../theme";
+import { colors, spacing, iconSize } from "../../../../theme";
+import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import { ApiError, errorReason } from "../../../../lib/api";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -29,6 +29,7 @@ import { Section } from "../../../../components/ui/Section";
 import { TextField } from "../../../../components/ui/TextField";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { EmptyState } from "../../../../components/ui/EmptyState";
+import { Screen } from "../../../../components/ui/Screen";
 
 const NUTRIENTS = [
   { key: "salt", label: "塩分" },
@@ -111,36 +112,36 @@ function ProposalDetail({ prId }: { prId: string }) {
       return (
         <Card key={`c${entry.comment.id}`} style={styles.comment}>
           <Byline user={entry.comment.author}>{formatRelativeTime(entry.occurred_at)}</Byline>
-          <Text style={styles.body}>{entry.comment.body}</Text>
+          <Text preset="body">{entry.comment.body}</Text>
         </Card>
       );
     }
     return (
       <View key={`u${entry.commit.sha}`} style={styles.update}>
         <MaterialIcons name="edit-note" size={iconSize.sm} color={colors.mutedForest} />
-        <Text style={styles.updateText}>
+        <Text preset="meta" style={styles.updateText}>
           {entry.commit.author.username ?? "提案者"}さんがアレンジを更新: {entry.commit.message}
         </Text>
-        <Text style={styles.meta}>{formatRelativeTime(entry.occurred_at)}</Text>
+        <Text preset="meta">{formatRelativeTime(entry.occurred_at)}</Text>
       </View>
     );
   });
 
   return (
-    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
+    <Screen preset="form">
       <Stack.Screen options={{ title: "改良提案" }} />
       <Badge label={PULL_REQUEST_STATUS_LABEL[pullRequest.status]} />
-      <Text style={styles.title}>{pullRequest.title}</Text>
-      <Text style={styles.meta}>{formatCommitDate(pullRequest.created_at)}</Text>
-      {pullRequest.content ? <Text style={styles.body}>{pullRequest.content}</Text> : null}
+      <Text preset="itemTitle">{pullRequest.title}</Text>
+      <Text preset="meta">{formatCommitDate(pullRequest.created_at)}</Text>
+      {pullRequest.content ? <Text preset="body">{pullRequest.content}</Text> : null}
 
       <Card onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: proposer.username } })}>
         <View style={styles.proposer}>
           <View style={styles.proposerHeader}>
             <Avatar user={proposer} />
             <View style={styles.proposerHeaderText}>
-              <Text style={textStyles.bodyStrong}>{proposer.username}さんからの提案</Text>
-              {proposer.stats !== undefined && <Text style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text>}
+              <Text preset="bodyStrong">{proposer.username}さんからの提案</Text>
+              {proposer.stats !== undefined && <Text preset="meta" style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text>}
             </View>
           </View>
           {proposer.stats !== undefined && (
@@ -156,15 +157,15 @@ function ProposalDetail({ prId }: { prId: string }) {
 
       <View style={styles.linkRow}>
         <ListRow onPress={pullRequest.source_recipe_id === null ? undefined : () => router.push(`/tabs/recipe/${pullRequest.source_recipe_id}`)}>
-          <Text style={textStyles.meta}>提案のもとになったアレンジ</Text>
-          <Text style={textStyles.itemTitle} numberOfLines={2}>
+          <Text preset="meta">提案のもとになったアレンジ</Text>
+          <Text preset="itemTitle" numberOfLines={2}>
             {pullRequest.source_title ?? "非公開のアレンジ"}
           </Text>
         </ListRow>
         <MaterialIcons name="arrow-downward" size={iconSize.sm} color={colors.outline} style={styles.linkArrow} />
         <ListRow onPress={pullRequest.target_title === null ? undefined : () => router.push(`/tabs/recipe/${pullRequest.target_recipe_id}`)}>
-          <Text style={textStyles.meta}>取り込み先のレシピ</Text>
-          <Text style={textStyles.itemTitle} numberOfLines={2}>
+          <Text preset="meta">取り込み先のレシピ</Text>
+          <Text preset="itemTitle" numberOfLines={2}>
             {pullRequest.target_title ?? "非公開のレシピ"}
           </Text>
         </ListRow>
@@ -172,25 +173,25 @@ function ProposalDetail({ prId }: { prId: string }) {
 
       {nutrition !== null && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>取り込むと塩分・糖質はこう変わります</Text>
+          <Text preset="subheading">取り込むと塩分・糖質はこう変わります</Text>
           <Card style={styles.nutritionLines}>
-            <Text style={styles.meta}>{nutrition.after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+            <Text preset="meta">{nutrition.after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
             {NUTRIENTS.map(({ key: nutrient, label }) => {
               const gramsDelta = nutrition.delta[nutrient];
               return (
                 <View key={nutrient} style={styles.nutrientRow}>
-                  <Text style={styles.meta}>{label}</Text>
-                  <Text style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
-                  <Text style={styles.nutrientArrow}>→</Text>
-                  <Text style={textStyles.itemTitle}>{formatGrams(nutrition.after[nutrient])}</Text>
-                  <Text style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+                  <Text preset="meta">{label}</Text>
+                  <Text preset="body" style={styles.nutrientBefore}>{formatGrams(nutrition.before[nutrient])}</Text>
+                  <Text preset="body" style={styles.nutrientArrow}>→</Text>
+                  <Text preset="itemTitle">{formatGrams(nutrition.after[nutrient])}</Text>
+                  <Text preset="bodyStrong" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
                     （{formatGramsDelta(gramsDelta)}）
                   </Text>
                 </View>
               );
             })}
             {nutrition.before.per_serving !== nutrition.after.per_serving && (
-              <Text style={textStyles.hint}>人数の記載が変わるため、単純には比べられません。</Text>
+              <Text preset="hint">人数の記載が変わるため、単純には比べられません。</Text>
             )}
             <NutritionCaveats nutrition={nutrition.after} />
           </Card>
@@ -199,7 +200,7 @@ function ProposalDetail({ prId }: { prId: string }) {
 
       {changes !== null && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>取り込むと変わるところ</Text>
+          <Text preset="subheading">取り込むと変わるところ</Text>
           <RecipeChangesView changes={changes} />
         </View>
       )}
@@ -224,26 +225,15 @@ function ProposalDetail({ prId }: { prId: string }) {
               <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
             </FormProvider>
           ) : (
-            <Text style={styles.meta}>コメントするにはログインしてください。</Text>
+            <Text preset="meta">コメントするにはログインしてください。</Text>
           )}
         </Section>
       </View>
-    </KeyboardAwareScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    padding: spacing.xl,
-    gap: spacing.lg,
-  },
-  title: textStyles.itemTitle,
-  meta: textStyles.meta,
-  body: textStyles.body,
   proposer: {
     gap: spacing.md,
   },
@@ -257,7 +247,6 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
   },
   acceptance: {
-    ...textStyles.meta,
     color: colors.mutedForest,
   },
   proposerStats: {
@@ -276,7 +265,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.outlineVariant,
   },
-  sectionTitle: textStyles.subheading,
   nutritionLines: {
     gap: spacing.xs,
   },
@@ -287,15 +275,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   nutrientBefore: {
-    ...textStyles.body,
     color: colors.outline,
   },
   nutrientArrow: {
-    ...textStyles.body,
     color: colors.onSurfaceVariant,
   },
   nutrientDelta: {
-    ...textStyles.bodyStrong,
     color: colors.onSurfaceVariant,
   },
   nutrientDecrease: {
@@ -325,7 +310,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   updateText: {
-    ...textStyles.meta,
     flexShrink: 1,
     color: colors.mutedForest,
   },

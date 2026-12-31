@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { colors, radii, spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeVariant } from "../ui/Badge";
 import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
@@ -73,42 +74,42 @@ function subjectLabel(subject: ChangeRow["subject"]) {
 
 function DiffFieldValue({ fieldName, displayText, style }: { fieldName: string; displayText: string; style?: object }) {
   if (IMAGE_DIFF_FIELDS.has(fieldName)) {
-    if (!displayText) return <Text style={[styles.fieldValue, style]}>なし</Text>;
+    if (!displayText) return <Text preset="meta" style={[styles.fieldValue, style]}>なし</Text>;
     return <RemoteImage uri={displayText} style={styles.image} placeholder={PLACEHOLDER_IMAGE.recipe} />;
   }
-  return <Text style={[styles.fieldValue, style]}>{displayText}</Text>;
+  return <Text preset="meta" style={[styles.fieldValue, style]}>{displayText}</Text>;
 }
 
 export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
   if (changes.length === 0) {
-    return <Text style={styles.empty}>変更はありません。</Text>;
+    return <Text preset="meta">変更はありません。</Text>;
   }
 
   return (
     <View style={styles.sections}>
       {changes.map(({ section, rows }) => (
         <View key={section} style={styles.section}>
-          <Text style={styles.sectionTitle}>{CHANGE_SECTION_LABEL[section]}</Text>
+          <Text preset="subheading">{CHANGE_SECTION_LABEL[section]}</Text>
           {rows.map((row, rowIndex) => {
             const rowSubjectLabel = subjectLabel(row.subject);
             return (
               <Card key={rowIndex} style={styles.row}>
                 <Badge label={DIFF_TYPE_LABEL[row.diff_type]} variant={DIFF_TYPE_BADGE_VARIANT[row.diff_type]} />
                 <View style={styles.fields}>
-                  {rowSubjectLabel ? <Text style={styles.subject}>{rowSubjectLabel}</Text> : null}
+                  {rowSubjectLabel ? <Text preset="bodyStrong">{rowSubjectLabel}</Text> : null}
                   {row.fields.map((field) => {
                     const fromText = formatChangedValue(field.name, field.from);
                     const toText = formatChangedValue(field.name, field.to);
                     const amountNote = gramsChangeNote(field);
                     return (
                       <View key={field.name} style={styles.field}>
-                        <Text style={styles.fieldLabel}>{diffFieldLabel(section, field.name)}</Text>
+                        <Text preset="meta">{diffFieldLabel(section, field.name)}</Text>
                         {row.diff_type === "modified" ? (
                           <View style={styles.change}>
                             <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
-                            <Text style={styles.fieldValue}>→</Text>
+                            <Text preset="meta" style={styles.fieldValue}>→</Text>
                             <DiffFieldValue fieldName={field.name} displayText={toText} style={styles.to} />
-                            {amountNote !== null && <Text style={styles.note}>{amountNote}</Text>}
+                            {amountNote !== null && <Text preset="metaStrong" style={styles.note}>{amountNote}</Text>}
                           </View>
                         ) : (
                           <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
@@ -133,8 +134,6 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
   },
-  sectionTitle: textStyles.subheading,
-  empty: textStyles.meta,
   row: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -146,8 +145,6 @@ const styles = StyleSheet.create({
   field: {
     gap: spacing.xxs,
   },
-  subject: textStyles.bodyStrong,
-  fieldLabel: textStyles.meta,
   change: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -155,7 +152,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   fieldValue: {
-    ...textStyles.meta,
     color: colors.onSurface,
   },
   from: {
@@ -166,7 +162,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   note: {
-    ...textStyles.metaStrong,
     color: colors.mutedForest,
   },
   image: {

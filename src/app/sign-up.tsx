@@ -1,15 +1,16 @@
-import { View, Text, StyleSheet } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { colors, textStyles, spacing } from "../theme";
+import { spacing } from "../theme";
+import { Text } from "../components/ui/Text";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { errorReason } from "../lib/api";
 import { signUpSchema } from "../lib/form-schemas";
+import { Screen } from "../components/ui/Screen";
 
 export default function SignUp() {
   const router = useRouter();
@@ -26,14 +27,8 @@ export default function SignUp() {
   });
 
   return (
-    <KeyboardAwareScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      bottomOffset={spacing.xxxl}
-      mode="layout"
-    >
-      <Text style={styles.title}>新規登録</Text>
+    <Screen preset="centered">
+      <Text preset="title" style={styles.title}>新規登録</Text>
 
       <FormProvider {...signUpForm}>
         <View style={styles.form}>
@@ -60,23 +55,12 @@ export default function SignUp() {
 
       {/* replace, not push: a pushed screen would leave this one mounted below it with the typed password. */}
       <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.replace("/login")} />
-    </KeyboardAwareScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
   title: {
-    ...textStyles.title,
     textAlign: "center",
   },
   form: {

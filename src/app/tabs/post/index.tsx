@@ -1,7 +1,7 @@
 import { toast } from "sonner-native";
 import { errorReason } from "../../../lib/api";
 import { useCallback } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { colors, spacing } from "../../../theme";
 import { useAuth } from "../../../context/AuthContext";
@@ -13,6 +13,7 @@ import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
+import { Screen } from "../../../components/ui/Screen";
 
 const MY_RECIPE_SECTIONS: { key: keyof MyRecipeGroups; title: string; isShared: boolean }[] = [
   { key: "public_recipes", title: "公開中", isShared: false },
@@ -45,7 +46,7 @@ export default function PostList() {
     : [];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen preset="scroll">
       <Button label="新しいレシピを書く" icon="add" size="lg" onPress={() => router.push("/tabs/post/write")} />
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
@@ -82,19 +83,11 @@ export default function PostList() {
       {myRecipeGroups !== null && recipeGroups.length === 0 && (
         <EmptyState icon="edit-note">まだレシピがありません</EmptyState>
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
   actions: {
     flexDirection: "row",
     gap: spacing.sm,

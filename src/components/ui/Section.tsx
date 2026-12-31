@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, spacing } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { colors, spacing } from "../../theme";
+import { Text } from "./Text";
 
 type Props = {
   title: string;
@@ -13,7 +14,7 @@ export function Section({ title, count, action, children }: Props) {
   return (
     <View style={styles.section}>
       <View style={styles.header}>
-        <Text style={styles.title}>
+        <Text preset="heading" style={styles.title}>
           {title}
           {count === undefined ? "" : <Text style={styles.count}> {count}</Text>}
         </Text>
@@ -36,7 +37,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    ...textStyles.heading,
     flexShrink: 1,
   },
   count: {

@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import Svg, { Path } from "react-native-svg";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, textStyles, spacing } from "../../../../theme";
+import { colors, spacing } from "../../../../theme";
+import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
@@ -12,6 +13,7 @@ import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { Card } from "../../../../components/ui/Card";
+import { Screen } from "../../../../components/ui/Screen";
 
 const CARD_WIDTH = 148;
 const CARD_HEIGHT = 96;
@@ -63,12 +65,12 @@ export default function RecipeFamily() {
   if (isLoading) return <LoadingScreen />;
 
   return (
-    <View style={styles.screen}>
+    <Screen preset="fixed">
       <Stack.Screen options={{ title: "家系図" }} />
 
       {familyTree !== null && (
         <View style={styles.header}>
-          <Text style={styles.summary}>
+          <Text preset="meta">
             {treeLayout.nodes.length}件のレシピ
             {familyTree.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
           </Text>
@@ -131,10 +133,10 @@ export default function RecipeFamily() {
                           variant={isCurrent ? "inverse" : "accent"}
                           numberOfLines={1}
                         />
-                        <Text style={[styles.cardTitle, isCurrent && styles.cardTextCurrent]} numberOfLines={2}>
+                        <Text preset="metaStrong" style={isCurrent && styles.cardTextCurrent} numberOfLines={2}>
                           {node.title}
                         </Text>
-                        <Text style={[styles.cardMeta, isCurrent && styles.cardTextCurrent]} numberOfLines={1}>
+                        <Text preset="meta" style={isCurrent && styles.cardTextCurrent} numberOfLines={1}>
                           {node.owner.username} ・ いいね {node.stars_count}
                         </Text>
                       </View>
@@ -146,21 +148,16 @@ export default function RecipeFamily() {
           </ScrollView>
         </ScrollView>
       </View>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
   header: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     gap: spacing.sm,
   },
-  summary: textStyles.meta,
   toolbar: {
     flexDirection: "row",
     alignItems: "center",
@@ -192,8 +189,6 @@ const styles = StyleSheet.create({
   cardContent: {
     gap: spacing.xxs,
   },
-  cardTitle: textStyles.metaStrong,
-  cardMeta: textStyles.meta,
   cardTextCurrent: {
     color: colors.linenCream,
   },

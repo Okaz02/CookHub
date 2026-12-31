@@ -1,9 +1,8 @@
 import { useCallback, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { TextField } from "../../components/ui/TextField";
 import { useAuth } from "../../context/AuthContext";
 import { deleteKitchen, fetchMyKitchens, saveKitchen, type Kitchen, type KitchenInput } from "../../lib/api-user";
@@ -16,10 +15,12 @@ import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { TagInput } from "../../components/form/TagInput";
 import { Button } from "../../components/ui/Button";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
-import { colors, iconSize, textStyles, spacing } from "../../theme";
+import { colors, iconSize, spacing } from "../../theme";
+import { Text } from "../../components/ui/Text";
 import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { ChipRow } from "../../components/ui/ChipRow";
+import { Screen } from "../../components/ui/Screen";
 
 const EMPTY_KITCHEN_INPUT: KitchenInput = { name: "", servings: 2, tools: [] };
 
@@ -76,8 +77,8 @@ export default function Kitchens() {
   }
 
   return (
-    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
-      <Text style={styles.lead}>登録した環境を検索で選ぶと、その環境で作れるレシピだけが出ます。</Text>
+    <Screen preset="form">
+      <Text preset="hint">登録した環境を検索で選ぶと、その環境で作れるレシピだけが出ます。</Text>
 
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
       <View style={styles.cards}>
@@ -86,10 +87,10 @@ export default function Kitchens() {
             <View style={styles.kitchen}>
               <View style={styles.kitchenHeader}>
                 <MaterialIcons name="kitchen" size={iconSize.md} color={colors.mutedForest} />
-                <Text style={styles.kitchenName} numberOfLines={1}>
+                <Text preset="itemTitle" style={styles.kitchenName} numberOfLines={1}>
                   {kitchen.name}
                 </Text>
-                {kitchen.servings !== null && <Text style={textStyles.meta}>{kitchen.servings}人分</Text>}
+                {kitchen.servings !== null && <Text preset="meta">{kitchen.servings}人分</Text>}
                 <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
               </View>
               {kitchen.tools.length > 0 ? (
@@ -99,7 +100,7 @@ export default function Kitchens() {
                   ))}
                 </ChipRow>
               ) : (
-                <Text style={textStyles.meta}>持っている器具を登録してください</Text>
+                <Text preset="meta">持っている器具を登録してください</Text>
               )}
             </View>
           </Card>
@@ -110,15 +111,15 @@ export default function Kitchens() {
       {editingKitchenId !== null && (
         <FormProvider {...kitchenForm}>
           <Card style={styles.kitchenFields}>
-            <Text style={styles.formTitle}>{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
+            <Text preset="heading">{editingKitchenId === "new" ? "新しいキッチン" : "キッチンを編集"}</Text>
 
-            <Text style={styles.label}>名前</Text>
+            <Text preset="metaStrong" style={styles.label}>名前</Text>
             <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
 
-            <Text style={styles.label}>ふだん作る人数</Text>
+            <Text preset="metaStrong" style={styles.label}>ふだん作る人数</Text>
             <ServingsStepper />
 
-            <Text style={styles.label}>持っている器具</Text>
+            <Text preset="metaStrong" style={styles.label}>持っている器具</Text>
             <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
 
             <View style={styles.buttons}>
@@ -129,20 +130,11 @@ export default function Kitchens() {
           </Card>
         </FormProvider>
       )}
-    </KeyboardAwareScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
-  lead: textStyles.hint,
   cards: {
     gap: spacing.sm,
   },
@@ -155,13 +147,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   kitchenName: {
-    ...textStyles.itemTitle,
     flex: 1,
     minWidth: 0,
   },
-  formTitle: textStyles.heading,
   label: {
-    ...textStyles.metaStrong,
     marginTop: spacing.xs,
   },
   buttons: {

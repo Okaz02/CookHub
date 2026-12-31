@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { colors, controlHeight, hitSlopFor, pressedStyles, textStyles, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, pressedStyles, spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import type { UserProfile } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
 import { ImageBadge } from "../ui/ImageBadge";
@@ -63,7 +64,7 @@ export function ProfileHeader<K extends string = never>({
           <Avatar user={profile} size="lg" />
         )}
         <View style={styles.identity}>
-          <Text style={styles.name}>{profile.username}</Text>
+          <Text preset="title">{profile.username}</Text>
           <View style={styles.social}>
             {socialLinks.map((socialLink) => (
               <Pressable
@@ -73,7 +74,7 @@ export function ProfileHeader<K extends string = never>({
                 hitSlop={hitSlopFor(controlHeight.sm)}
                 accessibilityRole="link"
               >
-                <Text style={styles.socialText}>
+                <Text preset="meta">
                   <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
                 </Text>
               </Pressable>
@@ -82,7 +83,7 @@ export function ProfileHeader<K extends string = never>({
         </View>
         {action}
       </View>
-      {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+      {profile.bio ? <Text preset="body">{profile.bio}</Text> : null}
       {children}
       <View style={styles.stats}>
         {recipeStats.map((stat) => (
@@ -120,13 +121,10 @@ const styles = StyleSheet.create({
     minHeight: controlHeight.sm,
     justifyContent: "center",
   },
-  socialText: textStyles.meta,
   socialValue: {
     fontWeight: "700",
     color: colors.onSurface,
   },
-  name: textStyles.title,
-  bio: textStyles.body,
   stats: {
     flexDirection: "row",
   },

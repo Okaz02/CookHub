@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors, pressedStyles, radii, spacing, textStyles } from "../../theme";
+import { colors, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
 import { Byline } from "../ui/Byline";
 import { EmptyState } from "../ui/EmptyState";
@@ -47,10 +48,10 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptions
               trailing={rowOptions?.trailing}
               onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}
             >
-              <Text style={textStyles.itemTitle} numberOfLines={2}>
+              <Text preset="itemTitle" numberOfLines={2}>
                 {recipe.title}
               </Text>
-              <Text style={textStyles.meta} numberOfLines={2}>
+              <Text preset="meta" numberOfLines={2}>
                 {rowOptions?.meta ?? recipeMetaLine(recipe)}
               </Text>
             </ListRow>
@@ -71,7 +72,7 @@ export function RecipeList({ recipes, layout = "cards", emptyMessage, rowOptions
           </View>
         </View>
         <View style={styles.cardBody}>
-          <Text style={textStyles.itemTitle} numberOfLines={1}>
+          <Text preset="itemTitle" numberOfLines={1}>
             {recipe.title}
           </Text>
           <IconLabel icon="edit-note" label={recipe.last_change ?? "まだ変更はありません"} numberOfLines={1} />

@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { spacing } from "../../theme";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { InputBox, type InputBoxProps } from "../ui/InputBox";
 
-type Props = Omit<InputBoxProps, "style" | "onFocus" | "onBlur"> & {
+type Props = Omit<InputBoxProps, "ref" | "leading" | "hasError" | "inputStyle" | "onFocus" | "onBlur"> & {
   renderSuggestions: (closeSuggestions: () => void) => ReactNode;
-  style?: StyleProp<ViewStyle>;
 };
 
 export function InputWithSuggestions({ renderSuggestions, style, ...inputBoxProps }: Props) {

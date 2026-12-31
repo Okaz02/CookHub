@@ -41,6 +41,7 @@ import { EmptyState } from "../../../components/ui/EmptyState";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
 import { Section } from "../../../components/ui/Section";
 import { SettingRow } from "../../../components/ui/SettingRow";
+import { Screen } from "../../../components/ui/Screen";
 
 const EMPTY_INGREDIENT = { id: null, name: "", amount: "", registered: false };
 const EMPTY_STEP = { id: null, body: "", image_url: null };
@@ -224,7 +225,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   ));
 
   return (
-    <View style={styles.screen}>
+    <Screen preset="fixed">
       <Stack.Screen
         options={{ title: editingRecipeId ? "レシピを編集" : "レシピを書く" }}
       />
@@ -367,15 +368,11 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
           disabled={uploadingPhotoCount > 0}
         />
       </KeyboardStickyView>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
   scroll: {
     flex: 1,
   },

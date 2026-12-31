@@ -2,9 +2,7 @@ import { useCallback } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
-  Text,
 } from "react-native";
 import { useRouter } from "expo-router";
 import {
@@ -25,9 +23,10 @@ import {
   hitSlopFor,
   iconSize,
   pressedStyles,
-  textStyles,
   spacing,
 } from "../../theme";
+import { Text } from "../../components/ui/Text";
+import { Screen } from "../../components/ui/Screen";
 
 export default function Home() {
   const router = useRouter();
@@ -43,11 +42,7 @@ export default function Home() {
   );
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
+    <Screen preset="scroll">
       <SearchInput
         icon="search"
         placeholder="レシピ名・材料・作者で検索"
@@ -81,15 +76,15 @@ export default function Home() {
                   onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}
                   accessibilityRole="link"
                 >
-                  <Text style={textStyles.meta}>
+                  <Text preset="meta">
                     {event.actor.username}さんが{feedActionLabel(event.kind)} ・{" "}
                     {formatRelativeTime(event.created_at)}
                   </Text>
-                  <Text style={textStyles.itemTitle} numberOfLines={2}>
+                  <Text preset="itemTitle" numberOfLines={2}>
                     {event.recipe.title}
                   </Text>
                   {event.feed_note ? (
-                    <Text style={textStyles.meta} numberOfLines={2}>
+                    <Text preset="meta" numberOfLines={2}>
                       {event.feed_note}
                     </Text>
                   ) : null}
@@ -117,19 +112,11 @@ export default function Home() {
           </Section>
         </>
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
   feedEvent: {
     flexDirection: "row",
     gap: spacing.sm,

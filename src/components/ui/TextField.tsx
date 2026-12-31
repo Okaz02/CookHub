@@ -1,7 +1,7 @@
 import { useController } from "react-hook-form";
 import { InputBox, type InputBoxProps } from "./InputBox";
 
-type Props = Omit<InputBoxProps, "ref" | "value" | "onChangeText" | "onBlur" | "hasError"> & {
+type Props = Omit<InputBoxProps, "ref" | "leading" | "trailing" | "hasError" | "inputStyle" | "value" | "onChangeText" | "onBlur"> & {
   name: string;
 };
 

@@ -1,5 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
-import { spacing, textStyles } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import { useRouter } from "expo-router";
 import type { UserSummary } from "../../lib/api-user";
 import { Avatar } from "../ui/Avatar";
@@ -21,11 +22,11 @@ export function UserList({ users, emptyMessage }: Props) {
     <View style={styles.list}>
       {users.map((user) => (
         <ListRow key={user.user_id} leading={<Avatar user={user} />} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: user.username } })}>
-          <Text style={textStyles.itemTitle} numberOfLines={2}>
+          <Text preset="itemTitle" numberOfLines={2}>
             {user.username}
           </Text>
           {user.bio ? (
-            <Text style={textStyles.meta} numberOfLines={2}>
+            <Text preset="meta" numberOfLines={2}>
               {user.bio}
             </Text>
           ) : null}

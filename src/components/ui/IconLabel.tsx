@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, spacing } from "../../theme";
+import { Text } from "./Text";
 import type { IconName } from "./icons";
 
 type IconLabelVariant = "accent" | "quiet" | "inverse" | "favorite";
@@ -36,7 +37,7 @@ export function IconLabel({
   const iconAndLabel = (
     <>
       <MaterialIcons name={icon} size={iconSize.sm} color={ICON_COLOR_BY_VARIANT[variant]} />
-      <Text style={[styles.label, variant === "inverse" && styles.inverseLabel]} numberOfLines={numberOfLines}>
+      <Text preset="meta" style={[styles.label, variant === "inverse" && styles.inverseLabel]} numberOfLines={numberOfLines}>
         {label}
       </Text>
     </>
@@ -81,7 +82,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   label: {
-    ...textStyles.meta,
     flexShrink: 1,
   },
   inverseLabel: {

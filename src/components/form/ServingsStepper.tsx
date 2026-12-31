@@ -1,6 +1,7 @@
 import { useController } from "react-hook-form";
-import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, spacing } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { colors, spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
 import { IconButton } from "../ui/IconButton";
 import { InputBox } from "../ui/InputBox";
@@ -37,10 +38,10 @@ export function ServingsStepper({ isClearable = false, isEditable = false }: Pro
             placeholder="-"
             keyboardType="number-pad"
           />
-          <Text style={styles.value}>人分</Text>
+          <Text preset="body" style={styles.value}>人分</Text>
         </View>
       ) : (
-        <Text style={[styles.value, servings === null && styles.unset]}>{servings === null ? "指定なし" : `${servings}人分`}</Text>
+        <Text preset="body" style={[styles.value, servings === null && styles.unset]}>{servings === null ? "指定なし" : `${servings}人分`}</Text>
       )}
       <IconButton icon="add" label="1人増やす" onPress={increaseServings} />
       {isClearable && servings !== null && <IconButton icon="close" label="人数の指定をやめる" onPress={() => onChangeServings(null)} />}
@@ -66,7 +67,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   value: {
-    ...textStyles.body,
     minWidth: 48,
     textAlign: "center",
   },

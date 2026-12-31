@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, textStyles, radii, spacing, iconSize } from "../../theme";
+import { colors, radii, spacing, iconSize } from "../../theme";
+import { Text } from "./Text";
 import type { IconName } from "./icons";
 
 type Props = {
@@ -15,7 +16,7 @@ export function EmptyState({ icon, children }: Props) {
       <View style={styles.icon}>
         <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} />
       </View>
-      <Text style={styles.title}>{children}</Text>
+      <Text preset="itemTitle" style={styles.title}>{children}</Text>
     </View>
   );
 }
@@ -37,7 +38,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondaryContainer,
   },
   title: {
-    ...textStyles.itemTitle,
     textAlign: "center",
   },
 });

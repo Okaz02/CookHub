@@ -1,12 +1,13 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { colors, radii, spacing } from "../../theme";
+import { Text } from "./Text";
 
 export type BadgeVariant = "muted" | "soft" | "outlined" | "destructive" | "inverse";
 
 export function Badge({ label, variant = "muted", style }: { label: string; variant?: BadgeVariant; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.badge, styles[variant], style]}>
-      <Text style={[styles.badgeLabel, variant === "inverse" && styles.inverseLabel]}>{label}</Text>
+      <Text preset="meta" style={[styles.badgeLabel, variant === "inverse" && styles.inverseLabel]}>{label}</Text>
     </View>
   );
 }
@@ -21,7 +22,6 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   badgeLabel: {
-    ...textStyles.meta,
     color: colors.onSurface,
   },
   muted: {

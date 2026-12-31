@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { Pressable, StyleSheet, View } from "react-native";
+import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "./Text";
 
 type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
@@ -28,7 +29,7 @@ export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, 
             accessibilityRole={variant === "tabs" ? "tab" : "radio"}
             accessibilityState={{ selected: isSelected, disabled: disabled || isBlocked }}
           >
-            <Text style={[look.label, isSelected && look.selectedLabel]} numberOfLines={1}>
+            <Text preset="meta" style={[look.label, isSelected && look.selectedLabel]} numberOfLines={1}>
               {option.label}
             </Text>
           </Pressable>
@@ -55,7 +56,7 @@ const pillStyles = StyleSheet.create({
   selectedOption: {
     backgroundColor: colors.roastedBean,
   },
-  label: textStyles.meta,
+  label: {},
   selectedLabel: {
     color: colors.linenCream,
     fontWeight: "700",
@@ -80,7 +81,6 @@ const tabStyles = StyleSheet.create({
     borderBottomColor: colors.roastedBean,
   },
   label: {
-    ...textStyles.meta,
     color: colors.outline,
   },
   selectedLabel: {

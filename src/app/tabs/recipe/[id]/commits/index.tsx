@@ -1,15 +1,17 @@
 import { useCallback } from "react";
-import { Text, View, FlatList, StyleSheet } from "react-native";
+import { FlatList, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, spacing, iconSize, textStyles } from "../../../../../theme";
+import { colors, spacing, iconSize } from "../../../../../theme";
+import { Text } from "../../../../../components/ui/Text";
 import { useAuth } from "../../../../../context/AuthContext";
 import { formatCommitDate, fetchRecipeCommits } from "../../../../../lib/api-recipe";
 import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
 import { ListRow } from "../../../../../components/ui/ListRow";
 import { EmptyState } from "../../../../../components/ui/EmptyState";
 import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
+import { Screen } from "../../../../../components/ui/Screen";
 
 export default function RecipeCommits() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
@@ -22,7 +24,7 @@ export default function RecipeCommits() {
   if (isLoading) return <LoadingScreen />;
 
   return (
-    <View style={styles.screen}>
+    <Screen preset="fixed">
       <Stack.Screen options={{ title: "変更履歴" }} />
       <FlatList
         contentContainerStyle={styles.list}
@@ -34,10 +36,10 @@ export default function RecipeCommits() {
             leading={<MaterialIcons name="commit" size={iconSize.md} color={colors.mutedForest} />}
             onPress={() => router.push(`/tabs/recipe/${recipeId}/commits/${commit.sha}`)}
           >
-            <Text style={textStyles.itemTitle} numberOfLines={2}>
+            <Text preset="itemTitle" numberOfLines={2}>
               {commit.message}
             </Text>
-            <Text style={textStyles.meta} numberOfLines={2}>
+            <Text preset="meta" numberOfLines={2}>
               {commit.author.username ? (
                 <Text style={styles.authorLink} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: commit.author.username! } })} accessibilityRole="link">
                   {commit.author.username}
@@ -50,7 +52,7 @@ export default function RecipeCommits() {
           </ListRow>
         )}
       />
-    </View>
+    </Screen>
   );
 }
 
@@ -58,10 +60,6 @@ const styles = StyleSheet.create({
   authorLink: {
     color: colors.mutedForest,
     textDecorationLine: "underline",
-  },
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
   },
   list: {
     padding: spacing.xl,

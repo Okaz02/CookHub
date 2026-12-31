@@ -1,8 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { FormProvider, useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { TextField } from "../../components/ui/TextField";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -20,9 +19,11 @@ import { Section } from "../../components/ui/Section";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ChoiceGroup } from "../../components/ui/ChoiceGroup";
 import { Button } from "../../components/ui/Button";
-import { colors, textStyles, spacing } from "../../theme";
+import { colors, spacing } from "../../theme";
+import { Text } from "../../components/ui/Text";
 import { bioSchema, MAX_BIO_LENGTH } from "../../lib/form-schemas";
 import { useValidatedForm } from "../../hooks/useValidatedForm";
+import { Screen } from "../../components/ui/Screen";
 
 type ProposalDirection = "received" | "sent";
 
@@ -103,11 +104,11 @@ export default function Profile() {
         )}
         {shownProposals.map((pullRequest) => (
           <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-            <Text style={textStyles.itemTitle} numberOfLines={2}>
+            <Text preset="itemTitle" numberOfLines={2}>
               {pullRequest.title}
             </Text>
             {proposalDirection === "received" && <ProposerByline proposer={pullRequest.proposer} />}
-            <Text style={textStyles.meta} numberOfLines={2}>
+            <Text preset="meta" numberOfLines={2}>
               「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
             </Text>
           </ListRow>
@@ -119,7 +120,7 @@ export default function Profile() {
   }
 
   return (
-    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
+    <Screen preset="form">
       <ProfileHeader
         profile={isEditingBio ? { ...displayedProfile, bio: null } : displayedProfile}
         onPressAvatar={changeAvatar}
@@ -150,7 +151,7 @@ export default function Profile() {
                 placeholder="どんな料理を作っているか、どんな環境で作っているか"
               />
               <View style={styles.bioActions}>
-                <Text style={styles.bioCount}>
+                <Text preset="meta" style={styles.bioCount}>
                   {typedBio.length}/{MAX_BIO_LENGTH}
                 </Text>
                 <Button label="やめる" variant="subtle" size="sm" onPress={() => setIsEditingBio(false)} disabled={bioForm.isSubmitting} />
@@ -162,19 +163,11 @@ export default function Profile() {
       </ProfileHeader>
 
       {selectedContent}
-    </KeyboardAwareScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
   bioForm: {
     gap: spacing.xs,
   },
@@ -185,7 +178,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   bioCount: {
-    ...textStyles.meta,
     flex: 1,
   },
 });

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet } from "react-native";
+import { ActivityIndicator } from "react-native";
 import { Stack } from "expo-router/stack";
-import { colors, spacing } from "../../theme";
+import { colors } from "../../theme";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
+import { Screen } from "../ui/Screen";
 
 type Props<T> = {
   title: string;
@@ -13,20 +14,10 @@ type Props<T> = {
 export function ProfileListScreen<T>({ title, fetchList, children }: Props<T>) {
   const { data: loadedList, isLoading } = useFocusedRequest(fetchList, "読み込めませんでした。");
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen preset="scroll">
       <Stack.Screen options={{ title }} />
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
       {loadedList !== null && children(loadedList)}
-    </ScrollView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    padding: spacing.xl,
-  },
-});

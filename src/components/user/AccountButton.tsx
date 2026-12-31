@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View, type ViewInstance } from "react-native";
+import { Modal, Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, radii, spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
@@ -79,7 +80,7 @@ function MenuItem({ icon, label, onPress, isDestructive = false }: { icon: IconN
       accessibilityRole="button"
     >
       <MaterialIcons name={icon} size={iconSize.md} color={isDestructive ? colors.error : colors.mutedForest} />
-      <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+      <Text preset="body" style={{ color: labelColor }}>{label}</Text>
     </Pressable>
   );
 }
@@ -113,7 +114,6 @@ const styles = StyleSheet.create({
     minHeight: controlHeight.md,
     paddingHorizontal: spacing.lg,
   },
-  label: textStyles.body,
   divider: {
     height: StyleSheet.hairlineWidth,
     marginVertical: spacing.xs,

@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "./Text";
 import type { IconName } from "./icons";
 
 type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "destructive" | "dashed";
@@ -32,7 +33,7 @@ export function Button({ label, onPress, variant = "primary", size = "md", icon,
   const iconAndLabel = (
     <>
       {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={contentColor} /> : null}
-      <Text style={[styles.label, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
+      <Text preset="body" style={[isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
     </>
   );
   return (
@@ -92,7 +93,6 @@ const styles = StyleSheet.create({
     borderStyle: "dashed",
     borderColor: colors.outlineVariant,
   },
-  label: textStyles.body,
   boldLabel: {
     fontWeight: "700",
   },
