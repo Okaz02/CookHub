@@ -88,4 +88,5 @@ Web 版はトークンを保存せず、API が発行する httpOnly Cookie で�
 ### その他
 
 - Lint: `npm run lint`（`expo lint`）
+- API の型: `npm run api-types`（隣に置いた `CookHub-Backend` の `api/openapi.yaml` から `src/lib/api-schema.d.ts` を作り直す。API の仕様を変えたら動かす）
 - テスト: `npm test`（`node:test`。表示用の計算処理 `src/lib/recipe-format.ts`・`src/lib/units.ts` と、入力の検証 `src/lib/form-schemas.ts` を確認）
