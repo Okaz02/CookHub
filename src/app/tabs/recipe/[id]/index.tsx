@@ -69,7 +69,10 @@ function conversionBasisNote(ingredient: WeighedIngredient): string {
     ingredient.grams_per_ml ? `大さじ1 = ${Math.round(ingredient.grams_per_ml * 15 * 10) / 10}g` : null,
     ingredient.grams_per_piece && ingredient.unit ? `1${ingredient.unit} = ${ingredient.grams_per_piece}g` : null,
   ].filter(Boolean);
-  if (weightFacts.length === 0) return "重さの分からない材料なので、gとの換算はしません。";
+  if (weightFacts.length === 0) {
+    const isWrittenInGrams = convertibleUnits(ingredient).includes("g");
+    return isWrittenInGrams ? "大さじ1の重さが分からない材料なので、大さじやカップには換算しません。" : "重さの分からない材料なので、gとの換算はしません。";
+  }
   return `${foodLabel}として ${weightFacts.join("、")} で換算します。`;
 }
 
