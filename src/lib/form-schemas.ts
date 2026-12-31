@@ -56,7 +56,7 @@ export const passwordResetRequestSchema = v.object({ email: emailAddress("メー
 
 export const passwordResetSchema = v.object({ code: verificationCode, password: newPassword("新しいパスワードを入力してください。") });
 
-const TOO_LARGE_OR_DIVIDED_BY_ZERO = /\d{9}|\/0+(?![\d.])/;
+const TOO_LARGE_OR_DIVIDED_BY_ZERO = /(?:^|[^.\d])\d{9}|\/0+(?![\d.])/;
 
 export const recipeSchema = v.object({
   title: nonBlankString("レシピのタイトルを入力してください。"),

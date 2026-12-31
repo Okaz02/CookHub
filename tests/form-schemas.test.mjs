@@ -73,6 +73,16 @@ test("書きかけの材料と手順は、黙って捨てずに理由を出す",
   assert.deepEqual(recipeErrors([], [{ body: " ", image_url: "https://img.example.com/images/a.png" }]), ["写真だけの手順があります。文章を入れるか、写真を外してください。"]);
 });
 
+test("大きすぎる数と0で割る分数は断り、小数の桁が多いだけの分量は通す", () => {
+  const amountErrors = (amount) => recipeErrors([{ name: "水", amount }], []);
+  for (const amount of ["99999999g", "66.666666667g", "大さじ0.333333333", "1/2個", "1/08個", "少々"]) {
+    assert.deepEqual(amountErrors(amount), [], amount);
+  }
+  for (const amount of ["100000000g", "大さじ１０００００００００", "100000000.5g", "1/0個", "1と1/00個"]) {
+    assert.deepEqual(amountErrors(amount), ["材料の分量に使えない数があります。"], amount);
+  }
+});
+
 test("材料と手順の行数は、保存される行だけを数える", () => {
   const ingredients = Array(200).fill({ name: "水", amount: "" });
   const steps = Array(200).fill({ body: "煮る", image_url: null });
