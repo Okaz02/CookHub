@@ -19,24 +19,14 @@ import {
 } from "../../../lib/api-recipe";
 import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
-import {
-  amountTextWithUnit,
-  isKnownUnit,
-  parseAmountText,
-  UNITS,
-} from "../../../lib/units";
 import { ImageField } from "../../../components/form/ImageField";
-import { IngredientSuggestions } from "../../../components/form/IngredientSuggestions";
-import { InputWithSuggestions } from "../../../components/form/InputWithSuggestions";
-import { RegisteredNameMark } from "../../../components/form/RegisteredNameMark";
+import { IngredientNameInput } from "../../../components/form/IngredientNameInput";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { TagInput } from "../../../components/form/TagInput";
 import { StepNumber } from "../../../components/recipe/StepNumber";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
-import { Chip } from "../../../components/ui/Chip";
-import { ChipRow } from "../../../components/ui/ChipRow";
 import { RowControls } from "../../../components/ui/RowControls";
 import type { IconName } from "../../../components/ui/icons";
 import { EmptyState } from "../../../components/ui/EmptyState";
@@ -65,19 +55,6 @@ const VISIBILITY_LOOK: Record<Visibility, { icon: IconName; title: string; hint:
   public: { icon: "public", title: "公開", hint: "だれでも見られます。" },
   private: { icon: "lock", title: "非公開", hint: "自分と、メンバーだけが見られます。" },
 };
-
-const UNIT_NAMES = UNITS.map((unitDefinition) => unitDefinition.name);
-const COMMON_UNITS_FIRST = [
-  ...new Set(["g", "大さじ", "小さじ", "個", "mL", "少々", "適量", ...UNIT_NAMES]),
-];
-
-function unitsStartingWithTyped(unit: string | null): string[] {
-  if (!unit || isKnownUnit(unit)) return [];
-  const typedUnitLowercase = unit.toLowerCase();
-  return UNIT_NAMES.filter((unitName) =>
-    unitName.toLowerCase().startsWith(typedUnitLowercase),
-  );
-}
 
 // The router keeps this screen mounted when only the id changes, so the key gives each recipe an
 // editor of its own; unsaved edits of one recipe must never reach another.
@@ -146,81 +123,16 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         name={`ingredients.${index}`}
         exact={false}
         render={({ field: { value: ingredient, onChange: changeIngredient } }) => (
-          <InputWithSuggestions
-            style={styles.ingredientName}
-            value={ingredient.name}
-            onChangeText={(typedName) =>
-              changeIngredient({
-                ...ingredient,
-                name: typedName,
-                registered: false,
-              })
-            }
-            placeholder="材料名"
-            maxLength={MAX_NAME_LENGTH}
-            trailing={
-              ingredient.name.trim() ? (
-                <RegisteredNameMark isRegistered={ingredient.registered} />
-              ) : null
-            }
-            renderSuggestions={(closeSuggestions) => (
-              <IngredientSuggestions
-                name={ingredient.name}
-                onPick={(pickedName, isRegistered) => {
-                  changeIngredient({
-                    ...ingredient,
-                    name: pickedName,
-                    registered: isRegistered,
-                  });
-                  closeSuggestions();
-                }}
-              />
-            )}
-          />
+          <IngredientNameInput style={styles.ingredientName} ingredient={ingredient} onChange={changeIngredient} />
         )}
       />
-      <Controller
-        control={recipeForm.control}
+      <TextField
         name={`ingredients.${index}.amount`}
-        render={({ field: { value: amountText, onChange: changeAmountText } }) => (
-          <InputWithSuggestions
-            style={styles.ingredientAmount}
-            value={amountText}
-            onChangeText={changeAmountText}
-            placeholder="200g、大さじ1"
-            maxLength={MAX_AMOUNT_LENGTH}
-            autoCapitalize="none"
-            autoCorrect={false}
-            renderSuggestions={(closeSuggestions) => {
-              const { amount, unit } = parseAmountText(amountText);
-              // Nothing to put a unit on yet: the chips wait until a number or the start of a unit is typed.
-              if (amount === null && unit === null) return null;
-              const matchingUnits = unitsStartingWithTyped(unit);
-              const unitChoices =
-                matchingUnits.length > 0 ? matchingUnits : COMMON_UNITS_FIRST;
-              return (
-                <ChipRow layout="scroll">
-                  {unitChoices.map((unitName) => (
-                    <Chip
-                      key={unitName}
-                      label={unitName}
-                      isSelected={unitName === unit}
-                      onPress={() => {
-                        changeAmountText(
-                          amountTextWithUnit(
-                            amountText,
-                            unitName === unit ? "" : unitName,
-                          ),
-                        );
-                        closeSuggestions();
-                      }}
-                    />
-                  ))}
-                </ChipRow>
-              );
-            }}
-          />
-        )}
+        style={styles.ingredientAmount}
+        placeholder="200g、大さじ1"
+        maxLength={MAX_AMOUNT_LENGTH}
+        autoCapitalize="none"
+        autoCorrect={false}
       />
       <RowControls
         rowIndex={index}

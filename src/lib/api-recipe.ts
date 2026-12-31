@@ -187,8 +187,8 @@ export function searchRecipes({ searchText, tools, servings }: SearchFilters, ac
 export const fetchSetupTagSuggestions = (searchText: string, accessToken?: string | null) =>
     fetchApiData<{ name: string; count: number }[]>(`/api/recipes/setup-tags?${new URLSearchParams({ q: searchText }).toString()}`, accessToken);
 
-export const fetchIngredientSuggestions = (searchText: string, accessToken?: string | null) =>
-    fetchApiData<{ name: string; registered: boolean; count: number }[]>(`/api/recipes/ingredients?${new URLSearchParams({ q: searchText }).toString()}`, accessToken);
+export const recognizeIngredient = (name: string, accessToken: string) =>
+    fetchApiData<{ registered: boolean }>(`/api/recipes/ingredients?${new URLSearchParams({ q: name }).toString()}`, accessToken);
 
 type FeedEvent = {
     id: number;

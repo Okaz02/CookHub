@@ -13,8 +13,10 @@ const OTHER_RECIPE = recipe("bbb", "共有カレー", "public");
 const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
 const ANOTHER_PRIVATE_RECIPE = recipe("ccc", "家族だけのレシピ", "private");
 
-async function openEditor(firstParams) {
-  const requests = serveApi(({ method, path }) => {
+async function openEditor(firstParams, recognize = () => ({ registered: false })) {
+  const requests = serveApi((request) => {
+    const { method, path } = request;
+    if (path === "/api/recipes/ingredients") return { json: { data: recognize(request) } };
     if (path === "/api/accounts/session") return { json: { user_id: 1, username: "mika", avatar_url: null } };
     if (method === "PUT") return { json: { data: { id: "saved" } } };
     const opened = [PRIVATE_RECIPE, OTHER_RECIPE, ANOTHER_PRIVATE_RECIPE].find(({ id }) => path === `/api/recipes/${id}/edit`);
@@ -72,4 +74,32 @@ test("同じレシピを開き直したときは、保存していない編集�
   const saved = await editor.save();
   await editor.app.unmount();
   assert.equal(saved.ingredients[0].name, "書きかけの材料");
+});
+
+test("材料と単位は、候補を選ばなくても入力した文字から認識する", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, ({ searchParams }) => ({ registered: searchParams.get("q") === "玉ねぎ" }));
+  const isRegistered = () => mountedProps("Icon").some(({ accessibilityLabel }) => accessibilityLabel === "登録済み");
+  const typeName = async (name) => {
+    await act(() => inputWithPlaceholder("材料名").onChangeText(name));
+    const beforeAnswer = isRegistered();
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 350); }));
+    return [beforeAnswer, isRegistered()];
+  };
+  const [known, unknown] = [await typeName("玉ねぎ"), await typeName("謎の粉")];
+  await act(() => inputWithPlaceholder("200g、大さじ1").onChangeText("大匙2"));
+  const chips = ["g", "大さじ", "個", "玉ねぎ"].filter((label) => buttonLabelled(label));
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual([known, unknown, chips], [[false, true], [false, false], []]);
+  assert.deepEqual([saved.ingredients[0].name, saved.ingredients[0].amount], ["謎の粉", "大匙2"]);
+});
+
+test("材料名を調べているあいだに書いた分量は、答えが届いても残る", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, () => ({ registered: true }));
+  await act(() => inputWithPlaceholder("材料名").onChangeText("玉ねぎ"));
+  await act(() => inputWithPlaceholder("200g、大さじ1").onChangeText("3個"));
+  await act(() => new Promise((resolve) => { setTimeout(resolve, 350); }));
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual([saved.ingredients[0].name, saved.ingredients[0].amount], ["玉ねぎ", "3個"]);
 });

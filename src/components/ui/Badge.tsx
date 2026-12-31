@@ -2,12 +2,12 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, radii, spacing } from "../../theme";
 import { Text } from "./Text";
 
-export type BadgeVariant = "muted" | "soft" | "outlined" | "destructive" | "inverse";
+export type BadgeVariant = "muted" | "soft" | "outlined" | "destructive";
 
 export function Badge({ label, variant = "muted", style }: { label: string; variant?: BadgeVariant; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.badge, styles[variant], style]}>
-      <Text preset="meta" style={[styles.badgeLabel, variant === "inverse" && styles.inverseLabel]}>{label}</Text>
+      <Text preset="meta" style={styles.badgeLabel}>{label}</Text>
     </View>
   );
 }
@@ -36,11 +36,5 @@ const styles = StyleSheet.create({
   },
   destructive: {
     backgroundColor: colors.errorContainer,
-  },
-  inverse: {
-    borderColor: colors.linenCream,
-  },
-  inverseLabel: {
-    color: colors.linenCream,
   },
 });

@@ -8,13 +8,9 @@ type UnitDefinition = {
   prefix?: boolean;
 };
 
-export const UNITS: UnitDefinition[] = unitConfig.units;
+const UNITS: UnitDefinition[] = unitConfig.units;
 
 const UNIT_BY_NAME = new Map(UNITS.map((unit) => [unit.name, unit]));
-
-export function isKnownUnit(unit: string): boolean {
-  return UNIT_BY_NAME.has(unit);
-}
 
 // Other spellings of units in the list, the same as the API's: "ml" and "cc" read as "mL".
 const UNIT_ALIASES: Record<string, string> = {
@@ -83,8 +79,6 @@ const UNIT_THEN_QUANTITY_PATTERN = new RegExp(String.raw`^(\D*[^\d\s])\s*(${QUAN
 // The unit after a number may not hold digits or start a range, so "1〜2個" stays whole.
 const QUANTITY_THEN_UNIT_PATTERN = new RegExp(String.raw`^(${QUANTITY_PATTERN_SOURCE})((?![〜~～-])\D*)$`);
 
-const FIRST_TO_LAST_DIGIT_PATTERN = /\d(?:.*\d)?/;
-
 type AmountParts = { amount: number | null; unit: string | null };
 
 // One field holds both: "大さじ1", "200g", "1と1/2個", "少々". Text that is not a single
@@ -123,17 +117,6 @@ function joinQuantityAndUnit(quantityText: string, unit: string | null): string 
 export function formatAmountText({ amount, unit }: AmountParts): string {
   if (amount === null) return unit ?? "";
   return joinQuantityAndUnit(formatAmountValue(amount, unit), unit);
-}
-
-// Picking a unit keeps the number already typed: "200" → "200g", "200g" → "大さじ200".
-// Words like "少々" drop the number; an empty unit leaves just the number.
-export function amountTextWithUnit(text: string, unit: string): string {
-  const { amount } = parseAmountText(text);
-  const isWordUnit = UNIT_BY_NAME.get(unit)?.group === "word";
-  if (isWordUnit) return unit;
-  if (amount !== null) return formatAmountText({ amount, unit: unit || null });
-  const rangeMatch = FIRST_TO_LAST_DIGIT_PATTERN.exec(text.normalize("NFKC"));
-  return rangeMatch ? joinQuantityAndUnit(rangeMatch[0], unit) : unit;
 }
 
 const unitNamesInGroup = (group: string) => UNITS.filter((unitDefinition) => unitDefinition.group === group).map((unitDefinition) => unitDefinition.name);

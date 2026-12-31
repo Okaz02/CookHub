@@ -4,9 +4,9 @@ import { colors, iconSize } from "../../theme";
 import { Badge } from "../ui/Badge";
 
 // Names in the food table convert between grams and spoons and count toward salt and 糖質; the author's own do not.
-export function RegisteredNameMark({ isRegistered, isInverse = false }: { isRegistered: boolean; isInverse?: boolean }) {
-  if (!isRegistered) return <Badge label="独自" variant={isInverse ? "inverse" : "outlined"} style={styles.centered} />;
-  return <MaterialIcons name="verified" size={iconSize.sm} color={isInverse ? colors.linenCream : colors.roastedBean} accessibilityLabel="登録済み" />;
+export function RegisteredNameMark({ isRegistered }: { isRegistered: boolean }) {
+  if (!isRegistered) return <Badge label="独自" variant="outlined" style={styles.centered} />;
+  return <MaterialIcons name="verified" size={iconSize.sm} color={colors.roastedBean} accessibilityLabel="登録済み" />;
 }
 
 const styles = StyleSheet.create({
