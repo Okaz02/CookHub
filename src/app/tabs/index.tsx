@@ -4,20 +4,25 @@ import {
   Pressable,
   StyleSheet,
 } from "react-native";
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import {
   feedActionLabel,
   fetchHomeSections,
   formatRelativeTime,
+  type ArrangeSuggestion,
+  type Recipe,
 } from "../../lib/api-recipe";
 import { useAuth } from "../../context/AuthContext";
+import { useCreateArrangement } from "../../hooks/useCreateArrangement";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { ArrangeSuggestionSection } from "../../components/recipe/ArrangeSuggestionSection";
 import { RecipeList } from "../../components/recipe/RecipeList";
 import { Section } from "../../components/ui/Section";
 import { Avatar } from "../../components/ui/Avatar";
+import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/EmptyState";
+import type { IconName } from "../../components/ui/icons";
 import { SearchInput } from "../../components/ui/SearchInput";
 import {
   colors,
@@ -29,9 +34,21 @@ import {
 import { Text } from "../../components/ui/Text";
 import { Screen } from "../../components/ui/Screen";
 
+const ARRANGE_REASON_ICON: Record<ArrangeSuggestion["reason"], IconName> = {
+  nearby: "place",
+  nationwide: "map",
+  seen_long_ago: "history",
+};
+
+function arrangeReasonText({ reason, prefecture, last_viewed_at: lastViewedAt }: ArrangeSuggestion): string {
+  if (reason === "seen_long_ago") return `${formatRelativeTime(lastViewedAt!)}に見たレシピ`;
+  return reason === "nearby" ? `地元・${prefecture}の料理` : `${prefecture}の料理`;
+}
+
 export default function Home() {
   const router = useRouter();
   const { accessToken } = useAuth();
+  const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
 
   const fetchShownHomeSections = useCallback(
     () => fetchHomeSections(accessToken),
@@ -80,6 +97,38 @@ export default function Home() {
     </Card>
   ));
 
+  const arrangeSuggestions = homeSections?.arrange_suggestions ?? [];
+  const arrangeSuggestionByRecipeId = new Map(arrangeSuggestions.map((suggestion) => [suggestion.recipe.id, suggestion]));
+
+  function arrangeOptionsFor(recipe: Recipe) {
+    const suggestion = arrangeSuggestionByRecipeId.get(recipe.id)!;
+    const latestArrangement = suggestion.latest_arrangement;
+    return {
+      icon: ARRANGE_REASON_ICON[suggestion.reason],
+      meta: arrangeReasonText(suggestion),
+      trailing: (
+        <>
+          <Button
+            label="アレンジする"
+            icon="fork-right"
+            onPress={() => createArrangement(recipe.id)}
+            isLoading={arrangingRecipeId === recipe.id}
+            disabled={arrangingRecipeId !== null}
+          />
+          {latestArrangement && (
+            <Button
+              label="前のアレンジをアレンジする"
+              variant="secondary"
+              onPress={() => createArrangement(latestArrangement.id)}
+              isLoading={arrangingRecipeId === latestArrangement.id}
+              disabled={arrangingRecipeId !== null}
+            />
+          )}
+        </>
+      ),
+    };
+  }
+
   return (
     <Screen preset="scroll">
       <SearchInput
@@ -96,7 +145,19 @@ export default function Home() {
             {feedCards.length > 0 ? feedCards : <EmptyState icon="group">まだ動きはありません</EmptyState>}
           </Section>
 
-          <ArrangeSuggestionSection suggestions={homeSections.arrange_suggestions} accessToken={accessToken} />
+          <Section title="アレンジしよう">
+            <RecipeList
+              recipes={arrangeSuggestions.map((suggestion) => suggestion.recipe)}
+              layout="carousel"
+              emptyMessage="まだアレンジできるレシピがありません"
+              optionsFor={arrangeOptionsFor}
+            />
+            {arrangeSuggestions.some(({ reason }) => reason === "nearby") && (
+              <Text preset="meta" onPress={() => Linking.openURL("https://db-ip.com")} accessibilityRole="link">
+                地元の推定: IP Geolocation by DB-IP
+              </Text>
+            )}
+          </Section>
 
           <Section title="いま改良が進んでいるレシピ">
             <RecipeList

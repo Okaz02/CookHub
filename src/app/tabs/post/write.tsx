@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { Controller, FormProvider, useFieldArray, useWatch } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
@@ -13,6 +13,7 @@ import { useValidatedForm } from "../../../hooks/useValidatedForm";
 import { errorReason } from "../../../lib/api";
 import {
   fetchEditableRecipe,
+  recognizeIngredient,
   saveRecipe,
   type EditableRecipe,
   type Visibility,
@@ -20,7 +21,7 @@ import {
 import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "../../../lib/form-schemas";
 import { addTool } from "../../../lib/recipe-format";
 import { ImageField } from "../../../components/form/ImageField";
-import { IngredientNameInput } from "../../../components/form/IngredientNameInput";
+import { RegisteredNameMark } from "../../../components/form/RegisteredNameMark";
 import { ServingsStepper } from "../../../components/form/ServingsStepper";
 import { TagInput } from "../../../components/form/TagInput";
 import { StepNumber } from "../../../components/recipe/StepNumber";
@@ -30,10 +31,13 @@ import { Card } from "../../../components/ui/Card";
 import { RowControls } from "../../../components/ui/RowControls";
 import type { IconName } from "../../../components/ui/icons";
 import { EmptyState } from "../../../components/ui/EmptyState";
+import { InputBox } from "../../../components/ui/InputBox";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
 import { Section } from "../../../components/ui/Section";
 import { SettingRow } from "../../../components/ui/SettingRow";
 import { Screen } from "../../../components/ui/Screen";
+
+const RECOGNITION_DELAY_MS = 250;
 
 const EMPTY_INGREDIENT = { id: null, name: "", amount: "", registered: false };
 const EMPTY_STEP = { id: null, body: "", image_url: null };
@@ -123,7 +127,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         name={`ingredients.${index}`}
         exact={false}
         render={({ field: { value: ingredient, onChange: changeIngredient } }) => (
-          <IngredientNameInput style={styles.ingredientName} ingredient={ingredient} onChange={changeIngredient} />
+          <IngredientNameInput ingredient={ingredient} onChange={changeIngredient} />
         )}
       />
       <TextField
@@ -282,6 +286,48 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         />
       </KeyboardStickyView>
     </Screen>
+  );
+}
+
+type EditableIngredient = EditableRecipe["ingredients"][number];
+
+function IngredientNameInput({ ingredient, onChange }: { ingredient: EditableIngredient; onChange: (ingredient: EditableIngredient) => void }) {
+  const accessToken = useAuth().accessToken!;
+  // Loaded names come with their answer, so only typed ones are looked up.
+  const [typedName, setTypedName] = useState("");
+  const markAsRegistered = useEffectEvent(() => onChange({ ...ingredient, registered: true }));
+
+  useEffect(() => {
+    if (!typedName) return;
+    let isCancelled = false;
+    const lookupTimer = setTimeout(() => {
+      recognizeIngredient(typedName, accessToken)
+        .then(({ registered }) => {
+          if (registered && !isCancelled) markAsRegistered();
+        })
+        .catch((error: unknown) => console.warn("材料名を調べられませんでした。", error));
+    }, RECOGNITION_DELAY_MS);
+    return () => {
+      isCancelled = true;
+      clearTimeout(lookupTimer);
+    };
+  }, [typedName, accessToken]);
+
+  function changeName(name: string) {
+    const isSameName = name.trim() === ingredient.name.trim();
+    onChange({ ...ingredient, name, registered: isSameName && ingredient.registered });
+    setTypedName(name.trim());
+  }
+
+  return (
+    <InputBox
+      style={styles.ingredientName}
+      value={ingredient.name}
+      onChangeText={changeName}
+      placeholder="材料名"
+      maxLength={MAX_NAME_LENGTH}
+      trailing={ingredient.name.trim() ? <RegisteredNameMark isRegistered={ingredient.registered} /> : null}
+    />
   );
 }
 

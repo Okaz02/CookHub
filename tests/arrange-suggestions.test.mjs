@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { act, buttonLabelled, loadFromApp, mount, mountedProps, platform, React, serveApi } from "./support/app-harness.mjs";
 
-const { ArrangeSuggestionSection } = loadFromApp("components/recipe/ArrangeSuggestionSection.tsx");
+const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
+const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
+const Home = loadFromApp("app/tabs/index.tsx").default;
 
 const recipe = (id, title) => ({
   id, title, thumbnail: null, visibility: "public", is_fork: false, stars_count: 0, changes_count: 0, arrangements_count: 0,
@@ -14,30 +16,39 @@ const OLD_CURRY = { recipe: recipe("curry", "昔のカレー"), reason: "seen_lo
 
 const textOf = (node) => (Array.isArray(node) ? node.map(textOf).join("") : typeof node === "string" ? node : "");
 const shownTexts = () => mountedProps("Text").map(({ children }) => textOf(children));
-const mountSection = (suggestions) => mount(React.createElement(ArrangeSuggestionSection, { suggestions, accessToken: "token" }));
+
+async function openHome(suggestions) {
+  const requests = serveApi(({ method, path }) => {
+    if (path === "/api/accounts/session") return { json: { user_id: 9, username: "mika", avatar_url: null } };
+    if (path === "/api/recipes/home") return { json: { data: { arrange_suggestions: suggestions, feed_events: [], active_recipes: [], popular_recipes: [] } } };
+    if (method === "POST") return { status: 201, json: { data: { id: `${path.split("/")[3]}-arranged` } } };
+  });
+  const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(Home))));
+  return { app, requests };
+}
 
 test("なぜ出ているかを添えて、地元・全国・昔見たレシピをまとめて出す", async () => {
-  const section = await mountSection([UDON, MISO_SOUP, OLD_CURRY]);
+  const { app } = await openHome([UDON, MISO_SOUP, OLD_CURRY]);
   const texts = shownTexts();
-  await section.unmount();
+  await app.unmount();
   for (const text of ["地元・香川県の料理", "愛媛県の料理", "2026/2/3に見たレシピ", "地元の推定: IP Geolocation by DB-IP"]) assert.ok(texts.includes(text), text);
 });
 
 test("地元の推定を使っていなければ、その出典は出さない", async () => {
-  const section = await mountSection([MISO_SOUP]);
+  const { app } = await openHome([MISO_SOUP]);
   const texts = shownTexts();
-  await section.unmount();
+  await app.unmount();
+  assert.ok(texts.includes("愛媛県の料理"));
   assert.ok(!texts.some((text) => text.includes("DB-IP")));
 });
 
 test("元のレシピからも、前のアレンジからもアレンジを作れる", async () => {
   const openedEditors = [];
   platform.router.push = ({ params }) => openedEditors.push(params.id);
-  const requests = serveApi(({ path }) => ({ status: 201, json: { data: { id: `${path.split("/")[3]}-arranged` } } }));
-  const section = await mountSection([OLD_CURRY]);
+  const { app, requests } = await openHome([OLD_CURRY]);
   await act(() => mountedProps("Pressable").find(({ accessibilityLabel }) => accessibilityLabel === "アレンジする").onPress());
   await act(() => buttonLabelled("前のアレンジをアレンジする").onPress());
-  await section.unmount();
-  assert.deepEqual(requests.map(({ path }) => path), ["/api/recipes/curry/fork", "/api/recipes/my-curry/fork"]);
+  await app.unmount();
+  assert.deepEqual(requests.filter(({ method }) => method === "POST").map(({ path }) => path), ["/api/recipes/curry/fork", "/api/recipes/my-curry/fork"]);
   assert.deepEqual(openedEditors, ["curry-arranged", "my-curry-arranged"]);
 });
