@@ -34,7 +34,7 @@ export default function CommitDetailScreen() {
     if (!commit) return;
     const isConfirmed = await confirmAction(
       "この時点の作り方に戻しますか？",
-      "タイトル・説明・人数・調理器具・材料・手順がこの時点の内容に戻ります。戻したことも変更履歴に残ります。",
+      "タイトル・写真・説明・人数・調理器具・材料・手順がこの時点の内容に戻ります。戻したことも変更履歴に残ります。",
       "戻す",
       false
     );
