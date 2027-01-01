@@ -39,7 +39,7 @@ module.exports = defineConfig([
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/components/ui/{Text,InputBox,RemoteImage,Sheet}.tsx"],
+    ignores: ["src/components/ui/{Text,InputBox,RemoteImage}.tsx"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -50,7 +50,6 @@ module.exports = defineConfig([
             { name: "react-native", importNames: ["Image"], message: "src/components/ui/RemoteImage の RemoteImage を使ってください。" },
             { name: "react-native", importNames: ["Button"], message: "src/components/ui/Button の Button を使ってください。" },
             { name: "expo-image", message: "src/components/ui/RemoteImage の RemoteImage を使ってください。" },
-            { name: "@expo/ui", message: "src/components/ui/Sheet の Sheet を使ってください。" },
           ],
         },
       ],

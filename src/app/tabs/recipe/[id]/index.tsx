@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } fro
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { BottomSheet, RNHostView } from "@expo/ui";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
 import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
@@ -54,7 +55,6 @@ import { Avatar } from "../../../../components/ui/Avatar";
 import { Byline } from "../../../../components/ui/Byline";
 import { ProposalRow } from "../../../../components/proposal/ProposerByline";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
-import { Sheet } from "../../../../components/ui/Sheet";
 import { TextField } from "../../../../components/ui/TextField";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
@@ -289,6 +289,31 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
         <MembersPanel recipe={recipe} />
       </Sheet>
     </>
+  );
+}
+
+type SheetProps = {
+  isVisible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+function Sheet({ isVisible, title, onClose, children }: SheetProps) {
+  return (
+    <BottomSheet isPresented={isVisible} onDismiss={onClose} snapPoints={["half", "full"]} contentPadding={0} containerColor={colors.surface}>
+      <RNHostView>
+        <View style={styles.sheet}>
+          <View style={styles.sheetHeader}>
+            <Text preset="heading">{title}</Text>
+            <IconButton icon="close" label="閉じる" onPress={onClose} />
+          </View>
+          <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+            {children}
+          </ScrollView>
+        </View>
+      </RNHostView>
+    </BottomSheet>
   );
 }
 
@@ -744,5 +769,22 @@ const styles = StyleSheet.create({
   },
   ownerLabel: {
     color: colors.outline,
+  },
+  sheet: {
+    flex: 1,
+    paddingTop: spacing.md,
+    backgroundColor: colors.surface,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.sm,
+  },
+  sheetContent: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxxl,
   },
 });
