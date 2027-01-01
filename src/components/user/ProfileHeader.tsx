@@ -1,0 +1,113 @@
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useRouter, type Href } from "expo-router";
+import { colors, controlHeight, hitSlopFor, pressedStyles, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import type { PersonWithBio, UserPageList, UserStats } from "@/lib/api-schema";
+import { Avatar } from "@/components/ui/Avatar";
+import { StatTile } from "@/components/ui/StatTile";
+import { Card } from "@/components/ui/Card";
+import { LikeCount } from "@/components/recipe/RecipeList";
+
+type Props<K extends string> = {
+  profile: PersonWithBio & Partial<UserStats>;
+  avatar?: ReactNode;
+  action?: ReactNode;
+  children?: ReactNode;
+  selectedStat: NoInfer<UserPageList | K>;
+  onSelect: (key: NoInfer<UserPageList | K>) => void;
+  extraStats?: { key: K; label: string; count: number }[];
+};
+
+function peopleCount(count: number | undefined, label: string) {
+  return (
+    <Text preset="meta">
+      <Text style={styles.socialValue}>{count ?? "-"}</Text> {label}
+    </Text>
+  );
+}
+
+export function ProfileHeader<K extends string = never>({
+  profile,
+  avatar,
+  action,
+  children,
+  selectedStat,
+  onSelect,
+  extraStats = [],
+}: Props<K>) {
+  const router = useRouter();
+  const recipeStats: { key: UserPageList | K; label: string; count: number | undefined }[] = [
+    { key: "original_recipes", label: "レシピ", count: profile.recipes_count },
+    { key: "arrangements", label: "アレンジ", count: profile.arrangements_count },
+    ...extraStats,
+  ];
+  const userPageParams = { username: profile.username };
+  const socialLinks: { key: string; content: ReactNode; href: Href }[] = [
+    { key: "stars", content: <LikeCount count={profile.stars_received} />, href: { pathname: "/tabs/user/[username]/stars", params: userPageParams } },
+    { key: "followers", content: peopleCount(profile.followers_count, "フォロワー"), href: { pathname: "/tabs/user/[username]/followers", params: userPageParams } },
+    { key: "following", content: peopleCount(profile.following_count, "フォロー中"), href: { pathname: "/tabs/user/[username]/following", params: userPageParams } },
+  ];
+
+  return (
+    <Card style={styles.profileSummary}>
+      <View style={styles.main}>
+        {avatar ?? <Avatar user={profile} size="lg" />}
+        <View style={styles.identity}>
+          <Text preset="title">{profile.username}</Text>
+          <View style={styles.social}>
+            {socialLinks.map((socialLink) => (
+              <Pressable
+                key={socialLink.key}
+                style={({ hovered, pressed }) => [styles.socialLink, (hovered || pressed) && pressedStyles.dim]}
+                onPress={() => router.push(socialLink.href)}
+                hitSlop={hitSlopFor(controlHeight.sm)}
+                accessibilityRole="link"
+              >
+                {socialLink.content}
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        {action}
+      </View>
+      {profile.bio ? <Text preset="body">{profile.bio}</Text> : null}
+      {children}
+      <View style={styles.stats}>
+        {recipeStats.map((stat) => (
+          <StatTile key={stat.key} label={stat.label} count={stat.count} isSelected={stat.key === selectedStat} onPress={() => onSelect(stat.key)} />
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  profileSummary: {
+    gap: spacing.lg,
+  },
+  main: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  identity: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  social: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: spacing.md,
+  },
+  socialLink: {
+    minHeight: controlHeight.sm,
+    justifyContent: "center",
+  },
+  socialValue: {
+    color: colors.onSurface,
+  },
+  stats: {
+    flexDirection: "row",
+  },
+});

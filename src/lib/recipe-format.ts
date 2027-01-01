@@ -1,245 +1,148 @@
-import type {
-  CommitAuthor,
-  Environment,
-  FamilyNode,
-  ForkType,
-  Ingredient,
-  RecipeContent,
-  RecipeStatus,
-} from "./api-recipe";
+import type { FamilyMember, RecipeDetail, Variant } from "./api-schema";
+import { stratify, tree } from "d3-hierarchy";
+import { formatIngredientAmount } from "./units.ts";
 
-export type RecipeStateTone = "draft" | "private" | "public";
-
-export type RecipeStateBadge = {
-  key: "status" | "visibility";
-  label: string;
-  tone: RecipeStateTone;
+export const VARIANT_LABEL: Record<Variant, string> = {
+  original: "オリジナル",
+  arrange: "アレンジ",
+  port: "人数・器具違い",
 };
 
-export type RecipeState = { recipe_status: RecipeStatus };
-
-export type CompareRow = {
-  key: string;
-  label: string;
-  before: string | null;
-  after: string | null;
+const FEED_ACTION_LABEL_BY_KIND: Record<string, string> = {
+  create: "レシピを作りました",
+  arrange: "アレンジを作りました",
+  merge: "提案を取り込みました",
+  restore: "以前の作り方に戻しました",
 };
 
-export type CompareSection = {
-  title: string;
-  rows: CompareRow[];
-  showUnchanged: boolean;
-};
-
-export type FamilyTreeRow = {
-  node: FamilyNode;
-  depth: number;
-  childCount: number;
-};
-
-export const RECIPE_STATUS_LABEL: Record<RecipeStatus, string> = {
-  public: "公開済み・全体公開",
-  private: "公開済み・自分のみ",
-  public_draft: "下書き・全体公開",
-  private_draft: "下書き・自分のみ",
-};
-
-export function isDraftStatus(status: RecipeStatus): boolean {
-  return status === "public_draft" || status === "private_draft";
+export function feedActionLabel(feedEventKind: string): string {
+  return FEED_ACTION_LABEL_BY_KIND[feedEventKind] ?? "レシピを更新しました";
 }
 
-export function isPrivateStatus(status: RecipeStatus): boolean {
-  return status === "private" || status === "private_draft";
+export const MAX_SERVINGS = 99;
+
+export function clampServings(servingsCount: number): number {
+  return Math.min(MAX_SERVINGS, Math.max(1, Math.round(servingsCount)));
 }
 
-export function toRecipeStatus(isDraft: boolean, isPrivate: boolean): RecipeStatus {
-  if (isDraft) {
-    return isPrivate ? "private_draft" : "public_draft";
+export function formatGrams(grams: number): string {
+  return `${Math.round(grams * 10) / 10}g`;
+}
+
+export function formatGramsDelta(gramsDelta: number): string {
+  const roundedGramsDelta = Math.round(gramsDelta * 10) / 10;
+  if (roundedGramsDelta === 0) return "±0g";
+  return `${roundedGramsDelta > 0 ? "+" : "−"}${Math.abs(roundedGramsDelta)}g`;
+}
+
+export function addTool(tools: string[], typedToolName: string): string[] {
+  const toolName = typedToolName.trim();
+  return toolName === "" || tools.includes(toolName) ? tools : [...tools, toolName];
+}
+
+export type SearchFilters = {
+  searchText: string;
+  // Recipes that list tools, all of them in here; empty means no tool filter.
+  tools: string[];
+  servings: number | null;
+};
+
+export type SearchUrlParams = { q?: string; tool?: string | string[]; tools?: string | string[]; servings?: string };
+
+export const EMPTY_SEARCH_FILTERS: SearchFilters = { searchText: "", tools: [], servings: null };
+
+export function hasSearchCriteria({ searchText, tools, servings }: SearchFilters): boolean {
+  return searchText.trim() !== "" || tools.length > 0 || servings !== null;
+}
+
+export function countActiveSetupFilters({ tools, servings }: SearchFilters): number {
+  return tools.length + (servings !== null ? 1 : 0);
+}
+
+export function filtersFromSetup(
+  setup: { servings: number | null; tools: string[] },
+  searchText = ""
+): SearchFilters {
+  return { searchText, tools: [...setup.tools], servings: setup.servings };
+}
+
+export function hasSameSetup(leftFilters: SearchFilters, rightFilters: SearchFilters): boolean {
+  const hasSameItems = (leftItems: string[], rightItems: string[]) => leftItems.length === rightItems.length && leftItems.every((leftItem) => rightItems.includes(leftItem));
+  return leftFilters.servings === rightFilters.servings && hasSameItems(leftFilters.tools, rightFilters.tools);
+}
+
+export function filtersFromSearchUrlParams(urlParams: SearchUrlParams): SearchFilters {
+  const commaSeparatedTools = [urlParams.tools ?? []].flat().flatMap((commaSeparatedText) => commaSeparatedText.split(","));
+  const parsedServings = Number(urlParams.servings);
+  return {
+    searchText: urlParams.q ?? "",
+    tools: commaSeparatedTools.concat(urlParams.tool ?? []).reduce<string[]>(addTool, []),
+    servings: Number.isInteger(parsedServings) && parsedServings > 0 ? clampServings(parsedServings) : null,
+  };
+}
+
+export function formatSetup(recipe: { servings: number | null; tools: string[] }): string {
+  return [recipe.servings ? `${recipe.servings}人分` : null, ...recipe.tools]
+    .filter(Boolean)
+    .join(" ・ ");
+}
+
+// Plain text laid out like a typical recipe posting form, for pasting into other sites.
+export function formatRecipeForSharing(recipe: RecipeDetail, recipeUrl: string): string {
+  const textLines = [recipe.title];
+  if (recipe.description) textLines.push("", recipe.description);
+  textLines.push("", recipe.servings ? `【材料（${recipe.servings}人分）】` : "【材料】");
+  recipe.ingredients.forEach((ingredient) => textLines.push(`・${ingredient.name}　${formatIngredientAmount(ingredient) || "適量"}`));
+  if (recipe.tools.length > 0) {
+    textLines.push("", "【使うもの】", recipe.tools.join("、"));
   }
-  return isPrivate ? "private" : "public";
+  textLines.push("", "【作り方】");
+  recipe.steps.forEach((step, index) => textLines.push(`${index + 1}. ${step.body}`));
+  const improvementHistoryLabel = recipe.changes_count > 0 ? `${recipe.changes_count}回の改良を重ねたレシピ` : "改良の記録";
+  textLines.push("", `CookHubで${improvementHistoryLabel}: ${recipeUrl}`);
+  return textLines.join("\n");
 }
 
-export function getForkTypeLabel(forkType: ForkType): string {
-  if (forkType === "port") return "移植";
-  if (forkType === "arrange") return "アレンジ";
-  return "オリジナル";
+export function formatCommitDate(isoDateText: string): string {
+  return new Date(isoDateText).toLocaleString("ja-JP");
 }
 
-export function getRecipeStateBadges(recipe: RecipeState): RecipeStateBadge[] {
-  const isDraft = isDraftStatus(recipe.recipe_status);
-  const isPrivate = isPrivateStatus(recipe.recipe_status);
-  return [
-    { key: "status", label: isDraft ? "下書き" : "公開済み", tone: isDraft ? "draft" : "public" },
-    { key: "visibility", label: isPrivate ? "自分のみ" : "全体公開", tone: isPrivate ? "private" : "public" },
-  ];
-}
-
-export function getRecipeStateNotice(recipe: RecipeState): string | null {
-  switch (recipe.recipe_status) {
-    case "private_draft":
-      return "下書きです。公開範囲も「自分のみ」なので、自分だけが閲覧できます。";
-    case "public_draft":
-      return "下書きです。公開範囲は「全体公開」ですが、公開するまで他の人には表示されません。";
-    case "private":
-      return "公開済みですが、公開範囲が「自分のみ」のため他の人には表示されません。";
-    default:
-      return null;
-  }
-}
-
-export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "unit">): string {
-  return [ingredient.amount, ingredient.unit]
-    .filter((value) => value !== null && value !== undefined && value !== "")
-    .join(" ");
-}
-
-export function formatEnvironment(environment: Pick<Environment, "key_name" | "value">[]): string {
-  return environment.map((item) => `${item.key_name}: ${item.value}`).join(" / ");
-}
-
-export function environmentKey(environment: Pick<Environment, "key_name" | "value">[]): string {
-  return environment
-    .map((item) => `${item.key_name}=${item.value}`)
-    .sort()
-    .join("|");
-}
-
-export function isHttpUrl(value: string): boolean {
-  return /^https?:\/\//i.test(value);
-}
-
-export function getCommitAuthorName(author: CommitAuthor | null | undefined): string {
-  return author?.username || author?.email || "unknown";
-}
-
-export function formatCommitDate(value: string | null | undefined): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("ja-JP");
-}
-
-export function formatRelativeTime(value: string, now: number = Date.now()): string {
-  const date = new Date(value);
-  const diffMinutes = Math.floor((now - date.getTime()) / 60000);
-  if (Number.isNaN(diffMinutes)) return "";
+export function formatRelativeTime(isoDateText: string): string {
+  const diffMinutes = Math.floor((Date.now() - new Date(isoDateText).getTime()) / 60000);
   if (diffMinutes < 1) return "たった今";
   if (diffMinutes < 60) return `${diffMinutes}分前`;
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) return `${diffHours}時間前`;
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 30) return `${diffDays}日前`;
-  return date.toLocaleDateString("ja-JP");
+  if (diffDays < 365) return `${Math.floor(diffDays / 30)}か月前`;
+  return `${Math.floor(diffDays / 365)}年前`;
 }
 
-function unionKeys(beforeKeys: string[], afterKeys: string[]): string[] {
-  const keys = [...afterKeys];
-  const seen = new Set(afterKeys);
-  beforeKeys.forEach((key) => {
-    if (!seen.has(key)) {
-      seen.add(key);
-      keys.push(key);
-    }
-  });
-  return keys;
-}
+const FAMILY_TREE_ROOT_ID = "family-tree-root";
 
-type Entry = { key: string; label: string; value: string };
+// Places each recipe with d3-hierarchy's tidy tree. Recipes whose parent is not in the list hang
+// from one invisible root, so a family cut short still lays out as one tree.
+export function layoutFamilyTree(nodes: FamilyMember[]) {
+  if (nodes.length === 0) return { nodes: [], links: [], columnCount: 0, depthCount: 0 };
+  const nodeIds = new Set(nodes.map((node) => node.id));
+  const familyTreeRoot = tree<FamilyMember | null>().nodeSize([1, 1])(
+    stratify<FamilyMember | null>()
+      .id((node) => (node ? node.id : FAMILY_TREE_ROOT_ID))
+      .parentId((node) => {
+        if (!node) return null;
+        return node.tree_parent_id !== null && nodeIds.has(node.tree_parent_id) ? node.tree_parent_id : FAMILY_TREE_ROOT_ID;
+      })([null, ...nodes])
+  );
 
-function toOccurrenceEntries<T>(items: T[], nameOf: (item: T) => string, valueOf: (item: T) => string): Entry[] {
-  const seen = new Map<string, number>();
-  return items.map((item) => {
-    const name = nameOf(item);
-    const occurrence = (seen.get(name) ?? 0) + 1;
-    seen.set(name, occurrence);
-    return {
-      key: `${name}#${occurrence}`,
-      label: occurrence > 1 ? `${name}（${occurrence}）` : name,
-      value: valueOf(item),
-    };
-  });
-}
-
-function compareEntries(beforeEntries: Entry[], afterEntries: Entry[]): CompareRow[] {
-  const beforeMap = new Map(beforeEntries.map((entry) => [entry.key, entry]));
-  const afterMap = new Map(afterEntries.map((entry) => [entry.key, entry]));
-  return unionKeys([...beforeMap.keys()], [...afterMap.keys()]).map((key) => {
-    const before = beforeMap.get(key);
-    const after = afterMap.get(key);
-    return {
-      key,
-      label: after?.label ?? before?.label ?? key,
-      before: before?.value ?? null,
-      after: after?.value ?? null,
-    };
-  });
-}
-
-export function isChangedRow(row: CompareRow): boolean {
-  return row.before !== row.after;
-}
-
-export function buildCompareSections(before: RecipeContent, after: RecipeContent): CompareSection[] {
-  const environmentEntries = (content: RecipeContent) =>
-    toOccurrenceEntries(content.environment, (item) => item.key_name, (item) => item.value);
-  const ingredientEntries = (content: RecipeContent) =>
-    toOccurrenceEntries(content.ingredients, (item) => item.name, (item) => formatIngredientAmount(item) || "適量");
-  const stepCount = Math.max(before.steps.length, after.steps.length);
-
-  return [
-    {
-      title: "レシピ情報",
-      showUnchanged: false,
-      rows: [
-        { key: "title", label: "タイトル", before: before.title, after: after.title },
-        { key: "description", label: "説明", before: before.description, after: after.description },
-      ],
-    },
-    {
-      title: "必須環境",
-      showUnchanged: true,
-      rows: compareEntries(environmentEntries(before), environmentEntries(after)),
-    },
-    {
-      title: "材料",
-      showUnchanged: true,
-      rows: compareEntries(ingredientEntries(before), ingredientEntries(after)),
-    },
-    {
-      title: "手順",
-      showUnchanged: false,
-      rows: Array.from({ length: stepCount }, (_, index) => ({
-        key: String(index),
-        label: `手順 ${index + 1}`,
-        before: before.steps[index]?.body ?? null,
-        after: after.steps[index]?.body ?? null,
-      })),
-    },
-  ];
-}
-
-export function flattenFamilyTree(nodes: FamilyNode[]): FamilyTreeRow[] {
-  const ids = new Set(nodes.map((node) => node.id));
-  const childrenByParent = new Map<number | null, FamilyNode[]>();
-  nodes.forEach((node) => {
-    const parentId = node.tree_parent_id !== null && ids.has(node.tree_parent_id) ? node.tree_parent_id : null;
-    const siblings = childrenByParent.get(parentId) ?? [];
-    siblings.push(node);
-    childrenByParent.set(parentId, siblings);
-  });
-
-  const rows: FamilyTreeRow[] = [];
-  const stack = [...(childrenByParent.get(null) ?? [])].reverse().map((node) => ({ node, depth: 0 }));
-  const visited = new Set<number>();
-
-  while (stack.length > 0) {
-    const { node, depth } = stack.pop()!;
-    if (visited.has(node.id)) continue;
-    visited.add(node.id);
-    const children = childrenByParent.get(node.id) ?? [];
-    rows.push({ node, depth, childCount: children.length });
-    [...children].reverse().forEach((child) => stack.push({ node: child, depth: depth + 1 }));
-  }
-
-  return rows;
+  const recipeNodes = familyTreeRoot.descendants().filter((treeNode) => treeNode.data !== null);
+  const leftmostX = Math.min(...recipeNodes.map((treeNode) => treeNode.x));
+  return {
+    nodes: recipeNodes.map((treeNode) => ({ node: treeNode.data!, depth: treeNode.depth - 1, column: treeNode.x - leftmostX })),
+    links: recipeNodes
+      .filter((treeNode) => treeNode.children)
+      .map((treeNode) => ({ parentId: treeNode.data!.id, childIds: treeNode.children!.map((child) => child.data!.id) })),
+    columnCount: Math.max(...recipeNodes.map((treeNode) => treeNode.x)) - leftmostX + 1,
+    depthCount: familyTreeRoot.height,
+  };
 }

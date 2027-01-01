@@ -1,5 +1,6 @@
 allowBuilds:
-  pnpm: false
+  esbuild: false
+  unrs-resolver: false
 minimumReleaseAgeExclude:
   - '@expo/cli@57.0.20'
   - '@expo/env@2.4.3'
@@ -8,3 +9,9 @@ minimumReleaseAgeExclude:
   - expo-constants@57.0.16
   - expo-font@57.0.2
   - expo@57.0.18
+overrides:
+  # react-native-svg still asks for css-select 5, whose css-what 6 and domutils 3 have known vulnerabilities.
+  react-native-svg>css-select: 7.0.0
+  # Both still ask for minimatch 10, which has known vulnerabilities.
+  '@expo/fingerprint>minimatch': 11.0.25
+  '@typescript-eslint/typescript-estree>minimatch': 11.0.25

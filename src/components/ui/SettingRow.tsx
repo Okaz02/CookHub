@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { colors, spacing, iconSize } from "@/theme";
+import { Text } from "./Text";
+import type { IconName } from "./icons";
+
+type Props = {
+  title: string;
+  hint?: string;
+  icon?: IconName;
+  control?: ReactNode;
+  hasTopDivider?: boolean;
+  children?: ReactNode;
+};
+
+export function SettingRow({ title, hint, icon, control, hasTopDivider = false, children }: Props) {
+  return (
+    <View style={[styles.setting, hasTopDivider && styles.topDivider]}>
+      <View style={styles.header}>
+        <View style={styles.label}>
+          {icon ? <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} /> : null}
+          <View style={styles.text}>
+            <Text preset="body">{title}</Text>
+            {hint ? <Text preset="meta">{hint}</Text> : null}
+          </View>
+        </View>
+        {control}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  setting: {
+    gap: spacing.sm,
+  },
+  topDivider: {
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.outlineVariant,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  label: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  text: {
+    flex: 1,
+    gap: spacing.xxs,
+  },
+});

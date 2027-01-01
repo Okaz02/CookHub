@@ -33,6 +33,7 @@ GitHub の概念をそのまま持ち込むのではなく、日常語の操作�
 - **改良提案（プルリク相当）** — フォーク先の変更点を元レシピ作者に送信し、Before/Afterの差分を並べて表示
 - **履歴・差分表示** — 過去のバージョンをいつでも閲覧・比較・復元できる
 - **家系図ビュー** — 1つのレシピからどれだけ派生が生まれたかをツリー表示
+- **アレンジしよう** — 地元や全国の郷土料理、しばらく見ていないレシピをホームにランダムに並べ、その場でアレンジを始められる
 
 詳細な要件は PRD を参照してください。
 
@@ -73,10 +74,19 @@ API の URL は `EXPO_PUBLIC_API_BASE_URL` で切り替えられます（未指�
 EXPO_PUBLIC_API_BASE_URL=http://localhost:3001 npx expo start
 ```
 
+ユーザーがアップロードした画像は、`EXPO_PUBLIC_IMAGE_BASE_URL` に書いた場所のものだけを表示します。
+API の `S3_PUBLIC_URL`（未指定なら `<S3_ENDPOINT>/<S3_BUCKET>`）と同じ値にしてください。
+未指定だと画像は読み込まれず、代わりの画像が出ます。Web 版は、値を変えたら書き出し直してください。
+
+```bash
+EXPO_PUBLIC_IMAGE_BASE_URL=http://127.0.0.1:9000/cookhub-images npx expo start
+```
+
 Web 版はトークンを保存せず、API が発行する httpOnly Cookie でログイン状態を保ちます。
 そのため API 側の `CORS_ORIGINS` に Web 版のオリジンを登録しておく必要があります。
 
 ### その他
 
 - Lint: `npm run lint`（`expo lint`）
-- テスト: `npm test`（`node:test`。表示用の計算処理 `src/lib/recipe-format.ts` を検証）
+- API の型: `npm run api-types`（隣に置いた `CookHub-Backend` の `api/openapi.yaml` から `src/lib/api-schema.d.ts` を作り直す。API の仕様を変えたら動かす）
+- テスト: `npm test`（`node:test`。表示用の計算処理 `src/lib/recipe-format.ts`・`src/lib/units.ts` と、入力の検証 `src/lib/form-schemas.ts` を確認）

@@ -1,45 +1,66 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
+import { toast } from "sonner-native";
+import { errorReason } from "@/lib/api";
+
+type FocusRequest<T> = (shownData: T | null) => Promise<T>;
 
 type RequestState<T> = {
+  request: FocusRequest<T> | null;
   data: T | null;
-  error: unknown;
   isLoading: boolean;
 };
 
-export function useFocusedRequest<T>(fetcher: (() => Promise<T>) | null) {
-  const [state, setState] = useState<RequestState<T>>({ data: null, error: null, isLoading: fetcher !== null });
+const replaceShownData = <T>(answer: T) => answer;
 
-  const load = useCallback(() => {
-    if (!fetcher) {
-      setState({ data: null, error: null, isLoading: false });
+export function useFocusedRequest<T>(
+  requestOnFocus: FocusRequest<T> | null,
+  failureMessage: string,
+  joinAnswer: (answer: T, shownData: T | null) => T = replaceShownData
+) {
+  const [requestState, setState] = useState<RequestState<T>>({ request: requestOnFocus, data: null, isLoading: requestOnFocus !== null });
+  const latestState = useRef(requestState);
+  const cancelLatestRun = useRef(() => {});
+
+  useEffect(() => {
+    latestState.current = requestState;
+  }, [requestState]);
+
+  const runRequest = useCallback(() => {
+    cancelLatestRun.current();
+    if (!requestOnFocus) {
+      setState({ request: null, data: null, isLoading: false });
       return undefined;
     }
 
-    let cancelled = false;
-    setState((prev) => ({ ...prev, error: null, isLoading: true }));
-    fetcher()
-      .then((data) => {
-        if (!cancelled) setState({ data, error: null, isLoading: false });
+    let isCancelled = false;
+    cancelLatestRun.current = () => {
+      isCancelled = true;
+    };
+    const shownDataIn = (state: RequestState<T>) => (state.request === requestOnFocus ? state.data : null);
+    setState((previousState) => ({ request: requestOnFocus, data: shownDataIn(previousState), isLoading: true }));
+    requestOnFocus(shownDataIn(latestState.current))
+      .then((answer) => {
+        if (!isCancelled) setState((previousState) => ({ request: requestOnFocus, data: joinAnswer(answer, shownDataIn(previousState)), isLoading: false }));
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ data: null, error, isLoading: false });
+        if (isCancelled) return;
+        setState((previousState) => ({ ...previousState, isLoading: false }));
+        toast.error(failureMessage, { description: errorReason(error) });
       });
 
-    return () => {
-      cancelled = true;
-    };
-  }, [fetcher]);
+    return cancelLatestRun.current;
+  }, [requestOnFocus, failureMessage, joinAnswer]);
 
-  useFocusEffect(load);
+  useFocusEffect(runRequest);
 
-  const reload = useCallback(() => {
-    load();
-  }, [load]);
+  const setData = useCallback(
+    (updateData: (prev: T | null) => T | null) => {
+      setState((previousState) => (previousState.request === requestOnFocus ? { ...previousState, data: updateData(previousState.data) } : previousState));
+    },
+    [requestOnFocus]
+  );
 
-  const setData = useCallback((update: (prev: T | null) => T | null) => {
-    setState((prev) => ({ ...prev, data: update(prev.data) }));
-  }, []);
-
-  return { ...state, reload, setData };
+  const { data, isLoading } = requestState;
+  return { data, isLoading: isLoading && data === null, reload: runRequest, setData };
 }

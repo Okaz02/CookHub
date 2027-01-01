@@ -1,271 +1,106 @@
-import { request, authHeaders } from "./api"
+import { apiClient, bearerAuthHeaders, readApiData, readApiLists, readApiRows, type ListRange } from "./api";
+import type { Collaborator, CollaboratorRole, EditableRecipe, HomePageList, MyRecipesList, RecipePageList } from "./api-schema";
+import type { SearchFilters } from "./recipe-format";
 
-export {
-    buildCompareSections,
-    environmentKey,
-    flattenFamilyTree,
-    formatCommitDate,
-    formatEnvironment,
-    formatIngredientAmount,
-    formatRelativeTime,
-    getCommitAuthorName,
-    getForkTypeLabel,
-    getRecipeStateBadges,
-    getRecipeStateNotice,
-    isChangedRow,
-    isDraftStatus,
-    isHttpUrl,
-    isPrivateStatus,
-    RECIPE_STATUS_LABEL,
-    toRecipeStatus,
-} from "./recipe-format"
-export type {
-    CompareRow,
-    CompareSection,
-    FamilyTreeRow,
-    RecipeState,
-    RecipeStateBadge,
-    RecipeStateTone,
-} from "./recipe-format"
+export * from "./recipe-format";
+export * from "./units";
 
-export type Owner = {
-    user_id: number;
-    username: string;
+// Random public id; the sequential database id never leaves the API.
+export type RecipeId = string;
+
+export type Member = Omit<Collaborator, "created_at">;
+
+type WithNullableId<Row> = Omit<Row, "id"> & { id: string | null };
+
+// What the editor holds: a new recipe and its new lines have no id yet.
+export type RecipeDraft = WithNullableId<Omit<EditableRecipe, "ingredients" | "steps">> & {
+    ingredients: WithNullableId<EditableRecipe["ingredients"][number]>[];
+    steps: WithNullableId<EditableRecipe["steps"][number]>[];
 };
 
-export type Permissions = {
-    admin: boolean;
-    push: boolean;
-    pull: boolean;
-};
-
-export type RecipeStatus = "public" | "private" | "public_draft" | "private_draft";
-
-export type ForkType = "original" | "arrange" | "port";
-
-export type Recipe = {
-    id: number;
-    title: string;
-    description: string | null;
-    owner: Owner;
-    recipe_status: RecipeStatus;
-    thumbnail: string | null;
-    permissions: Permissions;
-    default_branch: string;
-    is_fork: boolean;
-    fork_type: ForkType;
-    parent_recipe_id: number | null;
-    stars_count: number;
-    created_at: string;
-    updated_at: string;
-};
-
-export type Environment = {
-    id?: number | null;
-    key_name: string;
-    value: string;
-};
-
-export type Ingredient = {
-    id?: number | null;
-    name: string;
-    amount: number | string | null;
-    unit: string | null;
-};
-
-export type Step = {
-    id?: number | null;
-    body: string;
-    image_url: string | null;
-};
-
-export type CommitAuthor = {
-    username: string | null;
-    email: string | null;
-};
-
-export type Commit = {
-    sha: string;
-    message: string;
-    author: CommitAuthor;
-    date: string;
-};
-
-export type DiffRow = {
-    diff_type: "added" | "modified" | "removed";
-    [key: string]: unknown;
-};
-
-export type RecipeContent = {
-    title: string;
-    description: string | null;
-    thumbnail: string | null;
-    recipe_status: RecipeStatus;
-    environment: Environment[];
-    ingredients: Ingredient[];
-    steps: Step[];
-};
-
-export type CommitDetail = Commit & {
-    changes: {
-        info: DiffRow[];
-        environment: DiffRow[];
-        ingredients: DiffRow[];
-        steps: DiffRow[];
-    };
-    snapshot: RecipeContent | null;
-};
-
-export type RecipeDetail = Recipe & {
-    environment: Environment[];
-    ingredients: Ingredient[];
-    steps: Step[];
-    latest_commit: Commit | null;
-    starred?: boolean;
-};
-
-export type FamilyNode = Recipe & {
-    environment: Environment[];
-    tree_parent_id: number | null;
-};
-
-export type RecipesResponse = {
-    ok: boolean;
-    data: Recipe[];
-};
-
-export type RecipeResponse = {
-    ok: boolean;
-    commit?: string | null;
-    data: RecipeDetail;
-};
-
-export type CommitsResponse = {
-    ok: boolean;
-    data: Commit[];
-};
-
-export type CommitResponse = {
-    ok: boolean;
-    data: CommitDetail;
-};
-
-export type FamilyResponse = {
-    ok: boolean;
-    data: {
-        current_id: number;
-        nodes: FamilyNode[];
-        truncated: boolean;
-    };
-};
-
-export type StarResponse = {
-    ok: boolean;
-    commit?: string | null;
-    data: {
-        starred: boolean;
-        stars_count: number;
-    };
-};
-
-export type RecipeInput = {
-    title?: string;
-    description?: string | null;
-    recipe_status?: RecipeStatus;
-    thumbnail?: string | null;
-    environment?: Environment[];
-    ingredients?: Ingredient[];
-    steps?: Step[];
-    commit_message?: string;
-};
-
-export type ForkInput = RecipeInput & {
-    fork_type?: Exclude<ForkType, "original">;
-};
-
-export async function getTrend(token?: string | null): Promise<RecipesResponse> {
-    return request<RecipesResponse>("/api/recipes/trend", {
-        method: "GET",
-        headers: authHeaders(token),
-    });
+export function searchRecipes({ searchText, tools, servings }: SearchFilters, { offset, limit }: ListRange<"recipes">, accessToken?: string | null) {
+    return readApiLists(
+        apiClient.GET("/api/recipes/search", {
+            params: { query: { q: searchText.trim() || undefined, tool: tools, servings: servings ?? undefined, offset, limit } },
+            headers: bearerAuthHeaders(accessToken),
+        })
+    );
 }
 
-export async function getUserRecipe(token: string): Promise<RecipesResponse> {
-    return request<RecipesResponse>("/api/recipes/mine", {
-        method: "GET",
-        headers: authHeaders(token),
-    });
+// Equipment names anyone has used, most used first.
+export const fetchSetupTagSuggestions = (searchText: string, accessToken?: string | null) =>
+    readApiData(apiClient.GET("/api/recipes/setup-tags", { params: { query: { q: searchText } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const recognizeIngredient = (name: string, accessToken: string) =>
+    readApiData(apiClient.GET("/api/recipes/ingredients", { params: { query: { q: name } }, headers: bearerAuthHeaders(accessToken) }));
+
+// Signed-out viewers get an empty feed.
+export const fetchHomeSections = (range: ListRange<HomePageList>, accessToken?: string | null) =>
+    readApiLists(apiClient.GET("/api/recipes/home", { params: { query: range }, headers: bearerAuthHeaders(accessToken) }));
+
+export const fetchMyRecipeGroups = (range: ListRange<MyRecipesList>, accessToken: string) =>
+    readApiLists(apiClient.GET("/api/recipes/mine", { params: { query: range }, headers: bearerAuthHeaders(accessToken) }));
+
+export const fetchRecipePage = (recipeId: RecipeId, range: ListRange<RecipePageList>, accessToken?: string | null) =>
+    readApiLists(apiClient.GET("/api/recipes/{id}", { params: { path: { id: recipeId }, query: range }, headers: bearerAuthHeaders(accessToken) }));
+
+export const fetchRecipeCommits = (recipeId: RecipeId, { offset, limit }: ListRange<"rows">, accessToken?: string | null) =>
+    readApiRows(apiClient.GET("/api/recipes/{id}/commits", { params: { path: { id: recipeId }, query: { offset, limit } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const fetchRecipeCommitDetail = (recipeId: RecipeId, commitId: string, accessToken?: string | null) =>
+    readApiData(apiClient.GET("/api/recipes/{id}/commits/{commitId}", { params: { path: { id: recipeId, commitId } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const restoreRecipe = (recipeId: RecipeId, commitId: string, accessToken: string) =>
+    readApiData(apiClient.POST("/api/recipes/{id}/commits/{commitId}/restore", { params: { path: { id: recipeId, commitId } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const fetchRecipeFamilyTree = (recipeId: RecipeId, accessToken?: string | null) =>
+    readApiData(apiClient.GET("/api/recipes/{id}/family", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const starOrUnstarRecipe = (recipeId: RecipeId, shouldStar: boolean, accessToken: string) =>
+    readApiData(apiClient.request(shouldStar ? "post" : "delete", "/api/recipes/{id}/star", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const fetchEditableRecipe = (recipeId: RecipeId, accessToken: string) =>
+    readApiData(apiClient.GET("/api/recipes/{id}/edit", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const saveRecipe = (recipe: RecipeDraft, accessToken: string) =>
+    readApiData(
+        apiClient.PUT("/api/recipes", {
+            body: { ...recipe, ingredients: recipe.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) },
+            headers: bearerAuthHeaders(accessToken),
+        })
+    );
+
+export async function saveMembers(recipeId: RecipeId, savedMembers: Member[], editedMembers: Member[], accessToken: string) {
+    const savedRoles = new Map(savedMembers.map(({ user_id, role }) => [user_id, role]));
+    const editedIds = new Set(editedMembers.map(({ user_id }) => user_id));
+    const removedMembers = savedMembers.filter(({ user_id }) => !editedIds.has(user_id));
+    // First, because a full list refuses new members.
+    await Promise.all(removedMembers.map(({ user_id }) => removeCollaborator(recipeId, user_id, accessToken)));
+
+    const changedMembers = editedMembers.filter(({ user_id, role }) => savedRoles.get(user_id) !== role);
+    await Promise.all(
+        changedMembers.map(({ user_id, username, role }) =>
+            savedRoles.has(user_id) ? setCollaboratorRole(recipeId, user_id, role, accessToken) : addCollaborator(recipeId, username, role, accessToken)
+        )
+    );
 }
 
-export async function getRecipe(id: number, token?: string | null): Promise<RecipeResponse> {
-    return request<RecipeResponse>(`/api/recipes/${id}`, {
-        method: "GET",
-        headers: authHeaders(token),
-    });
-}
+export const deleteRecipe = (recipeId: RecipeId, accessToken: string) =>
+    readApiData(apiClient.DELETE("/api/recipes/{id}", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
 
-export async function getRecipeCommits(id: number, token?: string | null): Promise<CommitsResponse> {
-    return request<CommitsResponse>(`/api/recipes/${id}/commits`, {
-        method: "GET",
-        headers: authHeaders(token),
-    });
-}
+export const forkRecipe = (recipeId: RecipeId, accessToken: string) =>
+    readApiData(apiClient.POST("/api/recipes/{id}/fork", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
 
-export async function getRecipeCommit(id: number, commitId: string, token?: string | null): Promise<CommitResponse> {
-    return request<CommitResponse>(`/api/recipes/${id}/commits/${commitId}`, {
-        method: "GET",
-        headers: authHeaders(token),
-    });
-}
+export const fetchCollaborators = (recipeId: RecipeId, accessToken: string) =>
+    readApiData(apiClient.GET("/api/recipes/{id}/collaborators", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
 
-export async function restoreRecipe(id: number, commitId: string, token: string): Promise<RecipeResponse> {
-    return request<RecipeResponse>(`/api/recipes/${id}/commits/${commitId}/restore`, {
-        method: "POST",
-        headers: authHeaders(token),
-    });
-}
+export const addCollaborator = (recipeId: RecipeId, username: string, role: CollaboratorRole, accessToken: string) =>
+    readApiData(apiClient.POST("/api/recipes/{id}/collaborators", { params: { path: { id: recipeId } }, body: { username, role }, headers: bearerAuthHeaders(accessToken) }));
 
-export async function getRecipeFamily(id: number, token?: string | null): Promise<FamilyResponse> {
-    return request<FamilyResponse>(`/api/recipes/${id}/family`, {
-        method: "GET",
-        headers: authHeaders(token),
-    });
-}
+export const setCollaboratorRole = (recipeId: RecipeId, userId: number, role: CollaboratorRole, accessToken: string) =>
+    readApiData(
+        apiClient.PATCH("/api/recipes/{id}/collaborators/{userId}", { params: { path: { id: recipeId, userId } }, body: { role }, headers: bearerAuthHeaders(accessToken) })
+    );
 
-export async function setRecipeStar(id: number, starred: boolean, token: string): Promise<StarResponse> {
-    return request<StarResponse>(`/api/recipes/${id}/star`, {
-        method: starred ? "POST" : "DELETE",
-        headers: authHeaders(token),
-    });
-}
-
-export async function createRecipe(input: RecipeInput, token: string): Promise<RecipeResponse> {
-    return request<RecipeResponse>("/api/recipes", {
-        method: "POST",
-        headers: authHeaders(token),
-        body: JSON.stringify(input),
-    });
-}
-
-export async function updateRecipe(id: number, input: RecipeInput, token: string): Promise<RecipeResponse> {
-    return request<RecipeResponse>(`/api/recipes/${id}`, {
-        method: "PATCH",
-        headers: authHeaders(token),
-        body: JSON.stringify(input),
-    });
-}
-
-export async function deleteRecipe(id: number, token: string): Promise<{ ok: boolean; commit?: string | null; data: { id: number } }> {
-    return request(`/api/recipes/${id}`, {
-        method: "DELETE",
-        headers: authHeaders(token),
-    });
-}
-
-export async function forkRecipe(id: number, input: ForkInput, token: string): Promise<RecipeResponse> {
-    return request<RecipeResponse>(`/api/recipes/${id}/fork`, {
-        method: "POST",
-        headers: authHeaders(token),
-        body: JSON.stringify(input),
-    });
-}
+export const removeCollaborator = (recipeId: RecipeId, userId: number, accessToken: string) =>
+    readApiData(apiClient.DELETE("/api/recipes/{id}/collaborators/{userId}", { params: { path: { id: recipeId, userId } }, headers: bearerAuthHeaders(accessToken) }));

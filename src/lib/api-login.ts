@@ -1,51 +1,44 @@
-import { request, authHeaders, COOKIE_SESSION_TOKEN } from "./api"
+import { ACCESS_TOKEN_IN_COOKIE, apiClient, bearerAuthHeaders, readApiAnswer } from "./api";
+import type { Account } from "./api-schema";
 
-export type Account = {
-  user_id: number;
-  username: string;
-  email: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-};
-
-export type AuthResult = {
+export type AccountWithAccessToken = {
   account: Account;
-  token: string;
+  accessToken: string;
 };
 
-type AuthResponse = Account & { token?: string };
-
-function splitAccountAndToken({ token, ...account }: AuthResponse): AuthResult {
-  return { account, token: token ?? COOKIE_SESSION_TOKEN };
+// The API calls the access token `token`; on the web it is left out because it travels in a cookie.
+function splitAccountAndAccessToken({ token: issuedAccessToken, ...account }: Account & { token?: string }): AccountWithAccessToken {
+  return { account, accessToken: issuedAccessToken ?? ACCESS_TOKEN_IN_COOKIE };
 }
 
-export async function login(username: string, password: string): Promise<AuthResult> {
-  const body = await request<AuthResponse>("/api/accounts/login", {
-    method: "POST",
-    body: JSON.stringify({ username, password }),
-  });
-  return splitAccountAndToken(body);
+export async function login(username: string, password: string): Promise<AccountWithAccessToken> {
+  return splitAccountAndAccessToken(await readApiAnswer(apiClient.POST("/api/accounts/login", { body: { username, password } })));
 }
 
-export async function register(username: string, email: string, password: string): Promise<AuthResult> {
-  const body = await request<AuthResponse>("/api/accounts/register", {
-    method: "POST",
-    body: JSON.stringify({ username, email, password }),
-  });
-  return splitAccountAndToken(body);
+export async function requestRegistration(username: string, email: string, password: string): Promise<string> {
+  const { registration_id: registrationId } = await readApiAnswer(apiClient.POST("/api/accounts/register", { body: { username, email, password } }));
+  return registrationId;
 }
 
-export async function logout(token: string): Promise<void> {
-  await request<{ ok: boolean }>("/api/accounts/logout", {
-    method: "POST",
-    headers: authHeaders(token),
-  });
+export async function verifyRegistration(registrationId: string, verificationCode: string): Promise<AccountWithAccessToken> {
+  return splitAccountAndAccessToken(
+    await readApiAnswer(apiClient.POST("/api/accounts/register/verify", { body: { registration_id: registrationId, code: verificationCode } }))
+  );
 }
 
-export async function fetchSession(token: string): Promise<Account> {
-  return request<Account>("/api/accounts/session", {
-    method: "GET",
-    headers: authHeaders(token),
-  });
+export async function requestPasswordReset(email: string): Promise<string> {
+  const { reset_id: passwordResetId } = await readApiAnswer(apiClient.POST("/api/accounts/password-reset", { body: { email } }));
+  return passwordResetId;
+}
+
+export async function resetPassword(passwordResetId: string, verificationCode: string, newPassword: string): Promise<void> {
+  await readApiAnswer(apiClient.POST("/api/accounts/password-reset/confirm", { body: { reset_id: passwordResetId, code: verificationCode, password: newPassword } }));
+}
+
+export async function logout(accessToken: string): Promise<void> {
+  await readApiAnswer(apiClient.POST("/api/accounts/logout", { headers: bearerAuthHeaders(accessToken) }));
+}
+
+export function fetchSession(accessToken: string): Promise<Account> {
+  return readApiAnswer(apiClient.GET("/api/accounts/session", { headers: bearerAuthHeaders(accessToken) }));
 }

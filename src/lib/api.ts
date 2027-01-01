@@ -1,10 +1,19 @@
 import { Platform } from "react-native";
+import createClient from "openapi-fetch";
+import type { HasMoreByList, OneList, paths, TotalsByList } from "./api-schema";
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL ?? "https://cookhub-api.unischool.jp";
 
 export const usesCookieSession = Platform.OS === "web";
 
-export const COOKIE_SESSION_TOKEN = "cookie-session";
+// Stands in for the access token on the web, where the real one is in an HttpOnly cookie and never sent as a header.
+export const ACCESS_TOKEN_IN_COOKIE = "cookie-session";
+
+export const apiClient = createClient<paths>({
+    baseUrl: API_BASE_URL,
+    credentials: usesCookieSession ? "include" : "omit",
+    headers: usesCookieSession ? { "X-CookHub-Client": "web" } : {},
+});
 
 export class ApiError extends Error {
     status: number;
@@ -15,35 +24,52 @@ export class ApiError extends Error {
     }
 }
 
-export function errorStatus(error: unknown): number | null {
-    return error instanceof ApiError ? error.status : null;
+let handleUnauthorizedResponse: (() => void) | null = null;
+
+export function setUnauthorizedHandler(unauthorizedResponseHandler: (() => void) | null) {
+    handleUnauthorizedResponse = unauthorizedResponseHandler;
 }
 
-export function authHeaders(token?: string | null): Record<string, string> {
-    return token && token !== COOKIE_SESSION_TOKEN ? { Authorization: `Bearer ${token}` } : {};
+// The message is written for people, by the server or by readApiAnswer, so it can be shown as it is.
+export function errorReason(error: unknown): string | undefined {
+    return error instanceof ApiError ? error.message : undefined;
 }
 
-export async function request<T>(path: string, options: RequestInit): Promise<T> {
-    let response: Response;
-    try {
-        response = await fetch(`${API_BASE_URL}${path}`, {
-            ...options,
-            credentials: usesCookieSession ? "include" : "omit",
-            headers: {
-                "Content-Type": "application/json",
-                ...(usesCookieSession ? { "X-CookHub-Client": "web" } : {}),
-                ...options.headers,
-            },
-        });
-    } catch {
+export function bearerAuthHeaders(accessToken?: string | null): Record<string, string> {
+    return accessToken && accessToken !== ACCESS_TOKEN_IN_COOKIE ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
+type ApiRequest<Answer> = Promise<{ data?: Answer; error?: { error: string }; response: Response }>;
+
+export async function readApiAnswer<Answer>(request: ApiRequest<Answer>): Promise<Answer> {
+    const handlerWhenSent = handleUnauthorizedResponse;
+    const { data, error, response } = await request.catch(() => {
         throw new ApiError(0, "サーバーに接続できませんでした。");
-    }
+    });
+    if (data !== undefined) return data;
+    const isSameSession = handlerWhenSent === handleUnauthorizedResponse;
+    if (response.status === 401 && isSameSession) handleUnauthorizedResponse?.();
+    throw new ApiError(response.status, error?.error ?? "リクエストに失敗しました。");
+}
 
-    const body = await response.json().catch(() => null);
+export async function readApiData<Data>(request: ApiRequest<{ data: Data }>): Promise<Data> {
+    return (await readApiAnswer(request)).data;
+}
 
-    if (!response.ok) {
-        throw new ApiError(response.status, body?.error ?? "リクエストに失敗しました。");
-    }
+export type ListRow = { id: string | number } | { sha: string } | { user_id: number };
 
-    return body as T;
+export type ListRange<ListName extends string> = { list?: ListName; offset?: number; limit?: number };
+
+export type ListParts<ListName extends string> = Record<ListName, ListRow[]> & { has_more: HasMoreByList; totals: TotalsByList };
+
+export const totalOf = <ListName extends string>(parts: ListParts<ListName>, list: ListName): number => parts.totals[list] ?? parts[list].length;
+
+export async function readApiLists<Lists>(request: ApiRequest<{ data: Lists | OneList; has_more?: HasMoreByList; totals?: TotalsByList }>) {
+    const { data, has_more = {}, totals = {} } = await readApiAnswer(request);
+    return { ...(data as Lists), has_more, totals };
+}
+
+export async function readApiRows<Row>(request: ApiRequest<{ data: Row[]; has_more?: boolean }>) {
+    const { data, has_more = false } = await readApiAnswer(request);
+    return { rows: data, has_more: { rows: has_more }, totals: {} };
 }

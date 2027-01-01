@@ -1,154 +1,203 @@
-import { useCallback, useMemo } from "react";
-import { Text, View, StyleSheet, TextInput, Pressable, ScrollView } from "react-native";
+import { useCallback } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+} from "react-native";
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import { formatRelativeTime, getForkTypeLabel, getTrend } from "../../lib/api-recipe";
-import { useAuth } from "../../context/AuthContext";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { RecipeCard } from "../../components/RecipeCard";
-import { colors, textStyles } from "../../theme";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import {
+  feedActionLabel,
+  fetchHomeSections,
+  formatRelativeTime,
+} from "@/lib/api-recipe";
+import type { ListRange } from "@/lib/api";
+import type { ArrangeSuggestion, HomePageList } from "@/lib/api-schema";
+import { useAuth } from "@/context/AuthContext";
+import { useCreateArrangement } from "@/hooks/useCreateArrangement";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { RecipeCard, RecipeCarousel } from "@/components/recipe/RecipeList";
+import { Section } from "@/components/ui/Section";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { rowsOrEmptyState } from "@/components/ui/EmptyState";
+import type { IconName } from "@/components/ui/icons";
+import {
+  colors,
+  componentStyles,
+  hitSlopFor,
+  iconSize,
+  pressedStyles,
+  spacing,
+} from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { Screen } from "@/components/ui/Screen";
 
-export default function Index() {
+const ARRANGE_REASON_ICON: Record<ArrangeSuggestion["reason"], IconName> = {
+  nearby: "place",
+  nationwide: "map",
+  seen_long_ago: "history",
+};
+
+function arrangeReasonText({ reason, prefecture, last_viewed_at: lastViewedAt }: ArrangeSuggestion): string {
+  if (reason === "seen_long_ago") return `${formatRelativeTime(lastViewedAt!)}に見たレシピ`;
+  return reason === "nearby" ? `地元・${prefecture}の料理` : `${prefecture}の料理`;
+}
+
+export default function Home() {
   const router = useRouter();
-  const { token } = useAuth();
-  const fetchTrend = useCallback(() => getTrend(token).then((res) => res.data), [token]);
-  const { data } = useFocusedRequest(fetchTrend);
-  const trendRecipes = useMemo(() => data ?? [], [data]);
+  const { accessToken } = useAuth();
+  const { createArrangement, arrangingRecipeId } = useCreateArrangement();
 
-  const recentArrangements = useMemo(
-    () =>
-      [...trendRecipes]
-        .filter((recipe) => recipe.is_fork)
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 10),
-    [trendRecipes]
+  const fetchShownHomeSections = useCallback(
+    (range: ListRange<HomePageList>) => fetchHomeSections(range, accessToken),
+    [accessToken],
+  );
+  const { data: homeSections, isLoading, nextPartOf } = usePagedRequest(
+    fetchShownHomeSections,
+    "ホームを読み込めませんでした。",
   );
 
-  return (
-    <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-      <Text style={textStyles.h1Text}>世界のレシピを、みんなで改良。</Text>
-      <Text style={textStyles.h3Text}>CookHubは、レシピの更新を記録したり、レシピを自分に合うようにアレンジ、より良いアレンジをもとのレシピに統合</Text>
+  const feedCards = homeSections?.feed_events.map((event) => (
+    // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
+    <Card key={event.id} style={styles.feedEvent}>
+      <Pressable
+        style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.dim}
+        onPress={() =>
+          router.push({ pathname: "/tabs/user/[username]", params: { username: event.actor.username } })
+        }
+        hitSlop={hitSlopFor(iconSize.md)}
+        accessibilityRole="link"
+        accessibilityLabel={event.actor.username}
+      >
+        <Avatar user={event.actor} />
+      </Pressable>
+      <Pressable
+        style={({ hovered, pressed }) => [
+          styles.feedEventText,
+          (hovered || pressed) && pressedStyles.dim,
+        ]}
+        onPress={() => router.push(`/tabs/recipe/${event.recipe.id}`)}
+        accessibilityRole="link"
+      >
+        <Text preset="meta">
+          {event.actor.username}さんが{feedActionLabel(event.kind)} ・{" "}
+          {formatRelativeTime(event.created_at)}
+        </Text>
+        <Text preset="itemTitle" numberOfLines={2}>
+          {event.recipe.title}
+        </Text>
+        {event.feed_note ? (
+          <Text preset="meta" numberOfLines={2}>
+            {event.feed_note}
+          </Text>
+        ) : null}
+      </Pressable>
+    </Card>
+  ));
 
-      <Pressable style={styles.button} onPress={() => router.push("/tabs/post/write")}>
-        <Text style={styles.buttonText}>+ レシピを作る</Text>
+  const arrangeSuggestions = homeSections?.arrange_suggestions ?? [];
+  const suggestionCards = arrangeSuggestions.map((suggestion) => {
+    const { recipe, reason, latest_arrangement: latestArrangement } = suggestion;
+    return (
+      <RecipeCard
+        key={recipe.id}
+        recipe={recipe}
+        icon={ARRANGE_REASON_ICON[reason]}
+        meta={arrangeReasonText(suggestion)}
+        trailing={
+          <>
+            <Button
+              label="アレンジする"
+              icon="fork-right"
+              onPress={() => createArrangement(recipe.id)}
+              isLoading={arrangingRecipeId === recipe.id}
+              disabled={arrangingRecipeId !== null}
+            />
+            {latestArrangement && (
+              <Button
+                label="前のアレンジをアレンジする"
+                variant="secondary"
+                onPress={() => createArrangement(latestArrangement.id)}
+                isLoading={arrangingRecipeId === latestArrangement.id}
+                disabled={arrangingRecipeId !== null}
+              />
+            )}
+          </>
+        }
+      />
+    );
+  });
+
+  const feedRows = feedCards ? [<Section key="heading" title="フォロー中の動き" />, ...rowsOrEmptyState(feedCards, "group", "まだ動きはありません")] : [];
+
+  return (
+    <Screen preset="list" rows={feedRows} nextPart={nextPartOf("feed_events")}>
+      <Pressable
+        style={({ hovered, pressed }) => [componentStyles.inputBox, (hovered || pressed) && pressedStyles.dim]}
+        onPress={() => router.push("/tabs/search")}
+        accessibilityRole="search"
+      >
+        <MaterialIcons name="search" size={iconSize.md} color={colors.outline} />
+        <Text preset="input" style={styles.searchPlaceholder}>
+          レシピ名・材料・作者で検索
+        </Text>
       </Pressable>
 
-      <TextInput style={styles.inputBox} placeholder="レシピを検索" onFocus={() => router.push("/tabs/search")} />
-      <View style={styles.rowBetween}>
-        <Text style={textStyles.h2Text}>人気のレシピ</Text>
-        <Pressable onPress={() => router.push("/tabs/search")}>
-          <Text style={textStyles.text}>すべて見る</Text>
-        </Pressable>
-      </View>
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
 
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentContainerStyle={styles.listContainer}>
+      {homeSections !== null && (
+        <>
+          <Section title="アレンジしよう">
+            <RecipeCarousel
+              cards={suggestionCards}
+              emptyMessage="まだアレンジできるレシピがありません"
+              nextPart={null}
+            />
+            {arrangeSuggestions.some(({ reason }) => reason === "nearby") && (
+              <Text preset="meta" onPress={() => Linking.openURL("https://db-ip.com")} accessibilityRole="link">
+                地元の推定: IP Geolocation by DB-IP
+              </Text>
+            )}
+          </Section>
 
-        {trendRecipes.map((recipe) => (
-          <RecipeCard key={recipe.id} recipe={recipe} width={300}>
-            <Text style={textStyles.text}>{recipe.owner.username}</Text>
-          </RecipeCard>
-        ))}
-
-        {trendRecipes.length === 0 ? <Text style={textStyles.text}>まだ公開されたレシピがありません。</Text> : null}
-
-      </ScrollView>
-
-      <View style={styles.rowBetween}>
-        <Text style={textStyles.h2Text}>新しいアレンジ</Text>
-      </View>
-
-      <ScrollView style={styles.updateScrollView} contentContainerStyle={styles.listContainer}>
-
-        {recentArrangements.map((recipe) => (
-          <Pressable key={recipe.id} style={styles.update} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}>
-            <View style={styles.rowStartExpand}>
-              <View style={styles.userIcon} />
-              <View style={styles.updateInfo}>
-                <Text style={textStyles.h4Text}>
-                  {recipe.owner.username}さんが{getForkTypeLabel(recipe.fork_type)}しました
-                </Text>
-                <Text style={textStyles.text}>{formatRelativeTime(recipe.created_at)}</Text>
-                <View style={styles.updateMessage}>
-                  <Text style={textStyles.h4Text}>{recipe.title}</Text>
-                </View>
-              </View>
-            </View>
-          </Pressable>
-        ))}
-
-        {recentArrangements.length === 0 ? <Text style={textStyles.text}>まだアレンジされたレシピがありません。</Text> : null}
-
-      </ScrollView>
-    </ScrollView>
+          <Section title="いま改良が進んでいるレシピ">
+            <RecipeCarousel
+              cards={homeSections.active_recipes.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
+              emptyMessage="まだ改良中のレシピがありません"
+              nextPart={nextPartOf("active_recipes")}
+            />
+          </Section>
+          <Section title="人気のレシピ">
+            <RecipeCarousel
+              cards={homeSections.popular_recipes.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
+              emptyMessage="まだ公開されたレシピがありません"
+              nextPart={nextPartOf("popular_recipes")}
+            />
+          </Section>
+        </>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  searchPlaceholder: {
     flex: 1,
-    backgroundColor: colors.surface,
+    color: colors.outline,
   },
-  container: {
-    alignContent: "center",
-    gap: 20,
-    padding: 20,
-  },
-  listContainer: {
-    gap: 20,
-  },
-  updateScrollView: {
-    maxHeight: 300,
-  },
-  rowBetween: {
+  feedEvent: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    gap: spacing.sm,
   },
-  rowStartExpand: {
+  feedEventText: {
     flex: 1,
-    flexDirection: "row",
-    justifyContent: "flex-start",
-    alignItems: "flex-start",
-  },
-  updateInfo: {
-    flex: 1,
-    alignSelf: "stretch",
-  },
-  button: {
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.roastedBean,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  buttonText: {
-    color: colors.linenCream,
-  },
-  inputBox: {
-    textAlign: "center",
-    padding: 20,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLow,
-    color: colors.onSurface,
-  },
-  userIcon: {
-    height: 35,
-    width: 35,
-    borderRadius: 17.5,
-    marginRight: 10,
-    backgroundColor: colors.outline,
-  },
-  update: {
-    height: 125,
-    padding: 20,
-    backgroundColor: colors.surfaceContainerLow,
-    borderRadius: 20,
-  },
-  updateMessage: {
-    flex: 1,
-    justifyContent: "center",
+    gap: spacing.xs,
   },
 });

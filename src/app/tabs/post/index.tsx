@@ -1,149 +1,86 @@
-import { useMemo } from "react";
-import { Text, View, Image, Pressable, ScrollView, ActivityIndicator, StyleSheet } from "react-native";
+import { toast } from "sonner-native";
+import { errorReason, totalOf, type ListRange } from "@/lib/api";
+import { useCallback } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../../theme";
-import { useAuth } from "../../../context/AuthContext";
-import { formatRelativeTime, getUserRecipe } from "../../../lib/api-recipe";
-import { RecipeStateBadges } from "../../../components/RecipeStateBadges";
-import { useFocusedRequest } from "../../../hooks/useFocusedRequest";
+import { colors, spacing } from "@/theme";
+import { useAuth } from "@/context/AuthContext";
+import { deleteRecipe, formatRelativeTime, fetchMyRecipeGroups } from "@/lib/api-recipe";
+import type { MyRecipesList, Recipe } from "@/lib/api-schema";
+import { confirmAction } from "@/lib/confirm";
+import { RecipeRow } from "@/components/recipe/RecipeList";
+import { Section } from "@/components/ui/Section";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { Screen } from "@/components/ui/Screen";
+
+const MY_RECIPE_SECTIONS: { key: MyRecipesList; title: string; isShared: boolean }[] = [
+  { key: "public_recipes", title: "公開中", isShared: false },
+  { key: "private_recipes", title: "非公開", isShared: false },
+  { key: "shared_recipes", title: "共同編集中", isShared: true },
+];
 
 export default function PostList() {
   const router = useRouter();
-  const { token } = useAuth();
-  const fetchRecipes = useMemo(
-    () => (token ? () => getUserRecipe(token).then((res) => res.data) : null),
-    [token]
-  );
-  const { data, isLoading } = useFocusedRequest(fetchRecipes);
-  const recipes = data ?? [];
+  const accessToken = useAuth().accessToken!;
+  const fetchShownRecipeGroups = useCallback((range: ListRange<MyRecipesList>) => fetchMyRecipeGroups(range, accessToken), [accessToken]);
+  const { data: myRecipeGroups, isLoading, reload, nextPartOf } = usePagedRequest(fetchShownRecipeGroups, "自分のレシピを読み込めませんでした。");
+
+  async function confirmAndDeleteRecipe(recipe: Recipe) {
+    if (!(await confirmAction(`「${recipe.title}」を削除しますか？`, "この操作は取り消せません。", "削除する"))) return;
+    try {
+      await deleteRecipe(recipe.id, accessToken);
+      reload();
+    } catch (error) {
+      toast.error("レシピを削除できませんでした。", { description: errorReason(error) });
+    }
+  }
+
+  const recipeGroups = myRecipeGroups
+    ? MY_RECIPE_SECTIONS.map((section) => ({ ...section, recipes: myRecipeGroups[section.key], count: totalOf(myRecipeGroups, section.key), nextPart: nextPartOf(section.key) })).filter(
+        (group) => group.recipes.length > 0
+      )
+    : [];
+  // A group whose rows are not all here ends the list; the groups after it follow once it is complete.
+  const growingGroup = recipeGroups.find((group) => group.nextPart !== null);
+  const shownGroups = growingGroup ? recipeGroups.slice(0, recipeGroups.indexOf(growingGroup) + 1) : recipeGroups;
+
+  const recipeRows = shownGroups.flatMap((group) => [
+    <Section key={group.title} title={group.title} count={group.count} />,
+    ...group.recipes.map((recipe) => (
+      <RecipeRow
+        key={recipe.id}
+        recipe={recipe}
+        meta={`${group.isShared ? `${recipe.owner.username}さん ・ ` : ""}${formatRelativeTime(recipe.updated_at)}`}
+        trailing={
+          <View style={styles.actions}>
+            <IconButton icon="edit" label="編集" onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })} />
+            {/* Only the owner can delete; shared recipes only get the pen. */}
+            {!group.isShared && <IconButton icon="delete-outline" label="削除" onPress={() => confirmAndDeleteRecipe(recipe)} />}
+          </View>
+        }
+      />
+    )),
+  ]);
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>投稿</Text>
-      </View>
+    <Screen preset="list" rows={recipeRows} nextPart={growingGroup?.nextPart ?? null}>
+      <Button label="新しいレシピを書く" icon="add" size="lg" onPress={() => router.push("/tabs/post/write")} />
 
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-        <Pressable style={styles.newButton} onPress={() => router.push("/tabs/post/write")}>
-          <MaterialIcons name="add" size={20} color={colors.linenCream} />
-          <Text style={styles.newButtonText}>新規レシピを作成</Text>
-        </Pressable>
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
 
-        <Text style={styles.sectionLabel}>自分のレシピ</Text>
-
-        {isLoading ? (
-          <ActivityIndicator color={colors.roastedBean} />
-        ) : (
-          <View style={styles.draftList}>
-            {recipes.map((recipe) => (
-              <Pressable
-                key={recipe.id}
-                style={styles.draftCard}
-                onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: String(recipe.id) } })}
-              >
-                {recipe.thumbnail ? (
-                  <Image style={styles.draftThumbnail} source={{ uri: recipe.thumbnail }} />
-                ) : (
-                  <View style={styles.draftThumbnail} />
-                )}
-                <View style={styles.draftInfo}>
-                  <Text style={styles.draftTitle}>{recipe.title}</Text>
-                  <RecipeStateBadges recipe={recipe} showFork />
-                  <Text style={styles.draftMeta}>
-                    最終更新: {formatRelativeTime(recipe.updated_at)}
-                  </Text>
-                </View>
-                <MaterialIcons name="chevron-right" size={20} color={colors.outline} />
-              </Pressable>
-            ))}
-            {recipes.length === 0 ? <Text style={styles.emptyText}>まだレシピがありません。</Text> : null}
-          </View>
-        )}
-      </ScrollView>
-    </View>
+      {myRecipeGroups !== null && recipeGroups.length === 0 && (
+        <EmptyState icon="edit-note">まだレシピがありません</EmptyState>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
-    backgroundColor: colors.surface,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    gap: 16,
-  },
-  newButton: {
+  actions: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: colors.roastedBean,
-  },
-  newButtonText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.linenCream,
-  },
-  sectionLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
-  emptyText: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-    textAlign: "center",
-    paddingVertical: 12,
-  },
-  draftList: {
-    gap: 10,
-  },
-  draftCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  draftThumbnail: {
-    width: 56,
-    height: 56,
-    borderRadius: 10,
-    backgroundColor: colors.surfaceContainer,
-  },
-  draftInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  draftTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.onSurface,
-  },
-  draftMeta: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
+    gap: spacing.sm,
   },
 });

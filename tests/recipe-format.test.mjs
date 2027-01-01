@@ -1,125 +1,90 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  buildCompareSections,
-  environmentKey,
-  flattenFamilyTree,
-  formatIngredientAmount,
-  formatRelativeTime,
-  getRecipeStateBadges,
-  isChangedRow,
-  isDraftStatus,
-  isHttpUrl,
-  isPrivateStatus,
-  toRecipeStatus,
-} from "../src/lib/recipe-format.ts";
+import { loadFromApp } from "./support/app-harness.mjs";
 
-function content(overrides = {}) {
-  return {
+const {
+  addTool,
+  clampServings,
+  filtersFromSearchUrlParams,
+  formatGramsDelta,
+  formatRecipeForSharing,
+  formatRelativeTime,
+  hasSameSetup,
+  layoutFamilyTree,
+} = loadFromApp("lib/recipe-format.ts");
+
+test("入力中の器具名は、空白を除いて最後に加える", () => {
+  assert.deepEqual(addTool(["鍋"], " フライパン "), ["鍋", "フライパン"]);
+});
+
+test("空の器具名と、もうある器具名は加えない", () => {
+  assert.deepEqual(addTool(["鍋"], "  "), ["鍋"]);
+  assert.deepEqual(addTool(["鍋"], "鍋 "), ["鍋"]);
+});
+
+test("増減は符号を付け、丸めて0なら±0にする", () => {
+  assert.equal(formatGramsDelta(1.25), "+1.3g");
+  assert.equal(formatGramsDelta(-2), "−2g");
+  assert.equal(formatGramsDelta(-0.04), "±0g");
+});
+
+test("過ぎた時間は、いちばん大きい単位だけで出す", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 31) });
+  const [minute, hour, day] = [60_000, 3_600_000, 86_400_000];
+  const shown = [0, minute, hour - 1, hour, day - 1, day, 30 * day - 1, 30 * day, 365 * day - 1, 365 * day, 800 * day].map((elapsed) => formatRelativeTime(new Date(Date.now() - elapsed).toISOString()));
+  assert.deepEqual(shown, ["たった今", "1分前", "59分前", "1時間前", "23時間前", "1日前", "29日前", "1か月前", "12か月前", "1年前", "2年前"]);
+});
+
+test("人数は1から99の整数に収める", () => {
+  assert.deepEqual([0, 1, 2.6, 99, 100].map(clampServings), [1, 1, 3, 99, 99]);
+});
+
+test("検索のURLから条件を読み、読めない人数は使わない", () => {
+  assert.deepEqual(filtersFromSearchUrlParams({ q: "煮物", tools: "鍋,,IH", servings: "4" }), { searchText: "煮物", tools: ["鍋", "IH"], servings: 4 });
+  assert.equal(filtersFromSearchUrlParams({ servings: "abc" }).servings, null);
+  assert.equal(filtersFromSearchUrlParams({ servings: "0" }).servings, null);
+});
+
+test("検索の URL は、器具の名前のカンマを残し、カンマ区切りの前の形も読む", () => {
+  const toolsIn = (urlParams) => filtersFromSearchUrlParams(urlParams).tools;
+  assert.deepEqual(toolsIn({ tool: "鍋,大" }), ["鍋,大"]);
+  assert.deepEqual(toolsIn({ tool: ["鍋,大", "IH"] }), ["鍋,大", "IH"]);
+  assert.deepEqual(toolsIn({ tools: "鍋,IH" }), ["鍋", "IH"]);
+  assert.deepEqual(toolsIn({ tools: ["鍋,IH", "オーブン"] }), ["鍋", "IH", "オーブン"]);
+  assert.deepEqual(toolsIn({ tool: ["IH", " "], tools: "鍋,IH" }), ["鍋", "IH"]);
+  assert.deepEqual(toolsIn({}), []);
+});
+
+test("作る環境の比較は、器具の順番に左右されない", () => {
+  const filters = { searchText: "", tools: ["鍋", "IH"], servings: 2 };
+  assert.ok(hasSameSetup(filters, { ...filters, tools: ["IH", "鍋"] }));
+  assert.ok(!hasSameSetup(filters, { ...filters, tools: ["鍋"] }));
+  assert.ok(!hasSameSetup(filters, { ...filters, servings: 3 }));
+});
+
+test("共有用の文章に、材料・器具・手順・URLが入る", () => {
+  const recipe = {
     title: "肉じゃが",
     description: null,
-    thumbnail: null,
-    recipe_status: "public",
-    environment: [],
-    ingredients: [],
-    steps: [],
-    ...overrides,
+    servings: 2,
+    tools: ["鍋"],
+    ingredients: [{ name: "塩", amount: null, unit: null }, { name: "牛肉", amount: 200, unit: "g" }],
+    steps: [{ body: "切る" }, { body: "煮る" }],
+    changes_count: 3,
   };
-}
-
-function node(id, treeParentId) {
-  return { id, tree_parent_id: treeParentId };
-}
-
-test("公開状態は下書き・公開範囲と相互に変換できる", () => {
-  for (const isDraft of [true, false]) {
-    for (const isPrivate of [true, false]) {
-      const status = toRecipeStatus(isDraft, isPrivate);
-      assert.equal(isDraftStatus(status), isDraft);
-      assert.equal(isPrivateStatus(status), isPrivate);
-    }
-  }
-  assert.deepEqual(
-    getRecipeStateBadges({ recipe_status: "private_draft" }).map((badge) => badge.label),
-    ["下書き", "自分のみ"]
+  assert.equal(
+    formatRecipeForSharing(recipe, "https://example.com/r1"),
+    ["肉じゃが", "", "【材料（2人分）】", "・塩　適量", "・牛肉　200g", "", "【使うもの】", "鍋", "", "【作り方】", "1. 切る", "2. 煮る", "", "CookHubで3回の改良を重ねたレシピ: https://example.com/r1"].join("\n")
   );
 });
 
-test("分量は空の値を飛ばして並べる", () => {
-  assert.equal(formatIngredientAmount({ amount: 3, unit: "個" }), "3 個");
-  assert.equal(formatIngredientAmount({ amount: null, unit: null }), "");
-  assert.equal(formatIngredientAmount({ amount: 0, unit: "" }), "0");
-});
-
-test("必須環境の比較キーは並び順に左右されない", () => {
-  const a = [{ key_name: "人数", value: "2人分" }, { key_name: "熱源", value: "IH" }];
-  assert.equal(environmentKey(a), environmentKey([...a].reverse()));
-  assert.notEqual(environmentKey(a), environmentKey([{ key_name: "人数", value: "4人分" }]));
-});
-
-test("http(s) 以外の URL は弾く", () => {
-  assert.ok(isHttpUrl("https://example.com/a.png"));
-  assert.ok(isHttpUrl("HTTP://example.com"));
-  assert.ok(!isHttpUrl("javascript:alert(1)"));
-});
-
-test("経過時間を日本語で表す", () => {
-  const now = Date.parse("2026-11-05T12:00:00Z");
-  assert.equal(formatRelativeTime("2026-11-05T11:59:40Z", now), "たった今");
-  assert.equal(formatRelativeTime("2026-11-05T11:30:00Z", now), "30分前");
-  assert.equal(formatRelativeTime("2026-11-05T09:00:00Z", now), "3時間前");
-  assert.equal(formatRelativeTime("2026-11-02T12:00:00Z", now), "3日前");
-  assert.equal(formatRelativeTime("invalid", now), "");
-});
-
-test("同じ名前の材料を1行にまとめずに比較する", () => {
-  const before = content({
-    ingredients: [
-      { name: "塩", amount: 1, unit: "g" },
-      { name: "塩", amount: 2, unit: "g" },
-    ],
-  });
-  const after = content({
-    ingredients: [
-      { name: "塩", amount: 1, unit: "g" },
-      { name: "塩", amount: 3, unit: "g" },
-      { name: "砂糖", amount: null, unit: null },
-    ],
-  });
-  const rows = buildCompareSections(before, after).find((section) => section.title === "材料").rows;
-  assert.deepEqual(
-    rows.map((row) => [row.label, row.before, row.after]),
-    [
-      ["塩", "1 g", "1 g"],
-      ["塩（2）", "2 g", "3 g"],
-      ["砂糖", null, "適量"],
-    ]
-  );
-  assert.deepEqual(rows.map(isChangedRow), [false, true, true]);
-});
-
-test("手順は位置で比較し、削除された手順も出す", () => {
-  const before = content({ steps: [{ body: "切る" }, { body: "煮る" }] });
-  const after = content({ steps: [{ body: "切る" }] });
-  const rows = buildCompareSections(before, after).find((section) => section.title === "手順").rows;
-  assert.deepEqual(rows.filter(isChangedRow).map((row) => [row.label, row.before, row.after]), [["手順 2", "煮る", null]]);
-});
-
-test("家系図は深さ優先で並べ、見えない親を持つ枝は根として扱う", () => {
-  const rows = flattenFamilyTree([node(1, null), node(2, 1), node(3, 2), node(4, 1), node(5, 99)]);
-  assert.deepEqual(
-    rows.map((row) => [row.node.id, row.depth, row.childCount]),
-    [
-      [1, 0, 2],
-      [2, 1, 1],
-      [3, 2, 0],
-      [4, 1, 0],
-      [5, 0, 0],
-    ]
-  );
-});
-
-test("家系図は循環していても止まる", () => {
-  const rows = flattenFamilyTree([node(1, null), node(2, 3), node(3, 2)]);
-  assert.deepEqual(rows.map((row) => row.node.id), [1]);
+test("家系図は、親が一覧にないレシピも一番上に並べる", () => {
+  const layout = layoutFamilyTree([
+    { id: "a", tree_parent_id: null },
+    { id: "b", tree_parent_id: "a" },
+    { id: "c", tree_parent_id: "hidden" },
+  ]);
+  assert.deepEqual(layout.nodes.map(({ node, depth }) => [node.id, depth]).sort(), [["a", 0], ["b", 1], ["c", 0]]);
+  assert.deepEqual(layout.links, [{ parentId: "a", childIds: ["b"] }]);
+  assert.deepEqual(layoutFamilyTree([]), { nodes: [], links: [], columnCount: 0, depthCount: 0 });
 });

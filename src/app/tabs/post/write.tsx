@@ -1,919 +1,551 @@
-import { useCallback, useState } from "react";
-import { Text, View, TextInput, Pressable, ScrollView, ActivityIndicator, StyleSheet, Switch } from "react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors } from "../../../theme";
-import { useAuth } from "../../../context/AuthContext";
-import { ApiError } from "../../../lib/api";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { FormProvider, useController, useFieldArray, useWatch, type UseFieldArrayReturn } from "react-hook-form";
+import { ActivityIndicator, Pressable, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack } from "expo-router/stack";
+import { toast } from "sonner-native";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
+import { useAuth } from "@/context/AuthContext";
+import { useFocusedRequest } from "@/hooks/useFocusedRequest";
+import { useValidatedForm } from "@/hooks/useValidatedForm";
+import { ApiError, errorReason } from "@/lib/api";
 import {
-  createRecipe,
-  getRecipe,
-  isDraftStatus,
-  isHttpUrl,
-  isPrivateStatus,
-  toRecipeStatus,
-  updateRecipe,
-  type Environment,
-  type Ingredient,
-  type Step,
-} from "../../../lib/api-recipe";
+  fetchCollaborators,
+  fetchEditableRecipe,
+  recognizeIngredient,
+  saveMembers,
+  saveRecipe,
+  type Member,
+  type RecipeDraft,
+} from "@/lib/api-recipe";
+import type { Person, Visibility } from "@/lib/api-schema";
+import { fetchFollowedUsers, uploadImage } from "@/lib/api-user";
+import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "@/lib/form-schemas";
+import { addTool } from "@/lib/recipe-format";
+import { RegisteredNameMark } from "@/components/form/RegisteredNameMark";
+import { ServingsStepper } from "@/components/form/ServingsStepper";
+import { TagInput } from "@/components/form/TagInput";
+import { StepNumber } from "@/components/recipe/StepNumber";
+import { MemberRow, MemberSearch } from "@/components/user/UserList";
+import { TextField } from "@/components/ui/TextField";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import type { IconName } from "@/components/ui/icons";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
+import { IconLabel } from "@/components/ui/IconLabel";
+import { ImageBadge } from "@/components/ui/ImageBadge";
+import { InputBox } from "@/components/ui/InputBox";
+import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import { RemoteImage } from "@/components/ui/RemoteImage";
+import { Section } from "@/components/ui/Section";
+import { SettingRow } from "@/components/ui/SettingRow";
+import { Screen } from "@/components/ui/Screen";
 
-const SERVING_PRESETS = ["1人分", "2人分", "3〜4人"];
-const SERVING_CUSTOM = "その他";
-const SERVING_KEY = "人数";
-const ENVIRONMENT_PRESETS = ["調理器具", "熱源", "調理時間"];
+const RECOGNITION_DELAY_MS = 250;
 
-type IngredientDraft = { key: string; id: number | null; name: string; amount: string; unit: string };
-type StepDraft = Step & { key: string };
-type EnvironmentDraft = { key: string; id: number | null; key_name: string; value: string };
+const EMPTY_INGREDIENT = { id: null, name: "", amount: "", registered: false };
+const EMPTY_STEP = { id: null, body: "", image_url: null };
 
-let draftKeySeed = 0;
-function nextKey() {
-  draftKeySeed += 1;
-  return `draft-${draftKeySeed}`;
+type RecipeForm = RecipeDraft & { members: Member[] };
+type SavedRecipe = { formValues: RecipeForm; followedUsers: Person[] };
+
+const NEW_RECIPE: RecipeForm = {
+  id: null,
+  title: "",
+  description: "",
+  thumbnail: null,
+  servings: 2,
+  tools: [],
+  ingredients: [EMPTY_INGREDIENT],
+  steps: [EMPTY_STEP],
+  visibility: "public",
+  commit_message: "",
+  expected_head: null,
+  members: [],
+};
+
+const VISIBILITY_LOOK: Record<Visibility, { icon: IconName; title: string }> = {
+  public: { icon: "public", title: "公開" },
+  private: { icon: "lock", title: "非公開" },
+};
+
+async function fetchSavedRecipe(recipeId: string, accessToken: string): Promise<SavedRecipe> {
+  const [recipe, { collaborators, followed_users: followedUsers }] = await Promise.all([
+    fetchEditableRecipe(recipeId, accessToken),
+    fetchCollaborators(recipeId, accessToken),
+  ]);
+  return { formValues: { ...recipe, members: collaborators }, followedUsers };
 }
 
-export default function Write() {
+function changedFields(before: RecipeForm, after: RecipeForm) {
+  return Object.fromEntries(Object.entries(after).filter(([fieldName, fieldValue]) => JSON.stringify(fieldValue) !== JSON.stringify(before[fieldName as keyof RecipeForm])));
+}
+
+const hasChanges = (before: RecipeForm, after: RecipeForm) => Object.keys(changedFields(before, after)).length > 0;
+
+// The router keeps this screen mounted when only the id changes, so the key gives each recipe an
+// editor of its own; unsaved edits of one recipe must never reach another.
+export default function RecipeEditorScreen() {
+  const { id: editingRecipeId } = useLocalSearchParams<{ id?: string }>();
+  return <RecipeEditor key={editingRecipeId ?? "new"} editingRecipeId={editingRecipeId} />;
+}
+
+function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   const router = useRouter();
-  const { id: recipeIdParam } = useLocalSearchParams<{ id?: string }>();
-  const editingRecipeId = recipeIdParam ? Number(recipeIdParam) : null;
-  const { token } = useAuth();
+  const auth = useAuth();
+  const accessToken = auth.accessToken!;
+  const ownUsername = auth.account!.username;
 
-  const [isLoading, setIsLoading] = useState(Boolean(editingRecipeId));
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const recipeForm = useValidatedForm(recipeSchema, NEW_RECIPE);
+  const { getValues, reset } = recipeForm;
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [thumbnail, setThumbnail] = useState("");
-  const [isDraft, setIsDraft] = useState(true);
-  const [isPrivate, setIsPrivate] = useState(false);
-  const [serving, setServing] = useState("2人分");
-  const [servingEnvId, setServingEnvId] = useState<number | null>(null);
-  const [isCustomServing, setIsCustomServing] = useState(false);
-  const [extraEnvironment, setExtraEnvironment] = useState<EnvironmentDraft[]>([]);
-  const [commitMessage, setCommitMessage] = useState("");
-  const [ingredients, setIngredients] = useState<IngredientDraft[]>([
-    { key: nextKey(), id: null, name: "", amount: "", unit: "" },
-  ]);
-  const [steps, setSteps] = useState<StepDraft[]>([{ key: nextKey(), body: "", image_url: null }]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!editingRecipeId) return;
-      let cancelled = false;
-      setIsLoading(true);
-      getRecipe(editingRecipeId, token)
-        .then((res) => {
-          if (cancelled) return;
-          const recipe = res.data;
-          setTitle(recipe.title);
-          setDescription(recipe.description ?? "");
-          setThumbnail(recipe.thumbnail ?? "");
-          setIsDraft(isDraftStatus(recipe.recipe_status));
-          setIsPrivate(isPrivateStatus(recipe.recipe_status));
-          const servingEnv = recipe.environment.find((env) => env.key_name === SERVING_KEY);
-          if (servingEnv) {
-            setServing(servingEnv.value);
-            setServingEnvId(servingEnv.id ?? null);
-            setIsCustomServing(!SERVING_PRESETS.includes(servingEnv.value));
-          }
-          setExtraEnvironment(
-            recipe.environment
-              .filter((env) => env.key_name !== SERVING_KEY)
-              .map((env) => ({ key: nextKey(), id: env.id ?? null, key_name: env.key_name, value: env.value }))
-          );
-          setIngredients(
-            recipe.ingredients.length > 0
-              ? recipe.ingredients.map((item) => ({
-                  key: nextKey(),
-                  id: item.id ?? null,
-                  name: item.name,
-                  amount: item.amount == null ? "" : String(item.amount),
-                  unit: item.unit ?? "",
-                }))
-              : [{ key: nextKey(), id: null, name: "", amount: "", unit: "" }]
-          );
-          setSteps(
-            recipe.steps.length > 0
-              ? recipe.steps.map((item) => ({ ...item, key: nextKey() }))
-              : [{ key: nextKey(), body: "", image_url: null }]
-          );
-        })
-        .catch(() => {
-          if (!cancelled) setErrorMessage("レシピの読み込みに失敗しました。");
-        })
-        .finally(() => {
-          if (!cancelled) setIsLoading(false);
-        });
-      return () => {
-        cancelled = true;
-      };
-    }, [editingRecipeId, token])
+  const loadRecipe = useCallback(
+    async (openRecipe: SavedRecipe | null) => {
+      const latestRecipe = await fetchSavedRecipe(editingRecipeId!, accessToken);
+      if (!openRecipe) return latestRecipe;
+      const isEdited = hasChanges(openRecipe.formValues, getValues());
+      const isOutdated = hasChanges(openRecipe.formValues, latestRecipe.formValues);
+      return isOutdated && !isEdited ? latestRecipe : { ...latestRecipe, formValues: openRecipe.formValues };
+    },
+    [editingRecipeId, accessToken, getValues],
   );
+  const savedRecipe = useFocusedRequest(
+    editingRecipeId ? loadRecipe : null,
+    "レシピを読み込めませんでした。",
+  );
+  const savedValues = savedRecipe.data?.formValues;
+  const uneditedValues = useRef(NEW_RECIPE);
+  useEffect(() => {
+    if (!savedValues) return;
+    const editedValues = changedFields(uneditedValues.current, getValues());
+    uneditedValues.current = savedValues;
+    reset({ ...savedValues, ...editedValues });
+  }, [savedValues, getValues, reset]);
+  const loadFollowedUsers = useCallback(
+    async () => (await fetchFollowedUsers(ownUsername, {}, accessToken)).rows,
+    [ownUsername, accessToken],
+  );
+  const followedUsers = useFocusedRequest(
+    editingRecipeId ? null : loadFollowedUsers,
+    "フォロー中の人を読み込めませんでした。",
+  );
+  const ingredientLines = useFieldArray({
+    control: recipeForm.control,
+    name: "ingredients",
+  });
+  const stepLines = useFieldArray({
+    control: recipeForm.control,
+    name: "steps",
+  });
+  const memberLines = useFieldArray({
+    control: recipeForm.control,
+    name: "members",
+  });
+  const visibility = useWatch({
+    control: recipeForm.control,
+    name: "visibility",
+  });
+  const isIngredientListFull = ingredientLines.fields.length >= MAX_RECIPE_LINES;
+  const isStepListFull = stepLines.fields.length >= MAX_RECIPE_LINES;
+  const [typedToolName, setTypedToolName] = useState("");
+  const [uploadingPhotoCount, setUploadingPhotoCount] = useState(0);
 
-  function updateIngredient(key: string, patch: Partial<Omit<IngredientDraft, "key">>) {
-    setIngredients((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  function countUploadingPhotos(isUploading: boolean) {
+    setUploadingPhotoCount((previousCount) => previousCount + (isUploading ? 1 : -1));
   }
 
-  function removeIngredient(key: string) {
-    setIngredients((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
+  async function takeInChangesOfOthers(recipeId: string) {
+    const latestRecipe = await fetchSavedRecipe(recipeId, accessToken).catch(() => null);
+    const isChangedByOthers = latestRecipe !== null && latestRecipe.formValues.expected_head !== getValues("expected_head");
+    if (isChangedByOthers) savedRecipe.setData(() => latestRecipe);
+    return isChangedByOthers;
   }
 
-  function updateStep(key: string, patch: Partial<Step>) {
-    setSteps((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
-  }
-
-  function updateEnvironment(key: string, patch: Partial<Omit<EnvironmentDraft, "key">>) {
-    setExtraEnvironment((prev) => prev.map((item) => (item.key === key ? { ...item, ...patch } : item)));
-  }
-
-  function removeEnvironment(key: string) {
-    setExtraEnvironment((prev) => prev.filter((item) => item.key !== key));
-  }
-
-  function removeStep(key: string) {
-    setSteps((prev) => (prev.length > 1 ? prev.filter((item) => item.key !== key) : prev));
-  }
-
-  async function handleSubmit(nextIsDraft: boolean) {
-    if (!token) {
-      router.push("/login");
-      return;
-    }
-    if (!title.trim()) {
-      setErrorMessage("レシピのタイトルを入力してください。");
-      return;
-    }
-
-    if (!serving.trim()) {
-      setErrorMessage("分量を選択または入力してください。");
-      return;
-    }
-
-    const urls = [thumbnail, ...steps.map((step) => step.image_url ?? "")].map((url) => url.trim()).filter(Boolean);
-    if (urls.some((url) => !isHttpUrl(url))) {
-      setErrorMessage("画像URLは http:// または https:// で始まるものを入力してください。");
-      return;
-    }
-
-    if (extraEnvironment.some((item) => !item.key_name.trim() !== !item.value.trim())) {
-      setErrorMessage("必須環境は項目と内容の両方を入力してください。");
-      return;
-    }
-
-    const environment: Environment[] = [
-      { id: servingEnvId, key_name: SERVING_KEY, value: serving.trim() },
-      ...extraEnvironment
-        .filter((item) => item.key_name.trim() && item.value.trim())
-        .map(({ id, key_name, value }) => ({ id, key_name: key_name.trim(), value: value.trim() })),
-    ];
-    const cleanedIngredients: Ingredient[] = ingredients
-      .filter((item) => item.name.trim())
-      .map(({ id, name, amount, unit }) => ({
-        id,
-        name: name.trim(),
-        amount: amount.trim() || null,
-        unit: unit.trim() || null,
-      }));
-    const cleanedSteps: Step[] = steps
-      .filter((item) => item.body.trim())
-      .map(({ id, body, image_url }) => ({ id: id ?? null, body, image_url: image_url || null }));
-
-    setErrorMessage("");
-    setIsSubmitting(true);
+  async function sendRecipe({ members, ...recipe }: RecipeForm) {
+    const changedVisibility = recipe.visibility === savedValues?.visibility ? null : recipe.visibility;
+    let savedRecipeId: string;
     try {
-      const input = {
-        title,
-        description,
-        thumbnail: thumbnail || null,
-        recipe_status: toRecipeStatus(nextIsDraft, isPrivate),
-        environment,
-        ingredients: cleanedIngredients,
-        steps: cleanedSteps,
-        commit_message: commitMessage || undefined,
-      };
-
-      const res = editingRecipeId
-        ? await updateRecipe(editingRecipeId, input, token)
-        : await createRecipe(input, token);
-
-      router.replace(`/tabs/recipe/${res.data.id}`);
+      ({ id: savedRecipeId } = await saveRecipe({ ...recipe, visibility: changedVisibility, tools: addTool(recipe.tools, typedToolName) }, accessToken));
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setErrorMessage("同じ名前のレシピを既に持っています。");
-      } else if (error instanceof ApiError && error.status === 403) {
-        setErrorMessage("このレシピを編集する権限がありません。");
-      } else if (error instanceof ApiError && error.status === 400) {
-        setErrorMessage(`入力内容を確認してください。（${error.message}）`);
+      const isConflict = editingRecipeId && error instanceof ApiError && error.status === 409;
+      if (isConflict && (await takeInChangesOfOthers(editingRecipeId))) {
+        toast.error("編集中に、このレシピが変更されました。", {
+          description: "直していない項目は最新にしました。もう一度保存すると、直した項目は今の入力で上書きします。",
+          duration: 10_000,
+        });
       } else {
-        setErrorMessage("保存に失敗しました。");
+        toast.error("レシピを保存できませんでした。", { description: errorReason(error) });
       }
-    } finally {
-      setIsSubmitting(false);
+      return;
     }
+    try {
+      await saveMembers(savedRecipeId, savedValues?.members ?? [], members, accessToken);
+    } catch (error) {
+      toast.error("メンバーを保存できませんでした。", {
+        description: errorReason(error),
+      });
+    }
+    router.dismissTo("/tabs/post");
+    router.push(`/tabs/recipe/${savedRecipeId}`);
   }
 
-  if (isLoading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={colors.roastedBean} />
-      </View>
-    );
+  if (savedRecipe.isLoading) return <LoadingScreen />;
+  if (editingRecipeId && !savedRecipe.data) return <EmptyState icon="error-outline">レシピを読み込めませんでした</EmptyState>;
+
+  const ingredientRows = ingredientLines.fields.map((ingredientLine, index) => (
+    <View key={ingredientLine.id} style={styles.rowContent}>
+      <IngredientNameInput rowIndex={index} />
+      <TextField
+        name={`ingredients.${index}.amount`}
+        style={styles.ingredientAmount}
+        placeholder="200g、大さじ1"
+        maxLength={MAX_AMOUNT_LENGTH}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      <RowControls lines={ingredientLines} rowIndex={index} />
+    </View>
+  ));
+
+  return (
+    <Screen preset="form">
+      <Stack.Screen
+        options={{ title: editingRecipeId ? "レシピを編集" : "レシピを書く" }}
+      />
+      <FormProvider {...recipeForm}>
+        <View style={styles.row}>
+          <ImageField
+            name="thumbnail"
+            label="写真を追加"
+            style={styles.thumbnailField}
+            onUploadingChange={countUploadingPhotos}
+          />
+          <View style={styles.column}>
+            <SettingRow title="タイトル*">
+              <TextField
+                name="title"
+                placeholder="我が家の煮込みハンバーグ"
+                maxLength={MAX_NAME_LENGTH}
+              />
+            </SettingRow>
+            <SettingRow title="説明">
+              <TextField
+                name="description"
+                multiline
+                placeholder="このレシピのこだわりやポイント"
+                maxLength={MAX_TEXT_LENGTH}
+              />
+            </SettingRow>
+          </View>
+        </View>
+
+        <Section title="作る環境">
+          <Card style={styles.cardRows}>
+            <SettingRow title="何人分">
+              <ServingsStepper variant="typed" />
+            </SettingRow>
+            <SettingRow title="器具">
+              <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
+            </SettingRow>
+          </Card>
+        </Section>
+
+        <Section title="材料">
+          {ingredientRows.length > 0 && <Card style={styles.cardRows}>{ingredientRows}</Card>}
+          <Button
+            label={isIngredientListFull ? `材料は${MAX_RECIPE_LINES}行まで` : "材料を追加"}
+            icon="add"
+            variant="dashed"
+            onPress={() => ingredientLines.append(EMPTY_INGREDIENT)}
+            disabled={isIngredientListFull}
+          />
+        </Section>
+
+        <Section title="作り方">
+          {stepLines.fields.map((stepLine, index) => (
+            <Card key={stepLine.id} style={styles.editableRow}>
+              <View style={styles.rowHeader}>
+                <StepNumber number={index + 1} />
+                <RowControls lines={stepLines} rowIndex={index} />
+              </View>
+              <View style={styles.rowContent}>
+                <TextField
+                  name={`steps.${index}.body`}
+                  style={styles.stepText}
+                  multiline
+                  placeholder="手順を入力"
+                  maxLength={MAX_TEXT_LENGTH}
+                />
+                <ImageField
+                  name={`steps.${index}.image_url`}
+                  label="写真"
+                  style={styles.stepImageField}
+                  onUploadingChange={countUploadingPhotos}
+                />
+              </View>
+            </Card>
+          ))}
+          <Button
+            label={isStepListFull ? `手順は${MAX_RECIPE_LINES}行まで` : "手順を追加"}
+            icon="add"
+            variant="dashed"
+            onPress={() => stepLines.append(EMPTY_STEP)}
+            disabled={isStepListFull}
+          />
+        </Section>
+
+        {visibility !== null && (
+          <Card style={styles.cardRows}>
+            <SettingRow
+              {...VISIBILITY_LOOK[visibility]}
+              control={
+                <Switch
+                  value={visibility === "public"}
+                  onValueChange={(shouldBePublic) =>
+                    recipeForm.setValue(
+                      "visibility",
+                      shouldBePublic ? "public" : "private",
+                      { shouldDirty: true },
+                    )
+                  }
+                />
+              }
+            />
+            <MemberSearch
+              isPrivate={visibility === "private"}
+              members={memberLines.fields}
+              suggestedUsers={savedRecipe.data?.followedUsers ?? followedUsers.data ?? []}
+              onAdd={(member) => memberLines.append(member)}
+            />
+            {memberLines.fields.map((member, index) => (
+              <MemberRow
+                key={member.user_id}
+                member={member}
+                isPrivate={visibility === "private"}
+                onChangeRole={(role) => memberLines.update(index, { ...member, role })}
+                onRemove={() => memberLines.remove(index)}
+              />
+            ))}
+          </Card>
+        )}
+
+        <SettingRow title="変更メモ*">
+          <TextField name="commit_message" placeholder="手順を修正" maxLength={MAX_NAME_LENGTH} />
+        </SettingRow>
+
+        <Button
+          label="保存する"
+          size="lg"
+          onPress={recipeForm.submitWith(sendRecipe)}
+          isLoading={recipeForm.isSubmitting}
+          disabled={uploadingPhotoCount > 0}
+        />
+      </FormProvider>
+    </Screen>
+  );
+}
+
+function RowControls({ lines, rowIndex }: { lines: Pick<UseFieldArrayReturn, "fields" | "move" | "remove">; rowIndex: number }) {
+  return (
+    <View style={styles.rowControls}>
+      <IconButton icon="arrow-upward" label="上へ" onPress={() => lines.move(rowIndex, rowIndex - 1)} disabled={rowIndex === 0} />
+      <IconButton icon="arrow-downward" label="下へ" onPress={() => lines.move(rowIndex, rowIndex + 1)} disabled={rowIndex === lines.fields.length - 1} />
+      <IconButton icon="close" label="削除" onPress={() => lines.remove(rowIndex)} />
+    </View>
+  );
+}
+
+function IngredientNameInput({ rowIndex }: { rowIndex: number }) {
+  const accessToken = useAuth().accessToken!;
+  const {
+    field: { value: ingredientName, onChange: onChangeIngredientName },
+  } = useController<RecipeForm, `ingredients.${number}.name`>({ name: `ingredients.${rowIndex}.name` });
+  const {
+    field: { value: isRegistered, onChange: onChangeIsRegistered },
+  } = useController<RecipeForm, `ingredients.${number}.registered`>({ name: `ingredients.${rowIndex}.registered` });
+  // Loaded names come with their answer, so only typed ones are looked up.
+  const [typedName, setTypedName] = useState("");
+  const markAsRegistered = useEffectEvent(() => onChangeIsRegistered(true));
+
+  useEffect(() => {
+    if (!typedName) return;
+    let isCancelled = false;
+    const lookupTimer = setTimeout(() => {
+      recognizeIngredient(typedName, accessToken)
+        .then(({ registered }) => {
+          if (registered && !isCancelled) markAsRegistered();
+        })
+        .catch((error: unknown) => console.warn("材料名を調べられませんでした。", error));
+    }, RECOGNITION_DELAY_MS);
+    return () => {
+      isCancelled = true;
+      clearTimeout(lookupTimer);
+    };
+  }, [typedName, accessToken]);
+
+  function changeName(typedText: string) {
+    const isSameName = typedText.trim() === ingredientName.trim();
+    if (!isSameName) onChangeIsRegistered(false);
+    onChangeIngredientName(typedText);
+    setTypedName(typedText.trim());
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Pressable style={styles.discardButton} onPress={() => router.back()}>
-          <MaterialIcons name="close" size={20} color={colors.onSurfaceVariant} />
-          <Text style={styles.discardText}>破棄</Text>
+    <InputBox
+      style={styles.ingredientName}
+      value={ingredientName}
+      onChangeText={changeName}
+      placeholder="材料名"
+      maxLength={MAX_NAME_LENGTH}
+      trailing={ingredientName.trim() ? <RegisteredNameMark isRegistered={isRegistered} /> : null}
+    />
+  );
+}
+
+type ImageFieldProps = {
+  name: string;
+  label: string;
+  style?: StyleProp<ViewStyle>;
+  onUploadingChange: (isUploading: boolean) => void;
+};
+
+function ImageField({ name, label, style, onUploadingChange }: ImageFieldProps) {
+  const accessToken = useAuth().accessToken!;
+  const {
+    field: { value: imageUrl, onChange: onChangeImageUrl },
+  } = useController<Record<string, string | null>>({ name });
+  const [isUploading, setIsUploading] = useState(false);
+  const changeShownImageUrlRef = useRef<typeof onChangeImageUrl | null>(null);
+
+  useEffect(() => {
+    changeShownImageUrlRef.current = onChangeImageUrl;
+    return () => {
+      changeShownImageUrlRef.current = null;
+    };
+  }, [onChangeImageUrl]);
+
+  async function pickAndUploadImage() {
+    const pickerResult = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+    if (pickerResult.canceled || !pickerResult.assets[0]) return;
+
+    setIsUploading(true);
+    onUploadingChange(true);
+    try {
+      const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, "photo", accessToken);
+      const changeShownImageUrl = changeShownImageUrlRef.current;
+      const isRowRemoved = changeShownImageUrl === null;
+      if (!isRowRemoved) changeShownImageUrl(uploadedImageUrl);
+    } catch (uploadError) {
+      toast.error("画像をアップロードできませんでした。", { description: errorReason(uploadError) });
+    } finally {
+      setIsUploading(false);
+      onUploadingChange(false);
+    }
+  }
+
+  const hasImage = !!imageUrl;
+  return (
+    <View style={[styles.imageField, style]}>
+      <Pressable
+        style={({ hovered, pressed }) => [styles.imageFrame, (hovered || pressed) && pressedStyles.dim]}
+        onPress={pickAndUploadImage}
+        disabled={isUploading}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: isUploading, busy: isUploading }}
+      >
+        <RemoteImage uri={imageUrl} style={StyleSheet.absoluteFill} />
+        {isUploading && <ActivityIndicator color={colors.roastedBean} />}
+        {!isUploading && !hasImage && <IconLabel icon="add-photo-alternate" label={label} variant="quiet" layout="stacked" />}
+      </Pressable>
+      {!isUploading && hasImage && (
+        <Pressable
+          style={({ hovered, pressed }) => [styles.removeImage, (hovered || pressed) && pressedStyles.dim]}
+          onPress={() => onChangeImageUrl(null)}
+          hitSlop={hitSlopFor(iconSize.md)}
+          accessibilityRole="button"
+          accessibilityLabel="写真を外す"
+        >
+          <ImageBadge icon="close" />
         </Pressable>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>{editingRecipeId ? "レシピを編集" : "レシピを書く"}</Text>
-        </View>
-        <View style={{ width: 40 }} />
-      </View>
-
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
-        {errorMessage ? <Text style={styles.errorText}>{errorMessage}</Text> : null}
-
-        <View style={styles.field}>
-          <Text style={styles.fieldLabel}>
-            サムネイル画像URL
-          </Text>
-          <TextInput
-            style={styles.titleInput}
-            value={thumbnail}
-            onChangeText={setThumbnail}
-            placeholder="https://example.com/photo.png"
-            autoCapitalize="none"
-          />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.fieldLabel}>
-            レシピのタイトル <Text style={styles.required}>*</Text>
-          </Text>
-          <TextInput
-            style={styles.titleInput}
-            value={title}
-            onChangeText={setTitle}
-            placeholder="例: 我が家の絶品ふっくら煮込みハンバーグ"
-          />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.fieldLabel}>説明</Text>
-          <TextInput
-            style={styles.catchphraseInput}
-            multiline
-            numberOfLines={2}
-            value={description}
-            onChangeText={setDescription}
-            placeholder="このレシピの説明やこだわりを書きましょう"
-          />
-        </View>
-
-        <View style={styles.presetsCard}>
-          <View style={styles.presetsHeaderRow}>
-            <View style={styles.presetsHeaderLeft}>
-              <MaterialIcons name="restaurant" size={16} color={colors.mutedForest} />
-              <Text style={styles.presetsHeaderLabel}>分量</Text>
-            </View>
-            <Text style={styles.presetsHeaderValue}>現在: {serving.trim() || "未入力"}</Text>
-          </View>
-          <View style={styles.servingPillRow}>
-            {SERVING_PRESETS.map((preset) => {
-              const isActive = !isCustomServing && serving === preset;
-              return (
-                <Pressable
-                  key={preset}
-                  style={[styles.servingPill, isActive && styles.servingPillActive]}
-                  onPress={() => {
-                    setIsCustomServing(false);
-                    setServing(preset);
-                  }}
-                >
-                  <Text style={isActive ? styles.servingPillActiveText : styles.servingPillText}>
-                    {preset}
-                  </Text>
-                </Pressable>
-              );
-            })}
-            <Pressable
-              style={[styles.servingPill, isCustomServing && styles.servingPillActive]}
-              onPress={() => {
-                setIsCustomServing(true);
-                setServing("");
-              }}
-            >
-              <Text style={isCustomServing ? styles.servingPillActiveText : styles.servingPillText}>
-                {SERVING_CUSTOM}
-              </Text>
-            </Pressable>
-          </View>
-          {isCustomServing ? (
-            <TextInput
-              style={styles.titleInput}
-              value={serving}
-              onChangeText={setServing}
-              placeholder="自由入力（例: 4〜6人分）"
-            />
-          ) : null}
-        </View>
-
-        <View style={styles.presetsCard}>
-          <View style={styles.presetsHeaderRow}>
-            <View style={styles.presetsHeaderLeft}>
-              <MaterialIcons name="kitchen" size={16} color={colors.mutedForest} />
-              <Text style={styles.presetsHeaderLabel}>その他の必須環境（調理器具など）</Text>
-            </View>
-          </View>
-          {extraEnvironment.map((item) => (
-            <View key={item.key} style={styles.ingredientRow}>
-              <TextInput
-                style={styles.environmentKeyInput}
-                value={item.key_name}
-                onChangeText={(text) => updateEnvironment(item.key, { key_name: text })}
-                placeholder="項目（例: 調理器具）"
-              />
-              <TextInput
-                style={styles.ingredientNameInput}
-                value={item.value}
-                onChangeText={(text) => updateEnvironment(item.key, { value: text })}
-                placeholder="内容（例: フライパン）"
-              />
-              <Pressable style={styles.ingredientDeleteButton} onPress={() => removeEnvironment(item.key)}>
-                <MaterialIcons name="close" size={18} color={colors.outlineVariant} />
-              </Pressable>
-            </View>
-          ))}
-          <View style={styles.servingPillRow}>
-            {ENVIRONMENT_PRESETS.map((preset) => (
-              <Pressable
-                key={preset}
-                style={styles.servingPill}
-                onPress={() =>
-                  setExtraEnvironment((prev) => [...prev, { key: nextKey(), id: null, key_name: preset, value: "" }])
-                }
-              >
-                <Text style={styles.servingPillText}>+ {preset}</Text>
-              </Pressable>
-            ))}
-            <Pressable
-              style={styles.servingPill}
-              onPress={() =>
-                setExtraEnvironment((prev) => [...prev, { key: nextKey(), id: null, key_name: "", value: "" }])
-              }
-            >
-              <Text style={styles.servingPillText}>+ 自由入力</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>材料</Text>
-          </View>
-
-          <View style={styles.ingredientList}>
-            {ingredients.map((item) => (
-              <View key={item.key} style={styles.ingredientRow}>
-                <TextInput
-                  style={styles.ingredientNameInput}
-                  value={item.name}
-                  onChangeText={(text) => updateIngredient(item.key, { name: text })}
-                  placeholder="材料名（例: 玉ねぎ）"
-                />
-                <TextInput
-                  style={styles.ingredientAmountInput}
-                  value={item.amount}
-                  onChangeText={(text) => updateIngredient(item.key, { amount: text })}
-                  placeholder="分量"
-                />
-                <TextInput
-                  style={styles.ingredientUnitInput}
-                  value={item.unit}
-                  onChangeText={(text) => updateIngredient(item.key, { unit: text })}
-                  placeholder="単位"
-                />
-                <Pressable style={styles.ingredientDeleteButton} onPress={() => removeIngredient(item.key)}>
-                  <MaterialIcons name="close" size={18} color={colors.outlineVariant} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-
-          <Pressable
-            style={styles.dashedAddButton}
-            onPress={() =>
-              setIngredients((prev) => [...prev, { key: nextKey(), id: null, name: "", amount: "", unit: "" }])
-            }
-          >
-            <MaterialIcons name="add" size={18} color={colors.roastedBean} />
-            <Text style={styles.dashedAddButtonText}>材料を追加する</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>作り方・手順</Text>
-          </View>
-
-          <View style={styles.stepList}>
-            {steps.map((step, stepIndex) => (
-              <View key={step.key} style={styles.stepCard}>
-                <View style={styles.stepHeaderRow}>
-                  <View style={styles.stepHeaderLeft}>
-                    <View style={styles.stepNumberCircle}>
-                      <Text style={styles.stepNumberText}>{stepIndex + 1}</Text>
-                    </View>
-                  </View>
-                  <Pressable onPress={() => removeStep(step.key)}>
-                    <MaterialIcons name="delete" size={18} color={colors.outline} />
-                  </Pressable>
-                </View>
-                <TextInput
-                  style={styles.stepTextArea}
-                  multiline
-                  numberOfLines={3}
-                  value={step.body}
-                  onChangeText={(text) => updateStep(step.key, { body: text })}
-                  placeholder="手順を入力"
-                />
-                <TextInput
-                  style={styles.titleInput}
-                  value={step.image_url ?? ""}
-                  onChangeText={(text) => updateStep(step.key, { image_url: text || null })}
-                  placeholder="画像URL（任意）"
-                  autoCapitalize="none"
-                />
-              </View>
-            ))}
-          </View>
-
-          <Pressable
-            style={styles.dashedAddButton}
-            onPress={() => setSteps((prev) => [...prev, { key: nextKey(), body: "", image_url: null }])}
-          >
-            <MaterialIcons name="add" size={18} color={colors.roastedBean} />
-            <Text style={styles.dashedAddButtonText}>手順を追加する</Text>
-          </Pressable>
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.fieldLabel}>変更メモ（任意・変更履歴に表示されます）</Text>
-          <TextInput
-            style={styles.titleInput}
-            value={commitMessage}
-            onChangeText={setCommitMessage}
-            placeholder={editingRecipeId ? "例: 砂糖を減らして甘さ控えめにした" : "例: はじめて投稿"}
-          />
-        </View>
-
-        <View style={styles.stateRow}>
-          <MaterialIcons
-            name={isDraft ? "edit-note" : "check-circle"}
-            size={20}
-            color={colors.mutedForest}
-          />
-          <View style={styles.stateRowText}>
-            <Text style={styles.stateTitle}>状態</Text>
-            <Text style={styles.stateSubtitle}>
-              {isDraft ? "下書き（まだ公開していません）" : "公開済み"}
-            </Text>
-            <Text style={styles.stateHint}>
-              {isDraft
-                ? "下書きの間は公開範囲の設定に関わらず、自分以外には表示されません。"
-                : "下の公開範囲の設定どおりに表示されます。"}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.visibilityRow}>
-          <View style={styles.visibilityRowLeft}>
-            <MaterialIcons name={isPrivate ? "lock" : "public"} size={20} color={colors.mutedForest} />
-            <View style={styles.visibilityRowText}>
-              <Text style={styles.visibilityTitle}>公開範囲</Text>
-              <Text style={styles.visibilitySubtitle}>
-                {isPrivate ? "自分のみ（自分だけが閲覧可能）" : "全体公開（CookHubタイムラインに表示）"}
-              </Text>
-              <Text style={styles.visibilityHint}>
-                下書きかどうかとは別の設定です。下書き保存でもこの設定は保持されます。
-              </Text>
-            </View>
-          </View>
-          <Switch value={!isPrivate} onValueChange={(value) => setIsPrivate(!value)} />
-        </View>
-      </ScrollView>
-
-      <View style={styles.bottomBar}>
-        <View style={styles.bottomBarRow}>
-          <Pressable
-            style={styles.draftSaveButton}
-            onPress={() => handleSubmit(true)}
-            disabled={isSubmitting}
-          >
-            <MaterialIcons
-              name={isDraft ? "bookmark-border" : "undo"}
-              size={18}
-              color={colors.roastedBean}
-            />
-            <Text style={styles.draftSaveButtonText}>{isDraft ? "下書き保存" : "下書きに戻す"}</Text>
-          </Pressable>
-          <Pressable
-            style={styles.publishButton}
-            onPress={() => handleSubmit(false)}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator size="small" color={colors.linenCream} />
-            ) : (
-              <>
-                <MaterialIcons
-                  name={isPrivate ? "lock" : "publish"}
-                  size={18}
-                  color={colors.linenCream}
-                />
-                <Text style={styles.publishButtonText}>
-                  {!isDraft ? "更新する" : isPrivate ? "自分のみに公開" : "公開する"}
-                </Text>
-              </>
-            )}
-          </Pressable>
-        </View>
-      </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+  },
+  column: {
     flex: 1,
-    backgroundColor: colors.surface,
+    gap: spacing.md,
   },
-  centered: {
+  thumbnailField: {
+    width: 112,
+  },
+  stepText: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: colors.surface,
   },
-  errorText: {
-    color: colors.error,
-    textAlign: "center",
+  stepImageField: {
+    width: 96,
   },
-  header: {
+  ingredientName: {
+    flex: 3,
+    width: 0,
+  },
+  ingredientAmount: {
+    flex: 2,
+    width: 0,
+  },
+  editableRow: {
+    gap: spacing.xs,
+  },
+  rowHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
-    backgroundColor: colors.surface,
+    paddingLeft: (controlHeight.md - iconSize.md) / 2,
   },
-  discardButton: {
+  rowContent: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
+    alignItems: "flex-start",
+    gap: spacing.sm,
   },
-  discardText: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.onSurfaceVariant,
-  },
-  headerCenter: {
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  content: {
-    padding: 16,
-    gap: 24,
-  },
-  field: {
-    gap: 12,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.roastedBean,
-    marginBottom: 4,
-  },
-  required: {
-    color: colors.error,
-  },
-  titleInput: {
-    backgroundColor: colors.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: "rgba(62,39,35,0.2)",
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: colors.onSurface,
-  },
-  catchphraseInput: {
-    backgroundColor: colors.surfaceContainerLowest,
-    borderWidth: 1,
-    borderColor: "rgba(62,39,35,0.2)",
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: colors.onSurface,
-    textAlignVertical: "top",
-  },
-  presetsCard: {
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLow,
-    gap: 12,
-  },
-  presetsHeaderRow: {
+  rowControls: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
-  presetsHeaderLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  cardRows: {
+    gap: spacing.sm,
   },
-  presetsHeaderLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.roastedBean,
+  imageField: {
+    width: 120,
   },
-  presetsHeaderValue: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  servingPillRow: {
-    flexDirection: "row",
-    gap: 6,
-  },
-  servingPill: {
-    flex: 1,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    alignItems: "center",
-  },
-  servingPillText: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-  },
-  servingPillActive: {
-    borderColor: colors.roastedBean,
-    backgroundColor: colors.roastedBean,
-  },
-  servingPillActiveText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.linenCream,
-  },
-  section: {
-    gap: 12,
-  },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    paddingBottom: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.roastedBean,
-  },
-  ingredientList: {
-    gap: 8,
-  },
-  ingredientRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-  },
-  ingredientNameInput: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.onSurface,
-    padding: 4,
-  },
-  environmentKeyInput: {
-    width: 110,
-    fontSize: 12,
-    color: colors.onSurface,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLow,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  ingredientAmountInput: {
-    width: 60,
-    fontSize: 12,
-    textAlign: "right",
-    color: colors.onSurface,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLow,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  ingredientUnitInput: {
-    width: 50,
-    fontSize: 12,
-    color: colors.onSurface,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLow,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  ingredientDeleteButton: {
-    padding: 4,
-  },
-  dashedAddButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 8,
+  imageFrame: {
+    width: "100%",
+    aspectRatio: 4 / 3,
+    borderRadius: radii.inner,
+    borderCurve: "continuous",
+    overflow: "hidden",
     borderWidth: 1,
     borderStyle: "dashed",
-    borderColor: "rgba(62,39,35,0.3)",
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  dashedAddButtonText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.roastedBean,
-  },
-  stepList: {
-    gap: 12,
-  },
-  stepCard: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
     borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLowest,
-    gap: 8,
-  },
-  stepHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  stepHeaderLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  stepNumberCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.roastedBean,
+    backgroundColor: colors.surfaceContainerLow,
     alignItems: "center",
     justifyContent: "center",
   },
-  stepNumberText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.linenCream,
-  },
-  stepTextArea: {
-    borderWidth: 1,
-    borderColor: colors.outlineVariant,
-    borderRadius: 8,
-    padding: 8,
-    fontSize: 12,
-    color: colors.onSurface,
-    textAlignVertical: "top",
-  },
-  stateRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    padding: 14,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  stateRowText: {
-    flex: 1,
-    gap: 2,
-  },
-  stateTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.roastedBean,
-  },
-  stateSubtitle: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  stateHint: {
-    fontSize: 11,
-    color: colors.mutedForest,
-  },
-  visibilityRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    padding: 14,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  visibilityRowLeft: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-  },
-  visibilityRowText: {
-    flex: 1,
-    gap: 2,
-  },
-  visibilityTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.roastedBean,
-  },
-  visibilityHint: {
-    fontSize: 11,
-    color: colors.mutedForest,
-  },
-  visibilitySubtitle: {
-    fontSize: 11,
-    color: colors.onSurfaceVariant,
-  },
-  bottomBar: {
-    borderTopWidth: 1,
-    borderTopColor: colors.outlineVariant,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  bottomBarRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  draftSaveButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "rgba(62,39,35,0.3)",
-    backgroundColor: colors.surfaceContainerLow,
-  },
-  draftSaveButtonText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.roastedBean,
-  },
-  publishButton: {
-    flex: 1.5,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: colors.roastedBean,
-  },
-  publishButtonText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.linenCream,
+  removeImage: {
+    position: "absolute",
+    top: spacing.sm,
+    right: spacing.sm,
   },
 });

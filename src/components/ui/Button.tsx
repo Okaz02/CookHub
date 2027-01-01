@@ -1,0 +1,95 @@
+import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
+import { Text } from "./Text";
+import type { IconName } from "./icons";
+
+type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "destructive" | "dashed";
+
+type Props = {
+  label: string;
+  onPress: () => void;
+  variant?: ButtonVariant;
+  size?: keyof typeof controlHeight;
+  icon?: IconName;
+  isLoading?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+const CONTENT_COLOR_BY_VARIANT: Record<ButtonVariant, string> = {
+  primary: colors.linenCream,
+  secondary: colors.roastedBean,
+  subtle: colors.onSurface,
+  text: colors.dustyRose,
+  destructive: colors.error,
+  dashed: colors.roastedBean,
+};
+
+export function Button({ label, onPress, variant = "primary", size = "md", icon, isLoading = false, disabled = false, style }: Props) {
+  const isBlocked = disabled || isLoading;
+  const contentColor = CONTENT_COLOR_BY_VARIANT[variant];
+  const iconAndLabel = (
+    <>
+      {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={contentColor} /> : null}
+      <Text preset="body" style={{ color: contentColor }}>{label}</Text>
+    </>
+  );
+  return (
+    <Pressable
+      style={({ hovered, pressed }) => [styles.base, styles[size], styles[variant], (hovered || pressed) && pressedStyles.dim, isBlocked && disabledStyle, style]}
+      onPress={onPress}
+      disabled={isBlocked}
+      hitSlop={hitSlopFor(controlHeight[size])}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: isBlocked, busy: isLoading }}
+    >
+      {isLoading ? <ActivityIndicator size="small" color={contentColor} /> : iconAndLabel}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+    borderRadius: radii.pill,
+  },
+  lg: {
+    height: controlHeight.lg,
+    paddingHorizontal: spacing.xxl,
+  },
+  md: {
+    height: controlHeight.md,
+    paddingHorizontal: spacing.lg,
+  },
+  sm: {
+    height: controlHeight.sm,
+    paddingHorizontal: spacing.md,
+  },
+  primary: {
+    backgroundColor: colors.roastedBean,
+  },
+  secondary: {
+    borderWidth: 1,
+    borderColor: colors.roastedBean,
+  },
+  subtle: {
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+  },
+  text: {
+    paddingHorizontal: 0,
+  },
+  destructive: {
+    paddingHorizontal: 0,
+  },
+  dashed: {
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors.outlineVariant,
+  },
+});

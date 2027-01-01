@@ -1,231 +1,223 @@
-import { useCallback, useMemo, useState } from "react";
-import { Text, View, Image, StyleSheet, ScrollView, Pressable, ActivityIndicator, useWindowDimensions } from "react-native";
-import { TabView, SceneMap, TabBar } from "react-native-tab-view";
-import { useRouter } from "expo-router";
-import { useAuth } from "../../context/AuthContext";
-import { formatRelativeTime, getUserRecipe, type Recipe } from "../../lib/api-recipe";
-import { getMyPullRequests, PULL_REQUEST_STATUS_LABEL } from "../../lib/api-pull-request";
-import { RecipeStateBadges } from "../../components/RecipeStateBadges";
-import { RecipeCard } from "../../components/RecipeCard";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { colors, textStyles } from "../../theme";
+import { useCallback, useState, type ReactElement } from "react";
+import { FormProvider, useWatch } from "react-hook-form";
+import { toast } from "sonner-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { TextField } from "@/components/ui/TextField";
+import * as ImagePicker from "expo-image-picker";
+import { useAuth } from "@/context/AuthContext";
+import { errorReason, totalOf, type ListRange } from "@/lib/api";
+import type { OwnPageList, Person, UserPageList } from "@/lib/api-schema";
+import { PULL_REQUEST_STATUS_LABEL } from "@/lib/api-pull-request";
+import { formatRelativeTime } from "@/lib/api-recipe";
+import { fetchOwnPage, updateProfile, uploadImage } from "@/lib/api-user";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { ProfileHeader } from "@/components/user/ProfileHeader";
+import { profileRecipeRows } from "@/components/user/ProfileRecipeSection";
+import { ProposalRow } from "@/components/proposal/ProposerByline";
+import { rowsOrEmptyState } from "@/components/ui/EmptyState";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { ImageBadge } from "@/components/ui/ImageBadge";
+import { colors, pressedStyles, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { bioSchema, MAX_BIO_LENGTH } from "@/lib/form-schemas";
+import { useValidatedForm } from "@/hooks/useValidatedForm";
+import { Screen } from "@/components/ui/Screen";
 
-function RecipeListRoute({ recipes, emptyText }: { recipes: Recipe[]; emptyText: string }) {
-  return (
-    <ScrollView contentContainerStyle={styles.tabContent}>
-      {recipes.map((recipe) => (
-        <RecipeCard key={recipe.id} recipe={recipe}>
-          <RecipeStateBadges recipe={recipe} />
-        </RecipeCard>
-      ))}
-      {recipes.length === 0 ? <Text style={styles.emptyText}>{emptyText}</Text> : null}
-    </ScrollView>
-  );
-}
+type ProposalList = Exclude<OwnPageList, UserPageList>;
 
-function ProposalsRoute() {
-  const router = useRouter();
-  const { token } = useAuth();
-  const fetchPullRequests = useMemo(
-    () => (token ? () => getMyPullRequests(token).then((res) => res.data) : null),
-    [token]
-  );
-  const { data, isLoading } = useFocusedRequest(fetchPullRequests);
-  const pullRequests = data ?? [];
-
-  if (isLoading) {
-    return <ActivityIndicator color={colors.primary} style={styles.tabContent} />;
-  }
-
-  return (
-    <ScrollView contentContainerStyle={styles.tabContent}>
-      {pullRequests.map((pullRequest) => (
-        <Pressable
-          key={pullRequest.id}
-          style={styles.listItem}
-          onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}
-        >
-          <Text style={textStyles.h3Text}>{pullRequest.title}</Text>
-          <Text style={textStyles.h4Text}>
-            「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-          </Text>
-          <Text style={textStyles.text}>{formatRelativeTime(pullRequest.created_at)}</Text>
-        </Pressable>
-      ))}
-      {pullRequests.length === 0 ? <Text style={styles.emptyText}>まだ作者に送った提案がありません。</Text> : null}
-    </ScrollView>
-  );
-}
+const NO_PROPOSALS_MESSAGE: Record<ProposalList, string> = {
+  received_pull_requests: "まだ届いた提案はありません",
+  sent_pull_requests: "まだ送った提案はありません",
+};
 
 export default function Profile() {
-  const layout = useWindowDimensions();
-  const router = useRouter();
-  const { account, token, signOut } = useAuth();
-  const [index, setIndex] = useState(0);
-  const [routes] = useState([
-    { key: "recipes", title: "レシピ" },
-    { key: "arrangements", title: "アレンジ" },
-    { key: "proposals", title: "送った提案" },
-  ]);
+  const auth = useAuth();
+  const accessToken = auth.accessToken!;
+  const [selectedSection, setSelectedSection] = useState<UserPageList | "proposals">("original_recipes");
+  const [selectedProposalList, setSelectedProposalList] = useState<ProposalList>("received_pull_requests");
+  const [isEditingBio, setIsEditingBio] = useState(false);
 
-  const fetchRecipes = useMemo(
-    () => (token ? () => getUserRecipe(token).then((res) => res.data) : null),
-    [token]
+  const fetchShownOwnPage = useCallback((range: ListRange<OwnPageList>) => fetchOwnPage(range, accessToken), [accessToken]);
+  const { data: ownPage, isLoading, setData: setOwnPage, nextPartOf } = usePagedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
+
+  const displayedProfile = ownPage ?? auth.account!;
+  const receivedProposalCount = ownPage ? totalOf(ownPage, "received_pull_requests") : 0;
+  const sentProposalCount = ownPage ? totalOf(ownPage, "sent_pull_requests") : 0;
+
+  const proposalListChoice = (
+    <View key="choice" style={styles.proposalListChoice}>
+      <ChoiceGroup
+        options={[
+          { key: "received_pull_requests", label: `届いた ${receivedProposalCount}` },
+          { key: "sent_pull_requests", label: `送った ${sentProposalCount}` },
+        ]}
+        selectedKey={selectedProposalList}
+        onSelect={setSelectedProposalList}
+      />
+    </View>
   );
-  const { data, isLoading } = useFocusedRequest(fetchRecipes);
-  const recipes = useMemo(() => data ?? [], [data]);
+  const bioButton = !isEditingBio && (
+    <Button
+      label={displayedProfile.bio ? "自己紹介を編集" : "自己紹介を書く"}
+      icon="edit"
+      variant="text"
+      size="sm"
+      onPress={() => setIsEditingBio(true)}
+    />
+  );
 
-  const ownRecipes = useMemo(() => recipes.filter((recipe) => !recipe.is_fork), [recipes]);
-  const forkedRecipes = useMemo(() => recipes.filter((recipe) => recipe.is_fork), [recipes]);
-
-  async function handleSignOut() {
-    await signOut();
-    router.replace("/login");
+  let shownRows: ReactElement[] = [];
+  if (ownPage && selectedSection === "proposals") {
+    const proposalRows = ownPage[selectedProposalList].map((pullRequest) => (
+      <ProposalRow key={pullRequest.id} proposal={pullRequest} proposer={selectedProposalList === "received_pull_requests" ? pullRequest.proposer : undefined}>
+        「{pullRequest.target_title ?? "非公開のレシピ"}」へ ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]} ・ {formatRelativeTime(pullRequest.created_at)}
+      </ProposalRow>
+    ));
+    shownRows = [proposalListChoice, ...rowsOrEmptyState(proposalRows, "inbox", NO_PROPOSALS_MESSAGE[selectedProposalList])];
+  } else if (ownPage && selectedSection !== "proposals") {
+    shownRows = profileRecipeRows(selectedSection, ownPage);
   }
 
-  const renderScene = SceneMap({
-    recipes: () => <RecipeListRoute recipes={ownRecipes} emptyText="まだレシピがありません。" />,
-    arrangements: () => <RecipeListRoute recipes={forkedRecipes} emptyText="まだアレンジしたレシピがありません。" />,
-    proposals: ProposalsRoute,
+  return (
+    <Screen preset="list" rows={shownRows} nextPart={nextPartOf(selectedSection === "proposals" ? selectedProposalList : selectedSection)}>
+      <ProfileHeader
+        profile={isEditingBio ? { ...displayedProfile, bio: null } : displayedProfile}
+        avatar={
+          <AvatarButton
+            user={displayedProfile}
+            onChanged={(avatarUrl) => setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, avatar_url: avatarUrl })}
+          />
+        }
+        selectedStat={selectedSection}
+        onSelect={setSelectedSection}
+        action={bioButton}
+        extraStats={[{ key: "proposals", label: "提案", count: receivedProposalCount + sentProposalCount }]}
+      >
+        {isEditingBio && (
+          <BioForm
+            savedBio={displayedProfile.bio}
+            onSaved={(bio) => {
+              setOwnPage((previousOwnPage) => previousOwnPage && { ...previousOwnPage, bio });
+              setIsEditingBio(false);
+            }}
+            onCancel={() => setIsEditingBio(false)}
+          />
+        )}
+      </ProfileHeader>
+
+      {isLoading && <ActivityIndicator color={colors.roastedBean} />}
+    </Screen>
+  );
+}
+
+type AvatarButtonProps = {
+  user: Person;
+  onChanged: (avatarUrl: string) => void;
+};
+
+function AvatarButton({ user, onChanged }: AvatarButtonProps) {
+  const { replaceAccount, ...auth } = useAuth();
+  const accessToken = auth.accessToken!;
+  const [isBusy, setIsBusy] = useState(false);
+
+  async function changeAvatar() {
+    const pickerResult = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+    if (pickerResult.canceled || !pickerResult.assets[0]) return;
+    setIsBusy(true);
+    try {
+      const avatarUrl = await uploadImage(pickerResult.assets[0].uri, "icon", accessToken);
+      const updatedAccount = await updateProfile({ avatar_url: avatarUrl }, accessToken);
+      replaceAccount(updatedAccount);
+      onChanged(avatarUrl);
+    } catch (error) {
+      toast.error("アイコンを変更できませんでした。", { description: errorReason(error) });
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return (
+    <Pressable
+      style={({ hovered, pressed }) => (hovered || pressed) && pressedStyles.dim}
+      onPress={changeAvatar}
+      disabled={isBusy}
+      accessibilityRole="button"
+      accessibilityLabel="アイコンを変更"
+      accessibilityState={{ disabled: isBusy, busy: isBusy }}
+    >
+      <Avatar user={user} size="lg" />
+      <View style={styles.avatarBadge}>
+        <ImageBadge icon="photo-camera" isBusy={isBusy} />
+      </View>
+    </Pressable>
+  );
+}
+
+type BioFormProps = {
+  savedBio: string | null;
+  onSaved: (bio: string | null) => void;
+  onCancel: () => void;
+};
+
+function BioForm({ savedBio, onSaved, onCancel }: BioFormProps) {
+  const { replaceAccount, ...auth } = useAuth();
+  const accessToken = auth.accessToken!;
+  const bioForm = useValidatedForm(bioSchema, { bio: savedBio ?? "" });
+  const typedBio = useWatch({ control: bioForm.control, name: "bio" });
+
+  const saveBio = bioForm.submitWith(async ({ bio }) => {
+    try {
+      const updatedAccount = await updateProfile({ bio }, accessToken);
+      replaceAccount(updatedAccount);
+      onSaved(updatedAccount.bio);
+    } catch (error) {
+      toast.error("自己紹介を保存できませんでした。", { description: errorReason(error) });
+    }
   });
 
   return (
-    <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-      <View style={styles.profile}>
-        <View style={styles.profileMain}>
-          <Image style={styles.profileIcon}></Image>
-          <View style={styles.profileName}>
-            <Text style={textStyles.h2Text}>{account?.username ?? "ゲスト"}</Text>
-            <Text style={textStyles.h4Text}>{account?.email ?? ""}</Text>
-          </View>
-          <Pressable onPress={handleSignOut}>
-            <Text style={styles.signOutText}>ログアウト</Text>
-          </Pressable>
+    <FormProvider {...bioForm}>
+      <View style={styles.bioForm}>
+        <TextField
+          name="bio"
+          maxLength={MAX_BIO_LENGTH}
+          multiline
+          autoFocus
+          placeholder="どんな料理を作っているか、どんな環境で作っているか"
+        />
+        <View style={styles.bioActions}>
+          <Text preset="meta" style={styles.bioCount}>
+            {typedBio.length}/{MAX_BIO_LENGTH}
+          </Text>
+          <Button label="やめる" variant="subtle" size="sm" onPress={onCancel} disabled={bioForm.isSubmitting} />
+          <Button label="保存" size="sm" onPress={saveBio} isLoading={bioForm.isSubmitting} />
         </View>
-        {isLoading ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : (
-          <View style={styles.profileStatus}>
-            <View style={styles.profileStatusItem}>
-              <Text style={textStyles.h2Text}>{ownRecipes.length}</Text>
-              <Text style={textStyles.text}>レシピ</Text>
-            </View>
-            <View style={styles.lineHorizontal} />
-            <View style={styles.profileStatusItem}>
-              <Text style={textStyles.h2Text}>{forkedRecipes.length}</Text>
-              <Text style={styles.statusLabel}>アレンジ</Text>
-            </View>
-          </View>
-        )}
       </View>
-
-      <TabView
-        style={styles.tabView}
-        navigationState={{ index, routes }}
-        renderScene={renderScene}
-        onIndexChange={setIndex}
-        initialLayout={{ width: layout.width }}
-        renderTabBar={(props) => (
-          <TabBar
-            {...props}
-            style={styles.tabBar}
-            indicatorStyle={styles.tabIndicator}
-            activeColor={colors.primary}
-            inactiveColor={colors.outline}
-          />
-        )}
-      />
-    </ScrollView>
+    </FormProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-    backgroundColor: colors.surface,
+  avatarBadge: {
+    position: "absolute",
+    right: -spacing.xxs,
+    bottom: -spacing.xxs,
   },
-  container: {
-    alignContent: "center",
-    gap: 20,
-    padding: 20,
+  proposalListChoice: {
+    flexDirection: "row",
   },
-  lineVertical: {
-    borderBottomColor: colors.outlineVariant,
-    borderBottomWidth: 1,
+  bioForm: {
+    gap: spacing.xs,
   },
-  lineHorizontal: {
-    borderLeftColor: colors.outlineVariant,
-    borderLeftWidth: 1,
-    height: "100%",
-  },
-  profile: {
-    backgroundColor: colors.surfaceContainerLowest,
-    padding: 20,
-    borderRadius: 20,
-    gap: 20,
-  },
-  profileMain: {
+  bioActions: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "flex-end",
+    gap: spacing.md,
   },
-  profileStatus: {
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 10,
-  },
-  profileStatusItem: {
-    alignItems: "center",
-  },
-  profileName: {
+  bioCount: {
     flex: 1,
-  },
-  profileIcon: {
-    backgroundColor: colors.primary,
-    width: 70,
-    height: 70,
-    marginRight: 20,
-    borderRadius: 35,
-  },
-  statusText: {
-    color: colors.onSurface,
-  },
-  statusLabel: {
-    color: colors.onSurfaceVariant,
-  },
-  signOutText: {
-    fontSize: 12,
-    color: colors.error,
-  },
-  emptyText: {
-    fontSize: 12,
-    color: colors.onSurfaceVariant,
-    textAlign: "center",
-    padding: 20,
-  },
-  tabView: {
-    flexGrow: 0,
-    flexShrink: 0,
-    flexBasis: "auto",
-    height: 500,
-    borderRadius: 20,
-  },
-  tabBar: {
-    backgroundColor: colors.surfaceContainerLowest,
-    elevation: 0,
-    shadowOpacity: 0,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.outlineVariant,
-  },
-  tabIndicator: {
-    backgroundColor: colors.primary,
-  },
-  tabContent: {
-    gap: 20,
-    padding: 20,
-  },
-  listItem: {
-    backgroundColor: colors.surfaceContainerLow,
-    padding: 20,
-    borderRadius: 20,
   },
 });

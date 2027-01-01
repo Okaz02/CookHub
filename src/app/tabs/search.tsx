@@ -1,76 +1,178 @@
-import { useCallback, useMemo, useState } from "react";
-import { Text, TextInput, View, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
-import { getTrend } from "../../lib/api-recipe";
-import { useAuth } from "../../context/AuthContext";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { RecipeCard } from "../../components/RecipeCard";
-import { colors, textStyles } from "../../theme";
+import { useCallback, useState } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  countActiveSetupFilters,
+  EMPTY_SEARCH_FILTERS,
+  filtersFromSearchUrlParams,
+  filtersFromSetup,
+  hasSameSetup,
+  type SearchFilters,
+  type SearchUrlParams,
+} from "@/lib/api-recipe";
+import type { Kitchen } from "@/lib/api-schema";
+import { fetchMyKitchens } from "@/lib/api-user";
+import { useAuth } from "@/context/AuthContext";
+import { useDelayedBlur } from "@/hooks/useDelayedBlur";
+import { useFocusedRequest } from "@/hooks/useFocusedRequest";
+import { useRecipeSearch } from "@/hooks/useRecipeSearch";
+import { ServingsStepper } from "@/components/form/ServingsStepper";
+import { TagInput } from "@/components/form/TagInput";
+import { RecipeCard } from "@/components/recipe/RecipeList";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { ChipRow } from "@/components/ui/ChipRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
+import { Screen } from "@/components/ui/Screen";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { SettingRow } from "@/components/ui/SettingRow";
+import { UserList } from "@/components/user/UserList";
+import { colors, radii, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
 
 export default function Search() {
-  const { token } = useAuth();
-  const [query, setQuery] = useState("");
-  const fetchTrend = useCallback(() => getTrend(token).then((res) => res.data), [token]);
-  const { data, isLoading } = useFocusedRequest(fetchTrend);
+  const searchUrlParams = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
+  return <SearchScreen key={JSON.stringify(searchUrlParams)} initialFilters={filtersFromSearchUrlParams(searchUrlParams)} shouldOpenFilters={searchUrlParams.filters === "1"} />;
+}
 
-  const filteredRecipes = useMemo(() => {
-    const recipes = data ?? [];
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return recipes;
-    return recipes.filter(
-      (recipe) =>
-        recipe.title.toLowerCase().includes(normalized) ||
-        recipe.description?.toLowerCase().includes(normalized) ||
-        recipe.owner.username.toLowerCase().includes(normalized)
-    );
-  }, [data, query]);
+function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
+  const accessToken = useAuth().accessToken!;
+  const filterForm = useForm({ defaultValues: initialFilters });
+  const filters = useWatch({ control: filterForm.control }) as SearchFilters;
+  const activeFilterCount = countActiveSetupFilters(filters);
+  const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || activeFilterCount > 0);
+  const [typedToolName, setTypedToolName] = useState("");
+  const { isSearchActive, searchResults, isLoading, nextPart } = useRecipeSearch(filters, accessToken);
+  const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
+  const searchFocus = useDelayedBlur(!isSearchActive);
+
+  const clearFiltersButton = activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />;
+  const recipeCards = (searchResults?.recipes ?? []).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />);
+
+  function clearFilters() {
+    filterForm.reset({ ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText });
+  }
+
+  function applyKitchen(kitchen: Kitchen | null) {
+    if (kitchen) {
+      filterForm.reset(filtersFromSetup(kitchen, filters.searchText));
+    } else {
+      clearFilters();
+    }
+    setIsFilterPanelOpen(true);
+  }
 
   return (
-    <View style={styles.screen}>
-      <TextInput
-        style={styles.inputBox}
-        placeholder="レシピ名・投稿者で検索"
-        value={query}
-        onChangeText={setQuery}
+    <Screen preset="fixed">
+      <View style={styles.searchBar}>
+        <View style={styles.searchRow}>
+          <SearchInput
+            icon="search"
+            style={styles.searchInput}
+            placeholder="レシピ名・材料・作者で検索"
+            value={filters.searchText}
+            onChangeText={(searchText) => filterForm.setValue("searchText", searchText)}
+            onFocus={searchFocus.focus}
+            onBlur={searchFocus.blurAfterDelay}
+            autoFocus={!isSearchActive}
+            returnKeyType="search"
+          />
+          <View>
+            <IconButton icon="tune" label="絞り込み" onPress={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)} />
+            {activeFilterCount > 0 && <Text preset="meta" style={styles.filterCount}>{activeFilterCount}</Text>}
+          </View>
+        </View>
+
+        <KitchenChips filters={filters} isSearchFocused={searchFocus.isFocused} onSelect={applyKitchen} />
+      </View>
+
+      <Screen preset="list" rows={recipeCards} rowGap={spacing.lg} nextPart={nextPart}>
+        {isFilterPanelOpen && (
+          <FormProvider {...filterForm}>
+            <Card style={styles.filterPanel}>
+              <View style={styles.filterHeader}>
+                <Text preset="heading">絞り込み</Text>
+                {clearFiltersButton}
+              </View>
+              <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper variant="clearable" />} />
+              <SettingRow title="器具" hint="たくさん一致するレシピから順に出ます" hasTopDivider>
+                <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
+              </SettingRow>
+            </Card>
+          </FormProvider>
+        )}
+        {isSearchActive && isLoading && <ActivityIndicator color={colors.roastedBean} />}
+        {!!searchResults?.users.length && <UserList users={searchResults.users} />}
+        {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}
+      </Screen>
+    </Screen>
+  );
+}
+
+type KitchenChipsProps = {
+  filters: SearchFilters;
+  isSearchFocused: boolean;
+  onSelect: (kitchen: Kitchen | null) => void;
+};
+
+function KitchenChips({ filters, isSearchFocused, onSelect }: KitchenChipsProps) {
+  const router = useRouter();
+  const accessToken = useAuth().accessToken!;
+  const fetchKitchens = useCallback(() => fetchMyKitchens(accessToken), [accessToken]);
+  const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
+  const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
+  const isUseful = isSearchFocused || filters.searchText !== "" || activeKitchen !== null;
+  if (kitchens === null || !isUseful) return null;
+
+  return (
+    <ChipRow layout="scroll">
+      {kitchens.map((kitchen) => {
+        const isActive = kitchen.id === activeKitchen?.id;
+        return <Chip key={kitchen.id} label={kitchen.name} icon="kitchen" isSelected={isActive} onPress={() => onSelect(isActive ? null : kitchen)} />;
+      })}
+      <Chip
+        label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
+        icon={kitchens.length > 0 ? "edit" : "add"}
+        onPress={() => router.push("/tabs/kitchens")}
       />
-      {isLoading ? (
-        <ActivityIndicator color={colors.primary} />
-      ) : (
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.container}>
-          {filteredRecipes.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe}>
-              <Text style={textStyles.text}>{recipe.owner.username}</Text>
-            </RecipeCard>
-          ))}
-          {filteredRecipes.length === 0 ? <Text style={textStyles.text}>該当するレシピが見つかりませんでした。</Text> : null}
-        </ScrollView>
-      )}
-    </View>
+    </ChipRow>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  searchBar: {
+    gap: spacing.sm,
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+  },
+  searchRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  searchInput: {
     flex: 1,
-    padding: 20,
-    gap: 20,
-    backgroundColor: colors.surface,
   },
-  scrollView: {
-    flex: 1,
-  },
-  container: {
-    alignContent: "center",
-    gap: 20,
-  },
-  inputBox: {
+  filterCount: {
+    position: "absolute",
+    top: -spacing.xs,
+    right: -spacing.xs,
+    minWidth: 16,
+    height: 16,
+    borderRadius: radii.pill,
+    overflow: "hidden",
     textAlign: "center",
-    padding: 20,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLow,
-    color: colors.onSurface,
+    color: colors.linenCream,
+    backgroundColor: colors.dustyRose,
+  },
+  filterPanel: {
+    gap: spacing.md,
+  },
+  filterHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
 });

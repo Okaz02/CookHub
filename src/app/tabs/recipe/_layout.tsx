@@ -1,15 +1,7 @@
 import { Stack } from "expo-router/stack";
-import { colors } from "../../../theme";
+import { headerOptions } from "@/theme";
+import { AccountButton } from "@/components/user/AccountButton";
 
 export default function RecipeLayout() {
-  return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.primary,
-        headerTitle: "",
-        headerShadowVisible: false,
-      }}
-    />
-  );
+  return <Stack screenOptions={{ ...headerOptions, title: "", headerRight: () => <AccountButton /> }} />;
 }
