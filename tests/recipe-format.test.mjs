@@ -1,15 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
+import { loadFromApp } from "./support/app-harness.mjs";
+
+const {
   addTool,
   clampServings,
   filtersFromSearchUrlParams,
   formatGramsDelta,
-  formatIngredientAmount,
   formatRecipeForSharing,
+  formatRelativeTime,
   hasSameSetup,
   layoutFamilyTree,
-} from "../src/lib/recipe-format.ts";
+} = loadFromApp("lib/recipe-format.ts");
 
 test("入力中の器具名は、空白を除いて最後に加える", () => {
   assert.deepEqual(addTool(["鍋"], " フライパン "), ["鍋", "フライパン"]);
@@ -20,17 +22,17 @@ test("空の器具名と、もうある器具名は加えない", () => {
   assert.deepEqual(addTool(["鍋"], "鍋 "), ["鍋"]);
 });
 
-test("分量は編集欄と同じ書き方で出す", () => {
-  assert.equal(formatIngredientAmount({ amount: 200, unit: "g" }), "200g");
-  assert.equal(formatIngredientAmount({ amount: 0.5, unit: "大さじ" }), "大さじ1/2");
-  assert.equal(formatIngredientAmount({ amount: null, unit: "少々" }), "少々");
-  assert.equal(formatIngredientAmount({ amount: null, unit: null }), "");
-});
-
 test("増減は符号を付け、丸めて0なら±0にする", () => {
   assert.equal(formatGramsDelta(1.25), "+1.3g");
   assert.equal(formatGramsDelta(-2), "−2g");
   assert.equal(formatGramsDelta(-0.04), "±0g");
+});
+
+test("過ぎた時間は、いちばん大きい単位だけで出す", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 31) });
+  const [minute, hour, day] = [60_000, 3_600_000, 86_400_000];
+  const shown = [0, minute, hour - 1, hour, day - 1, day, 30 * day - 1, 30 * day, 365 * day - 1, 365 * day, 800 * day].map((elapsed) => formatRelativeTime(new Date(Date.now() - elapsed).toISOString()));
+  assert.deepEqual(shown, ["たった今", "1分前", "59分前", "1時間前", "23時間前", "1日前", "29日前", "1か月前", "12か月前", "1年前", "2年前"]);
 });
 
 test("人数は1から99の整数に収める", () => {

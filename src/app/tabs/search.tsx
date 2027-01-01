@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   countActiveSetupFilters,
@@ -11,25 +11,27 @@ import {
   type SearchFilters,
   type SearchUrlParams,
 } from "../../lib/api-recipe";
-import { fetchMyKitchens, type Kitchen } from "../../lib/api-user";
+import type { Kitchen } from "../../lib/api-schema";
+import { fetchMyKitchens } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { useDelayedBlur } from "../../hooks/useDelayedBlur";
 import { useFocusedRequest } from "../../hooks/useFocusedRequest";
 import { useRecipeSearch } from "../../hooks/useRecipeSearch";
 import { ServingsStepper } from "../../components/form/ServingsStepper";
 import { TagInput } from "../../components/form/TagInput";
-import { RecipeList } from "../../components/recipe/RecipeList";
+import { RecipeCard } from "../../components/recipe/RecipeList";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { Chip } from "../../components/ui/Chip";
 import { ChipRow } from "../../components/ui/ChipRow";
-import { CornerAvoidingView } from "../../components/ui/CornerAvoidingView";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { IconButton } from "../../components/ui/IconButton";
+import { Screen } from "../../components/ui/Screen";
 import { SearchInput } from "../../components/ui/SearchInput";
 import { SettingRow } from "../../components/ui/SettingRow";
 import { UserList } from "../../components/user/UserList";
-import { colors, radii, spacing, textStyles } from "../../theme";
+import { colors, radii, spacing } from "../../theme";
+import { Text } from "../../components/ui/Text";
 
 export default function Search() {
   const searchUrlParams = useLocalSearchParams<SearchUrlParams & { filters?: string }>();
@@ -37,37 +39,34 @@ export default function Search() {
 }
 
 function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: SearchFilters; shouldOpenFilters: boolean }) {
-  const router = useRouter();
   const accessToken = useAuth().accessToken!;
   const filterForm = useForm({ defaultValues: initialFilters });
   const filters = useWatch({ control: filterForm.control }) as SearchFilters;
   const activeFilterCount = countActiveSetupFilters(filters);
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState(shouldOpenFilters || activeFilterCount > 0);
   const [typedToolName, setTypedToolName] = useState("");
-  const { isSearchActive, searchResults, isLoading } = useRecipeSearch(filters, accessToken);
+  const { isSearchActive, searchResults, isLoading, nextPart } = useRecipeSearch(filters, accessToken);
   const hasNoMatches = searchResults !== null && searchResults.recipes.length === 0 && searchResults.users.length === 0;
   const searchFocus = useDelayedBlur(!isSearchActive);
 
-  const fetchKitchens = useCallback(() => fetchMyKitchens(accessToken), [accessToken]);
-  const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
-  const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
-  const shouldShowKitchens = kitchens !== null && (searchFocus.isFocused || filters.searchText !== "" || activeKitchen !== null);
+  const clearFiltersButton = activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />;
+  const recipeCards = (searchResults?.recipes ?? []).map((recipe) => <RecipeCard key={recipe.id} recipe={recipe} />);
 
   function clearFilters() {
     filterForm.reset({ ...EMPTY_SEARCH_FILTERS, searchText: filters.searchText });
   }
 
-  function selectKitchen(kitchen: Kitchen) {
-    if (kitchen.id === activeKitchen?.id) {
-      clearFilters();
-    } else {
+  function applyKitchen(kitchen: Kitchen | null) {
+    if (kitchen) {
       filterForm.reset(filtersFromSetup(kitchen, filters.searchText));
+    } else {
+      clearFilters();
     }
     setIsFilterPanelOpen(true);
   }
 
   return (
-    <View style={styles.screen}>
+    <Screen preset="fixed">
       <View style={styles.searchBar}>
         <View style={styles.searchRow}>
           <SearchInput
@@ -83,69 +82,71 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
           />
           <View>
             <IconButton icon="tune" label="絞り込み" onPress={() => setIsFilterPanelOpen((wasOpen) => !wasOpen)} />
-            {activeFilterCount > 0 && <Text style={styles.filterCount}>{activeFilterCount}</Text>}
+            {activeFilterCount > 0 && <Text preset="meta" style={styles.filterCount}>{activeFilterCount}</Text>}
           </View>
         </View>
 
-        {shouldShowKitchens && (
-          <ChipRow layout="scroll">
-            {kitchens.map((kitchen) => {
-              const isActiveKitchen = kitchen.id === activeKitchen?.id;
-              return (
-                <Chip
-                  key={kitchen.id}
-                  label={kitchen.name}
-                  icon={isActiveKitchen ? "check" : "kitchen"}
-                  isSelected={isActiveKitchen}
-                  onPress={() => selectKitchen(kitchen)}
-                />
-              );
-            })}
-            <Chip
-              label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
-              icon={kitchens.length > 0 ? "edit" : "add"}
-              onPress={() => router.push("/tabs/kitchens")}
-            />
-          </ChipRow>
-        )}
+        <KitchenChips filters={filters} isSearchFocused={searchFocus.isFocused} onSelect={applyKitchen} />
       </View>
 
-      <ScrollView style={styles.results} contentContainerStyle={styles.resultList} keyboardShouldPersistTaps="handled">
+      <Screen preset="list" rows={recipeCards} rowGap={spacing.lg} nextPart={nextPart}>
         {isFilterPanelOpen && (
           <FormProvider {...filterForm}>
             <Card style={styles.filterPanel}>
               <View style={styles.filterHeader}>
-                <CornerAvoidingView>
-                  <Text style={styles.filterTitle}>{activeKitchen ? `「${activeKitchen.name}」の条件` : "絞り込み"}</Text>
-                </CornerAvoidingView>
-                {activeFilterCount > 0 && <Button label="すべて解除" variant="text" onPress={clearFilters} />}
+                <Text preset="heading">絞り込み</Text>
+                {clearFiltersButton}
               </View>
-              <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper isClearable />} />
-              <SettingRow title="器具" hint="選んだ器具だけで作れるレシピ" hasTopDivider>
+              <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper variant="clearable" />} />
+              <SettingRow title="器具" hint="たくさん一致するレシピから順に出ます" hasTopDivider>
                 <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
               </SettingRow>
             </Card>
           </FormProvider>
         )}
-        {!isSearchActive && <EmptyState icon="search">レシピを探す</EmptyState>}
         {isSearchActive && isLoading && <ActivityIndicator color={colors.roastedBean} />}
-        {searchResults !== null && <UserList users={searchResults.users} />}
-        {searchResults !== null && <RecipeList recipes={searchResults.recipes} />}
+        {!!searchResults?.users.length && <UserList users={searchResults.users} />}
         {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}
-      </ScrollView>
-    </View>
+      </Screen>
+    </Screen>
+  );
+}
+
+type KitchenChipsProps = {
+  filters: SearchFilters;
+  isSearchFocused: boolean;
+  onSelect: (kitchen: Kitchen | null) => void;
+};
+
+function KitchenChips({ filters, isSearchFocused, onSelect }: KitchenChipsProps) {
+  const router = useRouter();
+  const accessToken = useAuth().accessToken!;
+  const fetchKitchens = useCallback(() => fetchMyKitchens(accessToken), [accessToken]);
+  const { data: kitchens } = useFocusedRequest(fetchKitchens, "マイキッチンを読み込めませんでした。");
+  const activeKitchen = kitchens?.find((kitchen) => hasSameSetup(filtersFromSetup(kitchen), filters)) ?? null;
+  const isUseful = isSearchFocused || filters.searchText !== "" || activeKitchen !== null;
+  if (kitchens === null || !isUseful) return null;
+
+  return (
+    <ChipRow layout="scroll">
+      {kitchens.map((kitchen) => {
+        const isActive = kitchen.id === activeKitchen?.id;
+        return <Chip key={kitchen.id} label={kitchen.name} icon="kitchen" isSelected={isActive} onPress={() => onSelect(isActive ? null : kitchen)} />;
+      })}
+      <Chip
+        label={kitchens.length > 0 ? "マイキッチン" : "マイキッチンを登録"}
+        icon={kitchens.length > 0 ? "edit" : "add"}
+        onPress={() => router.push("/tabs/kitchens")}
+      />
+    </ChipRow>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    gap: spacing.lg,
-    padding: spacing.xl,
-    backgroundColor: colors.surface,
-  },
   searchBar: {
     gap: spacing.sm,
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
   },
   searchRow: {
     flexDirection: "row",
@@ -155,7 +156,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   filterCount: {
-    ...textStyles.meta,
     position: "absolute",
     top: -spacing.xs,
     right: -spacing.xs,
@@ -167,13 +167,6 @@ const styles = StyleSheet.create({
     color: colors.linenCream,
     backgroundColor: colors.dustyRose,
   },
-  results: {
-    flex: 1,
-  },
-  resultList: {
-    gap: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
   filterPanel: {
     gap: spacing.md,
   },
@@ -182,5 +175,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  filterTitle: textStyles.heading,
 });

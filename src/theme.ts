@@ -65,20 +65,20 @@ export const disabledStyle = { opacity: 0.5 } satisfies ViewStyle;
 export const pressedStyles = {
   dim: { opacity: 0.7 },
   highlight: { backgroundColor: colors.pressedTint },
+  // Drawn inside a button, it reaches past it to the rounded frame around, which cuts it off at its own edge.
+  highlightWholeFrame: { position: "absolute", top: 0, left: 0, right: -1000, bottom: -1000, backgroundColor: colors.pressedTint, pointerEvents: "none" },
 } satisfies Record<string, ViewStyle>;
+
+export const fontFamily = "LINESeedJP-Regular";
 
 // Few sizes far apart, so what matters stands out from what supports it.
 export const textStyles = {
-  title: { fontSize: 20, fontWeight: "700", color: colors.onSurface },
-  heading: { fontSize: 14, fontWeight: "700", color: colors.roastedBean },
-  subheading: { fontSize: 12, fontWeight: "700", color: colors.roastedBean },
-  itemTitle: { fontSize: 14, fontWeight: "700", color: colors.onSurface },
-  bodyStrong: { fontSize: 12, fontWeight: "700", color: colors.onSurface },
-  body: { fontSize: 12, lineHeight: 16, color: colors.onSurface },
-  input: { fontSize: 12, color: colors.onSurface },
-  metaStrong: { fontSize: 11, fontWeight: "700", color: colors.onSurface },
-  meta: { fontSize: 11, color: colors.onSurfaceVariant },
-  hint: { fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
+  title: { fontFamily, fontSize: 20, lineHeight: 28, color: colors.onSurface },
+  heading: { fontFamily, fontSize: 14, lineHeight: 20, color: colors.roastedBean },
+  itemTitle: { fontFamily, fontSize: 14, lineHeight: 20, color: colors.onSurface },
+  body: { fontFamily, fontSize: 12, lineHeight: 16, color: colors.onSurface },
+  input: { fontFamily, fontSize: 12, color: colors.onSurface },
+  meta: { fontFamily, fontSize: 11, lineHeight: 16, color: colors.onSurfaceVariant },
 } satisfies Record<string, TextStyle>;
 
 export const componentStyles = {
@@ -98,7 +98,8 @@ export const componentStyles = {
 export const headerOptions = {
   headerStyle: { backgroundColor: colors.surface },
   headerTintColor: colors.roastedBean,
-  headerTitleStyle: textStyles.heading,
+  headerTitleStyle: { ...textStyles.heading, fontWeight: "400" },
+  headerBackTitleStyle: { fontFamily },
   headerTitleAlign: "center",
   headerShadowVisible: false,
 } as const;

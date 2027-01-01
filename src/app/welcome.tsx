@@ -1,19 +1,24 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { StyleSheet, View } from "react-native";
+import { Redirect, useRouter } from "expo-router";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { SettingRow } from "../components/ui/SettingRow";
-import { colors, textStyles, spacing } from "../theme";
+import { colors, spacing } from "../theme";
+import { Text } from "../components/ui/Text";
+import { Screen } from "../components/ui/Screen";
+import { useAuth } from "../context/AuthContext";
 
 export default function Welcome() {
   const router = useRouter();
+  const { account } = useAuth();
+  if (account) return <Redirect href="/tabs" />;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen preset="centered">
       <View style={styles.hero}>
-        <Text style={styles.brand}>CookHub</Text>
-        <Text style={styles.headline}>世界のレシピを、みんなで改良。</Text>
-        <Text style={styles.lead}>
+        <Text preset="body" style={styles.brand}>CookHub</Text>
+        <Text preset="title">世界のレシピを、みんなで改良。</Text>
+        <Text preset="body" style={styles.lead}>
           レシピの更新を記録し、自分に合うようにアレンジし、良いアレンジを元のレシピに取り込む。
         </Text>
       </View>
@@ -45,31 +50,18 @@ export default function Welcome() {
           onPress={() => router.push("/login")}
         />
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
   hero: {
     gap: spacing.md,
   },
   brand: {
-    ...textStyles.bodyStrong,
     color: colors.dustyRose,
   },
-  headline: textStyles.title,
   lead: {
-    ...textStyles.body,
     color: colors.onSurfaceVariant,
   },
   features: {

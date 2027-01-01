@@ -3,5 +3,5 @@ import { headerOptions } from "../../../theme";
 import { AccountButton } from "../../../components/user/AccountButton";
 
 export default function RecipeLayout() {
-  return <Stack screenOptions={{ ...headerOptions, headerRight: () => <AccountButton /> }} />;
+  return <Stack screenOptions={{ ...headerOptions, title: "", headerRight: () => <AccountButton /> }} />;
 }

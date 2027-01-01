@@ -1,20 +1,24 @@
 import { useCallback, useMemo, useState } from "react";
-import Svg, { Path } from "react-native-svg";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, textStyles, spacing } from "../../../../theme";
+import { colors, iconSize, spacing, textStyles } from "../../../../theme";
+import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
-import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL, type FamilyNode } from "../../../../lib/api-recipe";
+import { fetchRecipeFamilyTree, layoutFamilyTree, VARIANT_LABEL } from "../../../../lib/api-recipe";
+import type { Variant } from "../../../../lib/api-schema";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { MetaWithLikes } from "../../../../components/recipe/RecipeList";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import type { IconName } from "../../../../components/ui/icons";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { Card } from "../../../../components/ui/Card";
+import { Screen } from "../../../../components/ui/Screen";
 
-const CARD_WIDTH = 148;
-const CARD_HEIGHT = 96;
+const CARD_WIDTH = 164;
+const CARD_HEIGHT = 84;
 const COLUMN_GAP = 14;
 const ROW_GAP = 44;
 const CANVAS_PADDING = 20;
@@ -25,17 +29,31 @@ const MIN_SCALE = 0.2;
 const MAX_SCALE = 1.5;
 const ZOOM_STEP = 1.25;
 
-function variantIcon(node: FamilyNode): IconName {
-  if (node.variant === "original") return "restaurant";
-  return node.variant === "port" ? "swap-horiz" : "fork-right";
-}
+const VARIANT_ICON: Record<Variant, IconName> = {
+  original: "restaurant",
+  arrange: "fork-right",
+  port: "swap-horiz",
+};
 
 function cardLeft(column: number) {
   return CANVAS_PADDING + column * COLUMN_WIDTH;
 }
 
+function cardCenter(column: number) {
+  return cardLeft(column) + CARD_WIDTH / 2;
+}
+
 function cardTop(depth: number) {
   return CANVAS_PADDING + depth * ROW_HEIGHT;
+}
+
+function lineBetween([startX, startY]: [number, number], [endX, endY]: [number, number]) {
+  return {
+    left: startX - LINE_THICKNESS / 2,
+    top: startY - LINE_THICKNESS / 2,
+    width: endX - startX + LINE_THICKNESS,
+    height: endY - startY + LINE_THICKNESS,
+  };
 }
 
 function clampScale(scale: number) {
@@ -52,7 +70,25 @@ export default function RecipeFamily() {
   const fetchFamilyTreeOfRecipe = useCallback(() => fetchRecipeFamilyTree(recipeId, accessToken), [recipeId, accessToken]);
   const { data: familyTree, isLoading } = useFocusedRequest(fetchFamilyTreeOfRecipe, "家系図を読み込めませんでした。");
   const treeLayout = useMemo(() => layoutFamilyTree(familyTree?.nodes ?? []), [familyTree]);
-  const layoutNodeById = useMemo(() => new Map(treeLayout.nodes.map((layoutNode) => [layoutNode.node.id, layoutNode])), [treeLayout]);
+  const linkLines = useMemo(() => {
+    const layoutNodeById = new Map(treeLayout.nodes.map((layoutNode) => [layoutNode.node.id, layoutNode]));
+    return treeLayout.links.flatMap(({ parentId, childIds }) => {
+      const parentLayoutNode = layoutNodeById.get(parentId)!;
+      const parentCenter = cardCenter(parentLayoutNode.column);
+      const childCenters = childIds.map((childId) => cardCenter(layoutNodeById.get(childId)!.column));
+      const sideChildCenters = childCenters.filter((childCenter) => childCenter !== parentCenter);
+      const parentBottom = cardTop(parentLayoutNode.depth) + CARD_HEIGHT;
+      const branchY = parentBottom + ROW_GAP / 2;
+      const childTop = parentBottom + ROW_GAP;
+      const parentLine = lineBetween([parentCenter, parentBottom], [parentCenter, childCenters.includes(parentCenter) ? childTop : branchY]);
+      if (sideChildCenters.length === 0) return [parentLine];
+      return [
+        parentLine,
+        lineBetween([Math.min(parentCenter, ...sideChildCenters), branchY], [Math.max(parentCenter, ...sideChildCenters), branchY]),
+        ...sideChildCenters.map((childCenter) => lineBetween([childCenter, branchY], [childCenter, childTop])),
+      ];
+    });
+  }, [treeLayout]);
 
   const canvasWidth = CANVAS_PADDING * 2 + Math.max(treeLayout.columnCount, 1) * COLUMN_WIDTH - COLUMN_GAP;
   const canvasHeight = CANVAS_PADDING * 2 + Math.max(treeLayout.depthCount, 1) * ROW_HEIGHT - ROW_GAP;
@@ -62,21 +98,23 @@ export default function RecipeFamily() {
 
   if (isLoading) return <LoadingScreen />;
 
+  const truncationNote = familyTree?.truncated ? "\n派生が多いため、一部のみ表示しています。" : "";
+
   return (
-    <View style={styles.screen}>
+    <Screen preset="fixed">
       <Stack.Screen options={{ title: "家系図" }} />
 
       {familyTree !== null && (
         <View style={styles.header}>
-          <Text style={styles.summary}>
+          <Text preset="meta">
             {treeLayout.nodes.length}件のレシピ
-            {familyTree.truncated ? "\n派生が多いため、一部のみ表示しています。" : ""}
+            {truncationNote}
           </Text>
           <View style={styles.toolbar}>
             <View style={styles.legend}>
-              <IconLabel icon="restaurant" label={VARIANT_LABEL.original} />
-              <IconLabel icon="fork-right" label={VARIANT_LABEL.arrange} />
-              <IconLabel icon="swap-horiz" label={VARIANT_LABEL.port} />
+              <IconLabel icon={VARIANT_ICON.original} label={VARIANT_LABEL.original} />
+              <IconLabel icon={VARIANT_ICON.arrange} label={VARIANT_LABEL.arrange} />
+              <IconLabel icon={VARIANT_ICON.port} label={VARIANT_LABEL.port} />
             </View>
             <View style={styles.zoomControls}>
               <IconButton icon="zoom-out" label="縮小" onPress={() => setZoomScale(clampScale(scale / ZOOM_STEP))} />
@@ -92,28 +130,9 @@ export default function RecipeFamily() {
           <ScrollView horizontal contentContainerStyle={styles.scrollContent}>
             <View style={{ width: canvasWidth * scale, height: canvasHeight * scale }}>
               <View style={{ width: canvasWidth, height: canvasHeight, transform: [{ scale }], transformOrigin: "top left" }}>
-                <Svg width={canvasWidth} height={canvasHeight} style={StyleSheet.absoluteFill}>
-                  {treeLayout.links.flatMap((link) => {
-                    const parentLayoutNode = layoutNodeById.get(link.parentId)!;
-                    const parentCenter = cardLeft(parentLayoutNode.column) + CARD_WIDTH / 2;
-                    const parentBottom = cardTop(parentLayoutNode.depth) + CARD_HEIGHT;
-                    const branchY = parentBottom + ROW_GAP / 2;
-                    const childTop = cardTop(parentLayoutNode.depth + 1);
-                    return link.childIds.map((childId) => {
-                      const childCenter = cardLeft(layoutNodeById.get(childId)!.column) + CARD_WIDTH / 2;
-                      return (
-                        <Path
-                          key={childId}
-                          d={`M ${parentCenter} ${parentBottom} V ${branchY} H ${childCenter} V ${childTop}`}
-                          stroke={colors.outline}
-                          strokeLinecap="round"
-                          strokeWidth={LINE_THICKNESS}
-                          fill="none"
-                        />
-                      );
-                    });
-                  })}
-                </Svg>
+                {linkLines.map((linkLine, lineIndex) => (
+                  <View key={lineIndex} style={[styles.linkLine, linkLine]} />
+                ))}
 
                 {treeLayout.nodes.map(({ node, depth, column }) => {
                   const isCurrent = node.id === familyTree?.current_id;
@@ -125,18 +144,20 @@ export default function RecipeFamily() {
                       style={[styles.card, { left: cardLeft(column), top: cardTop(depth) }]}
                     >
                       <View style={styles.cardContent}>
-                        <IconLabel
-                          icon={variantIcon(node)}
-                          label={isCurrent ? "いま見ているレシピ" : VARIANT_LABEL[node.variant]}
-                          variant={isCurrent ? "inverse" : "accent"}
-                          numberOfLines={1}
+                        <MaterialIcons
+                          name={VARIANT_ICON[node.variant]}
+                          size={iconSize.sm}
+                          color={isCurrent ? colors.linenCream : colors.mutedForest}
+                          accessibilityLabel={isCurrent ? `いま見ているレシピ、${VARIANT_LABEL[node.variant]}` : VARIANT_LABEL[node.variant]}
                         />
-                        <Text style={[styles.cardTitle, isCurrent && styles.cardTextCurrent]} numberOfLines={2}>
-                          {node.title}
-                        </Text>
-                        <Text style={[styles.cardMeta, isCurrent && styles.cardTextCurrent]} numberOfLines={1}>
-                          {node.owner.username} ・ いいね {node.stars_count}
-                        </Text>
+                        <View style={styles.cardText}>
+                          <Text preset="body" style={isCurrent && styles.cardTitleCurrent} numberOfLines={2}>
+                            {node.title}
+                          </Text>
+                          <MetaWithLikes likes={node.stars_count} variant={isCurrent ? "inverse" : "quiet"} numberOfLines={1}>
+                            {node.owner.username}
+                          </MetaWithLikes>
+                        </View>
                       </View>
                     </Card>
                   );
@@ -146,21 +167,16 @@ export default function RecipeFamily() {
           </ScrollView>
         </ScrollView>
       </View>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
   header: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     gap: spacing.sm,
   },
-  summary: textStyles.meta,
   toolbar: {
     flexDirection: "row",
     alignItems: "center",
@@ -184,17 +200,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  linkLine: {
+    position: "absolute",
+    backgroundColor: colors.outline,
+  },
   card: {
     position: "absolute",
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
   },
   cardContent: {
-    gap: spacing.xxs,
+    flexDirection: "row",
+    gap: spacing.xs,
+    marginVertical: "auto",
   },
-  cardTitle: textStyles.metaStrong,
-  cardMeta: textStyles.meta,
-  cardTextCurrent: {
+  cardText: {
+    flex: 1,
+    gap: spacing.xxs,
+    paddingTop: (iconSize.sm - textStyles.body.lineHeight) / 2,
+  },
+  cardTitleCurrent: {
     color: colors.linenCream,
   },
 });

@@ -15,10 +15,15 @@ export function ListRow({ children, leading, trailing, onPress }: Props) {
   const hasTrailing = trailing !== undefined;
   return (
     <View style={[styles.row, hasTrailing && styles.withTrailing]}>
-      <Pressable style={({ pressed }) => [styles.content, pressed && pressedStyles.highlight]} onPress={onPress} disabled={!onPress} accessibilityRole={onPress && "button"}>
-        {leading}
-        <View style={styles.body}>{children}</View>
-        {onPress && !hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
+      <Pressable style={styles.content} onPress={onPress} disabled={!onPress} accessibilityRole={onPress && "button"}>
+        {({ hovered, pressed }) => (
+          <>
+            {(hovered || pressed) && <View style={pressedStyles.highlightWholeFrame} />}
+            {leading}
+            <View style={styles.body}>{children}</View>
+            {onPress && !hasTrailing && <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />}
+          </>
+        )}
       </Pressable>
       {trailing}
     </View>
@@ -36,14 +41,14 @@ const styles = StyleSheet.create({
   },
   // The content's own padding spaces it from the trailing buttons; this keeps the same space on their right.
   withTrailing: {
-    paddingRight: spacing.md,
+    paddingRight: spacing.lg,
   },
   content: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    padding: spacing.md,
+    padding: spacing.lg,
   },
   body: {
     flex: 1,

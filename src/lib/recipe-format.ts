@@ -1,6 +1,6 @@
-import type { FamilyNode, Ingredient, RecipeDetail, Variant } from "./api-recipe";
+import type { FamilyMember, RecipeDetail, Variant } from "./api-schema";
 import { stratify, tree } from "d3-hierarchy";
-import { formatAmountText, parseQuantity } from "./units.ts";
+import { formatIngredientAmount } from "./units.ts";
 
 export const VARIANT_LABEL: Record<Variant, string> = {
   original: "オリジナル",
@@ -23,11 +23,6 @@ export const MAX_SERVINGS = 99;
 
 export function clampServings(servingsCount: number): number {
   return Math.min(MAX_SERVINGS, Math.max(1, Math.round(servingsCount)));
-}
-
-// Same notation as the editor's amount field, so "200g" reads the same everywhere.
-export function formatIngredientAmount(ingredient: Pick<Ingredient, "amount" | "unit">): string {
-  return formatAmountText({ amount: parseQuantity(ingredient.amount), unit: ingredient.unit || null });
 }
 
 export function formatGrams(grams: number): string {
@@ -113,26 +108,26 @@ export function formatCommitDate(isoDateText: string): string {
 }
 
 export function formatRelativeTime(isoDateText: string): string {
-  const pastDate = new Date(isoDateText);
-  const diffMinutes = Math.floor((Date.now() - pastDate.getTime()) / 60000);
+  const diffMinutes = Math.floor((Date.now() - new Date(isoDateText).getTime()) / 60000);
   if (diffMinutes < 1) return "たった今";
   if (diffMinutes < 60) return `${diffMinutes}分前`;
   const diffHours = Math.floor(diffMinutes / 60);
   if (diffHours < 24) return `${diffHours}時間前`;
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 30) return `${diffDays}日前`;
-  return pastDate.toLocaleDateString("ja-JP");
+  if (diffDays < 365) return `${Math.floor(diffDays / 30)}か月前`;
+  return `${Math.floor(diffDays / 365)}年前`;
 }
 
 const FAMILY_TREE_ROOT_ID = "family-tree-root";
 
 // Places each recipe with d3-hierarchy's tidy tree. Recipes whose parent is not in the list hang
 // from one invisible root, so a family cut short still lays out as one tree.
-export function layoutFamilyTree(nodes: FamilyNode[]) {
+export function layoutFamilyTree(nodes: FamilyMember[]) {
   if (nodes.length === 0) return { nodes: [], links: [], columnCount: 0, depthCount: 0 };
   const nodeIds = new Set(nodes.map((node) => node.id));
-  const familyTreeRoot = tree<FamilyNode | null>().nodeSize([1, 1])(
-    stratify<FamilyNode | null>()
+  const familyTreeRoot = tree<FamilyMember | null>().nodeSize([1, 1])(
+    stratify<FamilyMember | null>()
       .id((node) => (node ? node.id : FAMILY_TREE_ROOT_ID))
       .parentId((node) => {
         if (!node) return null;

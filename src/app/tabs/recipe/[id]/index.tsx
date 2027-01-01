@@ -1,31 +1,42 @@
 import { toast } from "sonner-native";
-import { useCallback, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useCallback, useState, type ReactElement, type ReactNode } from "react";
+import { FormProvider } from "react-hook-form";
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../../../theme";
+import * as Clipboard from "expo-clipboard";
+import * as Linking from "expo-linking";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
+import { Text } from "../../../../components/ui/Text";
 import { useAuth } from "../../../../context/AuthContext";
 import {
+  addCollaborator,
   convertAmount,
   convertibleUnits,
-  formatCommitDate,
   formatIngredientAmount,
+  formatRecipeForSharing,
   formatRelativeTime,
   formatSetup,
+  fetchCollaborators,
   fetchRecipePage,
-  parseQuantity,
+  removeCollaborator,
+  setCollaboratorRole,
   starOrUnstarRecipe,
   VARIANT_LABEL,
-  type Ingredient,
+  type Member,
 } from "../../../../lib/api-recipe";
-import { PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
-import { errorReason } from "../../../../lib/api";
+import { createPullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
+import { ApiError, errorReason, totalOf, type ListRange } from "../../../../lib/api";
+import type { Collaborator, CollaboratorRole, RecipePage, RecipePageList, WeighedIngredient } from "../../../../lib/api-schema";
+import { confirmAction } from "../../../../lib/confirm";
+import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../../../lib/form-schemas";
+import { useValidatedForm } from "../../../../hooks/useValidatedForm";
 import { useCreateArrangement } from "../../../../hooks/useCreateArrangement";
 import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { usePagedRequest, type NextPart } from "../../../../hooks/usePagedRequest";
+import { MetaWithLikes } from "../../../../components/recipe/RecipeList";
 import { StepNumber } from "../../../../components/recipe/StepNumber";
-import { RecipeMemberSection } from "../../../../components/recipe/RecipeMemberSection";
 import { ListRow } from "../../../../components/ui/ListRow";
 import { RemoteImage } from "../../../../components/ui/RemoteImage";
 import { Chip } from "../../../../components/ui/Chip";
@@ -35,339 +46,227 @@ import { Badge } from "../../../../components/ui/Badge";
 import { IconLabel } from "../../../../components/ui/IconLabel";
 import { IconButton } from "../../../../components/ui/IconButton";
 import { AccountButton } from "../../../../components/user/AccountButton";
+import { MemberRow, MemberSearch } from "../../../../components/user/UserList";
 import { Button } from "../../../../components/ui/Button";
 import { Section } from "../../../../components/ui/Section";
-import { EmptyState } from "../../../../components/ui/EmptyState";
+import { EmptyState, rowsOrEmptyState } from "../../../../components/ui/EmptyState";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Byline } from "../../../../components/ui/Byline";
-import { ProposerByline } from "../../../../components/proposal/ProposerByline";
+import { ProposalRow } from "../../../../components/proposal/ProposerByline";
 import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
-import { RecipeSharePanel } from "../../../../components/recipe/RecipeSharePanel";
 import { Sheet } from "../../../../components/ui/Sheet";
+import { TextField } from "../../../../components/ui/TextField";
 import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
-import { ProposeForm } from "../../../../components/proposal/ProposeForm";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { Card } from "../../../../components/ui/Card";
+import { Screen } from "../../../../components/ui/Screen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
-function conversionBasisNote(ingredient: Ingredient): string {
+function conversionBasisNote(ingredient: WeighedIngredient): string {
   const foodLabel = ingredient.food ? `食品成分表の「${ingredient.food.name}」` : "この材料";
   const weightFacts = [
     ingredient.grams_per_ml ? `大さじ1 = ${Math.round(ingredient.grams_per_ml * 15 * 10) / 10}g` : null,
     ingredient.grams_per_piece && ingredient.unit ? `1${ingredient.unit} = ${ingredient.grams_per_piece}g` : null,
   ].filter(Boolean);
-  if (weightFacts.length === 0) return "重さの分からない材料なので、gとの換算はしません。";
+  if (weightFacts.length === 0) {
+    const isWrittenInGrams = convertibleUnits(ingredient).includes("g");
+    return isWrittenInGrams ? "大さじ1の重さが分からない材料なので、大さじやカップには換算しません。" : "重さの分からない材料なので、gとの換算はしません。";
+  }
   return `${foodLabel}として ${weightFacts.join("、")} で換算します。`;
 }
 
+// The router keeps this screen mounted when only the id changes; the key keeps an unsent proposal
+// from moving on to the next recipe.
 export default function RecipeDetailScreen() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
-  const { accessToken, account } = useAuth();
+  return <RecipeDetail key={recipeId} recipeId={recipeId} />;
+}
 
-  const fetchShownRecipePage = useCallback(() => fetchRecipePage(recipeId, accessToken), [recipeId, accessToken]);
-  const { data: recipe, isLoading, setData: setRecipe } = useFocusedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
+function RecipeDetail({ recipeId }: { recipeId: string }) {
+  const router = useRouter();
+  const accessToken = useAuth().accessToken!;
+
+  const fetchShownRecipePage = useCallback((range: ListRange<RecipePageList>) => fetchRecipePage(recipeId, range, accessToken), [recipeId, accessToken]);
+  const { data: recipe, isLoading, reload, setData: setRecipe, nextPartOf } = usePagedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
   const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
-  const [isStarring, setIsStarring] = useState(false);
   const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
 
-  async function toggleStar() {
-    if (!accessToken || !recipe) return;
-    setIsStarring(true);
-    try {
-      const starChange = await starOrUnstarRecipe(recipe.id, !recipe.starred, accessToken);
-      setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, ...starChange });
-    } catch (error) {
-      toast.error("いいねできませんでした。", { description: errorReason(error) });
-    } finally {
-      setIsStarring(false);
-    }
-  }
-
-  if (!accessToken || isLoading) return <LoadingScreen />;
+  if (isLoading) return <LoadingScreen />;
   if (!recipe) return <EmptyState icon="error-outline">レシピを読み込めませんでした</EmptyState>;
 
   const isOwner = recipe.permissions.admin;
   const canEdit = recipe.permissions.push;
-  const isPrivate = recipe.visibility === "private";
-  const isVariant = recipe.variant !== "original";
-  const { parent: parentRecipe, arrangements, other_setup_recipes: otherSetups, serving_variants: servingVariants, open_pull_requests_count: openProposalCount } = recipe;
+  const { parent: parentRecipe, other_setup_recipes: otherSetups, open_pull_requests_count: openProposalCount } = recipe;
+  const arrangementCount = totalOf(recipe, "arrangements");
+  const otherSetupCount = totalOf(recipe, "other_setup_recipes");
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
-    { key: "history", label: `歩み ${recipe.commits_count}` },
+    { key: "history", label: `変更履歴 ${recipe.commits_count}` },
     { key: "proposals", label: openProposalCount > 0 ? `提案 ${openProposalCount}` : "提案" },
-    { key: "arrangements", label: `アレンジ ${arrangements.length + otherSetups.length}` },
+    { key: "arrangements", label: `アレンジ ${arrangementCount + otherSetupCount}` },
   ];
 
-  const ingredientRows = recipe.ingredients.map((ingredient, index) => {
-    const ingredientKey = ingredient.id ?? String(index);
-    const unitChoices = convertibleUnits(ingredient);
-    const isConvertible = unitChoices.length > 1 && parseQuantity(ingredient.amount) !== null;
-    const shownUnit = shownUnits[ingredientKey] ?? ingredient.unit;
-    const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
-    const amountText = convertedAmount ? formatIngredientAmount({ amount: convertedAmount, unit: shownUnit }) : formatIngredientAmount(ingredient);
-    const isUnitMenuOpen = unitMenuKey === ingredientKey;
-    return (
-      <View key={ingredientKey} style={styles.ingredientItem}>
-        <View style={styles.ingredientRow}>
-          <View style={styles.ingredientNameCell}>
-            <Text style={styles.ingredientName}>{ingredient.name}</Text>
-            {isConvertible && <RegisteredNameMark isRegistered={ingredient.food != null} />}
-          </View>
-          {isConvertible ? (
-            <Pressable
-              style={({ pressed }) => [styles.amountButton, pressed && pressedStyles.dim]}
-              onPress={() => setUnitMenuKey(isUnitMenuOpen ? null : ingredientKey)}
-              hitSlop={hitSlopFor(iconSize.md)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isUnitMenuOpen }}
-            >
-              <Text style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
-              <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
-            </Pressable>
-          ) : (
-            <Text style={styles.ingredientAmount}>{amountText || "適量"}</Text>
-          )}
-        </View>
-        {isUnitMenuOpen && (
-          <>
-            <ChipRow>
-              {unitChoices.map((unitChoice) => (
-                <Chip
-                  key={unitChoice}
-                  label={unitChoice}
-                  isSelected={unitChoice === shownUnit}
-                  onPress={() => {
-                    setShownUnits((previousShownUnits) => ({ ...previousShownUnits, [ingredientKey]: unitChoice }));
-                    setUnitMenuKey(null);
-                  }}
-                />
-              ))}
-            </ChipRow>
-            <Text style={styles.hint}>{conversionBasisNote(ingredient)}</Text>
-          </>
-        )}
-      </View>
-    );
-  });
-
   let tabContent: ReactNode;
-  if (selectedTab === "recipe") {
-    tabContent = (
-      <>
-        {(recipe.servings !== null || recipe.tools.length > 0) && (
-          <Card style={styles.environmentRows}>
-            {recipe.servings !== null && (
-              <View style={styles.envRow}>
-                <Text style={styles.envLabel}>人数</Text>
-                <Text style={styles.envValue}>{recipe.servings}人分</Text>
-              </View>
-            )}
-            {servingVariants.length > 0 && (
-              <View style={styles.envRow}>
-                <Text style={styles.envLabel}>ほか</Text>
-                <ChipRow style={styles.servingLinks}>
-                  {servingVariants.map((node) => (
-                    <Chip
-                      key={node.id}
-                      label={`${node.servings}人分`}
-                      trailingIcon="chevron-right"
-                      onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-                    />
-                  ))}
-                </ChipRow>
-              </View>
-            )}
-            {recipe.tools.length > 0 && (
-              <View style={styles.envRow}>
-                <Text style={styles.envLabel}>器具</Text>
-                <Text style={styles.envValue}>{recipe.tools.join("・")}</Text>
-              </View>
-            )}
-          </Card>
-        )}
+  let tabRows: ReactElement[] = [];
+  let nextTabPart: NextPart | null = null;
+  switch (selectedTab) {
+    case "recipe":
+      tabContent = (
+        <>
+          <RecipeSetup recipe={recipe} />
 
-        {recipe.ingredients.length > 0 && (
-          <Section title="材料">
-            <View style={styles.ingredientTable}>{ingredientRows}</View>
-          </Section>
-        )}
+          {recipe.ingredients.length > 0 && (
+            <Section title="材料">
+              <View style={styles.ingredientTable}>
+                {recipe.ingredients.map((ingredient) => (
+                  <IngredientRow
+                    key={ingredient.id}
+                    ingredient={ingredient}
+                    shownUnit={shownUnits[ingredient.id] ?? ingredient.unit}
+                    isUnitMenuOpen={unitMenuKey === ingredient.id}
+                    onToggleUnitMenu={() => setUnitMenuKey(unitMenuKey === ingredient.id ? null : ingredient.id)}
+                    onChooseUnit={(chosenUnit) => {
+                      setShownUnits((previousShownUnits) => ({ ...previousShownUnits, [ingredient.id]: chosenUnit }));
+                      setUnitMenuKey(null);
+                    }}
+                  />
+                ))}
+              </View>
+            </Section>
+          )}
 
-        {recipe.steps.length > 0 && (
-          <Section title="作り方">
-            {recipe.steps.map((step, index) => (
-              <View key={step.id ?? index} style={styles.stepRow}>
-                <StepNumber number={index + 1} />
-                <View style={styles.stepBody}>
-                  <Text style={styles.stepText}>{step.body}</Text>
-                  <RemoteImage uri={step.image_url} style={styles.stepImage} />
+          {recipe.steps.length > 0 && (
+            <Section title="作り方">
+              {recipe.steps.map((step, index) => (
+                <View key={step.id} style={styles.stepRow}>
+                  <StepNumber number={index + 1} />
+                  <View style={styles.stepBody}>
+                    <Text preset="body">{step.body}</Text>
+                    <RemoteImage uri={step.image_url} style={styles.stepImage} />
+                  </View>
                 </View>
-              </View>
-            ))}
-          </Section>
-        )}
+              ))}
+            </Section>
+          )}
 
-        {recipe.ingredients.length > 0 && (
-          <Section title="塩分・糖質の目安">
-            <NutritionSummary nutrition={recipe.nutrition} />
-          </Section>
-        )}
-      </>
-    );
-  } else if (selectedTab === "history") {
-    tabContent = (
-      <Section
-        title="変更履歴"
-        count={recipe.commits_count}
-        action={
-          recipe.commits_count > recipe.recent_commits.length && (
-            <Button label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />
-          )
-        }
-      >
-        {recipe.recent_commits.map((commit) => (
-          <ListRow
-            key={commit.sha}
-            leading={<View style={styles.timelineDot} />}
-            onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
-          >
-            <Text style={textStyles.itemTitle} numberOfLines={2}>
-              {commit.message}
-            </Text>
-            <Text style={styles.meta} numberOfLines={2}>
-              {commit.author.username ?? "unknown"} ・ {formatCommitDate(commit.date)}
-            </Text>
-          </ListRow>
-        ))}
-      </Section>
-    );
-  } else if (selectedTab === "proposals") {
-    tabContent = (
-      <View style={styles.tabSections}>
-        {isOwner && parentRecipe !== null && <ProposeForm recipeId={recipe.id} parentRecipe={parentRecipe} accessToken={accessToken} />}
-
-        <Section
-          title={isOwner ? "届いた改良提案" : "改良提案"}
-          count={recipe.pull_requests.length}
-          action={openProposalCount > 0 && <Text style={styles.hint}>返事待ち {openProposalCount}</Text>}
+          {recipe.ingredients.length > 0 && (
+            <Section title="塩分・糖質の目安">
+              <NutritionSummary nutrition={recipe.nutrition} />
+            </Section>
+          )}
+        </>
+      );
+      break;
+    case "history":
+      tabRows = recipe.recent_commits.map((commit) => (
+        <ListRow
+          key={commit.sha}
+          leading={<View style={styles.timelineDot} />}
+          onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits/${commit.sha}`)}
         >
-          {recipe.pull_requests.length === 0 && <EmptyState icon="inbox">まだ提案はありません</EmptyState>}
-          {recipe.pull_requests.map((pullRequest) => (
-            <ListRow key={pullRequest.id} onPress={() => router.push(`/tabs/recipe/proposal/${pullRequest.id}`)}>
-              <Text style={textStyles.itemTitle} numberOfLines={2}>
-                {pullRequest.title}
-              </Text>
-              <ProposerByline proposer={pullRequest.proposer} />
-              <Text style={styles.meta} numberOfLines={2}>
-                {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
-              </Text>
-            </ListRow>
-          ))}
-        </Section>
-      </View>
-    );
-  } else {
-    tabContent = (
-      <View style={styles.tabSections}>
+          <Text preset="itemTitle" numberOfLines={2}>
+            {commit.message}
+          </Text>
+          <Text preset="meta" numberOfLines={2}>
+            {commit.author.username} ・ {formatRelativeTime(commit.date)}
+          </Text>
+        </ListRow>
+      ));
+      if (recipe.commits_count > recipe.recent_commits.length) {
+        tabRows.push(<Button key="all" label="すべて見る" variant="text" onPress={() => router.push(`/tabs/recipe/${recipe.id}/commits`)} />);
+      }
+      break;
+    case "proposals": {
+      const canProposeToParent = isOwner && parentRecipe !== null;
+      tabContent = canProposeToParent && (
+        <ProposalToParent
+          recipe={recipe}
+          onSent={(sentProposal) => setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, pending_proposal: sentProposal })}
+          onRefused={reload}
+        />
+      );
+      tabRows = rowsOrEmptyState(
+        recipe.pull_requests.map((pullRequest) => (
+          <ProposalRow key={pullRequest.id} proposal={pullRequest} proposer={pullRequest.proposer}>
+            {formatRelativeTime(pullRequest.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pullRequest.status]}
+          </ProposalRow>
+        )),
+        "inbox",
+        "まだ提案はありません"
+      );
+      if (canProposeToParent) tabRows.unshift(<Section key="received" title="届いた改良提案" />);
+      nextTabPart = nextPartOf("pull_requests");
+      break;
+    }
+    case "arrangements": {
+      const nextArrangements = nextPartOf("arrangements");
+      tabContent = (
         <Button
           label="家系図で見る"
           icon="account-tree"
           variant="secondary"
           onPress={() => router.push(`/tabs/recipe/${recipe.id}/family`)}
         />
-        <Section title="このレシピからのアレンジ" count={arrangements.length}>
-          {arrangements.length === 0 && <EmptyState icon="inbox">まだアレンジはありません</EmptyState>}
-          {arrangements.map((node) => (
-            <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
-              <Text style={textStyles.itemTitle} numberOfLines={2}>
-                {node.title}
+      );
+      tabRows = rowsOrEmptyState(
+        recipe.arrangements.map((node) => (
+          <ListRow key={node.id} leading={<Avatar user={node.owner} />} onPress={() => router.push(`/tabs/recipe/${node.id}`)}>
+            <Text preset="itemTitle" numberOfLines={2}>
+              {node.title}
+            </Text>
+            <MetaWithLikes likes={node.stars_count}>
+              {node.variant === "port" ? `${node.owner.username} ・ ${VARIANT_LABEL.port}` : node.owner.username}
+            </MetaWithLikes>
+          </ListRow>
+        )),
+        "inbox",
+        "まだアレンジはありません"
+      );
+      if (nextArrangements === null && otherSetups.length > 0) {
+        tabRows.push(
+          <Section key="otherSetups" title="ほかの人数・環境で作る" count={otherSetupCount} />,
+          ...otherSetups.map((node) => (
+            <ListRow
+              key={node.id}
+              leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
+              onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+            >
+              <Text preset="itemTitle" numberOfLines={2}>
+                {formatSetup(node) || "指定なし"}
               </Text>
-              <Text style={styles.meta} numberOfLines={2}>
-                {node.owner.username} ・ {VARIANT_LABEL[node.variant]} ・ いいね {node.stars_count}
+              <Text preset="meta" numberOfLines={2}>
+                {node.owner.username}さんの「{node.title}」
               </Text>
             </ListRow>
-          ))}
-        </Section>
-
-        {otherSetups.length > 0 && (
-          <Section title="ほかの人数・環境で作る" count={otherSetups.length}>
-            {otherSetups.map((node) => (
-              <ListRow
-                key={node.id}
-                leading={<MaterialIcons name="swap-horiz" size={iconSize.md} color={colors.mutedForest} />}
-                onPress={() => router.push(`/tabs/recipe/${node.id}`)}
-              >
-                <Text style={textStyles.itemTitle} numberOfLines={2}>
-                  {formatSetup(node) || "指定なし"}
-                </Text>
-                <Text style={styles.meta} numberOfLines={2}>
-                  {node.owner.username}さんの「{node.title}」
-                </Text>
-              </ListRow>
-            ))}
-          </Section>
-        )}
-      </View>
-    );
+          ))
+        );
+      }
+      nextTabPart = nextArrangements ?? nextPartOf("other_setup_recipes");
+      break;
+    }
   }
 
   return (
-    <View style={styles.screen}>
-      <Stack.Screen
-        options={{
-          title: recipe.title,
-          headerRight: () => (
-            <View style={styles.headerActions}>
-              {recipe.permissions.member && <IconButton icon="group" label="メンバー" onPress={() => setShownPanel("members")} />}
-              <IconButton icon="ios-share" label="共有" onPress={() => setShownPanel("share")} />
-              <AccountButton />
-            </View>
-          ),
-        }}
-      />
-      <KeyboardAwareScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={spacing.xxxl}>
+    <>
+      <Screen preset="list" rows={tabRows} nextPart={nextTabPart}>
+        <Stack.Screen
+          options={{
+            headerRight: () => (
+              <View style={styles.headerActions}>
+                {recipe.permissions.member && <IconButton icon="group" label="メンバー" onPress={() => setShownPanel("members")} />}
+                <IconButton icon="ios-share" label="共有" onPress={() => setShownPanel("share")} />
+                <AccountButton />
+              </View>
+            ),
+          }}
+        />
         <RemoteImage uri={recipe.thumbnail} style={styles.thumbnail} />
-
-        <View style={styles.headerBlock}>
-          <View style={styles.titleRow}>
-            <Text style={styles.title}>{recipe.title}</Text>
-            <IconLabel
-              icon={recipe.starred ? "favorite" : "favorite-border"}
-              label={String(recipe.stars_count)}
-              variant={recipe.starred ? "favorite" : "accent"}
-              layout="stacked"
-              onPress={toggleStar}
-              disabled={isStarring}
-              accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
-            />
-          </View>
-          <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}>
-            {recipe.changes_count}回改良 ・ {formatRelativeTime(recipe.updated_at)}
-          </Byline>
-          {(isPrivate || isVariant) && (
-            <ChipRow>
-              {isPrivate && <Badge label="非公開" variant="outlined" />}
-              {isVariant && <Badge label={VARIANT_LABEL[recipe.variant]} variant="soft" />}
-            </ChipRow>
-          )}
-          {parentRecipe !== null && (
-            <ListRow onPress={() => router.push(`/tabs/recipe/${parentRecipe.id}`)}>
-              <Text style={styles.meta}>
-                {parentRecipe.owner.username}さんのレシピの{VARIANT_LABEL[recipe.variant]}
-              </Text>
-              <Text style={textStyles.itemTitle} numberOfLines={2}>
-                {parentRecipe.title}
-              </Text>
-            </ListRow>
-          )}
-          {recipe.is_fork && parentRecipe === null && <Text style={styles.meta}>元のレシピは非公開か削除されています</Text>}
-          {recipe.description ? <Text style={styles.description}>{recipe.description}</Text> : null}
-        </View>
+        <RecipeHeading recipe={recipe} onStarChange={(starChange) => setRecipe((previousRecipe) => previousRecipe && { ...previousRecipe, ...starChange })} />
 
         {canEdit ? (
           <Button
@@ -381,49 +280,356 @@ export default function RecipeDetailScreen() {
         <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
 
         {tabContent}
-      </KeyboardAwareScrollView>
+      </Screen>
 
       <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
-        <RecipeSharePanel recipe={recipe} />
+        <SharePanel recipe={recipe} />
       </Sheet>
       <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
-        <RecipeMemberSection
-          recipeId={recipe.id}
-          accessToken={accessToken}
-          visibility={recipe.visibility}
-          currentUserId={account.user_id}
-          isOwner={isOwner}
-          onLeft={() => router.replace("/tabs/post")}
-        />
+        <MembersPanel recipe={recipe} />
       </Sheet>
+    </>
+  );
+}
+
+type RecipeHeadingProps = {
+  recipe: RecipePage;
+  onStarChange: (starChange: Pick<RecipePage, "starred" | "stars_count">) => void;
+};
+
+function RecipeHeading({ recipe, onStarChange }: RecipeHeadingProps) {
+  const router = useRouter();
+  const accessToken = useAuth().accessToken!;
+  const [isStarring, setIsStarring] = useState(false);
+  const parentRecipe = recipe.parent;
+
+  async function toggleStar() {
+    setIsStarring(true);
+    try {
+      onStarChange(await starOrUnstarRecipe(recipe.id, !recipe.starred, accessToken));
+    } catch (error) {
+      toast.error("いいねできませんでした。", { description: errorReason(error) });
+    } finally {
+      setIsStarring(false);
+    }
+  }
+
+  return (
+    <View style={styles.headerBlock}>
+      <View style={styles.titleRow}>
+        <Text preset="title" style={styles.title}>{recipe.title}</Text>
+        <Pressable
+          style={({ hovered, pressed }) => [styles.starButton, (hovered || pressed) && pressedStyles.dim]}
+          onPress={toggleStar}
+          disabled={isStarring}
+          hitSlop={hitSlopFor(controlHeight.md)}
+          accessibilityRole="button"
+          accessibilityLabel={recipe.starred ? "いいねを取り消す" : "いいね"}
+          accessibilityState={{ disabled: isStarring }}
+        >
+          <IconLabel
+            icon={recipe.starred ? "favorite" : "favorite-border"}
+            label={String(recipe.stars_count)}
+            variant={recipe.starred ? "favorite" : "accent"}
+            layout="stacked"
+          />
+        </Pressable>
+      </View>
+      <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}>
+        {formatRelativeTime(recipe.updated_at)}
+      </Byline>
+      {recipe.visibility === "private" && <Badge label="非公開" variant="outlined" />}
+      {parentRecipe !== null && (
+        <ListRow onPress={() => router.push(`/tabs/recipe/${parentRecipe.id}`)}>
+          <Text preset="meta">
+            {parentRecipe.owner.username}さんのレシピの{VARIANT_LABEL[recipe.variant]}
+          </Text>
+          <Text preset="itemTitle" numberOfLines={2}>
+            {parentRecipe.title}
+          </Text>
+        </ListRow>
+      )}
+      {recipe.is_fork && parentRecipe === null && <Text preset="meta">元のレシピは非公開か削除されています</Text>}
+      {recipe.description ? <Text preset="body">{recipe.description}</Text> : null}
     </View>
   );
 }
 
+function RecipeSetup({ recipe }: { recipe: RecipePage }) {
+  const router = useRouter();
+  if (recipe.servings === null && recipe.tools.length === 0) return null;
+
+  return (
+    <Card style={styles.environmentRows}>
+      {recipe.servings !== null && (
+        <View style={styles.envRow}>
+          <Text preset="meta" style={styles.envLabel}>人数</Text>
+          <Text preset="body" style={styles.envValue}>{recipe.servings}人分</Text>
+        </View>
+      )}
+      {recipe.serving_variants.length > 0 && (
+        <View style={styles.envRow}>
+          <Text preset="meta" style={styles.envLabel}>ほか</Text>
+          <View style={styles.envValue}>
+            <ChipRow>
+              {recipe.serving_variants.map((node) => (
+                <Chip
+                  key={node.id}
+                  label={`${node.servings}人分`}
+                  trailingIcon="chevron-right"
+                  onPress={() => router.push(`/tabs/recipe/${node.id}`)}
+                />
+              ))}
+            </ChipRow>
+          </View>
+        </View>
+      )}
+      {recipe.tools.length > 0 && (
+        <View style={styles.envRow}>
+          <Text preset="meta" style={styles.envLabel}>器具</Text>
+          <Text preset="body" style={styles.envValue}>{recipe.tools.join("・")}</Text>
+        </View>
+      )}
+    </Card>
+  );
+}
+
+type IngredientRowProps = {
+  ingredient: WeighedIngredient;
+  shownUnit: string | null;
+  isUnitMenuOpen: boolean;
+  onToggleUnitMenu: () => void;
+  onChooseUnit: (unit: string) => void;
+};
+
+function IngredientRow({ ingredient, shownUnit, isUnitMenuOpen, onToggleUnitMenu, onChooseUnit }: IngredientRowProps) {
+  const unitChoices = convertibleUnits(ingredient);
+  const isConvertible = unitChoices.length > 1 && ingredient.amount !== null;
+  const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
+  const amountText = convertedAmount ?? formatIngredientAmount(ingredient);
+
+  if (!isConvertible) {
+    return (
+      <View style={[styles.ingredientItem, styles.ingredientRow]}>
+        <View style={styles.ingredientNameCell}>
+          <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
+        </View>
+        <Text preset="body" style={styles.ingredientAmount}>{amountText || "適量"}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.ingredientItem}>
+      <View style={styles.ingredientRow}>
+        <View style={styles.ingredientNameCell}>
+          <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
+          <RegisteredNameMark isRegistered={ingredient.food?.exact ?? false} />
+        </View>
+        <Pressable
+          style={({ hovered, pressed }) => [styles.amountButton, (hovered || pressed) && pressedStyles.dim]}
+          onPress={onToggleUnitMenu}
+          hitSlop={hitSlopFor(iconSize.md)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isUnitMenuOpen }}
+        >
+          <Text preset="body" style={[styles.ingredientAmount, styles.amountInline, convertedAmount && styles.convertedAmount]}>{amountText}</Text>
+          <MaterialIcons name={isUnitMenuOpen ? "expand-less" : "expand-more"} size={iconSize.sm} color={colors.outline} />
+        </Pressable>
+      </View>
+      {isUnitMenuOpen && (
+        <>
+          <ChipRow>
+            {unitChoices.map((unitChoice) => (
+              <Chip key={unitChoice} label={unitChoice} isSelected={unitChoice === shownUnit} onPress={() => onChooseUnit(unitChoice)} />
+            ))}
+          </ChipRow>
+          <Text preset="meta">{conversionBasisNote(ingredient)}</Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+type ProposalToParentProps = {
+  recipe: RecipePage;
+  onSent: (sentProposal: RecipePage["pending_proposal"]) => void;
+  onRefused: () => void;
+};
+
+function ProposalToParent({ recipe, onSent, onRefused }: ProposalToParentProps) {
+  const accessToken = useAuth().accessToken!;
+  const proposalForm = useValidatedForm(proposalSchema, { title: "", reason: "" });
+  const pendingProposal = recipe.pending_proposal;
+
+  const sendProposal = proposalForm.submitWith(async ({ title, reason }) => {
+    try {
+      const sentProposal = await createPullRequest(recipe.id, { title, content: reason || undefined }, accessToken);
+      toast.success("送りました。返事はプロフィールの「送った提案」で確認できます。");
+      proposalForm.reset();
+      onSent(sentProposal);
+    } catch (error) {
+      toast.error("提案を送れませんでした。", { description: errorReason(error) });
+      if (error instanceof ApiError && error.status === 409) onRefused();
+    }
+  });
+
+  return (
+    <Section title="元のレシピに改良を提案する">
+      {pendingProposal ? (
+        <>
+          <Text preset="meta">このアレンジからの提案は、返事待ちです。返事が来るか、自分で見送ると、新しく出せます。</Text>
+          <ProposalRow proposal={pendingProposal}>{formatRelativeTime(pendingProposal.created_at)}</ProposalRow>
+        </>
+      ) : (
+        <>
+          <Text preset="meta">
+            このアレンジで変えたところを{recipe.parent?.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
+          </Text>
+          <FormProvider {...proposalForm}>
+            <TextField name="title" placeholder="何を変えましたか？" maxLength={MAX_NAME_LENGTH} />
+            <TextField name="reason" placeholder="なぜ変えましたか？（任意）" multiline maxLength={MAX_TEXT_LENGTH} />
+          </FormProvider>
+          <Button label="提案を送る" onPress={sendProposal} isLoading={proposalForm.isSubmitting} style={styles.sendButton} />
+        </>
+      )}
+    </Section>
+  );
+}
+
+function SharePanel({ recipe }: { recipe: RecipePage }) {
+  const [isCopied, setIsCopied] = useState(false);
+  const recipeUrl = Linking.createURL(`/tabs/recipe/${recipe.id}`);
+  const sharingText = formatRecipeForSharing(recipe, recipeUrl);
+
+  async function copySharingText() {
+    const wasCopied = await Clipboard.setStringAsync(sharingText);
+    setIsCopied(wasCopied);
+    if (!wasCopied) toast.error("コピーできませんでした。");
+  }
+
+  async function openShareMenu() {
+    try {
+      await Share.share({ title: recipe.title, message: sharingText, url: recipeUrl });
+    } catch (error) {
+      const isShareCancelled = error instanceof Error && error.name === "AbortError";
+      if (!isShareCancelled) await copySharingText();
+    }
+  }
+
+  return (
+    <>
+      <Text preset="meta">
+        投稿サイトの入力欄に合わせた形で書き出しました。コピーして貼り付けるか、共有メニューから送れます。写真はレシピの写真をそのまま使ってください。
+      </Text>
+      <Card>
+        <ScrollView style={styles.sharePreview} nestedScrollEnabled>
+          <Text preset="meta" style={styles.sharePreviewText} selectable>
+            {sharingText}
+          </Text>
+        </ScrollView>
+      </Card>
+      <View style={styles.shareActions}>
+        <Button
+          label={isCopied ? "コピーしました" : "テキストをコピー"}
+          icon={isCopied ? "check" : "content-copy"}
+          variant="secondary"
+          onPress={copySharingText}
+          style={styles.shareAction}
+        />
+        <Button label="共有メニュー" icon="ios-share" onPress={openShareMenu} style={styles.shareAction} />
+      </View>
+    </>
+  );
+}
+
+function MembersPanel({ recipe }: { recipe: RecipePage }) {
+  const router = useRouter();
+  const accessToken = useAuth().accessToken!;
+  const recipeId = recipe.id;
+  const isOwner = recipe.permissions.admin;
+  const isPrivate = recipe.visibility === "private";
+  const fetchMembers = useCallback(() => fetchCollaborators(recipeId, accessToken), [recipeId, accessToken]);
+  const { data: memberList, isLoading, setData: setMemberList } = useFocusedRequest(fetchMembers, "メンバーを読み込めませんでした。");
+  const [isBusy, setIsBusy] = useState(false);
+
+  function updateCollaborators(nextCollaboratorsFrom: (previousCollaborators: Collaborator[]) => Collaborator[]) {
+    setMemberList((previousMemberList) => previousMemberList && { ...previousMemberList, collaborators: nextCollaboratorsFrom(previousMemberList.collaborators) });
+  }
+
+  async function runMemberAction(memberAction: () => Promise<void>, failureMessage: string) {
+    setIsBusy(true);
+    try {
+      await memberAction();
+    } catch (error) {
+      toast.error(failureMessage, { description: errorReason(error) });
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  function addMember({ user_id: addedUserId, username, role }: Member) {
+    return runMemberAction(async () => {
+      const addedCollaborator = await addCollaborator(recipeId, username, role, accessToken);
+      // A list read again in the meantime may already hold the new member.
+      updateCollaborators((previousCollaborators) => [...previousCollaborators.filter(({ user_id }) => user_id !== addedUserId), addedCollaborator]);
+    }, "メンバーを追加できませんでした。");
+  }
+
+  function changeMemberRole(member: Collaborator, role: CollaboratorRole) {
+    runMemberAction(async () => {
+      await setCollaboratorRole(recipeId, member.user_id, role, accessToken);
+      updateCollaborators((previousCollaborators) => previousCollaborators.map((collaborator) => (collaborator.user_id === member.user_id ? { ...collaborator, role } : collaborator)));
+    }, "役割を変更できませんでした。");
+  }
+
+  async function confirmAndLeaveRecipe(ownMembership: Collaborator) {
+    if (!(await confirmAction("このレシピから抜けますか？", "非公開のあいだは見られなくなります。", "抜ける"))) return;
+    runMemberAction(async () => {
+      await removeCollaborator(recipeId, ownMembership.user_id, accessToken);
+      router.replace("/tabs/post");
+    }, "このレシピから抜けられませんでした。");
+  }
+
+  async function confirmAndRemoveMember(member: Collaborator) {
+    if (!(await confirmAction(`${member.username}さんを外しますか？`, "外した人は、非公開のあいだは見られなくなります。", "外す"))) return;
+    runMemberAction(async () => {
+      await removeCollaborator(recipeId, member.user_id, accessToken);
+      updateCollaborators((previousCollaborators) => previousCollaborators.filter((collaborator) => collaborator.user_id !== member.user_id));
+    }, `${member.username}さんを外せませんでした。`);
+  }
+
+  if (isLoading) return <ActivityIndicator color={colors.roastedBean} />;
+  if (memberList === null) return null;
+  return (
+    <>
+      {isOwner && <MemberSearch isPrivate={isPrivate} members={memberList.collaborators} suggestedUsers={memberList.followed_users} onAdd={addMember} />}
+      <ListRow leading={<Avatar user={memberList.owner} />} trailing={<Text preset="meta" style={styles.ownerLabel}>オーナー</Text>}>
+        <Text preset="body" numberOfLines={2}>
+          {memberList.owner.username}
+          {isOwner ? "（あなた）" : ""}
+        </Text>
+      </ListRow>
+      {memberList.collaborators.map((member) => (
+        <MemberRow
+          key={member.user_id}
+          member={member}
+          isPrivate={isPrivate}
+          disabled={isBusy}
+          onChangeRole={isOwner ? (role) => changeMemberRole(member, role) : undefined}
+          onRemove={() => (isOwner ? confirmAndRemoveMember(member) : confirmAndLeaveRecipe(member))}
+        />
+      ))}
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-    paddingBottom: spacing.xxxxl,
-  },
   thumbnail: {
     width: "100%",
     height: 200,
     borderRadius: radii.inner,
     borderCurve: "continuous",
-  },
-  tabSections: {
-    gap: spacing.xxl,
-  },
-  servingLinks: {
-    flex: 1,
   },
   amountButton: {
     flex: 1,
@@ -442,11 +648,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    ...textStyles.title,
     flex: 1,
   },
-  meta: textStyles.meta,
-  description: textStyles.body,
+  starButton: {
+    minHeight: controlHeight.md,
+    justifyContent: "center",
+  },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
@@ -464,14 +671,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   envLabel: {
-    ...textStyles.meta,
     width: 36,
   },
   envValue: {
-    ...textStyles.body,
     flex: 1,
   },
-  hint: textStyles.hint,
   ingredientTable: {
     maxWidth: 480,
   },
@@ -493,11 +697,9 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   ingredientName: {
-    ...textStyles.body,
     flexShrink: 1,
   },
   ingredientAmount: {
-    ...textStyles.bodyStrong,
     flex: 1,
   },
   stepRow: {
@@ -507,8 +709,8 @@ const styles = StyleSheet.create({
   stepBody: {
     flex: 1,
     gap: spacing.sm,
+    paddingTop: (iconSize.md - textStyles.body.lineHeight) / 2,
   },
-  stepText: textStyles.body,
   stepImage: {
     width: "100%",
     aspectRatio: 4 / 3,
@@ -523,5 +725,24 @@ const styles = StyleSheet.create({
   },
   environmentRows: {
     gap: spacing.sm,
+  },
+  sendButton: {
+    alignSelf: "flex-start",
+  },
+  sharePreview: {
+    maxHeight: 196,
+  },
+  sharePreviewText: {
+    color: colors.onSurface,
+  },
+  shareActions: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  shareAction: {
+    flex: 1,
+  },
+  ownerLabel: {
+    color: colors.outline,
   },
 });

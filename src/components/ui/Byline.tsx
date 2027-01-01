@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { hitSlopFor, iconSize, pressedStyles, textStyles, spacing } from "../../theme";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { colors, hitSlopFor, iconSize, pressedStyles, spacing } from "../../theme";
+import { Text } from "./Text";
 import { Avatar } from "./Avatar";
 
 type Props = {
@@ -14,8 +15,8 @@ export function Byline({ user, children, onPress, style }: Props) {
   const content = (
     <>
       <Avatar user={user} />
-      <Text style={styles.text} numberOfLines={1}>
-        <Text style={styles.name}>{user.username}</Text>
+      <Text preset="meta" style={styles.text} numberOfLines={1}>
+        <Text style={styles.username}>{user.username}</Text>
         {children ? <> ・ {children}</> : null}
       </Text>
     </>
@@ -23,7 +24,7 @@ export function Byline({ user, children, onPress, style }: Props) {
   if (!onPress) return <View style={[styles.byline, style]}>{content}</View>;
   return (
     <Pressable
-      style={({ pressed }) => [styles.byline, pressed && pressedStyles.dim, style]}
+      style={({ hovered, pressed }) => [styles.byline, (hovered || pressed) && pressedStyles.dim, style]}
       onPress={onPress}
       hitSlop={hitSlopFor(iconSize.md)}
       accessibilityRole="link"
@@ -40,8 +41,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   text: {
-    ...textStyles.meta,
     flexShrink: 1,
   },
-  name: textStyles.metaStrong,
+  username: {
+    color: colors.onSurface,
+  },
 });

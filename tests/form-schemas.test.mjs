@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { safeParse } from "valibot";
-import { recipeSchema, signUpSchema } from "../src/lib/form-schemas.ts";
+import { loadFromApp } from "./support/app-harness.mjs";
+
+const { recipeSchema, signUpSchema } = loadFromApp("lib/form-schemas.ts");
 
 function signUpErrors(password) {
   const result = safeParse(signUpSchema, { username: "taro", email: "taro@example.com", password });
@@ -64,10 +66,26 @@ test("決まった名前と長さは、API と同じく全角や大文字をそ�
   }
 });
 
+const recipeErrors = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps, commit_message: "書いた" }).issues?.map((issue) => issue.message) ?? [];
+
+test("書きかけの材料と手順は、黙って捨てずに理由を出す", () => {
+  assert.deepEqual(recipeErrors([{ name: " ", amount: "200g" }], []), ["名前の無い材料があります。名前を入れるか、その行を消してください。"]);
+  assert.deepEqual(recipeErrors([], [{ body: " ", image_url: "https://img.example.com/images/a.png" }]), ["写真だけの手順があります。文章を入れるか、写真を外してください。"]);
+});
+
+test("大きすぎる数と0で割る分数は断り、小数の桁が多いだけの分量は通す", () => {
+  const amountErrors = (amount) => recipeErrors([{ name: "水", amount }], []);
+  for (const amount of ["99999999g", "66.666666667g", "大さじ0.333333333", "1/2個", "1/08個", "少々"]) {
+    assert.deepEqual(amountErrors(amount), [], amount);
+  }
+  for (const amount of ["100000000g", "大さじ１０００００００００", "100000000.5g", "1/0個", "1と1/00個"]) {
+    assert.deepEqual(amountErrors(amount), ["材料の分量に使えない数があります。"], amount);
+  }
+});
+
 test("材料と手順の行数は、保存される行だけを数える", () => {
-  const messagesFor = (ingredients, steps) => safeParse(recipeSchema, { title: "カレー", ingredients, steps }).issues?.map((issue) => issue.message) ?? [];
   const ingredients = Array(200).fill({ name: "水", amount: "" });
-  const steps = Array(200).fill({ body: "煮る" });
-  assert.deepEqual(messagesFor([...ingredients, { name: " ", amount: "" }], [...steps, { body: " " }]), []);
-  assert.deepEqual(messagesFor([...ingredients, ingredients[0]], [...steps, steps[0]]), ["材料は200行までにしてください。", "手順は200行までにしてください。"]);
+  const steps = Array(200).fill({ body: "煮る", image_url: null });
+  assert.deepEqual(recipeErrors([...ingredients, { name: " ", amount: "" }], [...steps, { body: " ", image_url: null }]), []);
+  assert.deepEqual(recipeErrors([...ingredients, ingredients[0]], [...steps, steps[0]]), ["材料は200行までにしてください。", "手順は200行までにしてください。"]);
 });

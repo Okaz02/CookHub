@@ -1,21 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, buttonLabelled, inputWithPlaceholder, loadFromApp, mount, platform, React, serveApi } from "./support/app-harness.mjs";
+import { act, buttonLabelled, inputWithPlaceholder, platform } from "./support/app-harness.mjs";
+import { openRecipeScreen, OTHER_USER, recipePage, VIEWER } from "./support/recipe-screen.mjs";
 
-const { ProposeForm } = loadFromApp("components/proposal/ProposeForm.tsx");
-const MINE = "/api/recipes/pull-requests/mine";
-const CREATE = "/api/recipes/s/pull-request/create";
+const CREATE = "/api/recipes/r/pull-request/create";
 
-const proposal = (fields) => ({
-  id: 7, title: "塩を減らす", content: null, status: "open", source_recipe_id: "s", target_recipe_id: "t", source_title: "減塩版", target_title: "カレー",
-  merged_commit_hash: null, created_at: "2026-12-01T00:00:00Z", merged_at: null, closed_at: null, proposer: { user_id: 9, username: "mika", avatar_url: null }, ...fields,
+const proposal = {
+  id: 7, title: "塩を減らす", content: null, status: "open", source_recipe_id: "r", target_recipe_id: "t", source_title: "減塩版", target_title: "カレー",
+  merged_commit_hash: null, created_at: "2026-12-01T00:00:00Z", merged_at: null, closed_at: null, proposer: VIEWER,
+};
+
+const arrangement = (pendingProposal, fields) => ({
+  json: {
+    data: recipePage({
+      owner: VIEWER, permissions: { admin: true, push: true, pull: true, member: true }, is_fork: true, parent_recipe_id: "t", variant: "arrange",
+      parent: { id: "t", title: "カレー", owner: OTHER_USER }, pending_proposal: pendingProposal, ...fields,
+    }),
+  },
 });
 
-async function openForm(answerFor) {
-  const requests = serveApi(answerFor);
-  const app = await mount(React.createElement(ProposeForm, { recipeId: "s", parentRecipe: { owner: { username: "ken" } }, accessToken: "t" }));
-  return { app, requests };
-}
+const openProposalTab = () => act(() => buttonLabelled("提案").onPress());
 
 const shown = () => ({ form: buttonLabelled("提案を送る") !== undefined, pending: buttonLabelled("塩を減らす") !== undefined });
 
@@ -25,34 +29,36 @@ async function send() {
 }
 
 test("返事待ちの提案があるアレンジでは、入力欄の代わりにその提案を出す", async () => {
-  const { app } = await openForm(({ path }) => (path === MINE ? { json: { data: [proposal({ id: 8, title: "別の提案", source_recipe_id: "other" }), proposal()] } } : undefined));
+  const { app, requests } = await openRecipeScreen(() => arrangement(proposal));
   const opened = [];
   platform.router.push = (href) => opened.push(href);
+  const beforeOpening = requests.length;
+  await openProposalTab();
   const before = shown();
   await act(() => buttonLabelled("塩を減らす")?.onPress());
   await app.unmount();
-  assert.deepEqual([before, opened], [{ form: false, pending: true }, ["/tabs/recipe/proposal/7"]]);
+  assert.deepEqual([before, opened, requests.length - beforeOpening], [{ form: false, pending: true }, ["/tabs/recipe/proposal/7"], 0]);
 });
 
-test("ほかのアレンジの提案や、返事の済んだ提案だけなら、入力欄を出す", async () => {
-  const { app } = await openForm(({ path }) => (path === MINE ? { json: { data: [proposal({ source_recipe_id: "other" }), proposal({ status: "closed" }), proposal({ status: "merged" }), proposal({ source_recipe_id: null })] } } : undefined));
+test("返事待ちの提案が無ければ、入力欄を出す", async () => {
+  const { app } = await openRecipeScreen(() => arrangement(null));
+  await openProposalTab();
   const state = shown();
   await app.unmount();
   assert.deepEqual(state, { form: true, pending: false });
 });
 
-test("確かめ終わるまでは入力欄を出さず、確かめられなければ出す", async () => {
-  let answer;
-  const { app } = await openForm(() => new Promise((resolve) => (answer = resolve)));
-  const waiting = shown();
-  await act(() => answer?.({ status: 500, json: { error: "x" } }));
-  const failed = shown();
+test("自分のレシピでなければ、入力欄を出さない", async () => {
+  const { app } = await openRecipeScreen(() => arrangement(null, { permissions: { admin: false, push: true, pull: true, member: true } }));
+  await openProposalTab();
+  const state = shown();
   await app.unmount();
-  assert.deepEqual([waiting.form, failed.form], [false, true]);
+  assert.deepEqual(state, { form: false, pending: false });
 });
 
 test("送ったあとは、返事待ちの提案に変わる", async () => {
-  const { app } = await openForm(({ path }) => (path === CREATE ? { status: 201, json: { data: proposal() } } : { json: { data: [] } }));
+  const { app } = await openRecipeScreen(({ path }) => (path === CREATE ? { status: 201, json: { data: proposal } } : arrangement(null)));
+  await openProposalTab();
   await send();
   const state = shown();
   await app.unmount();
@@ -61,13 +67,38 @@ test("送ったあとは、返事待ちの提案に変わる", async () => {
 
 test("ほかの端末から先に出していて断られたら、返事待ちの提案を読み直す", async () => {
   let isSentElsewhere = false;
-  const { app } = await openForm(({ path }) => {
-    if (path !== CREATE) return { json: { data: isSentElsewhere ? [proposal()] : [] } };
+  const { app } = await openRecipeScreen(({ path }) => {
+    if (path !== CREATE) return arrangement(isSentElsewhere ? proposal : null);
     isSentElsewhere = true;
     return { status: 409, json: { error: "このアレンジからの提案は、もう返事待ちです。見送ると、新しく出せます" } };
   });
+  await openProposalTab();
   await send();
   const state = shown();
   await app.unmount();
   assert.deepEqual(state, { form: false, pending: true });
+});
+
+test("読み直せなかったときは、書いた提案を残して入力欄を出し続ける", async () => {
+  let isRefused = false;
+  const { app } = await openRecipeScreen(({ path }) => {
+    if (path === CREATE) isRefused = true;
+    return isRefused ? { status: path === CREATE ? 409 : 500, json: { error: "x" } } : arrangement(null);
+  });
+  await openProposalTab();
+  await send();
+  const [state, title] = [shown(), inputWithPlaceholder("何を変えましたか？")?.value];
+  await app.unmount();
+  assert.deepEqual([state, title], [{ form: true, pending: false }, "塩を減らす"]);
+});
+
+test("書きかけの提案は、ほかのタブに移ると消える", async () => {
+  const { app } = await openRecipeScreen(() => arrangement(null));
+  await openProposalTab();
+  await act(() => inputWithPlaceholder("何を変えましたか？").onChangeText("塩を減らす"));
+  await act(() => buttonLabelled("変更履歴").onPress());
+  await openProposalTab();
+  const title = inputWithPlaceholder("何を変えましたか？").value;
+  await app.unmount();
+  assert.equal(title, "");
 });

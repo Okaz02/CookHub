@@ -1,13 +1,7 @@
-import { useEffect } from "react";
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useForm, useFormState, type DefaultValues, type FieldErrors, type FieldValues, type Path, type Resolver } from "react-hook-form";
+import { useForm, useFormState, type DefaultValues, type FieldErrors, type FieldValues, type Resolver } from "react-hook-form";
 import { toast } from "sonner-native";
 import type * as v from "valibot";
-
-type Options<FormValues> = {
-  mode?: "onTouched";
-  loadedValues?: FormValues | null;
-};
 
 // Errors arrive in the order the schema declares its fields.
 function notifyFirstFormError(formErrors: FieldErrors) {
@@ -21,7 +15,7 @@ function notifyFirstFormError(formErrors: FieldErrors) {
 export function useValidatedForm<FormValues extends FieldValues>(
   schema: v.GenericSchema<FieldValues>,
   initialValues: FormValues,
-  { mode, loadedValues }: Options<FormValues> = {}
+  { mode }: { mode?: "onTouched" } = {}
 ) {
   const form = useForm<FormValues>({
     mode,
@@ -30,16 +24,7 @@ export function useValidatedForm<FormValues extends FieldValues>(
     defaultValues: initialValues as DefaultValues<FormValues>,
   });
 
-  const { control, getFieldState, getValues, reset } = form;
-  const { isSubmitting } = useFormState({ control });
-
-  useEffect(() => {
-    if (!loadedValues) return;
-    const editedLists = Object.fromEntries(
-      Object.entries(getValues()).filter(([name, value]) => Array.isArray(value) && getFieldState(name as Path<FormValues>).isDirty)
-    );
-    reset({ ...loadedValues, ...editedLists }, { keepDirtyValues: true });
-  }, [loadedValues, getFieldState, getValues, reset]);
+  const { isSubmitting } = useFormState({ control: form.control });
 
   function submitWith(saveValues: (formValues: FormValues) => Promise<void> | void) {
     return form.handleSubmit(saveValues, notifyFirstFormError);

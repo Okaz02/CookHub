@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadFromApp, mount, mountedProps, React, requireFromApp, serveApi } from "./support/app-harness.mjs";
+import { act, loadFromApp, mount, mountedProps, platform, React, requireFromApp, serveApi } from "./support/app-harness.mjs";
 
 const IMAGE_BASE_URL = "https://img.example.com/cookhub-images";
 const UPLOADED_PATH = "/images/7/3f2b8c1e-5d4a-4b6f-9c0d-1a2b3c4d5e6f";
@@ -57,6 +57,19 @@ test("画像の置き場所が設定されていなければ、どの URL も読
     const RemoteImage = loadRemoteImage(unset);
     for (const uri of [`${IMAGE_BASE_URL}${UPLOADED_PATH}.png`, `${UPLOADED_PATH}.png`, "https://attacker.example/a.png"]) assert.equal(await shownSource(RemoteImage, uri), PLACEHOLDER, uri);
   }
+});
+
+test("読めなかった画像は代わりの画像にし、画面に戻ったときにもう一度読む", async () => {
+  const RemoteImage = loadRemoteImage(IMAGE_BASE_URL);
+  const uri = `${IMAGE_BASE_URL}${UPLOADED_PATH}.png`;
+  const screen = await mount(React.createElement(RemoteImage, { uri, placeholder: PLACEHOLDER }));
+  const image = () => mountedProps("Image")[0];
+  await act(() => image().onError());
+  const afterFailure = image().source;
+  await act(() => platform.leaveAndComeBack());
+  const afterReturn = image().source;
+  await screen.unmount();
+  assert.deepEqual([afterFailure, afterReturn], [PLACEHOLDER, { uri }]);
 });
 
 test("ユーザーの一覧は、他人が決めた外部のアイコンを読み込まない", async () => {

@@ -1,15 +1,15 @@
-import { useCallback } from "react";
 import { fetchFollowers } from "../../../../lib/api-user";
-import { useUsernameParam } from "../../../../hooks/useUsernameParam";
 import { ProfileListScreen } from "../../../../components/user/ProfileListScreen";
-import { UserList } from "../../../../components/user/UserList";
+import { UserRow } from "../../../../components/user/UserList";
+import { EmptyState } from "../../../../components/ui/EmptyState";
 
 export default function Followers() {
-  const username = useUsernameParam();
-  const fetchFollowerList = useCallback(() => fetchFollowers(username), [username]);
   return (
-    <ProfileListScreen title={`${username}さんのフォロワー`} fetchList={fetchFollowerList}>
-      {(users) => <UserList users={users} emptyMessage="まだフォロワーはいません" />}
-    </ProfileListScreen>
+    <ProfileListScreen
+      titleFor={(username) => `${username}さんのフォロワー`}
+      fetchList={fetchFollowers}
+      renderRow={(user) => <UserRow key={user.user_id} user={user} />}
+      emptyState={<EmptyState icon="group">まだフォロワーはいません</EmptyState>}
+    />
   );
 }

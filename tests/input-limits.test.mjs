@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, requireFromApp, serveApi } from "./support/app-harness.mjs";
+import { openRecipeScreen, OTHER_USER, proposalDetail, recipePage } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
@@ -26,15 +27,17 @@ test("レシピの入力欄は、API が受け付ける長さで止まる", asyn
 });
 
 test("提案と検索の入力欄は、API が受け付ける長さで止まる", async () => {
-  const { ProposeForm } = loadFromApp("components/proposal/ProposeForm.tsx");
   const { SearchInput } = loadFromApp("components/ui/SearchInput.tsx");
-  const { app } = await open([
-    React.createElement(ProposeForm, { key: "propose", recipeId: "a", parentRecipe: { owner: ACCOUNT }, accessToken: "t" }),
-    React.createElement(SearchInput, { key: "search", icon: "search", placeholder: "探す" }),
-  ]);
-  const limits = ["何を変えましたか？", "なぜ変えましたか？（任意）", "探す"].map(limitOf);
-  await app.unmount();
-  assert.deepEqual(limits, [255, 21845, 100]);
+  const search = await open(React.createElement(SearchInput, { icon: "search", placeholder: "探す" }));
+  const searchLimit = limitOf("探す");
+  await search.app.unmount();
+  const recipe = await openRecipeScreen(() => ({
+    json: { data: recipePage({ permissions: { admin: true, push: true, pull: true, member: true }, is_fork: true, parent: { id: "t", title: "元", owner: OTHER_USER } }) },
+  }));
+  await act(() => buttonLabelled("提案").onPress());
+  const proposalLimits = ["何を変えましたか？", "なぜ変えましたか？（任意）"].map(limitOf);
+  await recipe.app.unmount();
+  assert.deepEqual([...proposalLimits, searchLimit], [255, 21845, 100]);
 });
 
 test("器具は30個まで選べて、それ以上は入力できない", async () => {
@@ -60,6 +63,7 @@ test("API の列に入らない大きな分量は、送る前に理由を出す"
     await type("我が家の煮込みハンバーグ", "カレー");
     await type("材料名", "水");
     await type("200g、大さじ1", amount);
+    await type("手順を修正", "はじめて書いた");
     await act(() => buttonLabelled("保存する").onPress());
     const messages = platform.toasts.map(({ message }) => message);
     await app.unmount();
@@ -69,11 +73,7 @@ test("API の列に入らない大きな分量は、送る前に理由を出す"
 
 test("提案へのコメントは、API が受け付ける長さで止まる", async () => {
   const stack = createTestStack({ proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
-  const proposal = {
-    id: 1, title: "提案", content: null, status: "open", created_at: "2026-12-01T00:00:00Z", source_recipe_id: "s", target_recipe_id: "t", source_title: null, target_title: null,
-    proposer: ACCOUNT, changes: null, nutrition: null, thread: [], permissions: { merge: false, close: false, comment: true },
-  };
-  const { app } = await open(React.createElement(stack.TestStack), () => ({ json: { data: proposal } }));
+  const { app } = await open(React.createElement(stack.TestStack), () => ({ json: { data: proposalDetail() } }));
   const limit = limitOf("例）砂糖はそのままにしてくれたら取り込みます");
   await app.unmount();
   assert.equal(limit, 2000);
@@ -86,7 +86,11 @@ async function openRecipeWithLines(count) {
     steps: Array.from({ length: count }, (_, index) => ({ id: `s${index}`, body: `手順${index}`, image_url: null })),
   };
   const stack = createTestStack({ write: loadFromApp("app/tabs/post/write.tsx").default }, "write", { id: "r" });
-  return open(React.createElement(stack.TestStack), ({ method, path }) => (method === "PUT" ? { json: { data: { id: "r" } } } : path.endsWith("/edit") ? { json: { data: recipe } } : undefined));
+  return open(React.createElement(stack.TestStack), ({ method, path }) => {
+    if (method === "PUT") return { json: { data: { id: "r" } } };
+    if (path.endsWith("/collaborators")) return { json: { data: { collaborators: [], followed_users: [] } } };
+    return path.endsWith("/edit") ? { json: { data: recipe } } : undefined;
+  });
 }
 
 test("材料と手順は、それぞれ200行まで足せる", async () => {
@@ -104,6 +108,7 @@ test("材料と手順は、それぞれ200行まで足せる", async () => {
 test("200行を超えて保存されている昔のレシピは、送る前に理由を出す", async () => {
   for (const [count, isSent] of [[200, true], [201, false]]) {
     const { app, requests } = await openRecipeWithLines(count);
+    await type("手順を修正", "行を減らした");
     await act(() => buttonLabelled("保存する").onPress());
     const messages = platform.toasts.map(({ message }) => message);
     await app.unmount();

@@ -90,6 +90,10 @@ globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {}
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.__DEV__ = false;
 
+// The API client keeps the fetch it finds when it is loaded, so this one stays and passes requests to the latest serveApi.
+let answerRequest = () => Promise.reject(new Error("serveApi has not been called"));
+globalThis.fetch = (request) => answerRequest(request);
+
 const require = createRequire(new URL("package.json", ROOT_URL));
 
 export const React = require("react");
@@ -126,14 +130,27 @@ export function buttonLabelled(label) {
 // Answers the API client's fetch calls and keeps what was sent.
 export function serveApi(answerFor) {
   const requests = [];
-  globalThis.fetch = async (url, { method, body }) => {
-    const { pathname, searchParams } = new URL(url);
-    const request = { method, path: pathname, searchParams, body: body ? JSON.parse(body) : undefined };
+  answerRequest = async (apiRequest) => {
+    const { method, headers } = apiRequest;
+    const { pathname, searchParams } = new URL(apiRequest.url);
+    const body = await apiRequest.text();
+    const request = { method, path: pathname, searchParams, headers, body: body ? JSON.parse(body) : undefined };
     requests.push(request);
     const { status = 200, json } = (await answerFor(request)) ?? { status: 404, json: { error: "not found" } };
     return new Response(JSON.stringify(json), { status });
   };
   return requests;
+}
+
+// What the API answers for lists it sends in parts, 30 rows at a time.
+export function answerInParts(lists, { searchParams }, answer = {}) {
+  const offset = Number(searchParams.get("offset") ?? 0);
+  const end = offset + Number(searchParams.get("limit") ?? 30);
+  const [onlyList] = searchParams.getAll("list");
+  const names = onlyList ? [onlyList] : Object.keys(lists);
+  const perList = (valueOf) => Object.fromEntries(names.map((name) => [name, valueOf(lists[name])]));
+  const totals = onlyList ? {} : { totals: perList((rows) => rows.length) };
+  return { json: { data: { ...(onlyList ? {} : answer), ...perList((rows) => rows.slice(offset, end)) }, has_more: perList((rows) => rows.length > end), ...totals } };
 }
 
 // A stack navigator on expo-router's own StackRouter. It keeps every route of the stack mounted, as the web build does.

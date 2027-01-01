@@ -1,11 +1,14 @@
-import { StyleSheet, Text, View } from "react-native";
-import { colors, textStyles, radii, spacing } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { colors, radii, spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 import { Badge, type BadgeVariant } from "../ui/Badge";
-import { formatGramsDelta, formatIngredientAmount, type ChangedAmount, type ChangedField, type ChangeRow, type RecipeChanges } from "../../lib/api-recipe";
+import { formatGramsDelta, formatIngredientAmount } from "../../lib/api-recipe";
+import type { ChangedAmount, ChangedField, ChangeRow, ChangeSection } from "../../lib/api-schema";
 import { Card } from "../ui/Card";
+import { Section } from "../ui/Section";
 
-type ChangeSectionKey = RecipeChanges[number]["section"];
+type ChangeSectionKey = ChangeSection["section"];
 
 const DIFF_TYPE_LABEL: Record<ChangeRow["diff_type"], string> = {
   added: "追加",
@@ -21,7 +24,7 @@ const DIFF_TYPE_BADGE_VARIANT: Record<ChangeRow["diff_type"], BadgeVariant> = {
 
 const CHANGE_SECTION_LABEL: Record<ChangeSectionKey, string> = {
   info: "レシピ情報",
-  tools: "作る環境",
+  tools: "器具",
   ingredients: "材料",
   steps: "手順",
 };
@@ -33,15 +36,13 @@ const DIFF_FIELD_LABEL: Record<string, string> = {
   servings: "人数",
   name: "名前",
   amount: "分量",
-  body: "手順",
   image_url: "写真",
   sort_order: "順番",
 };
 
-function diffFieldLabel(section: ChangeSectionKey, fieldName: string) {
-  // Every tools row is equipment; older 'heat' rows read the same way.
-  if (section === "tools" && fieldName === "name") return "器具";
-  return DIFF_FIELD_LABEL[fieldName] ?? fieldName;
+function DiffFieldLabel({ section, fieldName }: { section: ChangeSectionKey; fieldName: string }) {
+  const isNamedByHeading = section === "tools" || fieldName === "body";
+  return isNamedByHeading ? null : <Text preset="meta">{DIFF_FIELD_LABEL[fieldName] ?? fieldName}</Text>;
 }
 
 const IMAGE_DIFF_FIELDS = new Set(["thumbnail", "image_url"]);
@@ -52,18 +53,19 @@ function formatChangedAmount(changedAmount: ChangedAmount | null) {
   return changedAmount.grams !== null && changedAmount.unit !== "g" ? `${amountText}（${changedAmount.grams}g）` : amountText;
 }
 
-function formatChangedValue(fieldName: string, fieldValue: unknown) {
-  if (fieldName === "amount") return formatChangedAmount(fieldValue as ChangedAmount | null);
-  if (fieldValue === null || fieldValue === undefined) return "";
-  if (fieldName === "sort_order" && typeof fieldValue === "number") return `${fieldValue + 1}番目`;
-  if (fieldName === "servings") return `${fieldValue}人分`;
-  return String(fieldValue);
+function formatChangedValue(field: ChangedField, side: "from" | "to") {
+  if (field.name === "amount") return formatChangedAmount(field[side]);
+  if (field.name === "sort_order") return `${field[side] + 1}番目`;
+  if (field[side] === null) return "";
+  return field.name === "servings" ? `${field[side]}人分` : field[side];
 }
 
 // "量は同じ" for 大さじ1 → 15g, "−30g" for 150g → 120g.
 function gramsChangeNote(field: ChangedField) {
-  if (field.grams_delta === null || field.grams_delta === undefined) return null;
-  return Math.abs(field.grams_delta) < 0.5 ? "量は同じ" : formatGramsDelta(field.grams_delta);
+  if (field.name !== "amount" || typeof field.grams_delta !== "number") return null;
+  const gramsDifference = Math.abs(field.grams_delta);
+  const isOnlyRounded = gramsDifference < 0.5 && gramsDifference <= (field.from?.grams ?? 0) * 0.05;
+  return isOnlyRounded ? "量は同じ" : formatGramsDelta(field.grams_delta);
 }
 
 function subjectLabel(subject: ChangeRow["subject"]) {
@@ -73,46 +75,49 @@ function subjectLabel(subject: ChangeRow["subject"]) {
 
 function DiffFieldValue({ fieldName, displayText, style }: { fieldName: string; displayText: string; style?: object }) {
   if (IMAGE_DIFF_FIELDS.has(fieldName)) {
-    if (!displayText) return <Text style={[styles.fieldValue, style]}>なし</Text>;
+    if (!displayText) return <Text preset="meta" style={[styles.fieldValue, style]}>なし</Text>;
     return <RemoteImage uri={displayText} style={styles.image} placeholder={PLACEHOLDER_IMAGE.recipe} />;
   }
-  return <Text style={[styles.fieldValue, style]}>{displayText}</Text>;
+  return <Text preset="meta" style={[styles.fieldValue, style]}>{displayText}</Text>;
 }
 
-export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
+export function RecipeChangesView({ changes }: { changes: ChangeSection[] }) {
   if (changes.length === 0) {
-    return <Text style={styles.empty}>変更はありません。</Text>;
+    return <Text preset="meta">変更はありません。</Text>;
   }
 
   return (
     <View style={styles.sections}>
       {changes.map(({ section, rows }) => (
-        <View key={section} style={styles.section}>
-          <Text style={styles.sectionTitle}>{CHANGE_SECTION_LABEL[section]}</Text>
+        <Section key={section} title={CHANGE_SECTION_LABEL[section]}>
           {rows.map((row, rowIndex) => {
             const rowSubjectLabel = subjectLabel(row.subject);
             return (
               <Card key={rowIndex} style={styles.row}>
                 <Badge label={DIFF_TYPE_LABEL[row.diff_type]} variant={DIFF_TYPE_BADGE_VARIANT[row.diff_type]} />
                 <View style={styles.fields}>
-                  {rowSubjectLabel ? <Text style={styles.subject}>{rowSubjectLabel}</Text> : null}
+                  {rowSubjectLabel ? <Text preset="body">{rowSubjectLabel}</Text> : null}
                   {row.fields.map((field) => {
-                    const fromText = formatChangedValue(field.name, field.from);
-                    const toText = formatChangedValue(field.name, field.to);
+                    const fromText = formatChangedValue(field, "from");
+                    const toText = formatChangedValue(field, "to");
                     const amountNote = gramsChangeNote(field);
+                    if (row.diff_type !== "modified") {
+                      return (
+                        <View key={field.name} style={styles.field}>
+                          <DiffFieldLabel section={section} fieldName={field.name} />
+                          <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
+                        </View>
+                      );
+                    }
                     return (
                       <View key={field.name} style={styles.field}>
-                        <Text style={styles.fieldLabel}>{diffFieldLabel(section, field.name)}</Text>
-                        {row.diff_type === "modified" ? (
-                          <View style={styles.change}>
-                            <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
-                            <Text style={styles.fieldValue}>→</Text>
-                            <DiffFieldValue fieldName={field.name} displayText={toText} style={styles.to} />
-                            {amountNote !== null && <Text style={styles.note}>{amountNote}</Text>}
-                          </View>
-                        ) : (
-                          <DiffFieldValue fieldName={field.name} displayText={row.diff_type === "removed" ? fromText : toText} />
-                        )}
+                        <DiffFieldLabel section={section} fieldName={field.name} />
+                        <View style={styles.change}>
+                          <DiffFieldValue fieldName={field.name} displayText={fromText} style={styles.from} />
+                          <Text preset="meta" style={styles.fieldValue}>→</Text>
+                          <DiffFieldValue fieldName={field.name} displayText={toText} />
+                          {amountNote !== null && <Text preset="meta" style={styles.note}>{amountNote}</Text>}
+                        </View>
                       </View>
                     );
                   })}
@@ -120,7 +125,7 @@ export function RecipeChangesView({ changes }: { changes: RecipeChanges }) {
               </Card>
             );
           })}
-        </View>
+        </Section>
       ))}
     </View>
   );
@@ -130,11 +135,6 @@ const styles = StyleSheet.create({
   sections: {
     gap: spacing.lg,
   },
-  section: {
-    gap: spacing.sm,
-  },
-  sectionTitle: textStyles.subheading,
-  empty: textStyles.meta,
   row: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -146,8 +146,6 @@ const styles = StyleSheet.create({
   field: {
     gap: spacing.xxs,
   },
-  subject: textStyles.bodyStrong,
-  fieldLabel: textStyles.meta,
   change: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -155,18 +153,13 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   fieldValue: {
-    ...textStyles.meta,
     color: colors.onSurface,
   },
   from: {
     color: colors.outline,
     textDecorationLine: "line-through",
   },
-  to: {
-    fontWeight: "700",
-  },
   note: {
-    ...textStyles.metaStrong,
     color: colors.mutedForest,
   },
   image: {

@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "./Text";
 import type { IconName } from "./icons";
 
 type ButtonVariant = "primary" | "secondary" | "subtle" | "text" | "destructive" | "dashed";
@@ -26,18 +27,17 @@ const CONTENT_COLOR_BY_VARIANT: Record<ButtonVariant, string> = {
 };
 
 export function Button({ label, onPress, variant = "primary", size = "md", icon, isLoading = false, disabled = false, style }: Props) {
-  const isFramed = variant !== "text" && variant !== "destructive";
   const isBlocked = disabled || isLoading;
   const contentColor = CONTENT_COLOR_BY_VARIANT[variant];
   const iconAndLabel = (
     <>
       {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={contentColor} /> : null}
-      <Text style={[styles.label, isFramed && styles.boldLabel, { color: contentColor }]}>{label}</Text>
+      <Text preset="body" style={{ color: contentColor }}>{label}</Text>
     </>
   );
   return (
     <Pressable
-      style={({ pressed }) => [styles.base, styles[size], styles[variant], pressed && pressedStyles.dim, isBlocked && disabledStyle, style]}
+      style={({ hovered, pressed }) => [styles.base, styles[size], styles[variant], (hovered || pressed) && pressedStyles.dim, isBlocked && disabledStyle, style]}
       onPress={onPress}
       disabled={isBlocked}
       hitSlop={hitSlopFor(controlHeight[size])}
@@ -91,9 +91,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: "dashed",
     borderColor: colors.outlineVariant,
-  },
-  label: textStyles.body,
-  boldLabel: {
-    fontWeight: "700",
   },
 });

@@ -19,7 +19,12 @@ function stubComponent(name) {
 const RouteContext = React.createContext(null);
 const toasts = [];
 const recordToast = (kind) => (message, options) => toasts.push({ kind, message, ...options });
+const dismissToast = (id) => {
+  const shownIndex = toasts.findIndex((shownToast) => shownToast.id === id);
+  if (shownIndex !== -1) toasts.splice(shownIndex, 1);
+};
 const router = {};
+const secureItems = new Map();
 
 const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null });
 const Tabs = Object.assign(stubComponent("Tabs"), { Screen: () => null });
@@ -29,18 +34,47 @@ for (const name of ["View", "Text", "Image", "TextInput", "Pressable", "ScrollVi
   components[name] = stubComponent(name);
 }
 
+const FlatListProps = stubComponent("FlatList");
+function FlatList(props) {
+  const rows = props.data.map((item, index) => React.createElement(React.Fragment, { key: item.key ?? item.id }, props.renderItem({ item, index })));
+  return React.createElement(FlatListProps, props, props.ListHeaderComponent, rows, props.ListFooterComponent);
+}
+
+const focusEffects = new Set();
+function useFocusEffect(effect) {
+  React.useEffect(() => {
+    const focusEffect = { effect, cleanUp: effect() };
+    focusEffects.add(focusEffect);
+    return () => {
+      focusEffects.delete(focusEffect);
+      focusEffect.cleanUp?.();
+    };
+  }, [effect]);
+}
+function leaveAndComeBack() {
+  for (const focusEffect of focusEffects) {
+    focusEffect.cleanUp?.();
+    focusEffect.cleanUp = focusEffect.effect();
+  }
+}
+
 module.exports = {
   __esModule: true,
   default: stubComponent("Icon"),
   ...components,
+  FlatList,
   BottomSheet: ({ isPresented, children }) => (isPresented ? children : null),
   Stack,
   Tabs,
   mountedComponents,
   RouteContext,
   router,
+  secureItems,
+  getItemAsync: async (key) => secureItems.get(key) ?? null,
+  setItemAsync: async (key, item) => void secureItems.set(key, item),
+  deleteItemAsync: async (key) => void secureItems.delete(key),
   toasts,
-  toast: Object.assign(recordToast("message"), { error: recordToast("error"), success: recordToast("success") }),
+  toast: Object.assign(recordToast("message"), { error: recordToast("error"), success: recordToast("success"), dismiss: dismissToast }),
   Platform: { OS: process.env.TEST_PLATFORM ?? "web", select: (choices) => choices[process.env.TEST_PLATFORM ?? "web"] ?? choices.default },
   StyleSheet: { create: (styles) => styles, flatten: (style) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean)), absoluteFill: {}, hairlineWidth: 1 },
   Alert: { alert() {} },
@@ -49,6 +83,7 @@ module.exports = {
   useLocalSearchParams,
   useRoute: () => React.useContext(RouteContext),
   useRouter: () => router,
-  useFocusEffect: (effect) => React.useEffect(effect, [effect]),
+  useFocusEffect,
+  leaveAndComeBack,
   useBottomTabBarHeight: () => 0,
 };

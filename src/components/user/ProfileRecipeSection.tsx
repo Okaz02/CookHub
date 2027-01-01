@@ -1,28 +1,13 @@
-import type { Recipe } from "../../lib/api-recipe";
-import type { ProfileStat } from "./ProfileHeader";
-import { RecipeList } from "../recipe/RecipeList";
-import { Section } from "../ui/Section";
+import type { Recipe, UserPageList } from "../../lib/api-schema";
+import { RecipeRow } from "../recipe/RecipeList";
+import { rowsOrEmptyState } from "../ui/EmptyState";
 
-const PROFILE_STAT_TITLE: Record<ProfileStat, string> = {
-  recipes: "レシピ",
-  arrangements: "アレンジ",
-};
-
-const PROFILE_STAT_EMPTY_MESSAGE: Record<ProfileStat, string> = {
-  recipes: "まだレシピがありません",
+const PROFILE_STAT_EMPTY_MESSAGE: Record<UserPageList, string> = {
+  original_recipes: "まだレシピがありません",
   arrangements: "まだアレンジがありません",
 };
 
-type Props = {
-  selectedStat: ProfileStat;
-  page: { original_recipes: Recipe[]; arrangements: Recipe[] };
-};
-
-export function ProfileRecipeSection({ selectedStat, page }: Props) {
-  const shownRecipes = selectedStat === "recipes" ? page.original_recipes : page.arrangements;
-  return (
-    <Section title={PROFILE_STAT_TITLE[selectedStat]}>
-      <RecipeList recipes={shownRecipes} layout="rows" emptyMessage={PROFILE_STAT_EMPTY_MESSAGE[selectedStat]} />
-    </Section>
-  );
+export function profileRecipeRows(selectedStat: UserPageList, page: Record<UserPageList, Recipe[]>) {
+  const recipeRows = page[selectedStat].map((recipe) => <RecipeRow key={recipe.id} recipe={recipe} />);
+  return rowsOrEmptyState(recipeRows, "restaurant", PROFILE_STAT_EMPTY_MESSAGE[selectedStat]);
 }

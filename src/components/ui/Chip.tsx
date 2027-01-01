@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "./icons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "./Text";
 
 type Props = {
   label: string;
@@ -20,7 +21,7 @@ export function Chip({ label, onPress, isSelected = false, leading, icon, traili
     <>
       {leading}
       {icon ? <MaterialIcons name={icon} size={iconSize.sm} color={iconColor} /> : null}
-      <Text style={[styles.label, isSelected && styles.selectedLabel]} numberOfLines={1}>
+      <Text preset="meta" style={[styles.label, isSelected && styles.selectedLabel]} numberOfLines={1}>
         {label}
       </Text>
       {trailingIcon ? <MaterialIcons name={trailingIcon} size={iconSize.sm} color={iconColor} /> : null}
@@ -30,7 +31,7 @@ export function Chip({ label, onPress, isSelected = false, leading, icon, traili
   if (!onPress) return <View style={chipStyle}>{content}</View>;
   return (
     <Pressable
-      style={({ pressed }) => [chipStyle, pressed && pressedStyles.dim]}
+      style={({ hovered, pressed }) => [chipStyle, (hovered || pressed) && pressedStyles.dim]}
       onPress={onPress}
       hitSlop={hitSlopFor(controlHeight.sm)}
       accessibilityRole="button"
@@ -63,7 +64,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.roastedBean,
   },
   label: {
-    ...textStyles.meta,
     flexShrink: 1,
     color: colors.onSurface,
   },

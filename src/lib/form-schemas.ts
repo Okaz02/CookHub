@@ -1,5 +1,4 @@
 import * as v from "valibot";
-import { parseAmountText } from "./units.ts";
 
 // The API refuses anything longer, and only says that something was wrong.
 export const MAX_NAME_LENGTH = 255;
@@ -46,7 +45,10 @@ export const signUpSchema = v.object({
   password: newPassword(SIGN_UP_REQUIRED_MESSAGE),
 });
 
-const verificationCode = v.pipe(v.string(), v.trim(), v.regex(/^\d{6}$/, "メールに書かれた6桁の確認コードを入力してください。"));
+const verificationCode = v.pipe(
+  v.string(),
+  v.check((code) => /^\d{6}$/.test(code.normalize("NFKC").trim()), "メールに書かれた6桁の確認コードを入力してください。")
+);
 
 export const verificationCodeSchema = v.object({ code: verificationCode });
 
@@ -54,20 +56,22 @@ export const passwordResetRequestSchema = v.object({ email: emailAddress("メー
 
 export const passwordResetSchema = v.object({ code: verificationCode, password: newPassword("新しいパスワードを入力してください。") });
 
-const MAX_AMOUNT = 99999999.99;
+const TOO_LARGE_OR_DIVIDED_BY_ZERO = /(?:^|[^.\d])\d{9}|\/0+(?![\d.])/;
 
 export const recipeSchema = v.object({
   title: nonBlankString("レシピのタイトルを入力してください。"),
   ingredients: v.pipe(
     v.array(v.object({ name: v.string(), amount: v.string() })),
-    // Lines without a name are not saved.
-    v.check((ingredients) => ingredients.every(({ name, amount }) => !name.trim() || (parseAmountText(amount).amount ?? 0) <= MAX_AMOUNT), "材料の分量に使えない数があります。"),
+    v.check((ingredients) => ingredients.every(({ name, amount }) => name.trim() || !amount.trim()), "名前の無い材料があります。名前を入れるか、その行を消してください。"),
+    v.check((ingredients) => !ingredients.some(({ amount }) => TOO_LARGE_OR_DIVIDED_BY_ZERO.test(amount.normalize("NFKC"))), "材料の分量に使えない数があります。"),
     v.check((ingredients) => ingredients.filter(({ name }) => name.trim()).length <= MAX_RECIPE_LINES, `材料は${MAX_RECIPE_LINES}行までにしてください。`)
   ),
   steps: v.pipe(
-    v.array(v.object({ body: v.string() })),
+    v.array(v.object({ body: v.string(), image_url: v.nullable(v.string()) })),
+    v.check((steps) => steps.every(({ body, image_url: imageUrl }) => body.trim() || !imageUrl), "写真だけの手順があります。文章を入れるか、写真を外してください。"),
     v.check((steps) => steps.filter(({ body }) => body.trim()).length <= MAX_RECIPE_LINES, `手順は${MAX_RECIPE_LINES}行までにしてください。`)
   ),
+  commit_message: nonBlankString("変更メモを入力してください。"),
 });
 
 export const kitchenSchema = v.object({

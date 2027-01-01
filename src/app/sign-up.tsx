@@ -1,18 +1,18 @@
 import { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { colors, textStyles, spacing } from "../theme";
-import { VerificationCodeField } from "../components/form/VerificationCodeField";
+import { spacing } from "../theme";
+import { Text } from "../components/ui/Text";
 import { Button } from "../components/ui/Button";
-import { TextField } from "../components/ui/TextField";
+import { TextField, VerificationCodeField } from "../components/ui/TextField";
 import { useAuth } from "../context/AuthContext";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { errorReason } from "../lib/api";
 import { requestRegistration } from "../lib/api-login";
 import { signUpSchema, verificationCodeSchema } from "../lib/form-schemas";
+import { Screen } from "../components/ui/Screen";
 
 export default function SignUp() {
   const router = useRouter();
@@ -34,7 +34,7 @@ export default function SignUp() {
   const submitVerificationCode = verificationForm.submitWith(async ({ code }) => {
     if (!registrationId) return;
     try {
-      await finishSignUp(registrationId, code.trim());
+      await finishSignUp(registrationId, code.normalize("NFKC").trim());
       router.replace("/tabs");
     } catch (error) {
       toast.error("登録できませんでした。", { description: errorReason(error) });
@@ -42,19 +42,15 @@ export default function SignUp() {
   });
 
   return (
-    <KeyboardAwareScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      bottomOffset={spacing.xxxl}
-      mode="layout"
-    >
-      <Text style={styles.title}>{registrationId ? "メールアドレスの確認" : "新規登録"}</Text>
+    <Screen preset="centered">
+      <Text preset="title" style={styles.title}>{registrationId ? "メールアドレスの確認" : "新規登録"}</Text>
 
       {registrationId ? (
         <>
           <FormProvider {...verificationForm}>
-            <VerificationCodeField sentToEmail={signUpForm.getValues("email").trim()} />
+            <View style={styles.form}>
+              <VerificationCodeField sentTo={signUpForm.getValues("email").trim()} />
+            </View>
           </FormProvider>
           <Button label="登録する" size="lg" onPress={submitVerificationCode} isLoading={verificationForm.isSubmitting} />
           <Button label="確認コードを送り直す" variant="text" onPress={sendVerificationCode} isLoading={signUpForm.isSubmitting} />
@@ -89,23 +85,12 @@ export default function SignUp() {
           <Button label="すでにアカウントをお持ちの方はこちら" variant="text" onPress={() => router.replace("/login")} />
         </>
       )}
-    </KeyboardAwareScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
   title: {
-    ...textStyles.title,
     textAlign: "center",
   },
   form: {

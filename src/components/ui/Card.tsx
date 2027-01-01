@@ -1,7 +1,6 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View, type StyleProp, type ViewInstance, type ViewStyle } from "react-native";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, pressedStyles, radii, spacing } from "../../theme";
-import { RoundedFrameContext } from "./CornerAvoidingView";
 
 type Props = {
   children: ReactNode;
@@ -11,16 +10,14 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
+const PRESSED_STYLE_BY_VARIANT = {
+  default: pressedStyles.highlight,
+  inverse: pressedStyles.dim,
+};
+
 export function Card({ children, variant = "default", onPress, isSelected, style }: Props) {
-  const frameRef = useRef<ViewInstance>(null);
-  const [frameSize, setFrameSize] = useState({ width: 0, height: 0 });
-  const content = <RoundedFrameContext.Provider value={{ frameRef, frameSize }}>{children}</RoundedFrameContext.Provider>;
   if (!onPress) {
-    return (
-      <View ref={frameRef} style={[styles.frame, styles[variant], style]} onLayout={(layoutEvent) => setFrameSize(layoutEvent.nativeEvent.layout)}>
-        {content}
-      </View>
-    );
+    return <View style={[styles.frame, styles[variant], style]}>{children}</View>;
   }
   return (
     <Pressable
@@ -29,13 +26,9 @@ export function Card({ children, variant = "default", onPress, isSelected, style
       accessibilityRole="button"
       accessibilityState={isSelected === undefined ? undefined : { selected: isSelected }}
     >
-      {({ pressed }) => (
-        <View
-          ref={frameRef}
-          style={[styles.frame, styles[variant], styles.fill, pressed && (variant === "inverse" ? pressedStyles.dim : pressedStyles.highlight)]}
-          onLayout={(layoutEvent) => setFrameSize(layoutEvent.nativeEvent.layout)}
-        >
-          {content}
+      {({ hovered, pressed }) => (
+        <View style={[styles.frame, styles[variant], styles.fill, (hovered || pressed) && PRESSED_STYLE_BY_VARIANT[variant]]}>
+          {children}
         </View>
       )}
     </Pressable>
@@ -44,7 +37,7 @@ export function Card({ children, variant = "default", onPress, isSelected, style
 
 const styles = StyleSheet.create({
   frame: {
-    padding: spacing.md,
+    padding: spacing.lg,
     borderRadius: radii.box,
     borderCurve: "continuous",
   },

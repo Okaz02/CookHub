@@ -1,10 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
-import { colors, iconSize, radii, textStyles } from "../../theme";
+import { StyleSheet, View } from "react-native";
+import { colors, iconSize, radii } from "../../theme";
+import { Text } from "../ui/Text";
 
 export function StepNumber({ number }: { number: number }) {
   return (
     <View style={styles.circle}>
-      <Text style={styles.number}>{number}</Text>
+      <Text preset="meta" style={styles.number}>{number}</Text>
     </View>
   );
 }
@@ -19,7 +20,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   number: {
-    ...textStyles.metaStrong,
     color: colors.linenCream,
   },
 });

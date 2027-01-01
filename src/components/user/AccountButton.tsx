@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View, type ViewInstance } from "react-native";
+import { Modal, Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, textStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, radii, spacing } from "../../theme";
+import { Text } from "../ui/Text";
 import { toast } from "sonner-native";
 import { errorReason } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
@@ -44,7 +45,7 @@ export function AccountButton() {
     <>
       <Pressable
         ref={accountButtonRef}
-        style={({ pressed }) => [styles.button, pressed && pressedStyles.dim]}
+        style={({ hovered, pressed }) => [styles.button, (hovered || pressed) && pressedStyles.dim]}
         onPress={openMenuUnderButton}
         hitSlop={hitSlopFor(iconSize.md)}
         accessibilityRole="button"
@@ -73,13 +74,13 @@ function MenuItem({ icon, label, onPress, isDestructive = false }: { icon: IconN
   const labelColor = isDestructive ? colors.error : colors.onSurface;
   return (
     <Pressable
-      style={({ pressed }) => [styles.item, pressed && pressedStyles.highlight]}
+      style={({ hovered, pressed }) => [styles.item, (hovered || pressed) && pressedStyles.highlight]}
       onPress={onPress}
       hitSlop={hitSlopFor(controlHeight.md)}
       accessibilityRole="button"
     >
       <MaterialIcons name={icon} size={iconSize.md} color={isDestructive ? colors.error : colors.mutedForest} />
-      <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
+      <Text preset="body" style={{ color: labelColor }}>{label}</Text>
     </Pressable>
   );
 }
@@ -96,7 +97,7 @@ const styles = StyleSheet.create({
   },
   menu: {
     minWidth: 220,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     borderRadius: radii.box,
     borderCurve: "continuous",
     backgroundColor: colors.surfaceContainerLowest,
@@ -111,9 +112,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     minHeight: controlHeight.md,
-    paddingHorizontal: spacing.lg,
+    marginHorizontal: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.pill,
   },
-  label: textStyles.body,
   divider: {
     height: StyleSheet.hairlineWidth,
     marginVertical: spacing.xs,

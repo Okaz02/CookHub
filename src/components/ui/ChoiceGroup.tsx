@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, textStyles, radii, spacing } from "../../theme";
+import { Pressable, StyleSheet, View } from "react-native";
+import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "./Text";
 
 type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };
 
@@ -12,23 +13,23 @@ type Props<K extends string> = {
 };
 
 export function ChoiceGroup<K extends string>({ options, selectedKey, onSelect, variant = "pills", disabled = false }: Props<K>) {
-  const look = variant === "tabs" ? tabStyles : pillStyles;
+  const { look, height, groupRole, optionRole } = VARIANTS[variant];
   return (
-    <View style={look.group} accessibilityRole={variant === "tabs" ? "tablist" : "radiogroup"}>
+    <View style={look.group} accessibilityRole={groupRole}>
       {options.map((option) => {
         const isSelected = option.key === selectedKey;
         const isBlocked = !isSelected && option.disabled;
         return (
           <Pressable
             key={option.key}
-            style={({ pressed }) => [look.option, isSelected && look.selectedOption, pressed && pressedStyles.dim, (disabled || isBlocked) && disabledStyle]}
+            style={({ hovered, pressed }) => [look.option, isSelected && look.selectedOption, (hovered || pressed) && pressedStyles.dim, (disabled || isBlocked) && disabledStyle]}
             onPress={() => !isSelected && onSelect(option.key)}
             disabled={disabled || isBlocked}
-            hitSlop={hitSlopFor(variant === "tabs" ? controlHeight.md : controlHeight.sm)}
-            accessibilityRole={variant === "tabs" ? "tab" : "radio"}
+            hitSlop={hitSlopFor(height)}
+            accessibilityRole={optionRole}
             accessibilityState={{ selected: isSelected, disabled: disabled || isBlocked }}
           >
-            <Text style={[look.label, isSelected && look.selectedLabel]} numberOfLines={1}>
+            <Text preset="meta" style={[look.label, isSelected && look.selectedLabel]} numberOfLines={1}>
               {option.label}
             </Text>
           </Pressable>
@@ -55,10 +56,11 @@ const pillStyles = StyleSheet.create({
   selectedOption: {
     backgroundColor: colors.roastedBean,
   },
-  label: textStyles.meta,
+  label: {
+    color: colors.onSurfaceVariant,
+  },
   selectedLabel: {
     color: colors.linenCream,
-    fontWeight: "700",
   },
 });
 
@@ -80,11 +82,14 @@ const tabStyles = StyleSheet.create({
     borderBottomColor: colors.roastedBean,
   },
   label: {
-    ...textStyles.meta,
     color: colors.outline,
   },
   selectedLabel: {
     color: colors.roastedBean,
-    fontWeight: "700",
   },
 });
+
+const VARIANTS = {
+  pills: { look: pillStyles, height: controlHeight.sm, groupRole: "radiogroup", optionRole: "radio" },
+  tabs: { look: tabStyles, height: controlHeight.md, groupRole: "tablist", optionRole: "tab" },
+} as const;

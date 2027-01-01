@@ -1,27 +1,26 @@
 import { useCallback, useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
-import { Stack } from "expo-router/stack";
 import { toast } from "sonner-native";
-import { errorReason } from "../../../../lib/api";
+import { errorReason, type ListRange } from "../../../../lib/api";
 import { useAuth } from "../../../../context/AuthContext";
+import type { UserPageList } from "../../../../lib/api-schema";
 import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
-import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
+import { usePagedRequest } from "../../../../hooks/usePagedRequest";
 import { useUsernameParam } from "../../../../hooks/useUsernameParam";
-import { ProfileHeader, type ProfileStat } from "../../../../components/user/ProfileHeader";
-import { ProfileRecipeSection } from "../../../../components/user/ProfileRecipeSection";
+import { ProfileHeader } from "../../../../components/user/ProfileHeader";
+import { profileRecipeRows } from "../../../../components/user/ProfileRecipeSection";
 import { Button } from "../../../../components/ui/Button";
-import { colors, spacing } from "../../../../theme";
 import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
 import { EmptyState } from "../../../../components/ui/EmptyState";
+import { Screen } from "../../../../components/ui/Screen";
 
 export default function UserPage() {
   const username = useUsernameParam();
   const { accessToken, account } = useAuth();
   const [isFollowBusy, setIsFollowBusy] = useState(false);
-  const [selectedStat, setSelectedStat] = useState<ProfileStat>("recipes");
+  const [selectedStat, setSelectedStat] = useState<UserPageList>("original_recipes");
 
-  const fetchShownUserPage = useCallback(() => fetchUserPage(username, accessToken), [username, accessToken]);
-  const { data: userPage, isLoading, setData: setUserPage } = useFocusedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
+  const fetchShownUserPage = useCallback((range: ListRange<UserPageList>) => fetchUserPage(username, range, accessToken), [username, accessToken]);
+  const { data: userPage, isLoading, setData: setUserPage, nextPartOf } = usePagedRequest(fetchShownUserPage, "ユーザーを読み込めませんでした。");
   const isOwnPage = account?.username === username;
 
   async function toggleFollow() {
@@ -48,39 +47,16 @@ export default function UserPage() {
   if (isLoading) return <LoadingScreen />;
   if (!userPage) return <EmptyState icon="error-outline">ユーザーを読み込めませんでした</EmptyState>;
 
-  const isFollowing = userPage.followed_by_viewer;
+  const followLook = userPage.followed_by_viewer ? ({ label: "フォロー中", variant: "secondary" } as const) : ({ label: "フォローする", variant: "primary" } as const);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: username }} />
+    <Screen preset="list" rows={profileRecipeRows(selectedStat, userPage)} nextPart={nextPartOf(selectedStat)}>
       <ProfileHeader
         profile={userPage}
         selectedStat={selectedStat}
         onSelect={setSelectedStat}
-        action={
-          isOwnPage ? null : (
-            <Button
-              label={isFollowing ? "フォロー中" : "フォローする"}
-              variant={isFollowing ? "secondary" : "primary"}
-              size="sm"
-              onPress={toggleFollow}
-              disabled={isFollowBusy}
-            />
-          )
-        }
+        action={!isOwnPage && <Button {...followLook} size="sm" onPress={toggleFollow} disabled={isFollowBusy} />}
       />
-      <ProfileRecipeSection selectedStat={selectedStat} page={userPage} />
-    </ScrollView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
-});

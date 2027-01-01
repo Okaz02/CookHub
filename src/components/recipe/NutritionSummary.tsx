@@ -1,23 +1,25 @@
-import { StyleSheet, Text, View } from "react-native";
-import { textStyles, spacing } from "../../theme";
-import { formatGrams, type Nutrition } from "../../lib/api-recipe";
+import { StyleSheet, View } from "react-native";
+import { spacing } from "../../theme";
+import { Text } from "../ui/Text";
+import { formatGrams } from "../../lib/api-recipe";
+import type { Nutrition } from "../../lib/api-schema";
 import { NutritionCaveats } from "./NutritionCaveats";
 import { Card } from "../ui/Card";
 
 export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
   if (nutrition.counted.length === 0) {
-    return <Text style={styles.hint}>塩分・糖質を計算できる材料がありません。</Text>;
+    return <Text preset="meta">塩分・糖質を計算できる材料がありません。</Text>;
   }
   return (
     <Card style={styles.nutritionLines}>
-      <Text style={styles.scope}>{nutrition.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+      <Text preset="meta">{nutrition.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
       <View style={styles.values}>
-        <Text style={styles.value}>
-          <Text style={styles.label}>塩分 </Text>
+        <Text preset="itemTitle">
+          <Text preset="meta">塩分 </Text>
           {formatGrams(nutrition.salt)}
         </Text>
-        <Text style={styles.value}>
-          <Text style={styles.label}>糖質 </Text>
+        <Text preset="itemTitle">
+          <Text preset="meta">糖質 </Text>
           {formatGrams(nutrition.sugar)}
         </Text>
       </View>
@@ -27,14 +29,10 @@ export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
 }
 
 const styles = StyleSheet.create({
-  scope: textStyles.meta,
   values: {
     flexDirection: "row",
     gap: spacing.xl,
   },
-  label: textStyles.meta,
-  value: textStyles.itemTitle,
-  hint: textStyles.hint,
   nutritionLines: {
     gap: spacing.xs,
   },

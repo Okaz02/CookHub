@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useController } from "react-hook-form";
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { colors, pressedStyles, radii, spacing } from "../../theme";
+import { colors, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../theme";
 import { uploadImage } from "../../lib/api-user";
 import { useAuth } from "../../context/AuthContext";
 import { IconLabel } from "../ui/IconLabel";
@@ -40,12 +40,12 @@ export function ImageField({ name, label, style, onUploadingChange }: Props) {
       aspect: [4, 3],
       quality: 0.8,
     });
-    if (pickerResult.canceled || !pickerResult.assets?.[0]) return;
+    if (pickerResult.canceled || !pickerResult.assets[0]) return;
 
     setIsUploading(true);
     onUploadingChange(true);
     try {
-      const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, accessToken);
+      const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, "photo", accessToken);
       const changeShownImageUrl = changeShownImageUrlRef.current;
       const isRowRemoved = changeShownImageUrl === null;
       if (!isRowRemoved) changeShownImageUrl(uploadedImageUrl);
@@ -61,7 +61,7 @@ export function ImageField({ name, label, style, onUploadingChange }: Props) {
   return (
     <View style={[styles.field, style]}>
       <Pressable
-        style={({ pressed }) => [styles.frame, pressed && pressedStyles.dim]}
+        style={({ hovered, pressed }) => [styles.frame, (hovered || pressed) && pressedStyles.dim]}
         onPress={pickAndUploadImage}
         disabled={isUploading}
         accessibilityRole="button"
@@ -72,7 +72,17 @@ export function ImageField({ name, label, style, onUploadingChange }: Props) {
         {isUploading && <ActivityIndicator color={colors.roastedBean} />}
         {!isUploading && !hasImage && <IconLabel icon="add-photo-alternate" label={label} variant="quiet" layout="stacked" />}
       </Pressable>
-      {!isUploading && hasImage && <ImageBadge icon="close" label="写真を外す" onPress={() => onChangeImageUrl(null)} style={styles.remove} />}
+      {!isUploading && hasImage && (
+        <Pressable
+          style={({ hovered, pressed }) => [styles.remove, (hovered || pressed) && pressedStyles.dim]}
+          onPress={() => onChangeImageUrl(null)}
+          hitSlop={hitSlopFor(iconSize.md)}
+          accessibilityRole="button"
+          accessibilityLabel="写真を外す"
+        >
+          <ImageBadge icon="close" />
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -96,7 +106,7 @@ const styles = StyleSheet.create({
   },
   remove: {
     position: "absolute",
-    top: spacing.xs,
-    right: spacing.xs,
+    top: spacing.sm,
+    right: spacing.sm,
   },
 });

@@ -1,9 +1,13 @@
-import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { ReactElement, ReactNode } from "react";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors, pressedStyles, radii, spacing, textStyles } from "../../theme";
-import { formatRelativeTime, VARIANT_LABEL, type Recipe } from "../../lib/api-recipe";
+import { colors, pressedStyles, radii, spacing } from "../../theme";
+import { Text } from "../ui/Text";
+import { formatRelativeTime, VARIANT_LABEL } from "../../lib/api-recipe";
+import type { Recipe } from "../../lib/api-schema";
+import type { NextPart } from "../../hooks/usePagedRequest";
 import { Byline } from "../ui/Byline";
+import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import { IconLabel } from "../ui/IconLabel";
 import type { IconName } from "../ui/icons";
@@ -11,103 +15,156 @@ import { ImageBadge } from "../ui/ImageBadge";
 import { ListRow } from "../ui/ListRow";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
 
-type Props = {
-  recipes: Recipe[];
-  layout?: "cards" | "carousel" | "rows";
-  emptyMessage?: string;
-  optionsFor?: (recipe: Recipe) => { icon?: IconName; meta: string; trailing: ReactNode };
-};
-
 // The title carries the row; everything else shares one quiet line.
-function recipeMetaLine(recipe: Recipe): string {
+function recipeMetaLine(recipe: Recipe, hasVariantLabel: boolean): string {
   return [
     recipe.visibility === "private" ? "非公開" : null,
-    recipe.is_fork ? VARIANT_LABEL.arrange : null,
-    `いいね ${recipe.stars_count}`,
+    hasVariantLabel && recipe.is_fork ? VARIANT_LABEL.arrange : null,
     formatRelativeTime(recipe.updated_at),
   ]
     .filter(Boolean)
     .join(" ・ ");
 }
 
-export function RecipeList({ recipes, layout = "cards", emptyMessage, optionsFor }: Props) {
-  const router = useRouter();
-  if (recipes.length === 0) {
-    return emptyMessage ? <EmptyState icon="restaurant">{emptyMessage}</EmptyState> : null;
-  }
+type LikeVariant = "quiet" | "inverse";
 
-  if (layout === "rows") {
-    return (
-      <View style={styles.rows}>
-        {recipes.map((recipe) => {
-          const rowOptions = optionsFor?.(recipe);
-          return (
-            <ListRow
-              key={recipe.id}
-              leading={<RemoteImage uri={recipe.thumbnail} style={styles.thumbnail} placeholder={PLACEHOLDER_IMAGE.recipe} />}
-              trailing={rowOptions?.trailing}
-              onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}
-            >
-              <Text style={textStyles.itemTitle} numberOfLines={2}>
+export function LikeCount({ count, variant = "quiet" }: { count: number | undefined; variant?: LikeVariant }) {
+  const shownCount = String(count ?? "-");
+  return <IconLabel icon="favorite-border" label={shownCount} variant={variant} accessibilityLabel={`いいね ${shownCount}`} />;
+}
+
+type MetaWithLikesProps = {
+  likes: number;
+  variant?: LikeVariant;
+  numberOfLines?: number;
+  children: ReactNode;
+};
+
+export function MetaWithLikes({ likes, variant, numberOfLines = 2, children }: MetaWithLikesProps) {
+  return (
+    <View style={styles.metaWithLikes}>
+      <Text preset="meta" style={[styles.metaText, variant === "inverse" && styles.inverseText]} numberOfLines={numberOfLines}>
+        {children}
+      </Text>
+      <LikeCount count={likes} variant={variant} />
+    </View>
+  );
+}
+
+type RecipeRowProps = {
+  recipe: Recipe;
+  meta?: string;
+  hasVariantLabel?: boolean;
+  trailing?: ReactNode;
+};
+
+export function RecipeRow({ recipe, meta, hasVariantLabel = false, trailing }: RecipeRowProps) {
+  const router = useRouter();
+  return (
+    <ListRow
+      leading={<RemoteImage uri={recipe.thumbnail} style={styles.thumbnail} placeholder={PLACEHOLDER_IMAGE.recipe} />}
+      trailing={trailing}
+      onPress={() => router.push(`/tabs/recipe/${recipe.id}`)}
+    >
+      <Text preset="itemTitle" numberOfLines={2}>
+        {recipe.title}
+      </Text>
+      {meta === undefined ? (
+        <MetaWithLikes likes={recipe.stars_count}>{recipeMetaLine(recipe, hasVariantLabel)}</MetaWithLikes>
+      ) : (
+        <Text preset="meta" numberOfLines={2}>
+          {meta}
+        </Text>
+      )}
+    </ListRow>
+  );
+}
+
+type RecipeCardProps = {
+  recipe: Recipe & { missing_tools?: string[] };
+  icon?: IconName;
+  meta?: string;
+  trailing?: ReactNode;
+};
+
+export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_change ?? "まだ変更はありません", trailing }: RecipeCardProps) {
+  const router = useRouter();
+  return (
+    <Card style={styles.card}>
+      <Pressable onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
+        {({ hovered, pressed }) => (
+          <>
+            <View style={styles.photoFrame}>
+              <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
+              <View style={styles.photoBadges}>
+                {recipe.is_fork && <ImageBadge icon="fork-right" label="アレンジ" />}
+                {recipe.visibility === "private" && <ImageBadge icon="lock" label="非公開" />}
+              </View>
+            </View>
+            <View style={styles.cardBody}>
+              <Text preset="itemTitle" numberOfLines={1}>
                 {recipe.title}
               </Text>
-              <Text style={textStyles.meta} numberOfLines={2}>
-                {rowOptions?.meta ?? recipeMetaLine(recipe)}
-              </Text>
-            </ListRow>
-          );
-        })}
-      </View>
-    );
-  }
+              {!!recipe.missing_tools?.length && <Text preset="meta">このレシピに無い器具: {recipe.missing_tools.join("・")}</Text>}
+              <IconLabel icon={icon} label={meta} numberOfLines={1} />
+              <View style={styles.counts}>
+                <LikeCount count={recipe.stars_count} />
+                <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
+                <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
+              </View>
+            </View>
+            {(hovered || pressed) && <View style={pressedStyles.highlightWholeFrame} />}
+          </>
+        )}
+      </Pressable>
+      <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })} style={styles.owner}>
+        {formatRelativeTime(recipe.updated_at)}
+      </Byline>
+      {trailing && <View style={styles.cardTrailing}>{trailing}</View>}
+    </Card>
+  );
+}
 
-  const recipeCards = recipes.map((recipe) => {
-    const cardOptions = optionsFor?.(recipe);
-    return (
-      <View key={recipe.id} style={[styles.card, layout === "carousel" && styles.carouselCard]}>
-        <Pressable style={({ pressed }) => pressed && pressedStyles.highlight} onPress={() => router.push(`/tabs/recipe/${recipe.id}`)} accessibilityRole="link">
-          <View style={styles.photoFrame}>
-            <RemoteImage uri={recipe.thumbnail} style={styles.photo} placeholder={PLACEHOLDER_IMAGE.recipe} />
-            <View style={styles.photoBadges}>
-              {recipe.is_fork && <ImageBadge icon="fork-right" label="アレンジ" />}
-              {recipe.visibility === "private" && <ImageBadge icon="lock" label="非公開" />}
-            </View>
-          </View>
-          <View style={styles.cardBody}>
-            <Text style={textStyles.itemTitle} numberOfLines={1}>
-              {recipe.title}
-            </Text>
-            <IconLabel icon={cardOptions?.icon ?? "edit-note"} label={cardOptions?.meta ?? recipe.last_change ?? "まだ変更はありません"} numberOfLines={1} />
-            <View style={styles.counts}>
-              <IconLabel icon="favorite-border" label={String(recipe.stars_count)} variant="quiet" accessibilityLabel={`いいね ${recipe.stars_count}`} />
-              <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
-              <IconLabel icon="fork-right" label={String(recipe.arrangements_count)} variant="quiet" accessibilityLabel={`アレンジ ${recipe.arrangements_count}`} />
-            </View>
-          </View>
-        </Pressable>
-        <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })} style={styles.owner}>
-          {formatRelativeTime(recipe.updated_at)}
-        </Byline>
-        {cardOptions && <View style={styles.cardTrailing}>{cardOptions.trailing}</View>}
-      </View>
-    );
-  });
-  if (layout === "carousel") {
-    return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
-        {recipeCards}
-      </ScrollView>
-    );
-  }
-  return <View style={styles.cards}>{recipeCards}</View>;
+type RecipeCarouselProps = {
+  cards: ReactElement[];
+  emptyMessage: string;
+  nextPart: NextPart | null;
+};
+
+export function RecipeCarousel({ cards, emptyMessage, nextPart }: RecipeCarouselProps) {
+  if (cards.length === 0) return <EmptyState icon="restaurant">{emptyMessage}</EmptyState>;
+  return (
+    <FlatList
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.carousel}
+      data={cards}
+      renderItem={({ item: card }) => <View style={styles.carouselCard}>{card}</View>}
+      ListFooterComponent={nextPart ? <ActivityIndicator animating={nextPart.isLoading} color={colors.roastedBean} /> : undefined}
+      ListFooterComponentStyle={styles.carouselFooter}
+      onEndReached={nextPart?.load}
+      onEndReachedThreshold={1}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
-  cards: {
+  carousel: {
     gap: spacing.lg,
   },
-  rows: {
+  carouselFooter: {
+    justifyContent: "center",
+  },
+  metaWithLikes: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.sm,
+  },
+  metaText: {
+    flexShrink: 1,
+  },
+  inverseText: {
+    color: colors.linenCream,
   },
   thumbnail: {
     width: 64,
@@ -116,10 +173,9 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   card: {
+    flexGrow: 1,
+    padding: 0,
     overflow: "hidden",
-    borderRadius: radii.box,
-    borderCurve: "continuous",
-    backgroundColor: colors.surfaceContainerLow,
   },
   carouselCard: {
     width: 260,
@@ -139,15 +195,15 @@ const styles = StyleSheet.create({
   },
   photoBadges: {
     position: "absolute",
-    top: spacing.sm,
-    left: spacing.sm,
+    top: spacing.lg,
+    left: spacing.lg,
     flexDirection: "row",
     gap: spacing.xs,
   },
   cardBody: {
     gap: spacing.sm,
     paddingTop: spacing.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
   },
   counts: {
@@ -157,13 +213,13 @@ const styles = StyleSheet.create({
   },
   cardTrailing: {
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
   },
   owner: {
     alignSelf: "flex-start",
     maxWidth: "100%",
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.lg,
   },
 });

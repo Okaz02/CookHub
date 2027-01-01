@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { colors, textStyles, spacing } from "../theme";
-import { VerificationCodeField } from "../components/form/VerificationCodeField";
+import { spacing } from "../theme";
+import { Screen } from "../components/ui/Screen";
+import { Text } from "../components/ui/Text";
 import { Button } from "../components/ui/Button";
-import { TextField } from "../components/ui/TextField";
+import { TextField, VerificationCodeField } from "../components/ui/TextField";
 import { useValidatedForm } from "../hooks/useValidatedForm";
 import { errorReason } from "../lib/api";
 import { requestPasswordReset, resetPassword } from "../lib/api-login";
@@ -31,7 +31,7 @@ export default function ResetPassword() {
   const submitNewPassword = newPasswordForm.submitWith(async ({ code, password }) => {
     if (!passwordResetId) return;
     try {
-      await resetPassword(passwordResetId, code.trim(), password);
+      await resetPassword(passwordResetId, code.normalize("NFKC").trim(), password);
       toast.success("パスワードを変更しました。", { description: "新しいパスワードでログインしてください。" });
       router.replace("/login");
     } catch (error) {
@@ -40,20 +40,14 @@ export default function ResetPassword() {
   });
 
   return (
-    <KeyboardAwareScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      bottomOffset={spacing.xxxl}
-      mode="layout"
-    >
-      <Text style={styles.title}>パスワードの再設定</Text>
+    <Screen preset="centered">
+      <Text preset="title" style={styles.title}>パスワードの再設定</Text>
 
       {passwordResetId ? (
         <>
           <FormProvider {...newPasswordForm}>
             <View style={styles.form}>
-              <VerificationCodeField sentToEmail={emailForm.getValues("email").trim()} />
+              <VerificationCodeField sentTo={emailForm.getValues("email").trim()} />
               <TextField name="password" placeholder="新しいパスワード・8文字以上" secureTextEntry />
             </View>
           </FormProvider>
@@ -71,23 +65,12 @@ export default function ResetPassword() {
       )}
 
       <Button label="ログインに戻る" variant="text" onPress={() => router.replace("/login")} />
-    </KeyboardAwareScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    gap: spacing.lg,
-    padding: spacing.xl,
-  },
   title: {
-    ...textStyles.title,
     textAlign: "center",
   },
   form: {

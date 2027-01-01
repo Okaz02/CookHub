@@ -22,12 +22,7 @@ export function useDelayedBlur(isInitiallyFocused = false) {
     blurTimerRef.current = setTimeout(() => setIsFocused(false), BLUR_DELAY_MS);
   }, [cancelPendingBlur]);
 
-  const clearFocusNow = useCallback(() => {
-    cancelPendingBlur();
-    setIsFocused(false);
-  }, [cancelPendingBlur]);
-
   useEffect(() => cancelPendingBlur, [cancelPendingBlur]);
 
-  return { isFocused, focus, blurAfterDelay, clearFocusNow };
+  return { isFocused, focus, blurAfterDelay };
 }

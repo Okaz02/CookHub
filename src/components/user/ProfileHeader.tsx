@@ -1,30 +1,35 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { colors, controlHeight, hitSlopFor, pressedStyles, textStyles, spacing } from "../../theme";
-import type { UserProfile } from "../../lib/api-user";
+import { colors, controlHeight, hitSlopFor, pressedStyles, spacing } from "../../theme";
+import { Text } from "../ui/Text";
+import type { PersonWithBio, UserPageList, UserStats } from "../../lib/api-schema";
 import { Avatar } from "../ui/Avatar";
-import { ImageBadge } from "../ui/ImageBadge";
 import { StatTile } from "../ui/StatTile";
 import { Card } from "../ui/Card";
-
-export type ProfileStat = "recipes" | "arrangements";
+import { LikeCount } from "../recipe/RecipeList";
 
 type Props<K extends string> = {
-  profile: Pick<UserProfile, "username" | "avatar_url"> & Partial<UserProfile>;
-  onPressAvatar?: () => void;
-  isAvatarBusy?: boolean;
+  profile: PersonWithBio & Partial<UserStats>;
+  avatar?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
-  selectedStat: NoInfer<ProfileStat | K>;
-  onSelect: (key: NoInfer<ProfileStat | K>) => void;
+  selectedStat: NoInfer<UserPageList | K>;
+  onSelect: (key: NoInfer<UserPageList | K>) => void;
   extraStats?: { key: K; label: string; count: number }[];
 };
 
+function peopleCount(count: number | undefined, label: string) {
+  return (
+    <Text preset="meta">
+      <Text style={styles.socialValue}>{count ?? "-"}</Text> {label}
+    </Text>
+  );
+}
+
 export function ProfileHeader<K extends string = never>({
   profile,
-  onPressAvatar,
-  isAvatarBusy = false,
+  avatar,
   action,
   children,
   selectedStat,
@@ -32,57 +37,41 @@ export function ProfileHeader<K extends string = never>({
   extraStats = [],
 }: Props<K>) {
   const router = useRouter();
-  const recipeStats: { key: ProfileStat | K; label: string; count: number | undefined }[] = [
-    { key: "recipes", label: "レシピ", count: profile.recipes_count },
+  const recipeStats: { key: UserPageList | K; label: string; count: number | undefined }[] = [
+    { key: "original_recipes", label: "レシピ", count: profile.recipes_count },
     { key: "arrangements", label: "アレンジ", count: profile.arrangements_count },
     ...extraStats,
   ];
   const userPageParams = { username: profile.username };
-  const socialLinks: { label: string; count: number | undefined; href: Href }[] = [
-    { label: "いいね", count: profile.stars_received, href: { pathname: "/tabs/user/[username]/stars", params: userPageParams } },
-    { label: "フォロワー", count: profile.followers_count, href: { pathname: "/tabs/user/[username]/followers", params: userPageParams } },
-    { label: "フォロー中", count: profile.following_count, href: { pathname: "/tabs/user/[username]/following", params: userPageParams } },
+  const socialLinks: { key: string; content: ReactNode; href: Href }[] = [
+    { key: "stars", content: <LikeCount count={profile.stars_received} />, href: { pathname: "/tabs/user/[username]/stars", params: userPageParams } },
+    { key: "followers", content: peopleCount(profile.followers_count, "フォロワー"), href: { pathname: "/tabs/user/[username]/followers", params: userPageParams } },
+    { key: "following", content: peopleCount(profile.following_count, "フォロー中"), href: { pathname: "/tabs/user/[username]/following", params: userPageParams } },
   ];
 
   return (
     <Card style={styles.profileSummary}>
       <View style={styles.main}>
-        {onPressAvatar ? (
-          <Pressable
-            style={({ pressed }) => pressed && pressedStyles.dim}
-            onPress={onPressAvatar}
-            disabled={isAvatarBusy}
-            accessibilityRole="button"
-            accessibilityLabel="アイコンを変更"
-            accessibilityState={{ disabled: isAvatarBusy, busy: isAvatarBusy }}
-          >
-            <Avatar user={profile} size="lg" />
-            <ImageBadge icon="photo-camera" isBusy={isAvatarBusy} style={styles.avatarBadge} />
-          </Pressable>
-        ) : (
-          <Avatar user={profile} size="lg" />
-        )}
+        {avatar ?? <Avatar user={profile} size="lg" />}
         <View style={styles.identity}>
-          <Text style={styles.name}>{profile.username}</Text>
+          <Text preset="title">{profile.username}</Text>
           <View style={styles.social}>
             {socialLinks.map((socialLink) => (
               <Pressable
-                key={socialLink.label}
-                style={({ pressed }) => [styles.socialLink, pressed && pressedStyles.dim]}
+                key={socialLink.key}
+                style={({ hovered, pressed }) => [styles.socialLink, (hovered || pressed) && pressedStyles.dim]}
                 onPress={() => router.push(socialLink.href)}
                 hitSlop={hitSlopFor(controlHeight.sm)}
                 accessibilityRole="link"
               >
-                <Text style={styles.socialText}>
-                  <Text style={styles.socialValue}>{socialLink.count ?? "-"}</Text> {socialLink.label}
-                </Text>
+                {socialLink.content}
               </Pressable>
             ))}
           </View>
         </View>
         {action}
       </View>
-      {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
+      {profile.bio ? <Text preset="body">{profile.bio}</Text> : null}
       {children}
       <View style={styles.stats}>
         {recipeStats.map((stat) => (
@@ -102,11 +91,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.lg,
   },
-  avatarBadge: {
-    position: "absolute",
-    right: -spacing.xxs,
-    bottom: -spacing.xxs,
-  },
   identity: {
     flex: 1,
     gap: spacing.xs,
@@ -120,13 +104,9 @@ const styles = StyleSheet.create({
     minHeight: controlHeight.sm,
     justifyContent: "center",
   },
-  socialText: textStyles.meta,
   socialValue: {
-    fontWeight: "700",
     color: colors.onSurface,
   },
-  name: textStyles.title,
-  bio: textStyles.body,
   stats: {
     flexDirection: "row",
   },
