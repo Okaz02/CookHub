@@ -49,8 +49,6 @@ export async function readApiAnswer<Answer>(request: ApiRequest<Answer>): Promis
     if (data !== undefined) return data;
     const isSameSession = handlerWhenSent === handleUnauthorizedResponse;
     if (response.status === 401 && isSameSession) handleUnauthorizedResponse?.();
-    // Written in English by the server's body parser, not by the API.
-    if (response.status === 413) throw new ApiError(413, "送るデータが大きすぎます。写真や文章を小さくしてください。");
     throw new ApiError(response.status, error?.error ?? "リクエストに失敗しました。");
 }
 

@@ -11,11 +11,9 @@ async function reasonFor(status, error) {
   return errorReason(await fetchHomeSections({}).catch((failure) => failure));
 }
 
-test("大きすぎて断られたときは、API の英語の文ではなく日本語の理由を出す", async () => {
-  assert.equal(await reasonFor(413, "request entity too large"), "送るデータが大きすぎます。写真や文章を小さくしてください。");
-});
-
-test("ほかの失敗は、API が書いた理由をそのまま出す", async () => {
+test("失敗したときは、API が書いた理由をそのまま出す", async () => {
+  const tooLarge = "画像が大きすぎます。縦横を小さくしてからもう一度お試しください";
+  assert.equal(await reasonFor(413, tooLarge), tooLarge);
   assert.equal(await reasonFor(415, "JPEG / PNG / GIF / WebP の画像を選んでください"), "JPEG / PNG / GIF / WebP の画像を選んでください");
 });
 
