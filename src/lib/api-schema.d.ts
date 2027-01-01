@@ -1324,13 +1324,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        commit_message?: string | null;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 200: components["responses"]["SavedRecipe"];
                 default: components["responses"]["Error"];
@@ -1619,7 +1613,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** レシピを複製（アレンジ。servings で移植） */
+        /** レシピを複製（アレンジ。できたレシピは非公開） */
         post: {
             parameters: {
                 query?: never;
@@ -1629,16 +1623,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        title?: string | null;
-                        visibility?: components["schemas"]["Visibility"];
-                        servings?: number | null;
-                        grams?: boolean;
-                    };
-                };
-            };
+            requestBody?: never;
             responses: {
                 201: components["responses"]["SavedRecipe"];
                 default: components["responses"]["Error"];
@@ -1774,7 +1759,6 @@ export interface paths {
                     "application/json": {
                         /** @description 確認した提案の source_head */
                         expected_head: string;
-                        commit_message?: string | null;
                     };
                 };
             };

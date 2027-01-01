@@ -89,7 +89,7 @@ export const deleteRecipe = (recipeId: RecipeId, accessToken: string) =>
     readApiData(apiClient.DELETE("/api/recipes/{id}", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
 
 export const forkRecipe = (recipeId: RecipeId, accessToken: string) =>
-    readApiData(apiClient.POST("/api/recipes/{id}/fork", { params: { path: { id: recipeId } }, body: {}, headers: bearerAuthHeaders(accessToken) }));
+    readApiData(apiClient.POST("/api/recipes/{id}/fork", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
 
 export const fetchCollaborators = (recipeId: RecipeId, accessToken: string) =>
     readApiData(apiClient.GET("/api/recipes/{id}/collaborators", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
