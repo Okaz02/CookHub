@@ -3,15 +3,15 @@ import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { spacing } from "../theme";
-import { Screen } from "../components/ui/Screen";
-import { Text } from "../components/ui/Text";
-import { Button } from "../components/ui/Button";
-import { TextField, VerificationCodeField } from "../components/ui/TextField";
-import { useValidatedForm } from "../hooks/useValidatedForm";
-import { errorReason } from "../lib/api";
-import { requestPasswordReset, resetPassword } from "../lib/api-login";
-import { passwordResetRequestSchema, passwordResetSchema } from "../lib/form-schemas";
+import { spacing } from "@/theme";
+import { Screen } from "@/components/ui/Screen";
+import { Text } from "@/components/ui/Text";
+import { Button } from "@/components/ui/Button";
+import { TextField, VerificationCodeField } from "@/components/ui/TextField";
+import { useValidatedForm } from "@/hooks/useValidatedForm";
+import { errorReason } from "@/lib/api";
+import { requestPasswordReset, resetPassword } from "@/lib/api-login";
+import { passwordResetRequestSchema, passwordResetSchema } from "@/lib/form-schemas";
 
 export default function ResetPassword() {
   const router = useRouter();

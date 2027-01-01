@@ -1,12 +1,12 @@
 import { useCallback, type ReactElement } from "react";
 import { ActivityIndicator } from "react-native";
 import { Stack } from "expo-router/stack";
-import { colors } from "../../theme";
-import type { ListParts, ListRange, ListRow } from "../../lib/api";
-import { useAuth } from "../../context/AuthContext";
-import { usePagedRequest } from "../../hooks/usePagedRequest";
-import { useUsernameParam } from "../../hooks/useUsernameParam";
-import { Screen } from "../ui/Screen";
+import { colors } from "@/theme";
+import type { ListParts, ListRange, ListRow } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { useUsernameParam } from "@/hooks/useUsernameParam";
+import { Screen } from "@/components/ui/Screen";
 
 type Props<T extends ListRow> = {
   titleFor: (username: string) => string;

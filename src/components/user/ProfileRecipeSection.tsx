@@ -1,6 +1,6 @@
-import type { Recipe, UserPageList } from "../../lib/api-schema";
-import { RecipeRow } from "../recipe/RecipeList";
-import { rowsOrEmptyState } from "../ui/EmptyState";
+import type { Recipe, UserPageList } from "@/lib/api-schema";
+import { RecipeRow } from "@/components/recipe/RecipeList";
+import { rowsOrEmptyState } from "@/components/ui/EmptyState";
 
 const PROFILE_STAT_EMPTY_MESSAGE: Record<UserPageList, string> = {
   original_recipes: "まだレシピがありません",

@@ -10,28 +10,28 @@ import {
   hasSameSetup,
   type SearchFilters,
   type SearchUrlParams,
-} from "../../lib/api-recipe";
-import type { Kitchen } from "../../lib/api-schema";
-import { fetchMyKitchens } from "../../lib/api-user";
-import { useAuth } from "../../context/AuthContext";
-import { useDelayedBlur } from "../../hooks/useDelayedBlur";
-import { useFocusedRequest } from "../../hooks/useFocusedRequest";
-import { useRecipeSearch } from "../../hooks/useRecipeSearch";
-import { ServingsStepper } from "../../components/form/ServingsStepper";
-import { TagInput } from "../../components/form/TagInput";
-import { RecipeCard } from "../../components/recipe/RecipeList";
-import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
-import { Chip } from "../../components/ui/Chip";
-import { ChipRow } from "../../components/ui/ChipRow";
-import { EmptyState } from "../../components/ui/EmptyState";
-import { IconButton } from "../../components/ui/IconButton";
-import { Screen } from "../../components/ui/Screen";
-import { SearchInput } from "../../components/ui/SearchInput";
-import { SettingRow } from "../../components/ui/SettingRow";
-import { UserList } from "../../components/user/UserList";
-import { colors, radii, spacing } from "../../theme";
-import { Text } from "../../components/ui/Text";
+} from "@/lib/api-recipe";
+import type { Kitchen } from "@/lib/api-schema";
+import { fetchMyKitchens } from "@/lib/api-user";
+import { useAuth } from "@/context/AuthContext";
+import { useDelayedBlur } from "@/hooks/useDelayedBlur";
+import { useFocusedRequest } from "@/hooks/useFocusedRequest";
+import { useRecipeSearch } from "@/hooks/useRecipeSearch";
+import { ServingsStepper } from "@/components/form/ServingsStepper";
+import { TagInput } from "@/components/form/TagInput";
+import { RecipeCard } from "@/components/recipe/RecipeList";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Chip } from "@/components/ui/Chip";
+import { ChipRow } from "@/components/ui/ChipRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
+import { Screen } from "@/components/ui/Screen";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { SettingRow } from "@/components/ui/SettingRow";
+import { UserList } from "@/components/user/UserList";
+import { colors, radii, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
 
 export default function Search() {
   const searchUrlParams = useLocalSearchParams<SearchUrlParams & { filters?: string }>();

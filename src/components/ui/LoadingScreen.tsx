@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { colors } from "../../theme";
+import { colors } from "@/theme";
 
 export function LoadingScreen() {
   return (

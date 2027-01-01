@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { colors, controlHeight, hitSlopFor, pressedStyles, spacing } from "../../theme";
-import { Text } from "../ui/Text";
-import type { PersonWithBio, UserPageList, UserStats } from "../../lib/api-schema";
-import { Avatar } from "../ui/Avatar";
-import { StatTile } from "../ui/StatTile";
-import { Card } from "../ui/Card";
-import { LikeCount } from "../recipe/RecipeList";
+import { colors, controlHeight, hitSlopFor, pressedStyles, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import type { PersonWithBio, UserPageList, UserStats } from "@/lib/api-schema";
+import { Avatar } from "@/components/ui/Avatar";
+import { StatTile } from "@/components/ui/StatTile";
+import { Card } from "@/components/ui/Card";
+import { LikeCount } from "@/components/recipe/RecipeList";
 
 type Props<K extends string> = {
   profile: PersonWithBio & Partial<UserStats>;

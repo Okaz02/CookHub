@@ -3,16 +3,16 @@ import { StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, iconSize } from "../../../../../theme";
-import { Text } from "../../../../../components/ui/Text";
-import { useAuth } from "../../../../../context/AuthContext";
-import type { ListRange } from "../../../../../lib/api";
-import { formatRelativeTime, fetchRecipeCommits } from "../../../../../lib/api-recipe";
-import { usePagedRequest } from "../../../../../hooks/usePagedRequest";
-import { ListRow } from "../../../../../components/ui/ListRow";
-import { EmptyState } from "../../../../../components/ui/EmptyState";
-import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
-import { Screen } from "../../../../../components/ui/Screen";
+import { colors, iconSize } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { useAuth } from "@/context/AuthContext";
+import type { ListRange } from "@/lib/api";
+import { formatRelativeTime, fetchRecipeCommits } from "@/lib/api-recipe";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { ListRow } from "@/components/ui/ListRow";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import { Screen } from "@/components/ui/Screen";
 
 export default function RecipeCommits() {
   const { id: recipeId } = useLocalSearchParams<{ id: string }>();

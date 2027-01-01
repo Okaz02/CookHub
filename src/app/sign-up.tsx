@@ -3,16 +3,16 @@ import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner-native";
-import { spacing } from "../theme";
-import { Text } from "../components/ui/Text";
-import { Button } from "../components/ui/Button";
-import { TextField, VerificationCodeField } from "../components/ui/TextField";
-import { useAuth } from "../context/AuthContext";
-import { useValidatedForm } from "../hooks/useValidatedForm";
-import { errorReason } from "../lib/api";
-import { requestRegistration } from "../lib/api-login";
-import { signUpSchema, verificationCodeSchema } from "../lib/form-schemas";
-import { Screen } from "../components/ui/Screen";
+import { spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { Button } from "@/components/ui/Button";
+import { TextField, VerificationCodeField } from "@/components/ui/TextField";
+import { useAuth } from "@/context/AuthContext";
+import { useValidatedForm } from "@/hooks/useValidatedForm";
+import { errorReason } from "@/lib/api";
+import { requestRegistration } from "@/lib/api-login";
+import { signUpSchema, verificationCodeSchema } from "@/lib/form-schemas";
+import { Screen } from "@/components/ui/Screen";
 
 export default function SignUp() {
   const router = useRouter();

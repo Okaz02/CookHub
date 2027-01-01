@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, iconSize, radii } from "../../theme";
+import { colors, iconSize, radii } from "@/theme";
 import type { IconName } from "./icons";
 
 type Props = {

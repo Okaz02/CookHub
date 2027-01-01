@@ -1,8 +1,8 @@
 import { Children, type ReactElement, type ReactNode } from "react";
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import type { NextPart } from "../../hooks/usePagedRequest";
-import { colors, spacing } from "../../theme";
+import type { NextPart } from "@/hooks/usePagedRequest";
+import { colors, spacing } from "@/theme";
 
 type Props =
   | { preset: "fixed" | "scroll" | "form" | "centered"; children: ReactNode }

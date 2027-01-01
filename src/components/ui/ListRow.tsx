@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, iconSize, pressedStyles, radii, spacing } from "../../theme";
+import { colors, iconSize, pressedStyles, radii, spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;

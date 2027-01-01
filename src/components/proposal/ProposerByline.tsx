@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useRouter } from "expo-router";
-import type { Person, PullRequest, UserStats } from "../../lib/api-schema";
-import { Byline } from "../ui/Byline";
-import { ListRow } from "../ui/ListRow";
-import { Text } from "../ui/Text";
+import type { Person, PullRequest, UserStats } from "@/lib/api-schema";
+import { Byline } from "@/components/ui/Byline";
+import { ListRow } from "@/components/ui/ListRow";
+import { Text } from "@/components/ui/Text";
 
 export function acceptanceText({ proposals_merged: mergedCount, proposals_closed: closedCount }: UserStats) {
   const decidedCount = mergedCount + closedCount;

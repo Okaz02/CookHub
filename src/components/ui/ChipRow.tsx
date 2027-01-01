@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { spacing } from "../../theme";
+import { spacing } from "@/theme";
 
 type Props = {
   children: ReactNode;

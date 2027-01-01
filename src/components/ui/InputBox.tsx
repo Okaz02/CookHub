@@ -1,6 +1,6 @@
 import { useState, type ReactNode, type Ref } from "react";
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
-import { colors, componentStyles, radii, spacing, textStyles } from "../../theme";
+import { colors, componentStyles, radii, spacing, textStyles } from "@/theme";
 
 export type InputBoxProps = Omit<TextInputProps, "style"> & {
   ref?: Ref<TextInputInstance>;

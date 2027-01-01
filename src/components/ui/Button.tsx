@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
 import { Text } from "./Text";
 import type { IconName } from "./icons";
 

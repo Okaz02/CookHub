@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { toast } from "sonner-native";
-import { errorReason, type ListParts, type ListRange, type ListRow } from "../lib/api";
+import { errorReason, type ListParts, type ListRange, type ListRow } from "@/lib/api";
 import { useFocusedRequest } from "./useFocusedRequest";
 
 const LIST_PART_SIZE = 30;

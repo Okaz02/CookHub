@@ -1,5 +1,5 @@
 import { Text as NativeText, type TextProps } from "react-native";
-import { textStyles } from "../../theme";
+import { textStyles } from "@/theme";
 
 type Props = TextProps & {
   // Left out only for text inside another Text, which keeps the outer look.

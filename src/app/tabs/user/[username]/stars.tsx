@@ -1,7 +1,7 @@
-import { fetchUserRecipesByStars } from "../../../../lib/api-user";
-import { ProfileListScreen } from "../../../../components/user/ProfileListScreen";
-import { RecipeRow } from "../../../../components/recipe/RecipeList";
-import { EmptyState } from "../../../../components/ui/EmptyState";
+import { fetchUserRecipesByStars } from "@/lib/api-user";
+import { ProfileListScreen } from "@/components/user/ProfileListScreen";
+import { RecipeRow } from "@/components/recipe/RecipeList";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function Stars() {
   return (

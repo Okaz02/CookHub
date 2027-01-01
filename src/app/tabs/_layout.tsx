@@ -1,10 +1,10 @@
 import { Tabs } from "expo-router";
 import { StyleSheet, type ColorValue } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, headerOptions } from "../../theme";
-import type { IconName } from "../../components/ui/icons";
-import { AuthGate } from "../../components/user/AuthGate";
-import { AccountButton } from "../../components/user/AccountButton";
+import { colors, headerOptions } from "@/theme";
+import type { IconName } from "@/components/ui/icons";
+import { AuthGate } from "@/components/user/AuthGate";
+import { AccountButton } from "@/components/user/AccountButton";
 
 function createTabIcon(iconName: IconName) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {

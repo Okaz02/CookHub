@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { colors, radii, spacing } from "../../theme";
+import { colors, radii, spacing } from "@/theme";
 import { Text } from "./Text";
 
 export type BadgeVariant = "muted" | "soft" | "outlined" | "destructive";

@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { fetchSession, login, logout, verifyRegistration, type AccountWithAccessToken } from "../lib/api-login";
-import type { Account } from "../lib/api-schema";
+import { fetchSession, login, logout, verifyRegistration, type AccountWithAccessToken } from "@/lib/api-login";
+import type { Account } from "@/lib/api-schema";
 import { toast } from "sonner-native";
-import { ApiError, errorReason, setUnauthorizedHandler, usesCookieSession } from "../lib/api";
-import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "../lib/access-token-storage";
-import { openSessionChannel } from "../lib/session-channel";
+import { ApiError, errorReason, setUnauthorizedHandler, usesCookieSession } from "@/lib/api";
+import { loadStoredAccessToken, saveAccessToken, deleteStoredAccessToken } from "@/lib/access-token-storage";
+import { openSessionChannel } from "@/lib/session-channel";
 
 type Session =
   | { status: "loading" | "signedOut"; account: null; accessToken: null }

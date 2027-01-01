@@ -1,4 +1,4 @@
-import unitConfig from "../config/units.json" with { type: "json" };
+import unitConfig from "@/config/units.json" with { type: "json" };
 import type { WeighedIngredient } from "./api-schema";
 
 type UnitDefinition = {

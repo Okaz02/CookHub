@@ -1,12 +1,12 @@
 import { StyleSheet, View } from "react-native";
-import { colors, radii, spacing } from "../../theme";
-import { Text } from "../ui/Text";
-import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
-import { Badge, type BadgeVariant } from "../ui/Badge";
-import { formatGramsDelta, formatIngredientAmount } from "../../lib/api-recipe";
-import type { ChangedAmount, ChangedField, ChangeRow, ChangeSection } from "../../lib/api-schema";
-import { Card } from "../ui/Card";
-import { Section } from "../ui/Section";
+import { colors, radii, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { PLACEHOLDER_IMAGE, RemoteImage } from "@/components/ui/RemoteImage";
+import { Badge, type BadgeVariant } from "@/components/ui/Badge";
+import { formatGramsDelta, formatIngredientAmount } from "@/lib/api-recipe";
+import type { ChangedAmount, ChangedField, ChangeRow, ChangeSection } from "@/lib/api-schema";
+import { Card } from "@/components/ui/Card";
+import { Section } from "@/components/ui/Section";
 
 type ChangeSectionKey = ChangeSection["section"];
 

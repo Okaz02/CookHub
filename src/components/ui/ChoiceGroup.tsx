@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, pressedStyles, radii, spacing } from "@/theme";
 import { Text } from "./Text";
 
 type ChoiceOption<K extends string> = { key: K; label: string; disabled?: boolean };

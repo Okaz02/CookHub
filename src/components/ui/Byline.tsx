@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, hitSlopFor, iconSize, pressedStyles, spacing } from "../../theme";
+import { colors, hitSlopFor, iconSize, pressedStyles, spacing } from "@/theme";
 import { Text } from "./Text";
 import { Avatar } from "./Avatar";
 

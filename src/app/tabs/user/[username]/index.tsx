@@ -1,17 +1,17 @@
 import { useCallback, useState } from "react";
 import { toast } from "sonner-native";
-import { errorReason, type ListRange } from "../../../../lib/api";
-import { useAuth } from "../../../../context/AuthContext";
-import type { UserPageList } from "../../../../lib/api-schema";
-import { fetchUserPage, followOrUnfollowUser } from "../../../../lib/api-user";
-import { usePagedRequest } from "../../../../hooks/usePagedRequest";
-import { useUsernameParam } from "../../../../hooks/useUsernameParam";
-import { ProfileHeader } from "../../../../components/user/ProfileHeader";
-import { profileRecipeRows } from "../../../../components/user/ProfileRecipeSection";
-import { Button } from "../../../../components/ui/Button";
-import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
-import { EmptyState } from "../../../../components/ui/EmptyState";
-import { Screen } from "../../../../components/ui/Screen";
+import { errorReason, type ListRange } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import type { UserPageList } from "@/lib/api-schema";
+import { fetchUserPage, followOrUnfollowUser } from "@/lib/api-user";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { useUsernameParam } from "@/hooks/useUsernameParam";
+import { ProfileHeader } from "@/components/user/ProfileHeader";
+import { profileRecipeRows } from "@/components/user/ProfileRecipeSection";
+import { Button } from "@/components/ui/Button";
+import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Screen } from "@/components/ui/Screen";
 
 export default function UserPage() {
   const username = useUsernameParam();

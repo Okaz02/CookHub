@@ -1,15 +1,15 @@
 import { useController } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { controlHeight, radii, spacing } from "../../theme";
-import { fetchSetupTagSuggestions } from "../../lib/api-recipe";
-import { MAX_TOOL_NAME_LENGTH, MAX_TOOLS } from "../../lib/form-schemas";
-import { addTool } from "../../lib/recipe-format";
-import { useSuggestions } from "../../hooks/useSuggestions";
-import { useAuth } from "../../context/AuthContext";
-import { Button } from "../ui/Button";
-import { Chip } from "../ui/Chip";
-import { InputBox } from "../ui/InputBox";
-import { ChipRow } from "../ui/ChipRow";
+import { controlHeight, radii, spacing } from "@/theme";
+import { fetchSetupTagSuggestions } from "@/lib/api-recipe";
+import { MAX_TOOL_NAME_LENGTH, MAX_TOOLS } from "@/lib/form-schemas";
+import { addTool } from "@/lib/recipe-format";
+import { useSuggestions } from "@/hooks/useSuggestions";
+import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { InputBox } from "@/components/ui/InputBox";
+import { ChipRow } from "@/components/ui/ChipRow";
 
 const MAX_TAG_SUGGESTIONS = 10;
 

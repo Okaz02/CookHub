@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { colors, spacing } from "../../theme";
+import { colors, spacing } from "@/theme";
 import { Text } from "./Text";
 
 type Props = {

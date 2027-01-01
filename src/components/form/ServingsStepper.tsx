@@ -1,10 +1,10 @@
 import { useController } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { colors, spacing } from "../../theme";
-import { Text } from "../ui/Text";
-import { clampServings, MAX_SERVINGS } from "../../lib/api-recipe";
-import { IconButton } from "../ui/IconButton";
-import { InputBox } from "../ui/InputBox";
+import { colors, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { clampServings, MAX_SERVINGS } from "@/lib/api-recipe";
+import { IconButton } from "@/components/ui/IconButton";
+import { InputBox } from "@/components/ui/InputBox";
 
 type Props = {
   variant?: "plain" | "typed" | "clearable";

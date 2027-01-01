@@ -1,12 +1,12 @@
 import { StyleSheet, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
-import { Button } from "../components/ui/Button";
-import { Card } from "../components/ui/Card";
-import { SettingRow } from "../components/ui/SettingRow";
-import { colors, spacing } from "../theme";
-import { Text } from "../components/ui/Text";
-import { Screen } from "../components/ui/Screen";
-import { useAuth } from "../context/AuthContext";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { SettingRow } from "@/components/ui/SettingRow";
+import { colors, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { Screen } from "@/components/ui/Screen";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Welcome() {
   const router = useRouter();

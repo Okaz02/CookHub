@@ -11,19 +11,19 @@ import {
   feedActionLabel,
   fetchHomeSections,
   formatRelativeTime,
-} from "../../lib/api-recipe";
-import type { ListRange } from "../../lib/api";
-import type { ArrangeSuggestion, HomePageList } from "../../lib/api-schema";
-import { useAuth } from "../../context/AuthContext";
-import { useCreateArrangement } from "../../hooks/useCreateArrangement";
-import { usePagedRequest } from "../../hooks/usePagedRequest";
-import { RecipeCard, RecipeCarousel } from "../../components/recipe/RecipeList";
-import { Section } from "../../components/ui/Section";
-import { Avatar } from "../../components/ui/Avatar";
-import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
-import { rowsOrEmptyState } from "../../components/ui/EmptyState";
-import type { IconName } from "../../components/ui/icons";
+} from "@/lib/api-recipe";
+import type { ListRange } from "@/lib/api";
+import type { ArrangeSuggestion, HomePageList } from "@/lib/api-schema";
+import { useAuth } from "@/context/AuthContext";
+import { useCreateArrangement } from "@/hooks/useCreateArrangement";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { RecipeCard, RecipeCarousel } from "@/components/recipe/RecipeList";
+import { Section } from "@/components/ui/Section";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { rowsOrEmptyState } from "@/components/ui/EmptyState";
+import type { IconName } from "@/components/ui/icons";
 import {
   colors,
   componentStyles,
@@ -31,9 +31,9 @@ import {
   iconSize,
   pressedStyles,
   spacing,
-} from "../../theme";
-import { Text } from "../../components/ui/Text";
-import { Screen } from "../../components/ui/Screen";
+} from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { Screen } from "@/components/ui/Screen";
 
 const ARRANGE_REASON_ICON: Record<ArrangeSuggestion["reason"], IconName> = {
   nearby: "place",

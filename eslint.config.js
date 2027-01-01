@@ -2,6 +2,7 @@
 const { defineConfig } = require("eslint/config");
 const expoConfig = require("eslint-config-expo/flat");
 const sonarjs = require("eslint-plugin-sonarjs");
+const importAlias = require("@limegrass/eslint-plugin-import-alias");
 
 module.exports = defineConfig([
   expoConfig,
@@ -53,6 +54,13 @@ module.exports = defineConfig([
           ],
         },
       ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: { "@limegrass/import-alias": importAlias },
+    rules: {
+      "@limegrass/import-alias/import-alias": ["error", { relativeImportOverrides: [{ path: ".", depth: 0 }] }],
     },
   },
 ]);

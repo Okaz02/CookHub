@@ -1,19 +1,19 @@
 import type { ReactElement, ReactNode } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors, pressedStyles, radii, spacing } from "../../theme";
-import { Text } from "../ui/Text";
-import { formatRelativeTime, VARIANT_LABEL } from "../../lib/api-recipe";
-import type { Recipe } from "../../lib/api-schema";
-import type { NextPart } from "../../hooks/usePagedRequest";
-import { Byline } from "../ui/Byline";
-import { Card } from "../ui/Card";
-import { EmptyState } from "../ui/EmptyState";
-import { IconLabel } from "../ui/IconLabel";
-import type { IconName } from "../ui/icons";
-import { ImageBadge } from "../ui/ImageBadge";
-import { ListRow } from "../ui/ListRow";
-import { PLACEHOLDER_IMAGE, RemoteImage } from "../ui/RemoteImage";
+import { colors, pressedStyles, radii, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { formatRelativeTime, VARIANT_LABEL } from "@/lib/api-recipe";
+import type { Recipe } from "@/lib/api-schema";
+import type { NextPart } from "@/hooks/usePagedRequest";
+import { Byline } from "@/components/ui/Byline";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconLabel } from "@/components/ui/IconLabel";
+import type { IconName } from "@/components/ui/icons";
+import { ImageBadge } from "@/components/ui/ImageBadge";
+import { ListRow } from "@/components/ui/ListRow";
+import { PLACEHOLDER_IMAGE, RemoteImage } from "@/components/ui/RemoteImage";
 
 // The title carries the row; everything else shares one quiet line.
 function recipeMetaLine(recipe: Recipe, hasVariantLabel: boolean): string {

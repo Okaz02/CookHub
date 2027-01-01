@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { iconSize, radii } from "../../theme";
+import { iconSize, radii } from "@/theme";
 import { PLACEHOLDER_IMAGE, RemoteImage } from "./RemoteImage";
 
 type Props = {

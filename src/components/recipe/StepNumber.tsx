@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
-import { colors, iconSize, radii } from "../../theme";
-import { Text } from "../ui/Text";
+import { colors, iconSize, radii } from "@/theme";
+import { Text } from "@/components/ui/Text";
 
 export function StepNumber({ number }: { number: number }) {
   return (

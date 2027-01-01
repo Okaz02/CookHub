@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from "react";
 import { ScrollViewStyleReset, useServerDocumentContext } from "expo-router/html";
-import { UPLOADED_IMAGE_FOLDER } from "../lib/uploaded-image";
-import { colors } from "../theme";
+import { UPLOADED_IMAGE_FOLDER } from "@/lib/uploaded-image";
+import { colors } from "@/theme";
 
 // Replaces the browser's black focus ring with the theme color, on the input
 // itself or on the bordered box that wraps it.

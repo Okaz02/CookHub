@@ -2,14 +2,14 @@ import { useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, radii, spacing } from "../../theme";
-import { Text } from "../ui/Text";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, shadows, radii, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
 import { toast } from "sonner-native";
-import { errorReason } from "../../lib/api";
-import { useAuth } from "../../context/AuthContext";
-import type { IconName } from "../ui/icons";
-import { Avatar } from "../ui/Avatar";
-import { Byline } from "../ui/Byline";
+import { errorReason } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
+import type { IconName } from "@/components/ui/icons";
+import { Avatar } from "@/components/ui/Avatar";
+import { Byline } from "@/components/ui/Byline";
 
 export function AccountButton() {
   const router = useRouter();

@@ -8,9 +8,9 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { BottomSheet, RNHostView } from "@expo/ui";
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "../../../../theme";
-import { Text } from "../../../../components/ui/Text";
-import { useAuth } from "../../../../context/AuthContext";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { useAuth } from "@/context/AuthContext";
 import {
   addCollaborator,
   convertAmount,
@@ -26,40 +26,40 @@ import {
   starOrUnstarRecipe,
   VARIANT_LABEL,
   type Member,
-} from "../../../../lib/api-recipe";
-import { createPullRequest, PULL_REQUEST_STATUS_LABEL } from "../../../../lib/api-pull-request";
-import { ApiError, errorReason, totalOf, type ListRange } from "../../../../lib/api";
-import type { Collaborator, CollaboratorRole, RecipePage, RecipePageList, WeighedIngredient } from "../../../../lib/api-schema";
-import { confirmAction } from "../../../../lib/confirm";
-import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "../../../../lib/form-schemas";
-import { useValidatedForm } from "../../../../hooks/useValidatedForm";
-import { useCreateArrangement } from "../../../../hooks/useCreateArrangement";
-import { useFocusedRequest } from "../../../../hooks/useFocusedRequest";
-import { usePagedRequest, type NextPart } from "../../../../hooks/usePagedRequest";
-import { MetaWithLikes } from "../../../../components/recipe/RecipeList";
-import { StepNumber } from "../../../../components/recipe/StepNumber";
-import { ListRow } from "../../../../components/ui/ListRow";
-import { RemoteImage } from "../../../../components/ui/RemoteImage";
-import { Chip } from "../../../../components/ui/Chip";
-import { ChipRow } from "../../../../components/ui/ChipRow";
-import { RegisteredNameMark } from "../../../../components/form/RegisteredNameMark";
-import { Badge } from "../../../../components/ui/Badge";
-import { IconLabel } from "../../../../components/ui/IconLabel";
-import { IconButton } from "../../../../components/ui/IconButton";
-import { AccountButton } from "../../../../components/user/AccountButton";
-import { MemberRow, MemberSearch } from "../../../../components/user/UserList";
-import { Button } from "../../../../components/ui/Button";
-import { Section } from "../../../../components/ui/Section";
-import { EmptyState, rowsOrEmptyState } from "../../../../components/ui/EmptyState";
-import { Avatar } from "../../../../components/ui/Avatar";
-import { Byline } from "../../../../components/ui/Byline";
-import { ProposalRow } from "../../../../components/proposal/ProposerByline";
-import { ChoiceGroup } from "../../../../components/ui/ChoiceGroup";
-import { TextField } from "../../../../components/ui/TextField";
-import { NutritionSummary } from "../../../../components/recipe/NutritionSummary";
-import { LoadingScreen } from "../../../../components/ui/LoadingScreen";
-import { Card } from "../../../../components/ui/Card";
-import { Screen } from "../../../../components/ui/Screen";
+} from "@/lib/api-recipe";
+import { createPullRequest, PULL_REQUEST_STATUS_LABEL } from "@/lib/api-pull-request";
+import { ApiError, errorReason, totalOf, type ListRange } from "@/lib/api";
+import type { Collaborator, CollaboratorRole, RecipePage, RecipePageList, WeighedIngredient } from "@/lib/api-schema";
+import { confirmAction } from "@/lib/confirm";
+import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "@/lib/form-schemas";
+import { useValidatedForm } from "@/hooks/useValidatedForm";
+import { useCreateArrangement } from "@/hooks/useCreateArrangement";
+import { useFocusedRequest } from "@/hooks/useFocusedRequest";
+import { usePagedRequest, type NextPart } from "@/hooks/usePagedRequest";
+import { MetaWithLikes } from "@/components/recipe/RecipeList";
+import { StepNumber } from "@/components/recipe/StepNumber";
+import { ListRow } from "@/components/ui/ListRow";
+import { RemoteImage } from "@/components/ui/RemoteImage";
+import { Chip } from "@/components/ui/Chip";
+import { ChipRow } from "@/components/ui/ChipRow";
+import { RegisteredNameMark } from "@/components/form/RegisteredNameMark";
+import { Badge } from "@/components/ui/Badge";
+import { IconLabel } from "@/components/ui/IconLabel";
+import { IconButton } from "@/components/ui/IconButton";
+import { AccountButton } from "@/components/user/AccountButton";
+import { MemberRow, MemberSearch } from "@/components/user/UserList";
+import { Button } from "@/components/ui/Button";
+import { Section } from "@/components/ui/Section";
+import { EmptyState, rowsOrEmptyState } from "@/components/ui/EmptyState";
+import { Avatar } from "@/components/ui/Avatar";
+import { Byline } from "@/components/ui/Byline";
+import { ProposalRow } from "@/components/proposal/ProposerByline";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
+import { TextField } from "@/components/ui/TextField";
+import { NutritionSummary } from "@/components/recipe/NutritionSummary";
+import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import { Card } from "@/components/ui/Card";
+import { Screen } from "@/components/ui/Screen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 

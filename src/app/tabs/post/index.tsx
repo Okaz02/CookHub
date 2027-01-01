@@ -1,20 +1,20 @@
 import { toast } from "sonner-native";
-import { errorReason, totalOf, type ListRange } from "../../../lib/api";
+import { errorReason, totalOf, type ListRange } from "@/lib/api";
 import { useCallback } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { colors, spacing } from "../../../theme";
-import { useAuth } from "../../../context/AuthContext";
-import { deleteRecipe, formatRelativeTime, fetchMyRecipeGroups } from "../../../lib/api-recipe";
-import type { MyRecipesList, Recipe } from "../../../lib/api-schema";
-import { confirmAction } from "../../../lib/confirm";
-import { RecipeRow } from "../../../components/recipe/RecipeList";
-import { Section } from "../../../components/ui/Section";
-import { Button } from "../../../components/ui/Button";
-import { IconButton } from "../../../components/ui/IconButton";
-import { EmptyState } from "../../../components/ui/EmptyState";
-import { usePagedRequest } from "../../../hooks/usePagedRequest";
-import { Screen } from "../../../components/ui/Screen";
+import { colors, spacing } from "@/theme";
+import { useAuth } from "@/context/AuthContext";
+import { deleteRecipe, formatRelativeTime, fetchMyRecipeGroups } from "@/lib/api-recipe";
+import type { MyRecipesList, Recipe } from "@/lib/api-schema";
+import { confirmAction } from "@/lib/confirm";
+import { RecipeRow } from "@/components/recipe/RecipeList";
+import { Section } from "@/components/ui/Section";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { usePagedRequest } from "@/hooks/usePagedRequest";
+import { Screen } from "@/components/ui/Screen";
 
 const MY_RECIPE_SECTIONS: { key: MyRecipesList; title: string; isShared: boolean }[] = [
   { key: "public_recipes", title: "公開中", isShared: false },

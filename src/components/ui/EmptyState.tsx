@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, radii, spacing, iconSize } from "../../theme";
+import { colors, radii, spacing, iconSize } from "@/theme";
 import { Text } from "./Text";
 import type { IconName } from "./icons";
 

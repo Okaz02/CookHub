@@ -1,6 +1,6 @@
 import { useController } from "react-hook-form";
 import { StyleSheet } from "react-native";
-import { colors } from "../../theme";
+import { colors } from "@/theme";
 import { InputBox, type InputBoxProps } from "./InputBox";
 import { Text } from "./Text";
 

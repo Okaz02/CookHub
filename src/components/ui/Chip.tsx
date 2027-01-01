@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { IconName } from "./icons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "../../theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
 import { Text } from "./Text";
 
 type Props = {

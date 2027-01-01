@@ -1,10 +1,10 @@
 import { StyleSheet, View } from "react-native";
-import { spacing } from "../../theme";
-import { Text } from "../ui/Text";
-import { formatGrams } from "../../lib/api-recipe";
-import type { Nutrition } from "../../lib/api-schema";
+import { spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { formatGrams } from "@/lib/api-recipe";
+import type { Nutrition } from "@/lib/api-schema";
 import { NutritionCaveats } from "./NutritionCaveats";
-import { Card } from "../ui/Card";
+import { Card } from "@/components/ui/Card";
 
 export function NutritionSummary({ nutrition }: { nutrition: Nutrition }) {
   if (nutrition.counted.length === 0) {

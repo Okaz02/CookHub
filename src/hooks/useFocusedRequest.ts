@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { toast } from "sonner-native";
-import { errorReason } from "../lib/api";
+import { errorReason } from "@/lib/api";
 
 type FocusRequest<T> = (shownData: T | null) => Promise<T>;
 

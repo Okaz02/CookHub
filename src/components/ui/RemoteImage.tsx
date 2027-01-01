@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { Image, StyleSheet, type ImageSourcePropType, type ImageStyle, type StyleProp } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { isUploadedImage } from "../../lib/uploaded-image";
-import { colors } from "../../theme";
+import { isUploadedImage } from "@/lib/uploaded-image";
+import { colors } from "@/theme";
 
 export const PLACEHOLDER_IMAGE = {
-  avatar: require("../../../assets/images/avatar-default.png") as ImageSourcePropType,
-  recipe: require("../../../assets/images/recipe-placeholder.png") as ImageSourcePropType,
+  avatar: require("@/assets/images/avatar-default.png") as ImageSourcePropType,
+  recipe: require("@/assets/images/recipe-placeholder.png") as ImageSourcePropType,
 };
 
 type Props = {

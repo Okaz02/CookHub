@@ -3,14 +3,14 @@ import { Stack } from "expo-router/stack";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Toaster } from "sonner-native";
-import { AuthProvider } from "../context/AuthContext";
-import { fontFamily } from "../theme";
+import { AuthProvider } from "@/context/AuthContext";
+import { fontFamily } from "@/theme";
 
 const toastTextStyle = { fontFamily, fontWeight: "400" } as const;
 
 export default function RootLayout() {
   const [isFontLoaded, fontError] = useFonts({
-    [fontFamily]: { uri: require("../../assets/fonts/LINESeedJP-Regular.ttf"), display: FontDisplay.SWAP },
+    [fontFamily]: { uri: require("@/assets/fonts/LINESeedJP-Regular.ttf"), display: FontDisplay.SWAP },
   });
   if (!isFontLoaded && !fontError) return null;
 

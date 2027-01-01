@@ -1,22 +1,22 @@
 import { toast } from "sonner-native";
-import { errorReason } from "../../../../../lib/api";
+import { errorReason } from "@/lib/api";
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { colors, spacing } from "../../../../../theme";
-import { Text } from "../../../../../components/ui/Text";
-import { useAuth } from "../../../../../context/AuthContext";
-import { formatCommitDate, fetchRecipeCommitDetail, restoreRecipe } from "../../../../../lib/api-recipe";
-import { useFocusedRequest } from "../../../../../hooks/useFocusedRequest";
-import { confirmAction } from "../../../../../lib/confirm";
-import { RecipeChangesView } from "../../../../../components/recipe/RecipeChangesView";
-import { Button } from "../../../../../components/ui/Button";
-import { NutritionSummary } from "../../../../../components/recipe/NutritionSummary";
-import { LoadingScreen } from "../../../../../components/ui/LoadingScreen";
-import { EmptyState } from "../../../../../components/ui/EmptyState";
-import { Screen } from "../../../../../components/ui/Screen";
-import { Section } from "../../../../../components/ui/Section";
+import { colors, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
+import { useAuth } from "@/context/AuthContext";
+import { formatCommitDate, fetchRecipeCommitDetail, restoreRecipe } from "@/lib/api-recipe";
+import { useFocusedRequest } from "@/hooks/useFocusedRequest";
+import { confirmAction } from "@/lib/confirm";
+import { RecipeChangesView } from "@/components/recipe/RecipeChangesView";
+import { Button } from "@/components/ui/Button";
+import { NutritionSummary } from "@/components/recipe/NutritionSummary";
+import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Screen } from "@/components/ui/Screen";
+import { Section } from "@/components/ui/Section";
 
 export default function CommitDetailScreen() {
   const { id: recipeId, commitId } = useLocalSearchParams<{ id: string; commitId: string }>();

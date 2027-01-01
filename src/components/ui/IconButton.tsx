@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii } from "../../theme";
+import { colors, controlHeight, disabledStyle, hitSlopFor, iconSize, pressedStyles, radii } from "@/theme";
 import type { IconName } from "./icons";
 
 type Props = {

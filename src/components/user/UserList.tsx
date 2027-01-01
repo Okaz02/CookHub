@@ -1,24 +1,24 @@
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { toast } from "sonner-native";
-import { colors, disabledStyle, spacing } from "../../theme";
-import { Text } from "../ui/Text";
+import { colors, disabledStyle, spacing } from "@/theme";
+import { Text } from "@/components/ui/Text";
 import { useRouter } from "expo-router";
-import { useAuth } from "../../context/AuthContext";
-import { useSuggestions } from "../../hooks/useSuggestions";
-import { errorReason } from "../../lib/api";
-import type { Member } from "../../lib/api-recipe";
-import type { CollaboratorRole, Person, PersonWithBio } from "../../lib/api-schema";
-import { searchUsers } from "../../lib/api-user";
-import { Avatar } from "../ui/Avatar";
-import { Button } from "../ui/Button";
-import { Chip } from "../ui/Chip";
-import { ChipRow } from "../ui/ChipRow";
-import { ChoiceGroup } from "../ui/ChoiceGroup";
-import { IconButton } from "../ui/IconButton";
-import { ListRow } from "../ui/ListRow";
-import { SearchInput } from "../ui/SearchInput";
-import { SettingRow } from "../ui/SettingRow";
+import { useAuth } from "@/context/AuthContext";
+import { useSuggestions } from "@/hooks/useSuggestions";
+import { errorReason } from "@/lib/api";
+import type { Member } from "@/lib/api-recipe";
+import type { CollaboratorRole, Person, PersonWithBio } from "@/lib/api-schema";
+import { searchUsers } from "@/lib/api-user";
+import { Avatar } from "@/components/ui/Avatar";
+import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
+import { ChipRow } from "@/components/ui/ChipRow";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
+import { IconButton } from "@/components/ui/IconButton";
+import { ListRow } from "@/components/ui/ListRow";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { SettingRow } from "@/components/ui/SettingRow";
 
 const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
   viewer: "見るだけ",

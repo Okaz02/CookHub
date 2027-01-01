@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner-native";
-import { errorReason, type ListRange } from "../lib/api";
-import { hasSearchCriteria, searchRecipes, type SearchFilters } from "../lib/api-recipe";
+import { errorReason, type ListRange } from "@/lib/api";
+import { hasSearchCriteria, searchRecipes, type SearchFilters } from "@/lib/api-recipe";
 import { useNextParts } from "./usePagedRequest";
 
 const SEARCH_DEBOUNCE_MS = 300;

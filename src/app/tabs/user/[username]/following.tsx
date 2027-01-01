@@ -1,7 +1,7 @@
-import { fetchFollowedUsers } from "../../../../lib/api-user";
-import { ProfileListScreen } from "../../../../components/user/ProfileListScreen";
-import { UserRow } from "../../../../components/user/UserList";
-import { EmptyState } from "../../../../components/ui/EmptyState";
+import { fetchFollowedUsers } from "@/lib/api-user";
+import { ProfileListScreen } from "@/components/user/ProfileListScreen";
+import { UserRow } from "@/components/user/UserList";
+import { EmptyState } from "@/components/ui/EmptyState";
 
 export default function Following() {
   return (
