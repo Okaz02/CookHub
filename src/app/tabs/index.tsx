@@ -49,7 +49,7 @@ function arrangeReasonText({ reason, prefecture, last_viewed_at: lastViewedAt }:
 export default function Home() {
   const router = useRouter();
   const { accessToken } = useAuth();
-  const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
+  const { createArrangement, arrangingRecipeId } = useCreateArrangement();
 
   const fetchShownHomeSections = useCallback(
     (range: ListRange<HomePageList>) => fetchHomeSections(range, accessToken),

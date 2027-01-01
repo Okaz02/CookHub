@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from "react";
+import { useCallback, useState, type ReactElement } from "react";
 import { FormProvider, useWatch } from "react-hook-form";
 import { toast } from "sonner-native";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
@@ -33,17 +33,16 @@ const NO_PROPOSALS_MESSAGE: Record<ProposalList, string> = {
 };
 
 export default function Profile() {
-  const { account, accessToken } = useAuth();
+  const auth = useAuth();
+  const accessToken = auth.accessToken!;
   const [selectedSection, setSelectedSection] = useState<UserPageList | "proposals">("original_recipes");
   const [selectedProposalList, setSelectedProposalList] = useState<ProposalList>("received_pull_requests");
   const [isEditingBio, setIsEditingBio] = useState(false);
 
-  const fetchShownOwnPage = useMemo(() => (accessToken ? (range: ListRange<OwnPageList>) => fetchOwnPage(range, accessToken) : null), [accessToken]);
+  const fetchShownOwnPage = useCallback((range: ListRange<OwnPageList>) => fetchOwnPage(range, accessToken), [accessToken]);
   const { data: ownPage, isLoading, setData: setOwnPage, nextPartOf } = usePagedRequest(fetchShownOwnPage, "プロフィールを読み込めませんでした。");
 
-  if (!account) return null;
-
-  const displayedProfile = ownPage ?? account;
+  const displayedProfile = ownPage ?? auth.account!;
   const receivedProposalCount = ownPage ? totalOf(ownPage, "received_pull_requests") : 0;
   const sentProposalCount = ownPage ? totalOf(ownPage, "sent_pull_requests") : 0;
 
@@ -119,11 +118,11 @@ type AvatarButtonProps = {
 };
 
 function AvatarButton({ user, onChanged }: AvatarButtonProps) {
-  const { accessToken, replaceAccount } = useAuth();
+  const { replaceAccount, ...auth } = useAuth();
+  const accessToken = auth.accessToken!;
   const [isBusy, setIsBusy] = useState(false);
 
   async function changeAvatar() {
-    if (!accessToken) return;
     const pickerResult = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
     if (pickerResult.canceled || !pickerResult.assets[0]) return;
     setIsBusy(true);
@@ -163,12 +162,12 @@ type BioFormProps = {
 };
 
 function BioForm({ savedBio, onSaved, onCancel }: BioFormProps) {
-  const { accessToken, replaceAccount } = useAuth();
+  const { replaceAccount, ...auth } = useAuth();
+  const accessToken = auth.accessToken!;
   const bioForm = useValidatedForm(bioSchema, { bio: savedBio ?? "" });
   const typedBio = useWatch({ control: bioForm.control, name: "bio" });
 
   const saveBio = bioForm.submitWith(async ({ bio }) => {
-    if (!accessToken) return;
     try {
       const updatedAccount = await updateProfile({ bio }, accessToken);
       replaceAccount(updatedAccount);

@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { toast } from "sonner-native";
+import { useAuth } from "../context/AuthContext";
 import { errorReason } from "../lib/api";
 import { forkRecipe, type RecipeId } from "../lib/api-recipe";
 
-export function useCreateArrangement(accessToken: string | null) {
+export function useCreateArrangement() {
+  const accessToken = useAuth().accessToken!;
   const router = useRouter();
   const [arrangingRecipeId, setArrangingRecipeId] = useState<RecipeId | null>(null);
 
   async function createArrangement(recipeId: RecipeId) {
-    if (!accessToken) return;
     setArrangingRecipeId(recipeId);
     try {
       const arrangement = await forkRecipe(recipeId, accessToken);

@@ -91,7 +91,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const { data: recipe, isLoading, reload, setData: setRecipe, nextPartOf } = usePagedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
-  const { createArrangement, arrangingRecipeId } = useCreateArrangement(accessToken);
+  const { createArrangement, arrangingRecipeId } = useCreateArrangement();
   const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
