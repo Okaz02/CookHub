@@ -14,6 +14,11 @@ const CHANGE_NOTE = "味を調えた";
 const SAVED_OTHER_RECIPE = { ...OTHER_RECIPE, visibility: null, commit_message: CHANGE_NOTE, ingredients: OTHER_RECIPE.ingredients.map(({ id, name, amount }) => ({ id, name, amount })) };
 const ANOTHER_PRIVATE_RECIPE = recipe("ccc", "家族だけのレシピ", "private");
 const SHARED_RECIPE = recipe("ddd", "人から編集を頼まれたレシピ", null);
+const THREE_ROW_RECIPE = {
+  ...recipe("eee", "材料と手順が三つずつのレシピ", "private"),
+  ingredients: [["i1", "塩", "1g"], ["i2", "砂糖", "2g"], ["i3", "酢", "3g"]].map(([id, name, amount]) => ({ id, name, amount, registered: false })),
+  steps: [["s1", "切る"], ["s2", "煮る"], ["s3", "盛る"]].map(([id, body]) => ({ id, body, image_url: null })),
+};
 const CHANGED_REASON = "このレシピは、開いたあとに変更されています。最新の内容を確かめてから、もう一度保存してください";
 
 const KEN = { user_id: 2, username: "ken", avatar_url: null };
@@ -23,7 +28,7 @@ const SOTA = { user_id: 4, username: "sota", avatar_url: null };
 async function openEditor(firstParams, { recognize = () => ({ registered: false }), savedMembers = [], followedUsers = [], refusal } = {}) {
   platform.toasts.length = 0;
   const openedPages = [];
-  const savedRecipes = new Map([PRIVATE_RECIPE, OTHER_RECIPE, ANOTHER_PRIVATE_RECIPE, SHARED_RECIPE].map((savedRecipe) => [`/api/recipes/${savedRecipe.id}/edit`, savedRecipe]));
+  const savedRecipes = new Map([PRIVATE_RECIPE, OTHER_RECIPE, ANOTHER_PRIVATE_RECIPE, SHARED_RECIPE, THREE_ROW_RECIPE].map((savedRecipe) => [`/api/recipes/${savedRecipe.id}/edit`, savedRecipe]));
   const requests = serveApi((request) => {
     const { method, path } = request;
     if (method === refusal?.method) return { status: 409, json: { error: refusal.reason } };
@@ -120,6 +125,29 @@ test("ほかの画面から戻っても、並べ替えた材料と外したメ�
   assert.deepEqual(saved.ingredients.map(({ name }) => name), ["あとから足した塩", "秘伝のたれの材料"]);
   assert.deepEqual(editor.memberRequests(), [["DELETE", "/api/recipes/saved/collaborators/2", undefined]]);
 });
+
+// A moved row keeps its buttons, so they are found by where the row was at first. Ingredients come before steps.
+const rowButton = (label, rowAtFirst) => mountedProps("Pressable").filter(({ accessibilityLabel }) => accessibilityLabel === label)[rowAtFirst];
+
+for (const [listName, firstRow, rowsLeft] of [
+  ["ingredients", 0, [{ id: "i2", name: "砂糖", amount: "2g" }, { id: "i1", name: "塩", amount: "1g" }]],
+  ["steps", 3, [{ id: "s2", body: "煮る", image_url: null }, { id: "s1", body: "切る", image_url: null }]],
+]) {
+  test(`行は「上へ」「下へ」で並べ替え、「削除」で消す。端の行は外へ動かせない（${listName}）`, async () => {
+    const editor = await openEditor({ id: THREE_ROW_RECIPE.id });
+    const press = (label, rowAtFirst) => act(() => rowButton(label, firstRow + rowAtFirst).onPress());
+    const rowsThatCannot = (label) => [0, 1, 2].filter((rowAtFirst) => rowButton(label, firstRow + rowAtFirst).disabled);
+    const atFirst = [rowsThatCannot("上へ"), rowsThatCannot("下へ")];
+    await press("下へ", 0);
+    await press("上へ", 2);
+    const afterMoving = [rowsThatCannot("上へ"), rowsThatCannot("下へ")];
+    await press("削除", 2);
+    const saved = await editor.save();
+    await editor.app.unmount();
+    assert.deepEqual([atFirst, afterMoving], [[[0], [2]], [[1], [0]]]);
+    assert.deepEqual(saved[listName], rowsLeft);
+  });
+}
 
 const changedRecipe = {
   ...PRIVATE_RECIPE,
@@ -280,4 +308,17 @@ test("材料名を調べているあいだに書いた分量は、答えが届�
   const saved = await editor.save();
   await editor.app.unmount();
   assert.deepEqual([saved.ingredients[0].name, saved.ingredients[0].amount], ["玉ねぎ", "3個"]);
+});
+
+test("材料名を調べているあいだに並べ替えても、「登録済み」は書いた材料に付く", async () => {
+  const editor = await openEditor({ id: THREE_ROW_RECIPE.id }, { recognize: () => ({ registered: true }) });
+  await act(() => mountedProps("TextInput").find(({ value }) => value === "塩").onChangeText("玉ねぎ"));
+  await act(() => rowButton("下へ", 0).onPress());
+  await act(() => new Promise((resolve) => { setTimeout(resolve, 350); }));
+  const markedBoxes = mountedProps("View").filter(({ children }) => Array.isArray(children) && children.some((child) => child?.props?.isRegistered));
+  const markedNames = markedBoxes.map(({ children }) => children.find((child) => child?.props?.placeholder === "材料名").props.value);
+  const saved = await editor.save();
+  await editor.app.unmount();
+  assert.deepEqual(markedNames, ["玉ねぎ"]);
+  assert.deepEqual(saved.ingredients.map(({ name, amount }) => [name, amount]), [["砂糖", "2g"], ["玉ねぎ", "1g"], ["酢", "3g"]]);
 });

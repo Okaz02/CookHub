@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { Controller, FormProvider, useFieldArray, useWatch } from "react-hook-form";
+import { Controller, FormProvider, useFieldArray, useWatch, type UseFieldArrayReturn } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -31,9 +31,9 @@ import { MemberRow, MemberSearch } from "../../../components/user/UserList";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
-import { RowControls } from "../../../components/ui/RowControls";
 import type { IconName } from "../../../components/ui/icons";
 import { EmptyState } from "../../../components/ui/EmptyState";
+import { IconButton } from "../../../components/ui/IconButton";
 import { InputBox } from "../../../components/ui/InputBox";
 import { LoadingScreen } from "../../../components/ui/LoadingScreen";
 import { Section } from "../../../components/ui/Section";
@@ -209,12 +209,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <RowControls
-        rowIndex={index}
-        rowCount={ingredientLines.fields.length}
-        onMove={(offset) => ingredientLines.move(index, index + offset)}
-        onRemove={() => ingredientLines.remove(index)}
-      />
+      <RowControls lines={ingredientLines} rowIndex={index} />
     </View>
   ));
 
@@ -277,12 +272,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
             <Card key={stepLine.id} style={styles.editableRow}>
               <View style={styles.rowHeader}>
                 <StepNumber number={index + 1} />
-                <RowControls
-                  rowIndex={index}
-                  rowCount={stepLines.fields.length}
-                  onMove={(offset) => stepLines.move(index, index + offset)}
-                  onRemove={() => stepLines.remove(index)}
-                />
+                <RowControls lines={stepLines} rowIndex={index} />
               </View>
               <View style={styles.rowContent}>
                 <TextField
@@ -358,6 +348,16 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         />
       </FormProvider>
     </Screen>
+  );
+}
+
+function RowControls({ lines, rowIndex }: { lines: Pick<UseFieldArrayReturn, "fields" | "move" | "remove">; rowIndex: number }) {
+  return (
+    <View style={styles.rowControls}>
+      <IconButton icon="arrow-upward" label="上へ" onPress={() => lines.move(rowIndex, rowIndex - 1)} disabled={rowIndex === 0} />
+      <IconButton icon="arrow-downward" label="下へ" onPress={() => lines.move(rowIndex, rowIndex + 1)} disabled={rowIndex === lines.fields.length - 1} />
+      <IconButton icon="close" label="削除" onPress={() => lines.remove(rowIndex)} />
+    </View>
   );
 }
 
@@ -443,6 +443,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: spacing.sm,
+  },
+  rowControls: {
+    flexDirection: "row",
   },
   cardRows: {
     gap: spacing.sm,
