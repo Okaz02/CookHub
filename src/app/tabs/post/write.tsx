@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { Controller, FormProvider, useFieldArray, useWatch, type UseFieldArrayReturn } from "react-hook-form";
+import { FormProvider, useController, useFieldArray, useWatch, type UseFieldArrayReturn } from "react-hook-form";
 import { StyleSheet, Switch, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
@@ -193,14 +193,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
 
   const ingredientRows = ingredientLines.fields.map((ingredientLine, index) => (
     <View key={ingredientLine.id} style={styles.rowContent}>
-      <Controller
-        control={recipeForm.control}
-        name={`ingredients.${index}`}
-        exact={false}
-        render={({ field: { value: ingredient, onChange: changeIngredient } }) => (
-          <IngredientNameInput ingredient={ingredient} onChange={changeIngredient} />
-        )}
-      />
+      <IngredientNameInput rowIndex={index} />
       <TextField
         name={`ingredients.${index}.amount`}
         style={styles.ingredientAmount}
@@ -361,13 +354,17 @@ function RowControls({ lines, rowIndex }: { lines: Pick<UseFieldArrayReturn, "fi
   );
 }
 
-type EditableIngredient = RecipeDraft["ingredients"][number];
-
-function IngredientNameInput({ ingredient, onChange }: { ingredient: EditableIngredient; onChange: (ingredient: EditableIngredient) => void }) {
+function IngredientNameInput({ rowIndex }: { rowIndex: number }) {
   const accessToken = useAuth().accessToken!;
+  const {
+    field: { value: ingredientName, onChange: onChangeIngredientName },
+  } = useController<RecipeForm, `ingredients.${number}.name`>({ name: `ingredients.${rowIndex}.name` });
+  const {
+    field: { value: isRegistered, onChange: onChangeIsRegistered },
+  } = useController<RecipeForm, `ingredients.${number}.registered`>({ name: `ingredients.${rowIndex}.registered` });
   // Loaded names come with their answer, so only typed ones are looked up.
   const [typedName, setTypedName] = useState("");
-  const markAsRegistered = useEffectEvent(() => onChange({ ...ingredient, registered: true }));
+  const markAsRegistered = useEffectEvent(() => onChangeIsRegistered(true));
 
   useEffect(() => {
     if (!typedName) return;
@@ -385,20 +382,21 @@ function IngredientNameInput({ ingredient, onChange }: { ingredient: EditableIng
     };
   }, [typedName, accessToken]);
 
-  function changeName(name: string) {
-    const isSameName = name.trim() === ingredient.name.trim();
-    onChange({ ...ingredient, name, registered: isSameName && ingredient.registered });
-    setTypedName(name.trim());
+  function changeName(typedText: string) {
+    const isSameName = typedText.trim() === ingredientName.trim();
+    if (!isSameName) onChangeIsRegistered(false);
+    onChangeIngredientName(typedText);
+    setTypedName(typedText.trim());
   }
 
   return (
     <InputBox
       style={styles.ingredientName}
-      value={ingredient.name}
+      value={ingredientName}
       onChangeText={changeName}
       placeholder="材料名"
       maxLength={MAX_NAME_LENGTH}
-      trailing={ingredient.name.trim() ? <RegisteredNameMark isRegistered={ingredient.registered} /> : null}
+      trailing={ingredientName.trim() ? <RegisteredNameMark isRegistered={isRegistered} /> : null}
     />
   );
 }

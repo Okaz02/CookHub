@@ -300,6 +300,19 @@ test("材料と単位は、候補を選ばなくても入力した文字から�
   assert.deepEqual([saved.ingredients[0].name, saved.ingredients[0].amount], ["謎の粉", "大匙2"]);
 });
 
+test("「登録済み」は、名前の前後に空白を足しただけなら消えない", async () => {
+  const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { recognize: () => ({ registered: true }) });
+  const isRegistered = () => mountedProps("Icon").some(({ accessibilityLabel }) => accessibilityLabel === "登録済み");
+  await act(() => inputWithPlaceholder("材料名").onChangeText("玉ねぎ"));
+  await act(() => new Promise((resolve) => { setTimeout(resolve, 350); }));
+  await act(() => inputWithPlaceholder("材料名").onChangeText("玉ねぎ "));
+  const withSpace = isRegistered();
+  await act(() => inputWithPlaceholder("材料名").onChangeText("玉ねぎ 大"));
+  const withAnotherWord = isRegistered();
+  await editor.app.unmount();
+  assert.deepEqual([withSpace, withAnotherWord], [true, false]);
+});
+
 test("材料名を調べているあいだに書いた分量は、答えが届いても残る", async () => {
   const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { recognize: () => ({ registered: true }) });
   await act(() => inputWithPlaceholder("材料名").onChangeText("玉ねぎ"));
