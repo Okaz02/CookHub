@@ -69,7 +69,7 @@ test("保存していない非公開レシピの編集は、続けて開いた�
   const editor = await openEditor({ id: PRIVATE_RECIPE.id });
   await act(() => inputWithPlaceholder("材料名").onChangeText("秘密の隠し味"));
   await act(() => inputWithPlaceholder("我が家の煮込みハンバーグ").onChangeText("だれにも見せないたれ"));
-  await act(() => inputWithPlaceholder("IH、フライパン、電子レンジ など").onChangeText("秘密の道具"));
+  await act(() => inputWithPlaceholder("IH、フライパン、電子レンジ").onChangeText("秘密の道具"));
   await editor.openFromAnotherTab(OTHER_RECIPE.id);
   const saved = await editor.save();
   await editor.app.unmount();

@@ -696,7 +696,7 @@ function ProposalToParent({ recipe, onSent, onRefused }: ProposalToParentProps) 
         <>
           <FormProvider {...proposalForm}>
             <TextField name="title" placeholder="何を変えましたか？" maxLength={MAX_NAME_LENGTH} />
-            <TextField name="reason" placeholder="なぜ変えましたか？（任意）" multiline maxLength={MAX_TEXT_LENGTH} />
+            <TextField name="reason" placeholder="なぜ変えましたか？" multiline maxLength={MAX_TEXT_LENGTH} />
           </FormProvider>
           <Button label="提案を送る" onPress={sendProposal} isLoading={proposalForm.isSubmitting} style={styles.sendButton} />
         </>
@@ -951,7 +951,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   sendButton: {
-    alignSelf: "flex-start",
+    alignSelf: "flex-end",
   },
   reportForm: {
     gap: spacing.sm,

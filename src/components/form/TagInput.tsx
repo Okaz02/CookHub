@@ -87,7 +87,6 @@ const styles = StyleSheet.create({
   },
   input: {
     height: controlHeight.sm,
-    paddingHorizontal: spacing.xs,
     paddingVertical: 0,
   },
 });

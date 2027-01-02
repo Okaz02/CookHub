@@ -119,13 +119,13 @@ export default function Kitchens() {
           <Card style={styles.kitchenFields}>
             <Text preset="heading">{editorTitle}</Text>
             <SettingRow title="名前">
-              <TextField name="name" placeholder="例: 自宅、実家、キャンプ" maxLength={50} />
+              <TextField name="name" placeholder="自宅" maxLength={50} />
             </SettingRow>
             <SettingRow title="ふだん作る人数">
               <ServingsStepper />
             </SettingRow>
             <SettingRow title="持っている器具">
-              <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
+              <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ" />
             </SettingRow>
             <View style={styles.buttons}>
               {deleteButton}

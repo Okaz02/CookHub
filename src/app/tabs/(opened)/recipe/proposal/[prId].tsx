@@ -240,7 +240,7 @@ function ProposalThread({ pullRequest, onCommentSent }: { pullRequest: PullReque
       )}
       {pullRequest.permissions.comment ? (
         <FormProvider {...commentForm}>
-          <TextField name="body" placeholder="例）砂糖はそのままにしてくれたら取り込みます" multiline maxLength={MAX_COMMENT_LENGTH} />
+          <TextField name="body" placeholder="砂糖はそのままにしてくれたら取り込みます" multiline maxLength={MAX_COMMENT_LENGTH} />
           <Button label="コメントする" onPress={sendComment} isLoading={commentForm.isSubmitting} style={styles.commentButton} />
         </FormProvider>
       ) : (
@@ -324,6 +324,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   commentButton: {
-    alignSelf: "flex-start",
+    alignSelf: "flex-end",
   },
 });

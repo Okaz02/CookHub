@@ -38,7 +38,6 @@ export function ServingsStepper({ variant = "plain" }: Props) {
         <View style={styles.typed}>
           <InputBox
             style={styles.typedBox}
-            inputStyle={styles.typedInput}
             value={servings?.toString() ?? ""}
             onChangeText={changeTypedServings}
             placeholder="-"
@@ -71,9 +70,6 @@ const styles = StyleSheet.create({
   },
   typedBox: {
     width: 52,
-  },
-  typedInput: {
-    textAlign: "center",
   },
   value: {
     minWidth: 48,

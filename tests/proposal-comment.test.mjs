@@ -5,7 +5,7 @@ import { OTHER_USER, proposalDetail, VIEWER } from "./support/recipe-screen.mjs"
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
-const COMMENT_PLACEHOLDER = "例）砂糖はそのままにしてくれたら取り込みます";
+const COMMENT_PLACEHOLDER = "砂糖はそのままにしてくれたら取り込みます";
 
 test("送っていないコメントは、続けて開いた別の提案に引き継がれない", async () => {
   serveApi(({ path }) => ({ json: path === "/api/accounts/session" ? VIEWER : { data: proposalDetail({ id: Number(path.split("/")[3]) }) } }));

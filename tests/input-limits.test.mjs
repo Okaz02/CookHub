@@ -6,7 +6,7 @@ import { openRecipeScreen, OTHER_USER, proposalDetail, recipePage } from "./supp
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
 const ACCOUNT = { user_id: 1, username: "mika", avatar_url: null };
-const TOOL_PLACEHOLDER = "IH、フライパン、電子レンジ など";
+const TOOL_PLACEHOLDER = "IH、フライパン、電子レンジ";
 
 async function open(screen, answerFor = () => undefined) {
   platform.toasts.length = 0;
@@ -35,7 +35,7 @@ test("提案と検索の入力欄は、API が受け付ける長さで止まる"
     json: { data: recipePage({ permissions: { admin: true, push: true, pull: true, member: true }, is_fork: true, parent: { id: "t", title: "元", owner: OTHER_USER } }) },
   }));
   await act(() => buttonLabelled("提案").onPress());
-  const proposalLimits = ["何を変えましたか？", "なぜ変えましたか？（任意）"].map(limitOf);
+  const proposalLimits = ["何を変えましたか？", "なぜ変えましたか？"].map(limitOf);
   await recipe.app.unmount();
   assert.deepEqual([...proposalLimits, searchLimit], [255, 21845, 100]);
 });
@@ -82,7 +82,7 @@ test("作った報告のひとことは、API が受け付ける長さで止ま�
 test("提案へのコメントは、API が受け付ける長さで止まる", async () => {
   const stack = createTestStack({ proposal: loadFromApp("app/tabs/(opened)/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
   const { app } = await open(React.createElement(stack.TestStack), () => ({ json: { data: proposalDetail() } }));
-  const limit = limitOf("例）砂糖はそのままにしてくれたら取り込みます");
+  const limit = limitOf("砂糖はそのままにしてくれたら取り込みます");
   await app.unmount();
   assert.equal(limit, 2000);
 });

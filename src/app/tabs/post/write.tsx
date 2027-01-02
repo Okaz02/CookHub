@@ -232,7 +232,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
               <ServingsStepper variant="typed" />
             </SettingRow>
             <SettingRow title="器具">
-              <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ など" />
+              <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="IH、フライパン、電子レンジ" />
             </SettingRow>
           </Card>
         </Section>

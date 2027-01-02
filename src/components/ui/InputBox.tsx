@@ -54,10 +54,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     paddingVertical: spacing.sm,
   },
-  // Grows with its text, and a single line lies in the middle.
   multilineInput: {
+    paddingVertical: spacing.md,
     lineHeight: textStyles.body.lineHeight,
-    textAlignVertical: "center",
-    ...Platform.select({ web: { fieldSizing: "content", alignContent: "center", wordBreak: "auto-phrase" } as TextStyle }),
+    textAlignVertical: "top",
+    ...Platform.select({ web: { fieldSizing: "content", wordBreak: "auto-phrase" } as TextStyle }),
   },
 });
