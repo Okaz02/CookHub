@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, React, serveApi } from "./support/app-harness.mjs";
+import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, React, serveApi, shownTexts } from "./support/app-harness.mjs";
 import { OTHER_USER, proposalDetail, VIEWER } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
@@ -43,7 +43,7 @@ test("続けて送ったコメントは、先の読み直しの答えがあと�
   const [answerFirstReload, answerSecondReload] = waitingAnswers;
   await act(() => answerSecondReload());
   await act(() => answerFirstReload());
-  const shownComments = mountedProps("Text").map(({ children }) => children).filter((text) => thread.some(({ comment }) => comment.body === text));
+  const shownComments = shownTexts().filter((text) => thread.some(({ comment }) => comment.body === text));
   await app.unmount();
   assert.deepEqual(shownComments, ["塩を減らしました", "写真も足しました"]);
 });
