@@ -27,6 +27,7 @@ export function SortableRows({ lines, scrollRef, renderRow }: Props) {
       dragActivationDelay={0}
       overDrag="vertical"
       activeItemScale={1}
+      activeItemShadowOpacity={0}
       rowGap={spacing.sm}
       scrollableRef={scrollRef}
     />

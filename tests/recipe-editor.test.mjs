@@ -58,7 +58,7 @@ async function openEditor(firstParams, { recognize = () => ({ registered: false 
     // From another tab the router turns a push into NAVIGATE, which keeps the mounted editor and only changes its id.
     openFromAnotherTab: (id) => act(() => stack.dispatch("NAVIGATE", "write", { id })),
     save: async (changeNote = CHANGE_NOTE) => {
-      await act(() => inputWithPlaceholder("手順を修正").onChangeText(changeNote));
+      await act(() => (inputWithPlaceholder("手順を修正") ?? inputWithPlaceholder("はじめての版")).onChangeText(changeNote));
       await act(() => buttonLabelled("保存する").onPress());
       return requests.findLast(({ method }) => method === "PUT")?.body;
     },
@@ -292,7 +292,7 @@ test("材料と単位は、候補を選ばなくても入力した文字から�
     return [beforeAnswer, isRegistered()];
   };
   const [known, unknown] = [await typeName("玉ねぎ"), await typeName("謎の粉")];
-  await act(() => inputWithPlaceholder("200g、大さじ1").onChangeText("大匙2"));
+  await act(() => inputWithPlaceholder("大さじ1").onChangeText("大匙2"));
   const chips = ["g", "大さじ", "個", "玉ねぎ"].filter((label) => buttonLabelled(label));
   const saved = await editor.save();
   await editor.app.unmount();
@@ -316,7 +316,7 @@ test("「登録済み」は、名前の前後に空白を足しただけなら�
 test("材料名を調べているあいだに書いた分量は、答えが届いても残る", async () => {
   const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { recognize: () => ({ registered: true }) });
   await act(() => inputWithPlaceholder("材料名").onChangeText("玉ねぎ"));
-  await act(() => inputWithPlaceholder("200g、大さじ1").onChangeText("3個"));
+  await act(() => inputWithPlaceholder("大さじ1").onChangeText("3個"));
   await act(() => new Promise((resolve) => { setTimeout(resolve, 350); }));
   const saved = await editor.save();
   await editor.app.unmount();

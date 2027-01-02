@@ -253,7 +253,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
                     <TextField
                       name={`ingredients.${index}.amount`}
                       style={styles.ingredientAmount}
-                      placeholder="200g、大さじ1"
+                      placeholder="大さじ1"
                       maxLength={MAX_AMOUNT_LENGTH}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -351,7 +351,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         )}
 
         <SettingRow title="変更メモ*">
-          <TextField name="commit_message" placeholder="手順を修正" maxLength={MAX_NAME_LENGTH} />
+          <TextField name="commit_message" placeholder={editingRecipeId ? "手順を修正" : "はじめての版"} maxLength={MAX_NAME_LENGTH} />
         </SettingRow>
 
         <Button

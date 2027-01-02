@@ -1,5 +1,5 @@
 import { useState, type ReactNode, type Ref } from "react";
-import { StyleSheet, TextInput, View, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, TextInput, View, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { colors, componentStyles, radii, spacing, textStyles } from "@/theme";
 
 export type InputBoxProps = Omit<TextInputProps, "style"> & {
@@ -54,8 +54,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     paddingVertical: spacing.sm,
   },
+  // Grows with its text, and a single line lies in the middle.
   multilineInput: {
     lineHeight: textStyles.body.lineHeight,
-    textAlignVertical: "top",
+    textAlignVertical: "center",
+    ...Platform.select({ web: { fieldSizing: "content", alignContent: "center" } as TextStyle }),
   },
 });

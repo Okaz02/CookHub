@@ -21,9 +21,9 @@ const limitOf = (placeholder) => inputWithPlaceholder(placeholder).maxLength;
 
 test("レシピの入力欄は、API が受け付ける長さで止まる", async () => {
   const { app } = await open(React.createElement(loadFromApp("app/tabs/post/write.tsx").default));
-  const limits = Object.fromEntries(["我が家の煮込みハンバーグ", "このレシピのこだわりやポイント", "材料名", "200g、大さじ1", TOOL_PLACEHOLDER, "手順を入力", "手順を修正"].map((placeholder) => [placeholder, limitOf(placeholder)]));
+  const limits = Object.fromEntries(["我が家の煮込みハンバーグ", "このレシピのこだわりやポイント", "材料名", "大さじ1", TOOL_PLACEHOLDER, "手順を入力", "はじめての版"].map((placeholder) => [placeholder, limitOf(placeholder)]));
   await app.unmount();
-  assert.deepEqual(limits, { 我が家の煮込みハンバーグ: 255, このレシピのこだわりやポイント: 21845, 材料名: 255, "200g、大さじ1": 50, [TOOL_PLACEHOLDER]: 100, 手順を入力: 21845, 手順を修正: 255 });
+  assert.deepEqual(limits, { 我が家の煮込みハンバーグ: 255, このレシピのこだわりやポイント: 21845, 材料名: 255, 大さじ1: 50, [TOOL_PLACEHOLDER]: 100, 手順を入力: 21845, はじめての版: 255 });
 });
 
 test("提案と検索の入力欄は、API が受け付ける長さで止まる", async () => {
@@ -62,8 +62,8 @@ test("API の列に入らない大きな分量は、送る前に理由を出す"
     const { app, requests } = await open(React.createElement(loadFromApp("app/tabs/post/write.tsx").default), ({ method }) => (method === "PUT" ? { json: { data: { id: "saved" } } } : undefined));
     await type("我が家の煮込みハンバーグ", "カレー");
     await type("材料名", "水");
-    await type("200g、大さじ1", amount);
-    await type("手順を修正", "はじめて書いた");
+    await type("大さじ1", amount);
+    await type("はじめての版", "はじめて書いた");
     await act(() => buttonLabelled("保存する").onPress());
     const messages = platform.toasts.map(({ message }) => message);
     await app.unmount();
