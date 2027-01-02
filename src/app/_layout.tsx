@@ -5,7 +5,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Toaster } from "sonner-native";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
-import { fontFamily } from "@/theme";
+import { fontFamily, radii } from "@/theme";
 
 // A toast takes only plain text, so here the browser itself has to find the phrases.
 const toastTextStyle: TextStyle = { fontFamily, fontWeight: "400", ...Platform.select({ web: { wordBreak: "auto-phrase" } as TextStyle }) };
@@ -39,7 +39,11 @@ export default function RootLayout() {
         <AuthProvider>
           <RootStack />
         </AuthProvider>
-        <Toaster richColors toastOptions={{ titleStyle: toastTextStyle, descriptionStyle: toastTextStyle, actionButtonTextStyle: toastTextStyle }} />
+        <Toaster
+          theme="light"
+          richColors
+          toastOptions={{ style: { borderRadius: radii.box }, titleStyle: toastTextStyle, descriptionStyle: toastTextStyle, actionButtonTextStyle: toastTextStyle }}
+        />
       </KeyboardProvider>
     </GestureHandlerRootView>
   );
