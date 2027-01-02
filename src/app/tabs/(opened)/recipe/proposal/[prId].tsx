@@ -8,6 +8,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, spacing, iconSize } from "@/theme";
 import { Text } from "@/components/ui/Text";
 import { useAuth } from "@/context/AuthContext";
+import { useNewNotificationCount } from "@/context/NewNotificationCountContext";
 import { ApiError, errorReason } from "@/lib/api";
 import { useFocusedRequest } from "@/hooks/useFocusedRequest";
 import { useValidatedForm } from "@/hooks/useValidatedForm";
@@ -50,7 +51,12 @@ function ProposalDetail({ prId }: { prId: string }) {
   const router = useRouter();
   const accessToken = useAuth().accessToken!;
 
-  const fetchPullRequest = useCallback(() => fetchPullRequestDetail(pullRequestId, accessToken), [pullRequestId, accessToken]);
+  const { refreshNewCount } = useNewNotificationCount();
+
+  const fetchPullRequest = useCallback(
+    () => fetchPullRequestDetail(pullRequestId, accessToken).finally(refreshNewCount),
+    [pullRequestId, accessToken, refreshNewCount]
+  );
   const { data: pullRequest, isLoading, reload } = useFocusedRequest(fetchPullRequest, "提案を読み込めませんでした。");
   if (isLoading) return <LoadingScreen />;
   if (!pullRequest) return <EmptyState icon="error-outline">提案を読み込めませんでした</EmptyState>;

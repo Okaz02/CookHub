@@ -65,6 +65,19 @@ function leaveAndComeBack() {
   }
 }
 
+const appStateListeners = new Set();
+const AppState = {
+  currentState: "active",
+  addEventListener(eventName, listener) {
+    appStateListeners.add(listener);
+    return { remove: () => appStateListeners.delete(listener) };
+  },
+  change(nextState) {
+    AppState.currentState = nextState;
+    for (const listener of appStateListeners) listener(nextState);
+  },
+};
+
 module.exports = {
   __esModule: true,
   default: Object.assign(stubComponent("Icon"), { Grid: SortableGrid, Handle: ({ children }) => children }),
@@ -86,6 +99,7 @@ module.exports = {
   StyleSheet: { create: (styles) => styles, flatten: (style) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean)), absoluteFill: {}, hairlineWidth: 1 },
   Alert: { alert() {} },
   Keyboard: { dismiss() {} },
+  AppState,
   useWindowDimensions: () => ({ width: 400, height: 800 }),
   useLocalSearchParams,
   useRoute: () => React.useContext(RouteContext),

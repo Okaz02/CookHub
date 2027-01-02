@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 import { apiClient, bearerAuthHeaders, readApiData, readApiLists, readApiRows, type ListRange } from "./api";
-import type { Kitchen, OwnPageList, UserPageList } from "./api-schema";
+import type { Kitchen, NotificationList, OwnPageList, UserPageList } from "./api-schema";
 
 export function fetchUserPage(username: string, range: ListRange<UserPageList>, accessToken?: string | null) {
     return readApiLists(apiClient.GET("/api/users/{username}", { params: { path: { username }, query: range }, headers: bearerAuthHeaders(accessToken) }));
@@ -8,6 +8,14 @@ export function fetchUserPage(username: string, range: ListRange<UserPageList>, 
 
 export function fetchOwnPage(range: ListRange<OwnPageList>, accessToken: string) {
     return readApiLists(apiClient.GET("/api/users/me", { params: { query: range }, headers: bearerAuthHeaders(accessToken) }));
+}
+
+export function fetchNotifications(range: ListRange<NotificationList>, accessToken: string) {
+    return readApiLists(apiClient.GET("/api/users/me/notifications", { params: { query: range }, headers: bearerAuthHeaders(accessToken) }));
+}
+
+export function fetchNewNotificationCount(accessToken: string) {
+    return readApiData(apiClient.GET("/api/users/me/notifications/count", { headers: bearerAuthHeaders(accessToken) }));
 }
 
 export function searchUsers(searchText: string, accessToken?: string | null) {

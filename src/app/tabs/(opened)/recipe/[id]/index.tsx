@@ -11,6 +11,7 @@ import * as Linking from "expo-linking";
 import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "@/theme";
 import { Text } from "@/components/ui/Text";
 import { useAuth } from "@/context/AuthContext";
+import { useNewNotificationCount } from "@/context/NewNotificationCountContext";
 import {
   addCollaborator,
   convertAmount,
@@ -47,7 +48,7 @@ import { Badge } from "@/components/ui/Badge";
 import { IconLabel } from "@/components/ui/IconLabel";
 import { IconButton } from "@/components/ui/IconButton";
 import { InfoButton } from "@/components/ui/InfoButton";
-import { AccountButton } from "@/components/user/AccountButton";
+import { AccountButtons } from "@/components/user/AccountButtons";
 import { MemberRow, MemberSearch } from "@/components/user/UserList";
 import { Button } from "@/components/ui/Button";
 import { Section } from "@/components/ui/Section";
@@ -82,18 +83,22 @@ function conversionBasisNote(ingredient: WeighedIngredient): string {
 // The router keeps this screen mounted when only the id changes; the key keeps an unsent proposal
 // from moving on to the next recipe.
 export default function RecipeDetailScreen() {
-  const { id: recipeId } = useLocalSearchParams<{ id: string }>();
-  return <RecipeDetail key={recipeId} recipeId={recipeId} />;
+  const { id: recipeId, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
+  return <RecipeDetail key={recipeId} recipeId={recipeId} firstTab={tab === "arrangements" ? tab : "recipe"} />;
 }
 
-function RecipeDetail({ recipeId }: { recipeId: string }) {
+function RecipeDetail({ recipeId, firstTab }: { recipeId: string; firstTab: RecipeTabKey }) {
   const router = useRouter();
   const accessToken = useAuth().accessToken!;
+  const { refreshNewCount } = useNewNotificationCount();
 
-  const fetchShownRecipePage = useCallback((range: ListRange<RecipePageList>) => fetchRecipePage(recipeId, range, accessToken), [recipeId, accessToken]);
+  const fetchShownRecipePage = useCallback(
+    (range: ListRange<RecipePageList>) => fetchRecipePage(recipeId, range, accessToken).finally(refreshNewCount),
+    [recipeId, accessToken, refreshNewCount]
+  );
   const { data: recipe, isLoading, reload, setData: setRecipe, nextPartOf } = usePagedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
-  const [selectedTab, setSelectedTab] = useState<RecipeTabKey>("recipe");
+  const [selectedTab, setSelectedTab] = useState<RecipeTabKey>(firstTab);
   const { createArrangement, arrangingRecipeId } = useCreateArrangement();
   const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
@@ -259,7 +264,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
               <View style={styles.headerActions}>
                 {recipe.permissions.member && <IconButton icon="group" label="メンバー" onPress={() => setShownPanel("members")} />}
                 <IconButton icon="ios-share" label="共有" onPress={() => setShownPanel("share")} />
-                <AccountButton />
+                <AccountButtons />
               </View>
             ),
           }}

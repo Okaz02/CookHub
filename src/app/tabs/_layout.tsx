@@ -3,8 +3,9 @@ import { StyleSheet, type ColorValue } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, headerOptions } from "@/theme";
 import type { IconName } from "@/components/ui/icons";
+import { NewNotificationCountProvider } from "@/context/NewNotificationCountContext";
 import { AuthGate } from "@/components/user/AuthGate";
-import { AccountButton } from "@/components/user/AccountButton";
+import { AccountButtons } from "@/components/user/AccountButtons";
 
 function createTabIcon(iconName: IconName) {
   return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
@@ -19,22 +20,24 @@ const newIdForEachOpening = () => String(openingCount++);
 export default function TabsLayout() {
   return (
     <AuthGate>
-      <Tabs
-        backBehavior="history"
-        screenOptions={{
-          ...headerOptions,
-          tabBarActiveTintColor: colors.roastedBean,
-          tabBarInactiveTintColor: colors.outlineVariant,
-          tabBarShowLabel: false,
-          tabBarStyle: styles.bar,
-          headerRight: () => <AccountButton />,
-        }}
-      >
-        <Tabs.Screen name="index" options={{ title: "ホーム", tabBarAccessibilityLabel: "ホーム", tabBarIcon: createTabIcon("home") }} />
-        <Tabs.Screen name="search" options={{ title: "検索", tabBarAccessibilityLabel: "検索", tabBarIcon: createTabIcon("search") }} />
-        <Tabs.Screen name="post" options={{ title: "投稿", tabBarAccessibilityLabel: "投稿", headerShown: false, tabBarIcon: createTabIcon("add-circle-outline") }} />
-        <Tabs.Screen name="(opened)" options={{ href: null, headerShown: false }} dangerouslySingular={newIdForEachOpening} />
-      </Tabs>
+      <NewNotificationCountProvider>
+        <Tabs
+          backBehavior="history"
+          screenOptions={{
+            ...headerOptions,
+            tabBarActiveTintColor: colors.roastedBean,
+            tabBarInactiveTintColor: colors.outlineVariant,
+            tabBarShowLabel: false,
+            tabBarStyle: styles.bar,
+            headerRight: () => <AccountButtons />,
+          }}
+        >
+          <Tabs.Screen name="index" options={{ title: "ホーム", tabBarAccessibilityLabel: "ホーム", tabBarIcon: createTabIcon("home") }} />
+          <Tabs.Screen name="search" options={{ title: "検索", tabBarAccessibilityLabel: "検索", tabBarIcon: createTabIcon("search") }} />
+          <Tabs.Screen name="post" options={{ title: "投稿", tabBarAccessibilityLabel: "投稿", headerShown: false, tabBarIcon: createTabIcon("add-circle-outline") }} />
+          <Tabs.Screen name="(opened)" options={{ href: null, headerShown: false }} dangerouslySingular={newIdForEachOpening} />
+        </Tabs>
+      </NewNotificationCountProvider>
     </AuthGate>
   );
 }

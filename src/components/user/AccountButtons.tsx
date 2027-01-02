@@ -1,19 +1,46 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
+import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing, textStyles } from "@/theme";
 import { Text } from "@/components/ui/Text";
 import { toast } from "sonner-native";
 import { errorReason } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useNewNotificationCount } from "@/context/NewNotificationCountContext";
 import type { IconName } from "@/components/ui/icons";
 import { Avatar } from "@/components/ui/Avatar";
 import { Byline } from "@/components/ui/Byline";
+import { IconButton } from "@/components/ui/IconButton";
 import { PopoverButton } from "@/components/ui/PopoverButton";
 
 const MENU_WIDTH = 240;
+const MAX_SHOWN_COUNT = 99;
 
-export function AccountButton() {
+export function AccountButtons() {
+  return (
+    <View style={styles.buttons}>
+      <NotificationButton />
+      <AccountButton />
+    </View>
+  );
+}
+
+function NotificationButton() {
+  const router = useRouter();
+  const { newCount } = useNewNotificationCount();
+  return (
+    <View>
+      <IconButton icon="notifications-none" label={newCount > 0 ? `通知 ${newCount}件` : "通知"} onPress={() => router.navigate("/tabs/notifications")} />
+      {newCount > 0 && (
+        <View style={styles.newCount}>
+          <Text preset="meta" style={styles.newCountText}>{newCount > MAX_SHOWN_COUNT ? `${MAX_SHOWN_COUNT}+` : newCount}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function AccountButton() {
   const router = useRouter();
   const { account, signOut } = useAuth();
   if (!account) return null;
@@ -72,6 +99,24 @@ function MenuItem({ icon, label, onPress, isDestructive = false }: { icon: IconN
 }
 
 const styles = StyleSheet.create({
+  buttons: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  newCount: {
+    position: "absolute",
+    top: 0,
+    left: controlHeight.md / 2,
+    minWidth: textStyles.meta.lineHeight,
+    alignItems: "center",
+    paddingHorizontal: spacing.xs,
+    borderRadius: radii.pill,
+    backgroundColor: colors.error,
+    pointerEvents: "none",
+  },
+  newCountText: {
+    color: colors.surfaceContainerLowest,
+  },
   button: {
     marginHorizontal: spacing.md,
   },

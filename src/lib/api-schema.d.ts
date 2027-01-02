@@ -405,6 +405,97 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/users/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 自分への通知 */
+        get: {
+            parameters: {
+                query?: {
+                    list?: components["schemas"]["NotificationList"];
+                    /** @description 何件目のあとから返すか */
+                    offset?: components["parameters"]["Offset"];
+                    /** @description 何件返すか */
+                    limit?: components["parameters"]["Limit"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description for_you の先頭を返すと、新着の数は0に戻る。list を付けると、その一覧だけを返す */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @constant */
+                            ok: true;
+                            data: components["schemas"]["Notifications"] | components["schemas"]["OneList"];
+                            has_more: components["schemas"]["HasMoreByList"];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/notifications/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 新着の通知の数 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description for_you のうち、最後に一覧を返したあとに届いて、まだ開いていないものの数 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @constant */
+                            ok: true;
+                            data: {
+                                new_count: number;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/kitchens": {
         parameters: {
             query?: never;
@@ -1937,6 +2028,8 @@ export interface components {
         MyRecipesList: "public_recipes" | "private_recipes" | "shared_recipes";
         /** @enum {unknown} */
         RecipePageList: "arrangements" | "other_setup_recipes" | "pull_requests";
+        /** @enum {unknown} */
+        NotificationList: "for_you" | "reactions";
         /** @description 一覧の名前ごとに、続きがあるか */
         HasMoreByList: {
             [key: string]: boolean;
@@ -2316,6 +2409,57 @@ export interface components {
             occurred_at: string;
             commit: components["schemas"]["Commit"];
         };
+        Notifications: {
+            /** @description 返事待ちの提案を先頭に、新しい順。提案とレシピごとに1件で、いちばん新しい出来事だけが入る */
+            for_you: components["schemas"]["Notification"][];
+            /** @description 新しい順。レシピと kind ごとに1件。follow は全員で1件 */
+            reactions: components["schemas"]["Reaction"][];
+        };
+        Notification: components["schemas"]["ProposalNotification"] | components["schemas"]["MemberNotification"];
+        ProposalNotification: {
+            id: string;
+            /** @enum {unknown} */
+            kind: "propose" | "comment" | "merge" | "close";
+            /** @description この出来事のあとに、提案をまだ開いていない */
+            is_unread: boolean;
+            /** @description 自分のレシピへの、返事待ちの提案 */
+            needs_answer: boolean;
+            /** Format: date-time */
+            happened_at: string;
+            actor: components["schemas"]["Person"];
+            /** @description kind が comment のとき、本文の先頭の200文字 */
+            comment: string | null;
+            pull_request: components["schemas"]["PullRequest"];
+        };
+        MemberNotification: {
+            id: string;
+            /** @constant */
+            kind: "add_member";
+            /** @description メンバーになったあとに、レシピをまだ開いていない */
+            is_unread: boolean;
+            /** @constant */
+            needs_answer: false;
+            /** Format: date-time */
+            happened_at: string;
+            actor: components["schemas"]["Person"];
+            role: components["schemas"]["CollaboratorRole"];
+            recipe: components["schemas"]["RecipeName"];
+        };
+        Reaction: {
+            id: string;
+            /** @enum {unknown} */
+            kind: "star" | "arrange" | "follow";
+            people_count: number;
+            /** Format: date-time */
+            happened_at: string;
+            latest_person: components["schemas"]["Person"];
+            /** @description follow なら null */
+            recipe: components["schemas"]["RecipeName"] | null;
+        };
+        RecipeName: {
+            id: string;
+            title: string;
+        };
         MyRecipes: {
             public_recipes: components["schemas"]["Recipe"][];
             private_recipes: components["schemas"]["Recipe"][];
@@ -2503,6 +2647,7 @@ export type UserPageList = components['schemas']['UserPageList'];
 export type HomePageList = components['schemas']['HomePageList'];
 export type MyRecipesList = components['schemas']['MyRecipesList'];
 export type RecipePageList = components['schemas']['RecipePageList'];
+export type NotificationList = components['schemas']['NotificationList'];
 export type HasMoreByList = components['schemas']['HasMoreByList'];
 export type TotalsByList = components['schemas']['TotalsByList'];
 export type OneList = components['schemas']['OneList'];
@@ -2541,6 +2686,12 @@ export type ReceivedPullRequest = components['schemas']['ReceivedPullRequest'];
 export type PullRequestDetail = components['schemas']['PullRequestDetail'];
 export type Comment = components['schemas']['Comment'];
 export type ThreadEntry = components['schemas']['ThreadEntry'];
+export type Notifications = components['schemas']['Notifications'];
+export type Notification = components['schemas']['Notification'];
+export type ProposalNotification = components['schemas']['ProposalNotification'];
+export type MemberNotification = components['schemas']['MemberNotification'];
+export type Reaction = components['schemas']['Reaction'];
+export type RecipeName = components['schemas']['RecipeName'];
 export type MyRecipes = components['schemas']['MyRecipes'];
 export type SearchResults = components['schemas']['SearchResults'];
 export type HomePage = components['schemas']['HomePage'];
