@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { FormProvider, useController, useFieldArray, useWatch } from "react-hook-form";
-import { ActivityIndicator, Pressable, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from "react-native";
-import * as ImagePicker from "expo-image-picker";
+import { StyleSheet, Switch, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useAnimatedRef } from "react-native-reanimated";
 import { toast } from "sonner-native";
-import { colors, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
+import { colors, spacing } from "@/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useFocusedRequest } from "@/hooks/useFocusedRequest";
 import { useValidatedForm } from "@/hooks/useValidatedForm";
@@ -21,9 +20,10 @@ import {
   type RecipeDraft,
 } from "@/lib/api-recipe";
 import type { Person, Visibility } from "@/lib/api-schema";
-import { fetchFollowedUsers, uploadImage } from "@/lib/api-user";
+import { fetchFollowedUsers } from "@/lib/api-user";
 import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, recipeSchema } from "@/lib/form-schemas";
 import { addTool } from "@/lib/recipe-format";
+import { ImageField } from "@/components/form/ImageField";
 import { RegisteredNameMark } from "@/components/form/RegisteredNameMark";
 import { ServingsStepper } from "@/components/form/ServingsStepper";
 import { SortableRows } from "@/components/form/SortableRows";
@@ -36,11 +36,8 @@ import { Card } from "@/components/ui/Card";
 import type { IconName } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
-import { IconLabel } from "@/components/ui/IconLabel";
-import { ImageBadge } from "@/components/ui/ImageBadge";
 import { InputBox } from "@/components/ui/InputBox";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
-import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Section } from "@/components/ui/Section";
 import { SettingRow } from "@/components/ui/SettingRow";
 import { Screen, type ScrollRef } from "@/components/ui/Screen";
@@ -413,82 +410,6 @@ function IngredientNameInput({ rowIndex }: { rowIndex: number }) {
   );
 }
 
-type ImageFieldProps = {
-  name: string;
-  label: string;
-  style?: StyleProp<ViewStyle>;
-  onUploadingChange: (isUploading: boolean) => void;
-};
-
-function ImageField({ name, label, style, onUploadingChange }: ImageFieldProps) {
-  const accessToken = useAuth().accessToken!;
-  const {
-    field: { value: imageUrl, onChange: onChangeImageUrl },
-  } = useController<Record<string, string | null>>({ name });
-  const [isUploading, setIsUploading] = useState(false);
-  const changeShownImageUrlRef = useRef<typeof onChangeImageUrl | null>(null);
-
-  useEffect(() => {
-    changeShownImageUrlRef.current = onChangeImageUrl;
-    return () => {
-      changeShownImageUrlRef.current = null;
-    };
-  }, [onChangeImageUrl]);
-
-  async function pickAndUploadImage() {
-    const pickerResult = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.8,
-    });
-    if (pickerResult.canceled || !pickerResult.assets[0]) return;
-
-    setIsUploading(true);
-    onUploadingChange(true);
-    try {
-      const uploadedImageUrl = await uploadImage(pickerResult.assets[0].uri, "photo", accessToken);
-      const changeShownImageUrl = changeShownImageUrlRef.current;
-      const isRowRemoved = changeShownImageUrl === null;
-      if (!isRowRemoved) changeShownImageUrl(uploadedImageUrl);
-    } catch (uploadError) {
-      toast.error("画像をアップロードできませんでした。", { description: errorReason(uploadError) });
-    } finally {
-      setIsUploading(false);
-      onUploadingChange(false);
-    }
-  }
-
-  const hasImage = !!imageUrl;
-  return (
-    <View style={[styles.imageField, style]}>
-      <Pressable
-        style={({ hovered, pressed }) => [styles.imageFrame, (hovered || pressed) && pressedStyles.dim]}
-        onPress={pickAndUploadImage}
-        disabled={isUploading}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled: isUploading, busy: isUploading }}
-      >
-        <RemoteImage uri={imageUrl} style={StyleSheet.absoluteFill} />
-        {isUploading && <ActivityIndicator color={colors.roastedBean} />}
-        {!isUploading && !hasImage && <IconLabel icon="add-photo-alternate" label={label} variant="quiet" layout="stacked" />}
-      </Pressable>
-      {!isUploading && hasImage && (
-        <Pressable
-          style={({ hovered, pressed }) => [styles.removeImage, (hovered || pressed) && pressedStyles.dim]}
-          onPress={() => onChangeImageUrl(null)}
-          hitSlop={hitSlopFor(iconSize.md)}
-          accessibilityRole="button"
-          accessibilityLabel="写真を外す"
-        >
-          <ImageBadge icon="close" />
-        </Pressable>
-      )}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
@@ -540,26 +461,5 @@ const styles = StyleSheet.create({
   },
   cardRows: {
     gap: spacing.sm,
-  },
-  imageField: {
-    width: 120,
-  },
-  imageFrame: {
-    width: "100%",
-    aspectRatio: 4 / 3,
-    borderRadius: radii.inner,
-    borderCurve: "continuous",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: colors.outlineVariant,
-    backgroundColor: colors.surfaceContainerLow,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  removeImage: {
-    position: "absolute",
-    top: spacing.sm,
-    right: spacing.sm,
   },
 });
