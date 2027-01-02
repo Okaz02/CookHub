@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, answerInParts, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, serveApi } from "./support/app-harness.mjs";
+import { act, answerInParts, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, serveApi, shownTexts } from "./support/app-harness.mjs";
 import { openRecipeScreen, OTHER_USER, recipePage, VIEWER } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
@@ -118,7 +118,7 @@ test("ホームは、横の一覧も下の動きも、進んだところだけ�
   await reachEnd(...carousels(), pageList());
   const lengths = [...carousels().map(({ data }) => data.length), shownKeys().length];
   await app.unmount();
-  assert.deepEqual(lengths, [20, 50, 41]);
+  assert.deepEqual(lengths, [20, 50, 40]);
   assert.deepEqual(queries().toSorted(), ["", "list=feed_events&offset=30", "list=popular_recipes&offset=30"]);
 });
 
@@ -155,7 +155,7 @@ test("検索の結果を下まで読み進めても、見つかった人は残�
   await act(() => t.mock.timers.tick(300));
   await reachEnd();
   const shownRecipes = shownKeys().length;
-  const isPersonShown = mountedProps("Text").some(({ children }) => children === "miso_taro");
+  const isPersonShown = shownTexts().includes("miso_taro");
   await app.unmount();
   assert.deepEqual([shownRecipes, isPersonShown], [50, true]);
 });

@@ -50,6 +50,12 @@ export const iconSize = {
   md: 24,
 };
 
+// How wide content may grow on a large window; everything wider is left empty on both sides.
+export const contentWidth = {
+  narrow: 440,
+  reading: 720,
+};
+
 const minTouchSize = Platform.select({ android: 48, default: 44 });
 
 export function hitSlopFor(height: number) {
@@ -92,6 +98,11 @@ export const componentStyles = {
     borderWidth: 1,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
+  },
+  readingColumn: {
+    width: "100%",
+    maxWidth: contentWidth.reading,
+    alignSelf: "center",
   },
 } satisfies Record<string, TextStyle>;
 

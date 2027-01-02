@@ -19,7 +19,7 @@ import { useFocusedRequest } from "@/hooks/useFocusedRequest";
 import { useRecipeSearch } from "@/hooks/useRecipeSearch";
 import { ServingsStepper } from "@/components/form/ServingsStepper";
 import { TagInput } from "@/components/form/TagInput";
-import { RecipeCard } from "@/components/recipe/RecipeList";
+import { RECIPE_CARD_WIDTH, RecipeCard } from "@/components/recipe/RecipeList";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
@@ -30,7 +30,7 @@ import { Screen } from "@/components/ui/Screen";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { SettingRow } from "@/components/ui/SettingRow";
 import { UserList } from "@/components/user/UserList";
-import { colors, radii, spacing } from "@/theme";
+import { colors, componentStyles, radii, spacing } from "@/theme";
 import { Text } from "@/components/ui/Text";
 
 export default function Search() {
@@ -89,7 +89,7 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
         <KitchenChips filters={filters} isSearchFocused={searchFocus.isFocused} onSelect={applyKitchen} />
       </View>
 
-      <Screen preset="list" rows={recipeCards} rowGap={spacing.lg} nextPart={nextPart}>
+      <Screen preset="cards" rows={recipeCards} minCardWidth={RECIPE_CARD_WIDTH} nextPart={nextPart}>
         {isFilterPanelOpen && (
           <FormProvider {...filterForm}>
             <Card style={styles.filterPanel}>
@@ -105,7 +105,11 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
           </FormProvider>
         )}
         {isSearchActive && isLoading && <ActivityIndicator color={colors.roastedBean} />}
-        {!!searchResults?.users.length && <UserList users={searchResults.users} />}
+        {!!searchResults?.users.length && (
+          <View style={componentStyles.readingColumn}>
+            <UserList users={searchResults.users} />
+          </View>
+        )}
         {hasNoMatches && !isLoading && <EmptyState icon="search-off">見つかりませんでした</EmptyState>}
       </Screen>
     </Screen>
@@ -148,6 +152,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingBottom: spacing.md,
     paddingHorizontal: spacing.xl,
+    ...componentStyles.readingColumn,
   },
   searchRow: {
     flexDirection: "row",
@@ -170,6 +175,7 @@ const styles = StyleSheet.create({
   },
   filterPanel: {
     gap: spacing.md,
+    ...componentStyles.readingColumn,
   },
   filterHeader: {
     flexDirection: "row",

@@ -80,6 +80,8 @@ export function RecipeRow({ recipe, meta, hasVariantLabel = false, trailing }: R
   );
 }
 
+export const RECIPE_CARD_WIDTH = 260;
+
 type RecipeCardProps = {
   recipe: Recipe & { missing_tools?: string[] };
   icon?: IconName;
@@ -178,12 +180,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   carouselCard: {
-    width: 260,
+    width: RECIPE_CARD_WIDTH,
   },
   // The photo stays inside its frame, whatever size the file is, so it never covers the title.
   photoFrame: {
     width: "100%",
-    height: 148,
+    aspectRatio: 16 / 9,
     overflow: "hidden",
   },
   photo: {

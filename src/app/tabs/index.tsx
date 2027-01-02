@@ -21,7 +21,7 @@ import { Section } from "@/components/ui/Section";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { rowsOrEmptyState } from "@/components/ui/EmptyState";
+import { EmptyState } from "@/components/ui/EmptyState";
 import type { IconName } from "@/components/ui/icons";
 import {
   colors,
@@ -39,6 +39,8 @@ const ARRANGE_REASON_ICON: Record<ArrangeSuggestion["reason"], IconName> = {
   nationwide: "map",
   seen_long_ago: "history",
 };
+
+const FEED_CARD_WIDTH = 320;
 
 function arrangeReasonText({ reason, prefecture, last_viewed_at: lastViewedAt }: ArrangeSuggestion): string {
   if (reason === "seen_long_ago") return `${formatRelativeTime(lastViewedAt!)}に見たレシピ`;
@@ -59,7 +61,7 @@ export default function Home() {
     "ホームを読み込めませんでした。",
   );
 
-  const feedCards = homeSections?.feed_events.map((event) => (
+  const feedCards = (homeSections?.feed_events ?? []).map((event) => (
     // The avatar opens the person and the text opens the recipe, side by side so neither sits inside the other.
     <Card key={event.id} style={styles.feedEvent}>
       <Pressable
@@ -119,12 +121,10 @@ export default function Home() {
     );
   });
 
-  const feedRows = feedCards ? [<Section key="heading" title="フォロー中の動き" />, ...rowsOrEmptyState(feedCards, "group", "まだ動きはありません")] : [];
-
   return (
-    <Screen preset="list" rows={feedRows} nextPart={nextPartOf("feed_events")}>
+    <Screen preset="cards" rows={feedCards} minCardWidth={FEED_CARD_WIDTH} nextPart={nextPartOf("feed_events")}>
       <Pressable
-        style={({ hovered, pressed }) => [componentStyles.inputBox, (hovered || pressed) && pressedStyles.dim]}
+        style={({ hovered, pressed }) => [componentStyles.inputBox, componentStyles.readingColumn, (hovered || pressed) && pressedStyles.dim]}
         onPress={() => router.push("/tabs/search")}
         accessibilityRole="search"
       >
@@ -163,6 +163,9 @@ export default function Home() {
               emptyMessage="まだ公開されたレシピがありません"
               nextPart={nextPartOf("popular_recipes")}
             />
+          </Section>
+          <Section title="フォロー中の動き">
+            {feedCards.length === 0 && <EmptyState icon="group">まだ動きはありません</EmptyState>}
           </Section>
         </>
       )}

@@ -652,7 +652,7 @@ function MembersPanel({ recipe }: { recipe: RecipePage }) {
 const styles = StyleSheet.create({
   thumbnail: {
     width: "100%",
-    height: 200,
+    aspectRatio: 16 / 9,
     borderRadius: radii.inner,
     borderCurve: "continuous",
   },
@@ -738,6 +738,7 @@ const styles = StyleSheet.create({
   },
   stepImage: {
     width: "100%",
+    maxWidth: 360,
     aspectRatio: 4 / 3,
     borderRadius: radii.inner,
     borderCurve: "continuous",
