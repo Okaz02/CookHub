@@ -2287,11 +2287,6 @@ export interface components {
             reason: "nearby" | "nationwide" | "seen_long_ago";
             prefecture: string | null;
             last_viewed_at: string | null;
-            /** @description 閲覧者がこのレシピから作った、一番新しいアレンジ */
-            latest_arrangement: {
-                id: string;
-                title: string;
-            } | null;
         };
         FeedEvent: {
             id: number;

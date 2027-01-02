@@ -4,7 +4,6 @@ import {
   Pressable,
   StyleSheet,
 } from "react-native";
-import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {
@@ -100,7 +99,7 @@ export default function Home() {
 
   const arrangeSuggestions = homeSections?.arrange_suggestions ?? [];
   const suggestionCards = arrangeSuggestions.map((suggestion) => {
-    const { recipe, reason, latest_arrangement: latestArrangement } = suggestion;
+    const { recipe, reason } = suggestion;
     return (
       <RecipeCard
         key={recipe.id}
@@ -108,24 +107,13 @@ export default function Home() {
         icon={ARRANGE_REASON_ICON[reason]}
         meta={arrangeReasonText(suggestion)}
         trailing={
-          <>
-            <Button
-              label="アレンジする"
-              icon="fork-right"
-              onPress={() => createArrangement(recipe.id)}
-              isLoading={arrangingRecipeId === recipe.id}
-              disabled={arrangingRecipeId !== null}
-            />
-            {latestArrangement && (
-              <Button
-                label="前のアレンジをアレンジする"
-                variant="secondary"
-                onPress={() => createArrangement(latestArrangement.id)}
-                isLoading={arrangingRecipeId === latestArrangement.id}
-                disabled={arrangingRecipeId !== null}
-              />
-            )}
-          </>
+          <Button
+            label="アレンジする"
+            icon="fork-right"
+            onPress={() => createArrangement(recipe.id)}
+            isLoading={arrangingRecipeId === recipe.id}
+            disabled={arrangingRecipeId !== null}
+          />
         }
       />
     );
@@ -156,11 +144,6 @@ export default function Home() {
               emptyMessage="まだアレンジできるレシピがありません"
               nextPart={null}
             />
-            {arrangeSuggestions.some(({ reason }) => reason === "nearby") && (
-              <Text preset="meta" onPress={() => Linking.openURL("https://db-ip.com")} accessibilityRole="link">
-                地元の推定: IP Geolocation by DB-IP
-              </Text>
-            )}
           </Section>
 
           <Section title="いま改良が進んでいるレシピ">
