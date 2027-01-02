@@ -92,6 +92,6 @@ test("サーバーにつながらないあいだは、払っても消えない�
   await retry();
   const { status } = tab.auth;
   await tab.unmount();
-  assert.deepEqual(shownWhileDown, [{ message: "サーバーに接続できませんでした。", description: "サーバーで問題が起きました", dismissible: false }]);
+  assert.deepEqual(shownWhileDown, [{ message: "ログインの状態を確認できませんでした。", description: "サーバーで問題が起きました", dismissible: false }]);
   assert.deepEqual([status, platform.toasts], ["signedIn", []]);
 });

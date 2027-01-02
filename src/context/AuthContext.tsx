@@ -70,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         })
         .catch((error: unknown) => {
           if (restoreId !== latestRestoreId.current) return;
-          toast.error("サーバーに接続できませんでした。", {
+          toast.error("ログインの状態を確認できませんでした。", {
             id: CONNECTION_FAILURE_TOAST_ID,
             description: errorReason(error),
             duration: Infinity,
