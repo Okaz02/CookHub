@@ -52,8 +52,8 @@ export const iconSize = {
 
 // How wide content may grow on a large window; everything wider is left empty on both sides.
 export const contentWidth = {
-  narrow: 440,
-  reading: 720,
+  narrow: 400,
+  reading: 680,
 };
 
 const minTouchSize = Platform.select({ android: 48, default: 44 });
@@ -99,10 +99,18 @@ export const componentStyles = {
     borderColor: colors.outlineVariant,
     backgroundColor: colors.surfaceContainerLowest,
   },
+  // Lies inside the page's side padding.
   readingColumn: {
     width: "100%",
     maxWidth: contentWidth.reading,
     alignSelf: "center",
+  },
+  // Adds that padding itself, so what it holds is as wide as a readingColumn.
+  readingPage: {
+    width: "100%",
+    maxWidth: contentWidth.reading + spacing.xl * 2,
+    alignSelf: "center",
+    paddingHorizontal: spacing.xl,
   },
 } satisfies Record<string, TextStyle>;
 

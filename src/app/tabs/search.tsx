@@ -156,8 +156,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingTop: spacing.xl,
     paddingBottom: spacing.md,
-    paddingHorizontal: spacing.xl,
-    ...componentStyles.readingColumn,
+    ...componentStyles.readingPage,
   },
   searchRow: {
     flexDirection: "row",

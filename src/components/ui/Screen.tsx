@@ -22,12 +22,12 @@ export function Screen(props: Props) {
       return <View style={styles.screen}>{children}</View>;
     case "scroll":
       return (
-        <ScrollView style={styles.screen} contentContainerStyle={[styles.content, componentStyles.readingColumn]}>
+        <ScrollView style={styles.screen} contentContainerStyle={[styles.content, componentStyles.readingPage]}>
           {children}
         </ScrollView>
       );
     case "list":
-      return <Rows {...props} style={[styles.rows, componentStyles.readingColumn]} />;
+      return <Rows {...props} style={[styles.rows, componentStyles.readingPage]} />;
     case "cards":
       return <Cards {...props} />;
     case "form": {
@@ -36,7 +36,7 @@ export function Screen(props: Props) {
         <KeyboardAwareScrollView
           ref={scrollRef}
           style={styles.screen}
-          contentContainerStyle={[styles.content, componentStyles.readingColumn]}
+          contentContainerStyle={[styles.content, componentStyles.readingPage]}
           keyboardShouldPersistTaps="handled"
           bottomOffset={spacing.xxxl}
         >
@@ -48,7 +48,7 @@ export function Screen(props: Props) {
       return (
         <KeyboardAwareScrollView
           style={styles.screen}
-          contentContainerStyle={[styles.content, componentStyles.readingColumn, styles.centered]}
+          contentContainerStyle={[styles.content, componentStyles.readingPage, styles.centered]}
           keyboardShouldPersistTaps="handled"
           bottomOffset={spacing.xxxl}
           mode="layout"
@@ -125,6 +125,6 @@ const styles = StyleSheet.create({
   centered: {
     flexGrow: 1,
     justifyContent: "center",
-    maxWidth: contentWidth.narrow,
+    maxWidth: contentWidth.narrow + spacing.xl * 2,
   },
 });
