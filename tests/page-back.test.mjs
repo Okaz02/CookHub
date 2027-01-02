@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, loadFromApp, mount, mountedProps, platform, React, requireFromApp, serveApi } from "./support/app-harness.mjs";
-import { VIEWER } from "./support/recipe-screen.mjs";
+import { act, buttonLabelled, loadFromApp, mount, mountedProps, platform, React, requireFromApp, serveApi } from "./support/app-harness.mjs";
+import { openRecipeScreen, recipePage, VIEWER } from "./support/recipe-screen.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const TabsLayout = loadFromApp("app/tabs/_layout.tsx").default;
@@ -73,4 +73,17 @@ test("リンクから直接開いたページの「←」は、ホームを開�
   await arrow.unmount();
   assert.deepEqual(openedPages, ["/tabs"]);
   assert.equal(screenOptions({ navigation, route: { key: "second" } }).headerLeft, undefined);
+});
+
+test("レシピのページから開く編集画面は、投稿の一覧の上に開く", async () => {
+  const openings = [];
+  for (const [canEdit, label] of [[true, "編集する"], [false, "アレンジして作る"]]) {
+    const permissions = { admin: canEdit, push: canEdit, pull: true, member: canEdit };
+    const { app } = await openRecipeScreen(() => ({ json: { data: recipePage({ permissions }) } }));
+    platform.router.push = (href, options) => openings.push([href, options]);
+    await act(() => buttonLabelled(label).onPress());
+    await app.unmount();
+  }
+  const editorOnPosts = [{ pathname: "/tabs/post/write", params: { id: "r" } }, { withAnchor: true }];
+  assert.deepEqual(openings, [editorOnPosts, editorOnPosts]);
 });

@@ -269,7 +269,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
           <Button
             label="編集する"
             icon="edit"
-            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } })}
+            onPress={() => router.push({ pathname: "/tabs/post/write", params: { id: recipe.id } }, { withAnchor: true })}
           />
         ) : (
           <Button label="アレンジして作る" icon="fork-right" onPress={() => createArrangement(recipe.id)} isLoading={arrangingRecipeId !== null} />

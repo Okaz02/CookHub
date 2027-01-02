@@ -14,7 +14,7 @@ export function useCreateArrangement() {
     setArrangingRecipeId(recipeId);
     try {
       const arrangement = await forkRecipe(recipeId, accessToken, commitId);
-      router.push({ pathname: "/tabs/post/write", params: { id: arrangement.id } });
+      router.push({ pathname: "/tabs/post/write", params: { id: arrangement.id } }, { withAnchor: true });
     } catch (error) {
       toast.error("アレンジを作れませんでした。", { description: errorReason(error) });
     } finally {
