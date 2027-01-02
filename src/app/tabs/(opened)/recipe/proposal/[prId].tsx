@@ -139,11 +139,11 @@ function NutritionChange({ nutrition }: { nutrition: NonNullable<PullRequestDeta
           <View key={nutrient} style={styles.nutrientRow}>
             <Text preset="meta">{label}</Text>
             <Text preset="body" style={styles.nutrientBefore}>{formatGrams(before[nutrient])}</Text>
-            <Text preset="body" style={styles.nutrientArrow}>→</Text>
-            <Text preset="itemTitle">{formatGrams(after[nutrient])}</Text>
+            <Text preset="body">→</Text>
+            <Text preset="body">{formatGrams(after[nutrient])}</Text>
             {isComparable && (
-              <Text preset="body" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
-                （{formatGramsDelta(gramsDelta)}）
+              <Text preset="body" style={[gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+                {formatGramsDelta(gramsDelta)}
               </Text>
             )}
           </View>
@@ -286,12 +286,7 @@ const styles = StyleSheet.create({
   },
   nutrientBefore: {
     color: colors.outline,
-  },
-  nutrientArrow: {
-    color: colors.onSurfaceVariant,
-  },
-  nutrientDelta: {
-    color: colors.onSurfaceVariant,
+    textDecorationLine: "line-through",
   },
   nutrientDecrease: {
     color: colors.mutedForest,
