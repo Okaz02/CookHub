@@ -12,6 +12,10 @@ function createTabIcon(iconName: IconName) {
   };
 }
 
+// With the same id, the pages opened from another tab before would stay below the one that opens now, and "←" would lead to them.
+let openingCount = 0;
+const newIdForEachOpening = () => String(openingCount++);
+
 export default function TabsLayout() {
   return (
     <AuthGate>
@@ -29,11 +33,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="index" options={{ title: "ホーム", tabBarAccessibilityLabel: "ホーム", tabBarIcon: createTabIcon("home") }} />
         <Tabs.Screen name="search" options={{ title: "検索", tabBarAccessibilityLabel: "検索", tabBarIcon: createTabIcon("search") }} />
         <Tabs.Screen name="post" options={{ title: "投稿", tabBarAccessibilityLabel: "投稿", headerShown: false, tabBarIcon: createTabIcon("add-circle-outline") }} />
-        {/* Opened from the icon at the top right, not from the tab bar. */}
-        <Tabs.Screen name="profile" options={{ href: null, title: "プロフィール" }} />
-        <Tabs.Screen name="recipe" options={{ href: null, headerShown: false }} />
-        <Tabs.Screen name="kitchens" options={{ href: null, title: "マイキッチン" }} />
-        <Tabs.Screen name="user/[username]" options={{ href: null, headerShown: false }} />
+        <Tabs.Screen name="(opened)" options={{ href: null, headerShown: false }} dangerouslySingular={newIdForEachOpening} />
       </Tabs>
     </AuthGate>
   );

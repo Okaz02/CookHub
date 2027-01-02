@@ -20,6 +20,7 @@ const STUBBED_MODULES = new Set([
   "react-native-sortables",
   "@expo/ui",
   "expo-router",
+  "expo-router/react-navigation",
   "expo-router/stack",
   "expo-router/tabs",
   "expo-clipboard",

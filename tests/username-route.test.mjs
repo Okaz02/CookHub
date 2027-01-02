@@ -20,7 +20,7 @@ const ACCOUNT = { user_id: 1, username: "owner", avatar_url: null };
 
 async function openUserScreen(username, screenName) {
   const requests = serveApi(({ path }) => ({ json: path === "/api/accounts/session" ? ACCOUNT : { data: /^\/api\/users\/[^/]+$/.test(path) ? { ...PROFILE, username } : [] } }));
-  const Screen = loadFromApp(`app/tabs/user/[username]/${screenName}.tsx`).default;
+  const Screen = loadFromApp(`app/tabs/(opened)/user/[username]/${screenName}.tsx`).default;
   const { TestStack } = createTestStack({ [screenName]: Screen }, screenName, routeParamsAfterOpening(username, screenName === "index" ? "" : `/${screenName}`));
   const screen = await mount(React.createElement(AuthProvider, null, React.createElement(TestStack)));
   return { requests, screen };

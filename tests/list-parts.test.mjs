@@ -21,7 +21,7 @@ const shownKeys = () => pageList().data.map(({ key }) => key);
 const reachEnd = (...lists) => act(() => (lists.length > 0 ? lists : [pageList()]).forEach((list) => list.onEndReached?.()));
 
 const USER = { user_id: 2, username: "ken", avatar_url: null, bio: null, followed_by_viewer: false, followers_count: 0 };
-const openUserPage = (lists) => openScreen("app/tabs/user/[username]/index.tsx", (request) => answerInParts(lists, request, USER), { username: "ken" });
+const openUserPage = (lists) => openScreen("app/tabs/(opened)/user/[username]/index.tsx", (request) => answerInParts(lists, request, USER), { username: "ken" });
 
 test("下まで進むたびに続きの30件を読み、最後まで読んだら頼まない", async () => {
   const original_recipes = recipes(70, "r");
@@ -52,7 +52,7 @@ test("画面に戻ると、出していた行を全部読み直し、その間�
   const lists = { original_recipes: recipes(100, "r"), arrangements: [] };
   let answerReload = null;
   const { app, queries } = await openScreen(
-    "app/tabs/user/[username]/index.tsx",
+    "app/tabs/(opened)/user/[username]/index.tsx",
     async (request) => {
       if (request.searchParams.has("limit")) await new Promise((resolve) => { answerReload = resolve; });
       return answerInParts(lists, request, USER);
@@ -78,7 +78,7 @@ test("続きを読めなかったら知らせ、もう一度下まで進めば�
   const lists = { original_recipes: recipes(40, "r"), arrangements: [] };
   let isDown = false;
   const { app } = await openScreen(
-    "app/tabs/user/[username]/index.tsx",
+    "app/tabs/(opened)/user/[username]/index.tsx",
     (request) => (isDown ? { status: 500, json: { error: "サーバーで問題が起きました" } } : answerInParts(lists, request, USER)),
     { username: "ken" }
   );

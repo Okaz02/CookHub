@@ -17,7 +17,7 @@ test("見送ろうとした提案がもう対応済みなら、今の状態を�
     return { json: { data: proposalDetail({ status: isAnswered ? "merged" : "open", permissions: { merge: !isAnswered, close: !isAnswered, comment: true } }) } };
   });
   globalThis.confirm = () => true;
-  const stack = createTestStack({ proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
+  const stack = createTestStack({ proposal: loadFromApp("app/tabs/(opened)/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   await act(() => buttonLabelled("見送る").onPress());
   const isButtonLeft = buttonLabelled("見送る") !== undefined;

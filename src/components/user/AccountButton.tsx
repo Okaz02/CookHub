@@ -32,7 +32,7 @@ export function AccountButton() {
       {(closeMenu) => {
         const openPage = (href: Href) => {
           closeMenu();
-          router.push(href);
+          router.navigate(href);
         };
         return (
           <View style={styles.menu}>

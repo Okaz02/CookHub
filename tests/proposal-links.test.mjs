@@ -10,7 +10,7 @@ async function pathsOpenedFrom(recipes) {
   serveApi(({ path }) => ({ json: path === "/api/accounts/session" ? VIEWER : { data: proposalDetail({ status: "closed", ...recipes }) } }));
   const openedPaths = [];
   platform.router.push = (path) => openedPaths.push(path);
-  const stack = createTestStack({ proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
+  const stack = createTestStack({ proposal: loadFromApp("app/tabs/(opened)/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   for (const label of ["提案のもとになったアレンジ", "取り込み先のレシピ"]) {
     const link = buttonLabelled(label);

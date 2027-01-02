@@ -22,7 +22,7 @@ export const proposalDetail = (fields) => ({
 
 export async function openRecipeScreen(answerFor) {
   const requests = serveApi((request) => (request.path === "/api/accounts/session" ? { json: VIEWER } : answerFor(request)));
-  const stack = createTestStack({ recipe: loadFromApp("app/tabs/recipe/[id]/index.tsx").default }, "recipe", { id: "r" });
+  const stack = createTestStack({ recipe: loadFromApp("app/tabs/(opened)/recipe/[id]/index.tsx").default }, "recipe", { id: "r" });
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   return { requests, app };
 }

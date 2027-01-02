@@ -9,7 +9,7 @@ const COMMENT_PLACEHOLDER = "例）砂糖はそのままにしてくれたら取
 
 test("送っていないコメントは、続けて開いた別の提案に引き継がれない", async () => {
   serveApi(({ path }) => ({ json: path === "/api/accounts/session" ? VIEWER : { data: proposalDetail({ id: Number(path.split("/")[3]) }) } }));
-  const stack = createTestStack({ index: () => null, proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "index");
+  const stack = createTestStack({ index: () => null, proposal: loadFromApp("app/tabs/(opened)/recipe/proposal/[prId].tsx").default }, "index");
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   await act(() => stack.dispatch("PUSH", "proposal", { prId: "1" }));
   await act(() => inputWithPlaceholder(COMMENT_PLACEHOLDER).onChangeText("提案1の人だけへの返事"));
@@ -34,7 +34,7 @@ test("続けて送ったコメントは、先の読み直しの答えがあと�
     const answer = { json: { data: proposalDetail({ thread: [...thread] }) } };
     return thread.length === 0 ? answer : new Promise((resolve) => { waitingAnswers.push(() => resolve(answer)); });
   });
-  const stack = createTestStack({ proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
+  const stack = createTestStack({ proposal: loadFromApp("app/tabs/(opened)/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   for (const text of ["塩を減らしました", "写真も足しました"]) {
     await act(() => inputWithPlaceholder(COMMENT_PLACEHOLDER).onChangeText(text));

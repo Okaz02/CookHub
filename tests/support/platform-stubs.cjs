@@ -28,10 +28,10 @@ const router = {};
 const secureItems = new Map();
 
 const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null, Protected: stubComponent("Protected") });
-const Tabs = Object.assign(stubComponent("Tabs"), { Screen: () => null });
+const Tabs = Object.assign(stubComponent("Tabs"), { Screen: stubComponent("TabsScreen") });
 
 const components = {};
-for (const name of ["View", "Text", "Image", "TextInput", "Pressable", "ScrollView", "ActivityIndicator", "Switch", "Modal", "KeyboardAwareScrollView", "KeyboardStickyView", "KeyboardProvider", "GestureHandlerRootView", "Toaster", "Redirect", "RNHostView"]) {
+for (const name of ["View", "Text", "Image", "TextInput", "Pressable", "ScrollView", "ActivityIndicator", "Switch", "Modal", "KeyboardAwareScrollView", "KeyboardStickyView", "KeyboardProvider", "GestureHandlerRootView", "Toaster", "Redirect", "RNHostView", "HeaderBackButton"]) {
   components[name] = stubComponent(name);
 }
 

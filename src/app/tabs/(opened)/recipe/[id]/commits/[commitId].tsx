@@ -43,7 +43,7 @@ export default function CommitDetailScreen() {
     setIsRestoring(true);
     try {
       await restoreRecipe(recipeId, commit.sha, accessToken);
-      router.replace(`/tabs/recipe/${recipeId}`);
+      router.dismissTo(`/tabs/recipe/${recipeId}`);
     } catch (error) {
       toast.error("元に戻せませんでした。", { description: errorReason(error) });
     } finally {

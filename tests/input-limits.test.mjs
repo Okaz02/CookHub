@@ -72,7 +72,7 @@ test("API の列に入らない大きな分量は、送る前に理由を出す"
 });
 
 test("提案へのコメントは、API が受け付ける長さで止まる", async () => {
-  const stack = createTestStack({ proposal: loadFromApp("app/tabs/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
+  const stack = createTestStack({ proposal: loadFromApp("app/tabs/(opened)/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
   const { app } = await open(React.createElement(stack.TestStack), () => ({ json: { data: proposalDetail() } }));
   const limit = limitOf("例）砂糖はそのままにしてくれたら取り込みます");
   await app.unmount();
