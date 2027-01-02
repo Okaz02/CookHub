@@ -98,6 +98,7 @@ export function formatRecipeForSharing(recipe: RecipeDetail, recipeUrl: string):
   }
   textLines.push("", "【作り方】");
   recipe.steps.forEach((step, index) => textLines.push(`${index + 1}. ${step.body}`));
+  if (recipe.credits.length > 0) textLines.push("", ...recipe.credits.map(({ text, url }) => `${text} ${url}`));
   const improvementHistoryLabel = recipe.changes_count > 0 ? `${recipe.changes_count}回の改良を重ねたレシピ` : "改良の記録";
   textLines.push("", `CookHubで${improvementHistoryLabel}: ${recipeUrl}`);
   return textLines.join("\n");

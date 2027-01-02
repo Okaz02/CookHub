@@ -10,7 +10,7 @@ export const recipePage = (fields) => ({
   id: "r", title: "カレー", description: null, thumbnail: null, servings: 2, visibility: "public", owner: OTHER_USER, permissions: { admin: false, push: false, pull: true, member: false },
   is_fork: false, parent_recipe_id: null, stars_count: 0, changes_count: 0, arrangements_count: 0, last_change: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z",
   tools: [], ingredients: [], steps: [], nutrition: { per_serving: true, salt: 0, sugar: 0, counted: [], unknown: [], unmeasured: [], guessed: [] },
-  variant: "original", parent: null, latest_commit: null, starred: false,
+  variant: "original", parent: null, credits: [], latest_commit: null, starred: false,
   arrangements: [], other_setup_recipes: [], serving_variants: [], pull_requests: [], open_pull_requests_count: 0, pending_proposal: null, recent_commits: [], commits_count: 0, ...fields,
 });
 

@@ -62,7 +62,7 @@ test("作る環境の比較は、器具の順番に左右されない", () => {
   assert.ok(!hasSameSetup(filters, { ...filters, servings: 3 }));
 });
 
-test("共有用の文章に、材料・器具・手順・URLが入る", () => {
+test("共有用の文章に、材料・器具・手順・出典・URLが入る", () => {
   const recipe = {
     title: "肉じゃが",
     description: null,
@@ -70,11 +70,12 @@ test("共有用の文章に、材料・器具・手順・URLが入る", () => {
     tools: ["鍋"],
     ingredients: [{ name: "塩", amount: null, unit: null }, { name: "牛肉", amount: 200, unit: "g" }],
     steps: [{ body: "切る" }, { body: "煮る" }],
+    credits: [{ text: "レシピ: 農林水産省", url: "https://example.com/source" }],
     changes_count: 3,
   };
   assert.equal(
     formatRecipeForSharing(recipe, "https://example.com/r1"),
-    ["肉じゃが", "", "【材料（2人分）】", "・塩　適量", "・牛肉　200g", "", "【使うもの】", "鍋", "", "【作り方】", "1. 切る", "2. 煮る", "", "CookHubで3回の改良を重ねたレシピ: https://example.com/r1"].join("\n")
+    ["肉じゃが", "", "【材料（2人分）】", "・塩　適量", "・牛肉　200g", "", "【使うもの】", "鍋", "", "【作り方】", "1. 切る", "2. 煮る", "", "レシピ: 農林水産省 https://example.com/source", "", "CookHubで3回の改良を重ねたレシピ: https://example.com/r1"].join("\n")
   );
 });
 

@@ -366,9 +366,24 @@ function RecipeHeading({ recipe, onStarChange }: RecipeHeadingProps) {
           />
         </Pressable>
       </View>
-      <Byline user={recipe.owner} onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}>
-        {formatRelativeTime(recipe.updated_at)}
-      </Byline>
+      <View style={styles.textWithInfo}>
+        <Byline
+          user={recipe.owner}
+          style={styles.byline}
+          onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: recipe.owner.username } })}
+        >
+          {formatRelativeTime(recipe.updated_at)}
+        </Byline>
+        {recipe.credits.length > 0 && (
+          <InfoButton about="出典">
+            {recipe.credits.map(({ text, url }) => (
+              <Text key={text} preset="body" style={styles.credit} onPress={() => Linking.openURL(url)} accessibilityRole="link">
+                {text}
+              </Text>
+            ))}
+          </InfoButton>
+        )}
+      </View>
       {recipe.visibility === "private" && <Badge label="非公開" variant="outlined" />}
       {parentRecipe !== null && (
         <ListRow onPress={() => router.push(`/tabs/recipe/${parentRecipe.id}`)}>

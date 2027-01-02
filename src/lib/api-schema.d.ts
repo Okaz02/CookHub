@@ -2104,6 +2104,11 @@ export interface components {
             nutrition: components["schemas"]["Nutrition"] | null;
             permissions: components["schemas"]["Permissions"];
         };
+        Credit: {
+            text: string;
+            /** Format: uri */
+            url: string;
+        };
         RecipeDetail: components["schemas"]["Recipe"] & {
             tools: string[];
             ingredients: components["schemas"]["WeighedIngredient"][];
@@ -2116,6 +2121,8 @@ export interface components {
                 title: string;
                 owner: components["schemas"]["Person"];
             } | null;
+            /** @description もとにした資料と写真の出典。アレンジにも引き継ぐ */
+            credits: components["schemas"]["Credit"][];
             starred: boolean;
             latest_commit: components["schemas"]["Commit"] | null;
         };
@@ -2476,6 +2483,7 @@ export type ChangedField = components['schemas']['ChangedField'];
 export type ChangeRow = components['schemas']['ChangeRow'];
 export type ChangeSection = components['schemas']['ChangeSection'];
 export type CommitDetail = components['schemas']['CommitDetail'];
+export type Credit = components['schemas']['Credit'];
 export type RecipeDetail = components['schemas']['RecipeDetail'];
 export type FamilyMember = components['schemas']['FamilyMember'];
 export type RecipePage = components['schemas']['RecipePage'];
