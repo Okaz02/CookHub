@@ -1966,7 +1966,9 @@ export interface components {
             updated_at: string;
         };
         UserStats: {
+            /** @description 閲覧者が見られるレシピの数（アレンジは別に数える） */
             recipes_count: number;
+            /** @description 閲覧者が見られるアレンジの数 */
             arrangements_count: number;
             stars_received: number;
             followers_count: number;
@@ -2108,7 +2110,10 @@ export interface components {
             from: number | null;
             to: number | null;
         } | {
-            /** @constant */
+            /**
+             * @description 動かした行にだけ付く。ほかの行が増減したり動いたりして番号がずれただけの行には付かない
+             * @constant
+             */
             name: "sort_order";
             from: number;
             to: number;
@@ -2121,7 +2126,7 @@ export interface components {
         ChangeRow: {
             /** @enum {unknown} */
             diff_type: "added" | "modified" | "removed";
-            /** @description 変わった材料か手順。diff_type が modified のときだけ入る */
+            /** @description 変わった材料か手順。info と tools の行では null */
             subject: {
                 /** @constant */
                 kind: "ingredient";
