@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
   searchBar: {
     gap: spacing.sm,
     paddingTop: spacing.xl,
+    paddingBottom: spacing.md,
     paddingHorizontal: spacing.xl,
   },
   searchRow: {
