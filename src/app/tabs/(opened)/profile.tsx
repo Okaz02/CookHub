@@ -58,16 +58,6 @@ export default function Profile() {
       />
     </View>
   );
-  const bioButton = !isEditingBio && (
-    <Button
-      label={displayedProfile.bio ? "自己紹介を編集" : "自己紹介を書く"}
-      icon="edit"
-      variant="text"
-      size="sm"
-      onPress={() => setIsEditingBio(true)}
-    />
-  );
-
   let shownRows: ReactElement[] = [];
   if (ownPage && selectedSection === "proposals") {
     const proposalRows = ownPage[selectedProposalList].map((pullRequest) => (
@@ -92,10 +82,9 @@ export default function Profile() {
         }
         selectedStat={selectedSection}
         onSelect={setSelectedSection}
-        action={bioButton}
         extraStats={[{ key: "proposals", label: "提案", count: receivedProposalCount + sentProposalCount }]}
       >
-        {isEditingBio && (
+        {isEditingBio ? (
           <BioForm
             savedBio={displayedProfile.bio}
             onSaved={(bio) => {
@@ -103,6 +92,15 @@ export default function Profile() {
               setIsEditingBio(false);
             }}
             onCancel={() => setIsEditingBio(false)}
+          />
+        ) : (
+          <Button
+            label={displayedProfile.bio ? "自己紹介を編集" : "自己紹介を書く"}
+            icon="edit"
+            variant="text"
+            size="sm"
+            style={styles.bioButton}
+            onPress={() => setIsEditingBio(true)}
           />
         )}
       </ProfileHeader>
@@ -207,6 +205,9 @@ const styles = StyleSheet.create({
   },
   proposalListChoice: {
     flexDirection: "row",
+  },
+  bioButton: {
+    alignSelf: "flex-start",
   },
   bioForm: {
     gap: spacing.xs,
