@@ -887,12 +887,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** レシピ検索。q・tools・tool・servings のどれか1つは要る */
+        /**
+         * レシピ検索。q・tools・tool・servings のどれか1つは要る
+         * @description q、器具、人数の順で、最初に付けたものに合うレシピを返す。残りは並び順だけに使う。
+         *     q は空白で分けた語のどれかに合えばよく、合う語が多いほど、題名に近いほど先に出す。
+         *     ひらがな・カタカナ、大文字・小文字、全角・半角は区別しない。
+         */
         get: {
             parameters: {
                 query?: {
                     q?: string;
-                    /** @description カンマ区切りの器具名 */
+                    /** @description カンマ区切りの器具名。「ガス」で「ガスコンロ」のように、似た名前にも合う */
                     tools?: string;
                     /** @description 器具名を1つ。繰り返して書ける */
                     tool?: string[];
@@ -2277,8 +2282,8 @@ export interface components {
         };
         SearchResults: {
             recipes: (components["schemas"]["Recipe"] & {
-                /** @description 探した器具のうち、このレシピが使わないもの */
-                missing_tools: string[];
+                /** @description このレシピの器具のうち、探した器具に合うもの。器具で探していなければ空 */
+                matched_tools: string[];
             })[];
             users: components["schemas"]["Person"][];
         };

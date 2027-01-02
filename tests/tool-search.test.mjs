@@ -5,10 +5,10 @@ import { recipePage } from "./support/recipe-screen.mjs";
 
 const { RecipeCard } = loadFromApp("components/recipe/RecipeList.tsx");
 
-test("器具の検索結果には、レシピに無い器具があるときだけそれを出す", async () => {
-  const recipes = [recipePage({ id: "a", missing_tools: ["ガス", "鍋"] }), recipePage({ id: "b", missing_tools: [] })];
+test("器具の検索結果には、合う器具があるときだけそれを出す", async () => {
+  const recipes = [recipePage({ id: "a", matched_tools: ["ガスコンロ", "鍋"] }), recipePage({ id: "b", matched_tools: [] })];
   const list = await mount(recipes.map((recipe) => React.createElement(RecipeCard, { key: recipe.id, recipe })));
-  const notes = mountedProps("Text").map(({ children }) => [children].flat().join("")).filter((text) => text.startsWith("このレシピに無い器具"));
+  const toolLabels = mountedProps("View").map(({ accessibilityLabel }) => accessibilityLabel).filter((label) => label?.startsWith("合う器具"));
   await list.unmount();
-  assert.deepEqual(notes, ["このレシピに無い器具: ガス・鍋"]);
+  assert.deepEqual(toolLabels, ["合う器具 ガスコンロ・鍋"]);
 });

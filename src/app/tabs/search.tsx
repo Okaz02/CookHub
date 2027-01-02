@@ -97,8 +97,13 @@ function SearchScreen({ initialFilters, shouldOpenFilters }: { initialFilters: S
                 <Text preset="heading">絞り込み</Text>
                 {clearFiltersButton}
               </View>
-              <SettingRow title="人数" hint="その人数のレシピだけ" hasTopDivider control={<ServingsStepper variant="clearable" />} />
-              <SettingRow title="器具" hint="たくさん一致するレシピから順に出ます" hasTopDivider>
+              <SettingRow
+                title="人数"
+                info="この人数のレシピを先に出します。"
+                hasTopDivider
+                control={<ServingsStepper variant="clearable" />}
+              />
+              <SettingRow title="器具" info="器具が多く合うレシピを先に出します。「ガス」で「ガスコンロ」のように、似た名前にも合います。" hasTopDivider>
                 <TagInput typedText={typedToolName} onChangeTypedText={setTypedToolName} placeholder="持っている器具を入力" />
               </SettingRow>
             </Card>

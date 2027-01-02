@@ -83,13 +83,13 @@ export function RecipeRow({ recipe, meta, hasVariantLabel = false, trailing }: R
 export const RECIPE_CARD_WIDTH = 260;
 
 type RecipeCardProps = {
-  recipe: Recipe & { missing_tools?: string[] };
+  recipe: Recipe & { matched_tools?: string[] };
   icon?: IconName;
-  meta?: string;
+  meta?: string | null;
   trailing?: ReactNode;
 };
 
-export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_change ?? "まだ変更はありません", trailing }: RecipeCardProps) {
+export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_change, trailing }: RecipeCardProps) {
   const router = useRouter();
   return (
     <Card style={styles.card}>
@@ -107,8 +107,8 @@ export function RecipeCard({ recipe, icon = "edit-note", meta = recipe.last_chan
               <Text preset="itemTitle" numberOfLines={1}>
                 {recipe.title}
               </Text>
-              {!!recipe.missing_tools?.length && <Text preset="meta">このレシピに無い器具: {recipe.missing_tools.join("・")}</Text>}
-              <IconLabel icon={icon} label={meta} numberOfLines={1} />
+              {!!recipe.matched_tools?.length && <IconLabel icon="kitchen" label={recipe.matched_tools.join("・")} numberOfLines={1} accessibilityLabel={`合う器具 ${recipe.matched_tools.join("・")}`} />}
+              {!!meta && <IconLabel icon={icon} label={meta} numberOfLines={1} />}
               <View style={styles.counts}>
                 <LikeCount count={recipe.stars_count} />
                 <IconLabel icon="history" label={String(recipe.changes_count)} variant="quiet" accessibilityLabel={`改良 ${recipe.changes_count}`} />
