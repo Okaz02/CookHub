@@ -71,6 +71,14 @@ test("API の列に入らない大きな分量は、送る前に理由を出す"
   }
 });
 
+test("作った報告のひとことは、API が受け付ける長さで止まる", async () => {
+  const { app } = await openRecipeScreen(({ path }) => ({ json: { data: path.endsWith("/cooking-reports") ? [] : recipePage() } }));
+  await act(() => buttonLabelled("作った報告").onPress());
+  const limit = limitOf("じゃがいもが甘くて、家族に好評でした");
+  await app.unmount();
+  assert.equal(limit, 500);
+});
+
 test("提案へのコメントは、API が受け付ける長さで止まる", async () => {
   const stack = createTestStack({ proposal: loadFromApp("app/tabs/(opened)/recipe/proposal/[prId].tsx").default }, "proposal", { prId: "1" });
   const { app } = await open(React.createElement(stack.TestStack), () => ({ json: { data: proposalDetail() } }));

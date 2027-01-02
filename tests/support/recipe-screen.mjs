@@ -11,7 +11,7 @@ export const recipePage = (fields) => ({
   is_fork: false, parent_recipe_id: null, stars_count: 0, changes_count: 0, arrangements_count: 0, last_change: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z",
   tools: [], ingredients: [], steps: [], nutrition: { per_serving: true, salt: 0, sugar: 0, counted: [], unknown: [], unmeasured: [], guessed: [] },
   variant: "original", parent: null, credits: [], latest_commit: null, starred: false,
-  arrangements: [], other_setup_recipes: [], serving_variants: [], pull_requests: [], open_pull_requests_count: 0, pending_proposal: null, recent_commits: [], commits_count: 0, ...fields,
+  arrangements: [], other_setup_recipes: [], serving_variants: [], pull_requests: [], open_pull_requests_count: 0, pending_proposal: null, recent_commits: [], commits_count: 0, cooking_reports_count: 0, ...fields,
 });
 
 export const proposalDetail = (fields) => ({
@@ -20,9 +20,9 @@ export const proposalDetail = (fields) => ({
   proposer: { ...OTHER_USER, stats: { recipes_count: 0, arrangements_count: 0, stars_received: 0, followers_count: 0, following_count: 0, proposals_merged: 0, proposals_closed: 0, proposals_open: 1, followed_by_viewer: false } }, ...fields,
 });
 
-export async function openRecipeScreen(answerFor) {
+export async function openRecipeScreen(answerFor, params = {}) {
   const requests = serveApi((request) => (request.path === "/api/accounts/session" ? { json: VIEWER } : answerFor(request)));
-  const stack = createTestStack({ recipe: loadFromApp("app/tabs/(opened)/recipe/[id]/index.tsx").default }, "recipe", { id: "r" });
+  const stack = createTestStack({ recipe: loadFromApp("app/tabs/(opened)/recipe/[id]/index.tsx").default }, "recipe", { id: "r", ...params });
   const app = await mount(React.createElement(AuthProvider, null, React.createElement(AuthGate, null, React.createElement(stack.TestStack))));
   return { requests, app };
 }

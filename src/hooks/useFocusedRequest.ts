@@ -61,6 +61,7 @@ export function useFocusedRequest<T>(
     [requestOnFocus]
   );
 
-  const { data, isLoading } = requestState;
-  return { data, isLoading: isLoading && data === null, reload: runRequest, setData };
+  const { request, data, isLoading } = requestState;
+  const isAboutToLoad = requestOnFocus !== null && request !== requestOnFocus;
+  return { data, isLoading: (isLoading || isAboutToLoad) && data === null, reload: runRequest, setData };
 }

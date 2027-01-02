@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner-native";
 import { errorReason, type ListParts, type ListRange, type ListRow } from "@/lib/api";
 import { useFocusedRequest } from "./useFocusedRequest";
@@ -62,10 +62,10 @@ export function useNextParts<ListName extends string, Parts extends ListParts<Li
 }
 
 export function usePagedRequest<ListName extends string, Parts extends ListParts<ListName>>(
-  fetchLists: (range: ListRange<ListName>) => Promise<Parts>,
+  fetchLists: ((range: ListRange<ListName>) => Promise<Parts>) | null,
   failureMessage: string
 ) {
-  const fetchShownRows = useCallback((shownParts: Parts | null) => fetchLists(rangeOfShownRows<ListName>(shownParts)), [fetchLists]);
+  const fetchShownRows = useMemo(() => fetchLists && ((shownParts: Parts | null) => fetchLists(rangeOfShownRows<ListName>(shownParts))), [fetchLists]);
   const { data, setData, ...focusedRequest } = useFocusedRequest(fetchShownRows, failureMessage, joinPart);
   const nextPartOf = useNextParts(data, fetchLists, (update) => setData((latestParts) => latestParts && update(latestParts)));
   return { ...focusedRequest, data, setData, nextPartOf };

@@ -1,7 +1,7 @@
 import { toast } from "sonner-native";
-import { useCallback, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -16,23 +16,27 @@ import {
   addCollaborator,
   convertAmount,
   convertibleUnits,
+  deleteCookingReport,
   formatIngredientAmount,
   formatRecipeForSharing,
   formatRelativeTime,
   formatSetup,
   fetchCollaborators,
+  fetchCookingReports,
   fetchRecipePage,
   removeCollaborator,
+  sendCookingReport,
   setCollaboratorRole,
   starOrUnstarRecipe,
   VARIANT_LABEL,
+  type CookingReportDraft,
   type Member,
 } from "@/lib/api-recipe";
 import { createPullRequest, PULL_REQUEST_STATUS_LABEL } from "@/lib/api-pull-request";
 import { ApiError, errorReason, totalOf, type ListRange } from "@/lib/api";
-import type { Collaborator, CollaboratorRole, RecipePage, RecipePageList, WeighedIngredient } from "@/lib/api-schema";
+import type { Collaborator, CollaboratorRole, CookingReport, RecipePage, RecipePageList, WeighedIngredient } from "@/lib/api-schema";
 import { confirmAction } from "@/lib/confirm";
-import { MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "@/lib/form-schemas";
+import { cookingReportSchema, MAX_COOKING_REPORT_LENGTH, MAX_NAME_LENGTH, MAX_TEXT_LENGTH, proposalSchema } from "@/lib/form-schemas";
 import { useValidatedForm } from "@/hooks/useValidatedForm";
 import { useCreateArrangement } from "@/hooks/useCreateArrangement";
 import { useFocusedRequest } from "@/hooks/useFocusedRequest";
@@ -43,6 +47,7 @@ import { ListRow } from "@/components/ui/ListRow";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Chip } from "@/components/ui/Chip";
 import { ChipRow } from "@/components/ui/ChipRow";
+import { ImageField } from "@/components/form/ImageField";
 import { RegisteredNameMark } from "@/components/form/RegisteredNameMark";
 import { Badge } from "@/components/ui/Badge";
 import { IconLabel } from "@/components/ui/IconLabel";
@@ -61,9 +66,11 @@ import { TextField } from "@/components/ui/TextField";
 import { NutritionSummary } from "@/components/recipe/NutritionSummary";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { Card } from "@/components/ui/Card";
-import { Screen } from "@/components/ui/Screen";
+import { Screen, type ListRef } from "@/components/ui/Screen";
 
-type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
+type RecipeTabKey = "recipe" | "cookingReports" | "history" | "proposals" | "arrangements";
+
+const EMPTY_COOKING_REPORT: CookingReportDraft = { body: "", image_url: null };
 
 const labelWithCount = (label: string, count: number) => (count > 0 ? `${label} ${count}` : label);
 
@@ -84,7 +91,7 @@ function conversionBasisNote(ingredient: WeighedIngredient): string {
 // from moving on to the next recipe.
 export default function RecipeDetailScreen() {
   const { id: recipeId, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
-  return <RecipeDetail key={recipeId} recipeId={recipeId} firstTab={tab === "arrangements" ? tab : "recipe"} />;
+  return <RecipeDetail key={recipeId} recipeId={recipeId} firstTab={tab === "arrangements" || tab === "cookingReports" ? tab : "recipe"} />;
 }
 
 function RecipeDetail({ recipeId, firstTab }: { recipeId: string; firstTab: RecipeTabKey }) {
@@ -99,10 +106,26 @@ function RecipeDetail({ recipeId, firstTab }: { recipeId: string; firstTab: Reci
   const { data: recipe, isLoading, reload, setData: setRecipe, nextPartOf } = usePagedRequest(fetchShownRecipePage, "レシピを読み込めませんでした。");
 
   const [selectedTab, setSelectedTab] = useState<RecipeTabKey>(firstTab);
+  const [areReportsOpened, setAreReportsOpened] = useState(firstTab === "cookingReports");
+  const { data: reportList, isLoading: areReportsLoading, reload: reloadReports, nextPartOf: nextPartOfReports } = useCookingReports(recipeId, areReportsOpened);
+  const reportForm = useValidatedForm(cookingReportSchema, EMPTY_COOKING_REPORT);
+  const { height: windowHeight } = useWindowDimensions();
+  const listRef = useRef<ListRef>(null);
+  const tabBarTop = useRef(0);
   const { createArrangement, arrangingRecipeId } = useCreateArrangement();
   const [shownPanel, setShownPanel] = useState<"share" | "members" | null>(null);
   const [shownUnits, setShownUnits] = useState<Record<string, string>>({});
   const [unitMenuKey, setUnitMenuKey] = useState<string | null>(null);
+
+  function openTab(tab: RecipeTabKey) {
+    setSelectedTab(tab);
+    if (tab === "cookingReports") setAreReportsOpened(true);
+  }
+
+  function reloadReportsAndCount() {
+    reloadReports();
+    reload();
+  }
 
   if (isLoading) return <LoadingScreen />;
   if (!recipe) return <EmptyState icon="error-outline">レシピを読み込めませんでした</EmptyState>;
@@ -114,6 +137,7 @@ function RecipeDetail({ recipeId, firstTab }: { recipeId: string; firstTab: Reci
   const otherSetupCount = totalOf(recipe, "other_setup_recipes");
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
+    { key: "cookingReports", label: labelWithCount("作った報告", recipe.cooking_reports_count) },
     { key: "history", label: labelWithCount("変更履歴", recipe.commits_count) },
     { key: "proposals", label: labelWithCount("提案", openProposalCount) },
     { key: "arrangements", label: labelWithCount("アレンジ", arrangementCount + otherSetupCount) },
@@ -163,8 +187,41 @@ function RecipeDetail({ recipeId, firstTab }: { recipeId: string; firstTab: Reci
           )}
 
           {recipe.ingredients.length > 0 && <NutritionSummary title="塩分・糖質の目安" nutrition={recipe.nutrition} />}
+
+          {!isOwner && (
+            <Button
+              label="作った報告をする"
+              icon="photo-camera"
+              variant="secondary"
+              onPress={() => {
+                openTab("cookingReports");
+                listRef.current?.scrollToOffset({ offset: spacing.xl + tabBarTop.current, animated: false });
+              }}
+            />
+          )}
         </>
       );
+      break;
+    case "cookingReports":
+      tabContent = (
+        <>
+          {!isOwner && <CookingReportForm recipeId={recipe.id} reportForm={reportForm} onSent={reloadReportsAndCount} />}
+          {/* Without this height the page gets short while it loads, and jumps back to its top. */}
+          {areReportsLoading && (
+            <View style={{ minHeight: windowHeight }}>
+              <ActivityIndicator color={colors.roastedBean} />
+            </View>
+          )}
+        </>
+      );
+      if (reportList) {
+        tabRows = rowsOrEmptyState(
+          reportList.rows.map((report) => <CookingReportCard key={report.id} recipeId={recipe.id} report={report} onDeleted={reloadReportsAndCount} />),
+          "photo-camera",
+          "まだ報告はありません"
+        );
+      }
+      nextTabPart = nextPartOfReports("rows");
       break;
     case "history":
       tabRows = recipe.recent_commits.map((commit) => (
@@ -257,7 +314,7 @@ function RecipeDetail({ recipeId, firstTab }: { recipeId: string; firstTab: Reci
 
   return (
     <>
-      <Screen preset="list" rows={tabRows} nextPart={nextTabPart}>
+      <Screen preset="list" listRef={listRef} rows={tabRows} nextPart={nextTabPart}>
         <Stack.Screen
           options={{
             headerRight: () => (
@@ -281,7 +338,13 @@ function RecipeDetail({ recipeId, firstTab }: { recipeId: string; firstTab: Reci
         ) : (
           <Button label="アレンジして作る" icon="fork-right" onPress={() => createArrangement(recipe.id)} isLoading={arrangingRecipeId !== null} />
         )}
-        <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={setSelectedTab} />
+        <View
+          onLayout={({ nativeEvent }) => {
+            tabBarTop.current = nativeEvent.layout.y;
+          }}
+        >
+          <ChoiceGroup variant="tabs" options={recipeTabs} selectedKey={selectedTab} onSelect={openTab} />
+        </View>
 
         {tabContent}
       </Screen>
@@ -500,6 +563,96 @@ function IngredientRow({ ingredient, shownUnit, isUnitMenuOpen, onToggleUnitMenu
         </View>
       )}
     </View>
+  );
+}
+
+function useCookingReports(recipeId: string, areOpened: boolean) {
+  const accessToken = useAuth().accessToken!;
+  const { refreshNewCount } = useNewNotificationCount();
+  const fetchShownReports = useCallback(
+    (range: ListRange<"rows">) => fetchCookingReports(recipeId, range, accessToken).finally(refreshNewCount),
+    [recipeId, accessToken, refreshNewCount]
+  );
+  return usePagedRequest(areOpened ? fetchShownReports : null, "作った報告を読み込めませんでした。");
+}
+
+type CookingReportFormProps = {
+  recipeId: string;
+  reportForm: ReturnType<typeof useValidatedForm<CookingReportDraft>>;
+  onSent: () => void;
+};
+
+function CookingReportForm({ recipeId, reportForm, onSent }: CookingReportFormProps) {
+  const accessToken = useAuth().accessToken!;
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+
+  const sendReport = reportForm.submitWith(async (report) => {
+    try {
+      await sendCookingReport(recipeId, report, accessToken);
+      reportForm.reset();
+      onSent();
+    } catch (error) {
+      toast.error("報告を送れませんでした。", { description: errorReason(error) });
+    }
+  });
+
+  return (
+    <View style={styles.reportForm}>
+      <FormProvider {...reportForm}>
+        <View style={styles.reportFields}>
+          <ImageField name="image_url" label="写真" style={styles.reportImageField} onUploadingChange={setIsUploadingPhoto} />
+          <TextField
+            name="body"
+            style={styles.reportText}
+            multiline
+            placeholder="じゃがいもが甘くて、家族に好評でした"
+            maxLength={MAX_COOKING_REPORT_LENGTH}
+          />
+        </View>
+      </FormProvider>
+      <Button label="報告する" onPress={sendReport} isLoading={reportForm.isSubmitting} disabled={isUploadingPhoto} style={styles.sendButton} />
+    </View>
+  );
+}
+
+type CookingReportCardProps = {
+  recipeId: string;
+  report: CookingReport;
+  onDeleted: () => void;
+};
+
+function CookingReportCard({ recipeId, report, onDeleted }: CookingReportCardProps) {
+  const router = useRouter();
+  const accessToken = useAuth().accessToken!;
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function confirmAndDeleteReport() {
+    if (!(await confirmAction("この報告を削除しますか？", "この操作は取り消せません。", "削除する"))) return;
+    setIsDeleting(true);
+    try {
+      await deleteCookingReport(recipeId, report.id, accessToken);
+      onDeleted();
+    } catch (error) {
+      toast.error("報告を削除できませんでした。", { description: errorReason(error) });
+      setIsDeleting(false);
+    }
+  }
+
+  return (
+    <Card style={styles.report}>
+      <View style={styles.reportHeader}>
+        <Byline
+          user={report.author}
+          style={styles.byline}
+          onPress={() => router.push({ pathname: "/tabs/user/[username]", params: { username: report.author.username } })}
+        >
+          {formatRelativeTime(report.created_at)}
+        </Byline>
+        {report.permissions.delete && <IconButton icon="delete-outline" label="削除" size="sm" onPress={confirmAndDeleteReport} disabled={isDeleting} />}
+      </View>
+      {report.body !== null && <Text preset="body">{report.body}</Text>}
+      <RemoteImage uri={report.image_url} style={styles.stepImage} />
+    </Card>
   );
 }
 
@@ -799,6 +952,30 @@ const styles = StyleSheet.create({
   },
   sendButton: {
     alignSelf: "flex-start",
+  },
+  reportForm: {
+    gap: spacing.sm,
+    paddingBottom: spacing.sm,
+  },
+  reportFields: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  reportImageField: {
+    width: 96,
+  },
+  reportText: {
+    flex: 1,
+  },
+  report: {
+    gap: spacing.sm,
+  },
+  reportHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
   },
   sharePreview: {
     maxHeight: 196,

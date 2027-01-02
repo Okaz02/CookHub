@@ -8,6 +8,7 @@ export const MAX_TOOLS = 30;
 export const MAX_RECIPE_LINES = 200;
 export const MAX_SEARCH_LENGTH = 100;
 export const MAX_COMMENT_LENGTH = 2000;
+export const MAX_COOKING_REPORT_LENGTH = 500;
 // The API counts 65535 bytes, and a character takes at most 3 of them per unit of length.
 export const MAX_TEXT_LENGTH = 21845;
 
@@ -85,6 +86,14 @@ export const proposalSchema = v.object({
 export const proposalCommentSchema = v.object({
   body: nonBlankString("コメントを入力してください。"),
 });
+
+export const cookingReportSchema = v.pipe(
+  v.object({ body: v.string(), image_url: v.nullable(v.string()) }),
+  v.forward(
+    v.check(({ body, image_url: imageUrl }) => body.trim() !== "" || imageUrl !== null, "写真かひとことを入れてください。"),
+    ["image_url"]
+  )
+);
 
 export const MAX_BIO_LENGTH = 300;
 

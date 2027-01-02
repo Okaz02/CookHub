@@ -1564,6 +1564,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/{id}/cooking-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["RecipeId"];
+            };
+            cookie?: never;
+        };
+        /** 作った報告の一覧 */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 何件目のあとから返すか */
+                    offset?: components["parameters"]["Offset"];
+                    /** @description 何件返すか */
+                    limit?: components["parameters"]["Limit"];
+                };
+                header?: never;
+                path: {
+                    id: components["parameters"]["RecipeId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 新しい順。オーナーに先頭を返すと、報告の通知は読んだことになる */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @constant */
+                            ok: true;
+                            data: components["schemas"]["CookingReport"][];
+                            has_more: boolean;
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** 作った報告を送る（オーナー以外） */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["RecipeId"];
+                };
+                cookie?: never;
+            };
+            /** @description body と image_url の、少なくとも片方が要る */
+            requestBody: {
+                content: {
+                    "application/json": {
+                        body?: string | null;
+                        /** @description POST /api/uploads/images が返した URL */
+                        image_url?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description 送った報告 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @constant */
+                            ok: true;
+                            data: components["schemas"]["CookingReport"];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{id}/cooking-reports/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["RecipeId"];
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 作った報告を消す（書いた人、またはオーナー） */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["RecipeId"];
+                    reportId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 消した報告 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @constant */
+                            ok: true;
+                            data: {
+                                id: number;
+                            };
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/{id}/collaborators": {
         parameters: {
             query?: never;
@@ -2281,6 +2417,7 @@ export interface components {
             pending_proposal: components["schemas"]["PullRequest"] | null;
             recent_commits: components["schemas"]["Commit"][];
             commits_count: number;
+            cooking_reports_count: number;
         };
         EditableRecipe: {
             id: string;
@@ -2396,6 +2533,17 @@ export interface components {
             created_at: string;
             author: components["schemas"]["Person"];
         };
+        CookingReport: {
+            id: number;
+            body: string | null;
+            image_url: string | null;
+            /** Format: date-time */
+            created_at: string;
+            author: components["schemas"]["Person"];
+            permissions: {
+                delete: boolean;
+            };
+        };
         ThreadEntry: {
             /** @constant */
             kind: "comment";
@@ -2415,7 +2563,7 @@ export interface components {
             /** @description 新しい順。レシピと kind ごとに1件。follow は全員で1件 */
             reactions: components["schemas"]["Reaction"][];
         };
-        Notification: components["schemas"]["ProposalNotification"] | components["schemas"]["MemberNotification"];
+        Notification: components["schemas"]["ProposalNotification"] | components["schemas"]["MemberNotification"] | components["schemas"]["CookNotification"];
         ProposalNotification: {
             id: string;
             /** @enum {unknown} */
@@ -2443,6 +2591,21 @@ export interface components {
             happened_at: string;
             actor: components["schemas"]["Person"];
             role: components["schemas"]["CollaboratorRole"];
+            recipe: components["schemas"]["RecipeName"];
+        };
+        CookNotification: {
+            id: string;
+            /** @constant */
+            kind: "cook";
+            /** @description この報告のあとに、報告の一覧をまだ開いていない */
+            is_unread: boolean;
+            /** @constant */
+            needs_answer: false;
+            /** Format: date-time */
+            happened_at: string;
+            actor: components["schemas"]["Person"];
+            /** @description 報告の本文の先頭の200文字。写真だけなら null */
+            comment: string | null;
             recipe: components["schemas"]["RecipeName"];
         };
         Reaction: {
@@ -2685,11 +2848,13 @@ export type PullRequest = components['schemas']['PullRequest'];
 export type ReceivedPullRequest = components['schemas']['ReceivedPullRequest'];
 export type PullRequestDetail = components['schemas']['PullRequestDetail'];
 export type Comment = components['schemas']['Comment'];
+export type CookingReport = components['schemas']['CookingReport'];
 export type ThreadEntry = components['schemas']['ThreadEntry'];
 export type Notifications = components['schemas']['Notifications'];
 export type Notification = components['schemas']['Notification'];
 export type ProposalNotification = components['schemas']['ProposalNotification'];
 export type MemberNotification = components['schemas']['MemberNotification'];
+export type CookNotification = components['schemas']['CookNotification'];
 export type Reaction = components['schemas']['Reaction'];
 export type RecipeName = components['schemas']['RecipeName'];
 export type MyRecipes = components['schemas']['MyRecipes'];

@@ -71,7 +71,9 @@ const tabStyles = StyleSheet.create({
     borderBottomColor: colors.outlineVariant,
   },
   option: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
     height: controlHeight.md,
     alignItems: "center",
     justifyContent: "center",

@@ -101,13 +101,25 @@ function whatHappened(notification: Notification): string {
       return `${actor}が見送りました`;
     case "add_member":
       return `${actor}が、${notification.role === "editor" ? "一緒に作る人" : "見られる人"}に追加しました`;
+    case "cook":
+      return `${actor}が作りました`;
+  }
+}
+
+function pageAbout(notification: Notification): Href {
+  switch (notification.kind) {
+    case "cook":
+      return { pathname: "/tabs/recipe/[id]", params: { id: notification.recipe.id, tab: "cookingReports" } };
+    case "add_member":
+      return `/tabs/recipe/${notification.recipe.id}`;
+    default:
+      return `/tabs/recipe/proposal/${notification.pull_request.id}`;
   }
 }
 
 function NotificationRow({ notification }: { notification: Notification }) {
   const router = useRouter();
-  const isAboutRecipe = notification.kind === "add_member";
-  const { id, title } = isAboutRecipe ? notification.recipe : notification.pull_request;
+  const { title } = "recipe" in notification ? notification.recipe : notification.pull_request;
   return (
     <ListRow
       leading={
@@ -116,12 +128,12 @@ function NotificationRow({ notification }: { notification: Notification }) {
           {notification.is_unread && <View style={styles.unreadMark} accessibilityRole="image" accessibilityLabel="未読" />}
         </View>
       }
-      onPress={() => router.push(isAboutRecipe ? `/tabs/recipe/${id}` : `/tabs/recipe/proposal/${id}`)}
+      onPress={() => router.push(pageAbout(notification))}
     >
       <Text preset="itemTitle" numberOfLines={2}>
         {title}
       </Text>
-      {notification.kind === "comment" && (
+      {"comment" in notification && notification.comment !== null && (
         <Text preset="body" numberOfLines={2}>
           {notification.comment}
         </Text>

@@ -173,3 +173,21 @@ test("レシピのアレンジは、直接のアレンジを読み終えてか�
   assert.deepEqual(lengths, [30, 36]);
   assert.deepEqual(keys.slice(-3), ["otherSetups", "o0", "o1"]);
 });
+
+test("あとから始める読み込みは、始めた最初の表示から「読み込み中」になる", async (t) => {
+  const { useFocusedRequest } = loadFromApp("hooks/useFocusedRequest.ts");
+  const fetchAnswer = async () => "答え";
+  const shown = [];
+  let startLoading;
+  function Page() {
+    const [isStarted, setIsStarted] = React.useState(false);
+    startLoading = () => setIsStarted(true);
+    const { data, isLoading } = useFocusedRequest(isStarted ? fetchAnswer : null, "");
+    if (isStarted) shown.push(data ?? (isLoading ? "読み込み中" : "空"));
+    return null;
+  }
+  const page = await mount(React.createElement(Page));
+  t.after(() => page.unmount());
+  await act(() => startLoading());
+  assert.deepEqual(shown.filter((text, index) => text !== shown[index - 1]), ["読み込み中", "答え"]);
+});

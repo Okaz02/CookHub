@@ -18,6 +18,8 @@ export type RecipeDraft = WithNullableId<Omit<EditableRecipe, "ingredients" | "s
     steps: WithNullableId<EditableRecipe["steps"][number]>[];
 };
 
+export type CookingReportDraft = { body: string; image_url: string | null };
+
 export function searchRecipes({ searchText, tools, servings }: SearchFilters, { offset, limit }: ListRange<"recipes">, accessToken?: string | null) {
     return readApiLists(
         apiClient.GET("/api/recipes/search", {
@@ -46,6 +48,15 @@ export const fetchRecipePage = (recipeId: RecipeId, range: ListRange<RecipePageL
 
 export const fetchRecipeCommits = (recipeId: RecipeId, { offset, limit }: ListRange<"rows">, accessToken?: string | null) =>
     readApiRows(apiClient.GET("/api/recipes/{id}/commits", { params: { path: { id: recipeId }, query: { offset, limit } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const fetchCookingReports = (recipeId: RecipeId, { offset, limit }: ListRange<"rows">, accessToken?: string | null) =>
+    readApiRows(apiClient.GET("/api/recipes/{id}/cooking-reports", { params: { path: { id: recipeId }, query: { offset, limit } }, headers: bearerAuthHeaders(accessToken) }));
+
+export const sendCookingReport = (recipeId: RecipeId, report: CookingReportDraft, accessToken: string) =>
+    readApiData(apiClient.POST("/api/recipes/{id}/cooking-reports", { params: { path: { id: recipeId } }, body: report, headers: bearerAuthHeaders(accessToken) }));
+
+export const deleteCookingReport = (recipeId: RecipeId, reportId: number, accessToken: string) =>
+    readApiData(apiClient.DELETE("/api/recipes/{id}/cooking-reports/{reportId}", { params: { path: { id: recipeId, reportId } }, headers: bearerAuthHeaders(accessToken) }));
 
 export const fetchRecipeCommitDetail = (recipeId: RecipeId, commitId: string, accessToken?: string | null) =>
     readApiData(apiClient.GET("/api/recipes/{id}/commits/{commitId}", { params: { path: { id: recipeId, commitId } }, headers: bearerAuthHeaders(accessToken) }));

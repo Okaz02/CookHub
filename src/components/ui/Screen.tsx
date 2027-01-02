@@ -1,5 +1,5 @@
-import { Children, type ReactElement, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
+import { Children, type ReactElement, type ReactNode, type Ref } from "react";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, useWindowDimensions, View, type FlatListInstance, type StyleProp, type ViewStyle } from "react-native";
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import type { AnimatedRef } from "react-native-reanimated";
 import type { NextPart } from "@/hooks/usePagedRequest";
@@ -8,11 +8,12 @@ import { colors, componentStyles, contentWidth, spacing } from "@/theme";
 type RowsProps = { children?: ReactNode; rows: ReactElement[]; nextPart: NextPart | null };
 
 export type ScrollRef = KeyboardAwareScrollViewRef;
+export type ListRef = FlatListInstance;
 
 type Props =
   | { preset: "fixed" | "scroll" | "centered"; children: ReactNode }
   | { preset: "form"; scrollRef?: AnimatedRef<ScrollRef>; children: ReactNode }
-  | ({ preset: "list" } & RowsProps)
+  | ({ preset: "list"; listRef?: Ref<ListRef> } & RowsProps)
   | ({ preset: "cards"; minCardWidth: number } & RowsProps);
 
 export function Screen(props: Props) {
@@ -77,9 +78,10 @@ function Cards({ minCardWidth, rows, ...rowsProps }: RowsProps & { minCardWidth:
   return <Rows key={columnCount} {...rowsProps} rows={cells} columnCount={columnCount} style={styles.cards} />;
 }
 
-function Rows({ rows, nextPart, columnCount = 1, style, children }: RowsProps & { columnCount?: number; style: StyleProp<ViewStyle> }) {
+function Rows({ listRef, rows, nextPart, columnCount = 1, style, children }: RowsProps & { listRef?: Ref<ListRef>; columnCount?: number; style: StyleProp<ViewStyle> }) {
   return (
     <FlatList
+      ref={listRef}
       numColumns={columnCount}
       columnWrapperStyle={columnCount > 1 ? styles.cellRow : undefined}
       style={styles.screen}

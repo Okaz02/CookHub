@@ -3,6 +3,7 @@ const React = require("react");
 const { useLocalSearchParams } = require("expo-router/build/hooks/useLocalSearchParams");
 
 const mountedComponents = new Map();
+const scrolledOffsets = [];
 
 function stubComponent(name) {
   return function StubComponent(props) {
@@ -11,7 +12,7 @@ function stubComponent(name) {
       mountedComponents.set(instance, { name, props });
     });
     React.useLayoutEffect(() => () => mountedComponents.delete(instance), [instance]);
-    React.useImperativeHandle(props.ref, () => ({ measureInWindow: (report) => report(0, 0, 0, 0) }), []);
+    React.useImperativeHandle(props.ref, () => ({ measureInWindow: (report) => report(0, 0, 0, 0), scrollToOffset: ({ offset }) => scrolledOffsets.push(offset) }), []);
     const children = typeof props.children === "function" ? props.children({ pressed: false }) : props.children;
     return React.createElement("div", null, children);
   };
@@ -26,6 +27,7 @@ const dismissToast = (id) => {
 };
 const router = {};
 const secureItems = new Map();
+const imageLibrary = { pick: async () => ({ canceled: true, assets: null }) };
 
 const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null, Protected: stubComponent("Protected") });
 const Tabs = Object.assign(stubComponent("Tabs"), { Screen: stubComponent("TabsScreen") });
@@ -87,9 +89,12 @@ module.exports = {
   Stack,
   Tabs,
   mountedComponents,
+  scrolledOffsets,
   RouteContext,
   router,
   secureItems,
+  imageLibrary,
+  launchImageLibraryAsync: (options) => imageLibrary.pick(options),
   getItemAsync: async (key) => secureItems.get(key) ?? null,
   setItemAsync: async (key, item) => void secureItems.set(key, item),
   deleteItemAsync: async (key) => void secureItems.delete(key),

@@ -20,6 +20,10 @@ const aboutRecipe = (role, changes = {}) => ({
   id: "recipe-AAAAAAAAAAAA", kind: "add_member", is_unread: false, needs_answer: false, happened_at: anHourAgo(), actor: KEN, role,
   recipe: { id: "AAAAAAAAAAAA", title: "雑煮" }, ...changes,
 });
+const aboutReport = (comment, changes = {}) => ({
+  id: "recipe-CCCCCCCCCCCC", kind: "cook", is_unread: false, needs_answer: false, happened_at: anHourAgo(), actor: KEN, comment,
+  recipe: { id: "CCCCCCCCCCCC", title: "肉じゃが" }, ...changes,
+});
 const reactionTo = (kind, peopleCount) => ({
   id: kind, kind, people_count: peopleCount, happened_at: anHourAgo(), latest_person: KEN, recipe: kind === "follow" ? null : { id: "BBBBBBBBBBBB", title: "カレー" },
 });
@@ -85,6 +89,20 @@ test("返事待ちの提案は、新しいほかの通知より上に、見出�
   platform.router.push = (href) => openedPages.push(href);
   for (const title of ["提案1", "雑煮"]) await act(() => buttonLabelled(title).onPress());
   assert.deepEqual(openedPages, ["/tabs/recipe/proposal/1", "/tabs/recipe/AAAAAAAAAAAA"]);
+});
+
+test("作った報告は、ひとことがあれば添えて出し、押すと報告の場所を開く", async (t) => {
+  const server = serveNotifications({ forYou: [aboutReport("甘くておいしかったです", { is_unread: true })] });
+  await mountSignedIn(t, React.createElement(Notifications));
+  assert.equal(pageText(), "あなた宛てみんなの反応肉じゃが甘くておいしかったですkenさんが作りました ・ 1時間前");
+  const openedPages = [];
+  platform.router.push = (href) => openedPages.push(href);
+  await act(() => buttonLabelled("肉じゃが").onPress());
+  assert.deepEqual(openedPages, [{ pathname: "/tabs/recipe/[id]", params: { id: "CCCCCCCCCCCC", tab: "cookingReports" } }]);
+
+  server.forYou = [aboutReport(null)];
+  await act(platform.leaveAndComeBack);
+  assert.equal(pageText(), "あなた宛てみんなの反応肉じゃがkenさんが作りました ・ 1時間前");
 });
 
 test("返事待ちの提案がたまっていても、ほかの通知を下に押しやらない", async (t) => {
