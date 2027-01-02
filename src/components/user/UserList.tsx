@@ -16,6 +16,7 @@ import { Chip } from "@/components/ui/Chip";
 import { ChipRow } from "@/components/ui/ChipRow";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { IconButton } from "@/components/ui/IconButton";
+import { InfoButton } from "@/components/ui/InfoButton";
 import { ListRow } from "@/components/ui/ListRow";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { SettingRow } from "@/components/ui/SettingRow";
@@ -139,11 +140,13 @@ export function MemberRow({ member, isPrivate, disabled = false, onChangeRole, o
       }
       trailing={controls}
     >
-      <Text preset="body" style={idleStyle} numberOfLines={2}>
-        {member.username}
-        {isOwnRow ? "（あなた）" : ""}
-      </Text>
-      {isIdleViewer && <Text preset="meta">公開中はだれでも見られます</Text>}
+      <View style={styles.memberName}>
+        <Text preset="body" style={[styles.shrinkable, idleStyle]} numberOfLines={2}>
+          {member.username}
+          {isOwnRow ? "（あなた）" : ""}
+        </Text>
+        {isIdleViewer && <InfoButton about="「見るだけ」の人">公開中はだれでも見られます。「見るだけ」は、非公開にしたときに見られる人です。</InfoButton>}
+      </View>
     </ListRow>
   );
 }
@@ -156,6 +159,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
+  },
+  memberName: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  shrinkable: {
+    flexShrink: 1,
   },
   memberRole: {
     color: colors.mutedForest,

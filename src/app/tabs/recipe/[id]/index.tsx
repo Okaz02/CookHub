@@ -46,6 +46,7 @@ import { RegisteredNameMark } from "@/components/form/RegisteredNameMark";
 import { Badge } from "@/components/ui/Badge";
 import { IconLabel } from "@/components/ui/IconLabel";
 import { IconButton } from "@/components/ui/IconButton";
+import { InfoButton } from "@/components/ui/InfoButton";
 import { AccountButton } from "@/components/user/AccountButton";
 import { MemberRow, MemberSearch } from "@/components/user/UserList";
 import { Button } from "@/components/ui/Button";
@@ -154,11 +155,7 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
             </Section>
           )}
 
-          {recipe.ingredients.length > 0 && (
-            <Section title="塩分・糖質の目安">
-              <NutritionSummary nutrition={recipe.nutrition} />
-            </Section>
-          )}
+          {recipe.ingredients.length > 0 && <NutritionSummary title="塩分・糖質の目安" nutrition={recipe.nutrition} />}
         </>
       );
       break;
@@ -282,7 +279,12 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
         {tabContent}
       </Screen>
 
-      <Sheet isVisible={shownPanel === "share"} title="共有" onClose={() => setShownPanel(null)}>
+      <Sheet
+        isVisible={shownPanel === "share"}
+        title="共有"
+        info="投稿サイトの入力欄に合わせた形で書き出しました。コピーして貼り付けるか、共有メニューから送れます。写真はレシピの写真をそのまま使ってください。"
+        onClose={() => setShownPanel(null)}
+      >
         <SharePanel recipe={recipe} />
       </Sheet>
       <Sheet isVisible={shownPanel === "members"} title="メンバー" onClose={() => setShownPanel(null)}>
@@ -295,17 +297,21 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
 type SheetProps = {
   isVisible: boolean;
   title: string;
+  info?: string;
   onClose: () => void;
   children: ReactNode;
 };
 
-function Sheet({ isVisible, title, onClose, children }: SheetProps) {
+function Sheet({ isVisible, title, info, onClose, children }: SheetProps) {
   return (
     <BottomSheet isPresented={isVisible} onDismiss={onClose} snapPoints={["half", "full"]} contentPadding={0} containerColor={colors.surface}>
       <RNHostView>
         <View style={styles.sheet}>
           <View style={styles.sheetHeader}>
-            <Text preset="heading">{title}</Text>
+            <View style={styles.textWithInfo}>
+              <Text preset="heading">{title}</Text>
+              {info && <InfoButton about={title}>{info}</InfoButton>}
+            </View>
             <IconButton icon="close" label="閉じる" onPress={onClose} />
           </View>
           <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
@@ -464,14 +470,12 @@ function IngredientRow({ ingredient, shownUnit, isUnitMenuOpen, onToggleUnitMenu
         </Pressable>
       </View>
       {isUnitMenuOpen && (
-        <>
-          <ChipRow>
-            {unitChoices.map((unitChoice) => (
-              <Chip key={unitChoice} label={unitChoice} isSelected={unitChoice === shownUnit} onPress={() => onChooseUnit(unitChoice)} />
-            ))}
-          </ChipRow>
-          <Text preset="meta">{conversionBasisNote(ingredient)}</Text>
-        </>
+        <View style={styles.unitMenu}>
+          {unitChoices.map((unitChoice) => (
+            <Chip key={unitChoice} label={unitChoice} isSelected={unitChoice === shownUnit} onPress={() => onChooseUnit(unitChoice)} />
+          ))}
+          <InfoButton about="単位の換算">{conversionBasisNote(ingredient)}</InfoButton>
+        </View>
       )}
     </View>
   );
@@ -501,17 +505,20 @@ function ProposalToParent({ recipe, onSent, onRefused }: ProposalToParentProps) 
   });
 
   return (
-    <Section title="元のレシピに改良を提案する">
+    <Section
+      title="元のレシピに改良を提案する"
+      info={
+        pendingProposal
+          ? "返事が来るか、自分で見送ると、新しい提案を出せます。"
+          : `このアレンジで変えたところを${recipe.parent?.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。`
+      }
+    >
       {pendingProposal ? (
-        <>
-          <Text preset="meta">このアレンジからの提案は、返事待ちです。返事が来るか、自分で見送ると、新しく出せます。</Text>
-          <ProposalRow proposal={pendingProposal}>{formatRelativeTime(pendingProposal.created_at)}</ProposalRow>
-        </>
+        <ProposalRow proposal={pendingProposal}>
+          {formatRelativeTime(pendingProposal.created_at)} ・ {PULL_REQUEST_STATUS_LABEL[pendingProposal.status]}
+        </ProposalRow>
       ) : (
         <>
-          <Text preset="meta">
-            このアレンジで変えたところを{recipe.parent?.owner.username}さんに提案します。取り込まれると元のレシピに反映されます。
-          </Text>
           <FormProvider {...proposalForm}>
             <TextField name="title" placeholder="何を変えましたか？" maxLength={MAX_NAME_LENGTH} />
             <TextField name="reason" placeholder="なぜ変えましたか？（任意）" multiline maxLength={MAX_TEXT_LENGTH} />
@@ -545,9 +552,6 @@ function SharePanel({ recipe }: { recipe: RecipePage }) {
 
   return (
     <>
-      <Text preset="meta">
-        投稿サイトの入力欄に合わせた形で書き出しました。コピーして貼り付けるか、共有メニューから送れます。写真はレシピの写真をそのまま使ってください。
-      </Text>
       <Card>
         <ScrollView style={styles.sharePreview} nestedScrollEnabled>
           <Text preset="meta" style={styles.sharePreviewText} selectable>
@@ -671,6 +675,24 @@ const styles = StyleSheet.create({
     color: colors.mutedForest,
   },
   headerBlock: {
+    gap: spacing.sm,
+  },
+  textWithInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  byline: {
+    flexShrink: 1,
+  },
+  credit: {
+    color: colors.mutedForest,
+    textDecorationLine: "underline",
+  },
+  unitMenu: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
     gap: spacing.sm,
   },
   title: {

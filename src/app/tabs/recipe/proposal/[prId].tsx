@@ -12,7 +12,7 @@ import { ApiError, errorReason } from "@/lib/api";
 import { useFocusedRequest } from "@/hooks/useFocusedRequest";
 import { useValidatedForm } from "@/hooks/useValidatedForm";
 import { formatGrams, formatGramsDelta, formatRelativeTime } from "@/lib/api-recipe";
-import type { PullRequestDetail } from "@/lib/api-schema";
+import type { Nutrition, PullRequestDetail } from "@/lib/api-schema";
 import { closePullRequest, fetchPullRequestDetail, mergePullRequest, postPullRequestComment, PULL_REQUEST_STATUS_LABEL } from "@/lib/api-pull-request";
 import { MAX_COMMENT_LENGTH, proposalCommentSchema } from "@/lib/form-schemas";
 import { confirmAction } from "@/lib/confirm";
@@ -56,6 +56,7 @@ function ProposalDetail({ prId }: { prId: string }) {
   if (!pullRequest) return <EmptyState icon="error-outline">提案を読み込めませんでした</EmptyState>;
 
   const { changes, nutrition, proposer } = pullRequest;
+  const proposerRecord = acceptanceText(proposer.stats);
 
   return (
     <Screen preset="form">
@@ -71,7 +72,7 @@ function ProposalDetail({ prId }: { prId: string }) {
             <Avatar user={proposer} />
             <View style={styles.proposerHeaderText}>
               <Text preset="body">{proposer.username}さんからの提案</Text>
-              <Text preset="meta" style={styles.acceptance}>{acceptanceText(proposer.stats)}</Text>
+              {proposerRecord !== null && <Text preset="meta" style={styles.acceptance}>{proposerRecord}</Text>}
             </View>
           </View>
           <View style={styles.proposerStats}>
@@ -100,7 +101,7 @@ function ProposalDetail({ prId }: { prId: string }) {
 
       {nutrition !== null && (
         <View style={styles.section}>
-          <Section title="取り込むと塩分・糖質はこう変わります">
+          <Section title="取り込むと塩分・糖質はこう変わります" info={<NutritionCaveats nutrition={nutrition.after} />}>
             <NutritionChange nutrition={nutrition} />
           </Section>
         </View>
@@ -127,9 +128,11 @@ function ProposalDetail({ prId }: { prId: string }) {
 
 function NutritionChange({ nutrition }: { nutrition: NonNullable<PullRequestDetail["nutrition"]> }) {
   const { before, after, delta } = nutrition;
+  const basisOf = ({ per_serving: isPerServing }: Nutrition) => (isPerServing ? "1人分あたり" : "レシピ全体");
+  const isComparable = before.per_serving === after.per_serving;
   return (
     <Card style={styles.nutritionLines}>
-      <Text preset="meta">{after.per_serving ? "1人分あたり" : "レシピ全体"}</Text>
+      <Text preset="meta">{isComparable ? basisOf(after) : `${basisOf(before)} → ${basisOf(after)}`}</Text>
       {NUTRIENTS.map(({ key: nutrient, label }) => {
         const gramsDelta = delta[nutrient];
         return (
@@ -138,14 +141,14 @@ function NutritionChange({ nutrition }: { nutrition: NonNullable<PullRequestDeta
             <Text preset="body" style={styles.nutrientBefore}>{formatGrams(before[nutrient])}</Text>
             <Text preset="body" style={styles.nutrientArrow}>→</Text>
             <Text preset="itemTitle">{formatGrams(after[nutrient])}</Text>
-            <Text preset="body" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
-              （{formatGramsDelta(gramsDelta)}）
-            </Text>
+            {isComparable && (
+              <Text preset="body" style={[styles.nutrientDelta, gramsDelta < 0 && styles.nutrientDecrease, gramsDelta > 0 && styles.nutrientIncrease]}>
+                （{formatGramsDelta(gramsDelta)}）
+              </Text>
+            )}
           </View>
         );
       })}
-      {before.per_serving !== after.per_serving && <Text preset="meta">人数の記載が変わるため、単純には比べられません。</Text>}
-      <NutritionCaveats nutrition={after} />
     </Card>
   );
 }

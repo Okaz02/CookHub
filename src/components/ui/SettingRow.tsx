@@ -2,26 +2,32 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { colors, spacing, iconSize } from "@/theme";
+import { InfoButton } from "./InfoButton";
 import { Text } from "./Text";
 import type { IconName } from "./icons";
 
 type Props = {
   title: string;
+  // Part of what the row says; remarks that only some readers need go into `info`.
   hint?: string;
+  info?: string;
   icon?: IconName;
   control?: ReactNode;
   hasTopDivider?: boolean;
   children?: ReactNode;
 };
 
-export function SettingRow({ title, hint, icon, control, hasTopDivider = false, children }: Props) {
+export function SettingRow({ title, hint, info, icon, control, hasTopDivider = false, children }: Props) {
   return (
     <View style={[styles.setting, hasTopDivider && styles.topDivider]}>
       <View style={styles.header}>
         <View style={styles.label}>
           {icon ? <MaterialIcons name={icon} size={iconSize.md} color={colors.mutedForest} /> : null}
           <View style={styles.text}>
-            <Text preset="body">{title}</Text>
+            <View style={styles.titleRow}>
+              <Text preset="body" style={styles.title}>{title}</Text>
+              {info ? <InfoButton about={title}>{info}</InfoButton> : null}
+            </View>
             {hint ? <Text preset="meta">{hint}</Text> : null}
           </View>
         </View>
@@ -55,5 +61,13 @@ const styles = StyleSheet.create({
   text: {
     flex: 1,
     gap: spacing.xxs,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  title: {
+    flexShrink: 1,
   },
 });

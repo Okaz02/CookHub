@@ -21,6 +21,7 @@ import { Text } from "@/components/ui/Text";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { ChipRow } from "@/components/ui/ChipRow";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { Screen } from "@/components/ui/Screen";
 import { SettingRow } from "@/components/ui/SettingRow";
 
@@ -86,9 +87,8 @@ export default function Kitchens() {
 
   return (
     <Screen preset="form">
-      <Text preset="meta">登録した環境を検索で選ぶと、その環境の器具と多く一致するレシピから順に出ます。</Text>
-
       {isLoading && <ActivityIndicator color={colors.roastedBean} />}
+      {loadedKitchens?.length === 0 && <EmptyState icon="kitchen">登録したキッチンは、検索で選べます</EmptyState>}
       <View style={styles.cards}>
         {kitchens.map((kitchen) => (
           <Card key={kitchen.id} onPress={() => startEdit(kitchen)} isSelected={editingKitchenId === kitchen.id}>
@@ -101,14 +101,12 @@ export default function Kitchens() {
                 {kitchen.servings !== null && <Text preset="meta">{kitchen.servings}人分</Text>}
                 <MaterialIcons name="chevron-right" size={iconSize.md} color={colors.outline} />
               </View>
-              {kitchen.tools.length > 0 ? (
+              {kitchen.tools.length > 0 && (
                 <ChipRow>
                   {kitchen.tools.map((toolName) => (
                     <Chip key={toolName} label={toolName} />
                   ))}
                 </ChipRow>
-              ) : (
-                <Text preset="meta">持っている器具を登録してください</Text>
               )}
             </View>
           </Card>

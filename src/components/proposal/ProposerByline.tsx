@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/Text";
 
 export function acceptanceText({ proposals_merged: mergedCount, proposals_closed: closedCount }: UserStats) {
   const decidedCount = mergedCount + closedCount;
-  if (decidedCount === 0) return "まだ取り込み実績はありません";
+  if (decidedCount === 0) return null;
   return `取り込まれた提案 ${mergedCount}/${decidedCount}件`;
 }
 

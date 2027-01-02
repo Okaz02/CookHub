@@ -12,6 +12,7 @@ import { useFocusedRequest } from "@/hooks/useFocusedRequest";
 import { MetaWithLikes } from "@/components/recipe/RecipeList";
 import { IconLabel } from "@/components/ui/IconLabel";
 import { IconButton } from "@/components/ui/IconButton";
+import { InfoButton } from "@/components/ui/InfoButton";
 import type { IconName } from "@/components/ui/icons";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { Card } from "@/components/ui/Card";
@@ -98,18 +99,16 @@ export default function RecipeFamily() {
 
   if (isLoading) return <LoadingScreen />;
 
-  const truncationNote = familyTree?.truncated ? "\n派生が多いため、一部のみ表示しています。" : "";
-
   return (
     <Screen preset="fixed">
       <Stack.Screen options={{ title: "家系図" }} />
 
       {familyTree !== null && (
         <View style={styles.header}>
-          <Text preset="meta">
-            {treeLayout.nodes.length}件のレシピ
-            {truncationNote}
-          </Text>
+          <View style={styles.count}>
+            <Text preset="meta">{treeLayout.nodes.length}件のレシピ</Text>
+            {familyTree.truncated && <InfoButton about="表示しているレシピ">派生が多いため、一部のみ表示しています。</InfoButton>}
+          </View>
           <View style={styles.toolbar}>
             <View style={styles.legend}>
               <IconLabel icon={VARIANT_ICON.original} label={VARIANT_LABEL.original} />
@@ -174,8 +173,13 @@ export default function RecipeFamily() {
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
+    paddingVertical: spacing.md,
     gap: spacing.sm,
+  },
+  count: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   toolbar: {
     flexDirection: "row",
