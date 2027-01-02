@@ -1,6 +1,6 @@
 import { useController } from "react-hook-form";
 import { StyleSheet, View } from "react-native";
-import { controlHeight, radii, spacing } from "@/theme";
+import { controlHeight, radii, spacing, textStyles } from "@/theme";
 import { fetchSetupTagSuggestions } from "@/lib/api-recipe";
 import { MAX_TOOL_NAME_LENGTH, MAX_TOOLS } from "@/lib/form-schemas";
 import { addTool } from "@/lib/recipe-format";
@@ -47,7 +47,7 @@ export function TagInput({ typedText, onChangeTypedText, placeholder }: Props) {
     <View style={styles.container}>
       <InputBox
         style={styles.box}
-        inputStyle={styles.input}
+        inputStyle={[styles.input, { flexBasis: (typedText.length + 2) * textStyles.input.fontSize }]}
         leading={selectedTags.map((tag) => (
           <Chip key={tag} label={tag} isSelected trailingIcon="close" onPress={() => onChangeTags(selectedTags.filter((selectedTag) => selectedTag !== tag))} />
         ))}
@@ -86,9 +86,6 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   input: {
-    flexGrow: 1,
-    flexBasis: 80,
-    minWidth: 80,
     height: controlHeight.sm,
     paddingHorizontal: spacing.xs,
     paddingVertical: 0,
