@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, serveApi } from "./support/app-harness.mjs";
+import { act, buttonLabelled, createTestStack, inputWithPlaceholder, loadFromApp, mount, mountedProps, platform, React, serveApi, shownTexts } from "./support/app-harness.mjs";
 
 const { AuthProvider } = loadFromApp("context/AuthContext.tsx");
 const recipe = (id, title, visibility) => ({
@@ -112,12 +112,14 @@ test("同じレシピを開き直したときは、保存していない編集�
   assert.equal(saved.ingredients[0].name, "書きかけの材料");
 });
 
+const dragRow = (listName, fromIndex, toIndex) => act(() => mountedProps("SortableGrid")[["ingredients", "steps"].indexOf(listName)].onDragEnd({ fromIndex, toIndex }));
+
 test("ほかの画面から戻っても、並べ替えた材料と外したメンバーは元に戻らない", async () => {
   const editor = await openEditor({ id: PRIVATE_RECIPE.id }, { savedMembers: [{ ...KEN, role: "viewer" }] });
   await act(() => buttonLabelled("材料を追加").onPress());
   await act(() => inputWithPlaceholder("材料名").onChangeText("あとから足した塩"));
   await act(() => platform.leaveAndComeBack());
-  await act(() => mountedProps("Pressable").find(({ accessibilityLabel }) => accessibilityLabel === "下へ").onPress());
+  await dragRow("ingredients", 0, 1);
   await act(() => buttonLabelled("kenさんを外す").onPress());
   await act(() => platform.leaveAndComeBack());
   const saved = await editor.save();
@@ -126,25 +128,23 @@ test("ほかの画面から戻っても、並べ替えた材料と外したメ�
   assert.deepEqual(editor.memberRequests(), [["DELETE", "/api/recipes/saved/collaborators/2", undefined]]);
 });
 
-// A moved row keeps its buttons, so they are found by where the row was at first. Ingredients come before steps.
-const rowButton = (label, rowAtFirst) => mountedProps("Pressable").filter(({ accessibilityLabel }) => accessibilityLabel === label)[rowAtFirst];
+// A moved row keeps its parts, so they are found by where the row was at first. Ingredients come before steps.
+const partOfRow = (componentName, label, rowAtFirst) => mountedProps(componentName).filter(({ accessibilityLabel }) => accessibilityLabel === label)[rowAtFirst];
 
 for (const [listName, firstRow, rowsLeft] of [
   ["ingredients", 0, [{ id: "i2", name: "砂糖", amount: "2g" }, { id: "i1", name: "塩", amount: "1g" }]],
   ["steps", 3, [{ id: "s2", body: "煮る", image_url: null }, { id: "s1", body: "切る", image_url: null }]],
 ]) {
-  test(`行は「上へ」「下へ」で並べ替え、「削除」で消す。端の行は外へ動かせない（${listName}）`, async () => {
+  test(`行はつかんで動かすか矢印キーで並べ替え、「削除」で消す。端の行は外へ動かせない（${listName}）`, async () => {
     const editor = await openEditor({ id: THREE_ROW_RECIPE.id });
-    const press = (label, rowAtFirst) => act(() => rowButton(label, firstRow + rowAtFirst).onPress());
-    const rowsThatCannot = (label) => [0, 1, 2].filter((rowAtFirst) => rowButton(label, firstRow + rowAtFirst).disabled);
-    const atFirst = [rowsThatCannot("上へ"), rowsThatCannot("下へ")];
-    await press("下へ", 0);
-    await press("上へ", 2);
-    const afterMoving = [rowsThatCannot("上へ"), rowsThatCannot("下へ")];
-    await press("削除", 2);
+    const pressArrow = (key, rowAtFirst) => act(() => partOfRow("View", "並べ替え", firstRow + rowAtFirst).onKeyDown({ nativeEvent: { key } }));
+    await dragRow(listName, 0, 1);
+    await pressArrow("ArrowUp", 1);
+    await pressArrow("ArrowUp", 2);
+    await pressArrow("ArrowDown", 0);
+    await act(() => partOfRow("Pressable", "削除", firstRow + 2).onPress());
     const saved = await editor.save();
     await editor.app.unmount();
-    assert.deepEqual([atFirst, afterMoving], [[[0], [2]], [[1], [0]]]);
     assert.deepEqual(saved[listName], rowsLeft);
   });
 }
@@ -206,7 +206,7 @@ test("変更メモを書かないと保存できない", async () => {
 
 test("公開の切り替えに合わせて、文字も変わる", async () => {
   const editor = await openEditor({ id: OTHER_RECIPE.id });
-  const shownVisibility = () => mountedProps("Text").map(({ children }) => children).filter((text) => text === "公開" || text === "非公開");
+  const shownVisibility = () => shownTexts().filter((text) => text === "公開" || text === "非公開");
   const before = shownVisibility();
   await act(() => mountedProps("Switch")[0].onValueChange(false));
   const after = shownVisibility();
@@ -326,9 +326,9 @@ test("材料名を調べているあいだに書いた分量は、答えが届�
 test("材料名を調べているあいだに並べ替えても、「登録済み」は書いた材料に付く", async () => {
   const editor = await openEditor({ id: THREE_ROW_RECIPE.id }, { recognize: () => ({ registered: true }) });
   await act(() => mountedProps("TextInput").find(({ value }) => value === "塩").onChangeText("玉ねぎ"));
-  await act(() => rowButton("下へ", 0).onPress());
+  await dragRow("ingredients", 0, 1);
   await act(() => new Promise((resolve) => { setTimeout(resolve, 350); }));
-  const markedBoxes = mountedProps("View").filter(({ children }) => Array.isArray(children) && children.some((child) => child?.props?.isRegistered));
+  const markedBoxes = mountedProps("View").filter(({ children }) => Array.isArray(children) && children.some((child) => child?.type?.name === "RegisteredNameMark"));
   const markedNames = markedBoxes.map(({ children }) => children.find((child) => child?.props?.placeholder === "材料名").props.value);
   const saved = await editor.save();
   await editor.app.unmount();

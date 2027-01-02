@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { FormProvider, useController, useFieldArray, useWatch, type UseFieldArrayReturn } from "react-hook-form";
+import { FormProvider, useController, useFieldArray, useWatch } from "react-hook-form";
 import { ActivityIndicator, Pressable, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Stack } from "expo-router/stack";
+import { useAnimatedRef } from "react-native-reanimated";
 import { toast } from "sonner-native";
-import { colors, controlHeight, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
+import { colors, hitSlopFor, iconSize, pressedStyles, radii, spacing } from "@/theme";
 import { useAuth } from "@/context/AuthContext";
 import { useFocusedRequest } from "@/hooks/useFocusedRequest";
 import { useValidatedForm } from "@/hooks/useValidatedForm";
@@ -25,6 +26,7 @@ import { MAX_AMOUNT_LENGTH, MAX_NAME_LENGTH, MAX_RECIPE_LINES, MAX_TEXT_LENGTH, 
 import { addTool } from "@/lib/recipe-format";
 import { RegisteredNameMark } from "@/components/form/RegisteredNameMark";
 import { ServingsStepper } from "@/components/form/ServingsStepper";
+import { SortableRows } from "@/components/form/SortableRows";
 import { TagInput } from "@/components/form/TagInput";
 import { StepNumber } from "@/components/recipe/StepNumber";
 import { MemberRow, MemberSearch } from "@/components/user/UserList";
@@ -41,7 +43,7 @@ import { LoadingScreen } from "@/components/ui/LoadingScreen";
 import { RemoteImage } from "@/components/ui/RemoteImage";
 import { Section } from "@/components/ui/Section";
 import { SettingRow } from "@/components/ui/SettingRow";
-import { Screen } from "@/components/ui/Screen";
+import { Screen, type ScrollRef } from "@/components/ui/Screen";
 
 const RECOGNITION_DELAY_MS = 250;
 
@@ -151,6 +153,7 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   const isStepListFull = stepLines.fields.length >= MAX_RECIPE_LINES;
   const [typedToolName, setTypedToolName] = useState("");
   const [uploadingPhotoCount, setUploadingPhotoCount] = useState(0);
+  const scrollRef = useAnimatedRef<ScrollRef>();
 
   function countUploadingPhotos(isUploading: boolean) {
     setUploadingPhotoCount((previousCount) => previousCount + (isUploading ? 1 : -1));
@@ -194,23 +197,8 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
   if (savedRecipe.isLoading) return <LoadingScreen />;
   if (editingRecipeId && !savedRecipe.data) return <EmptyState icon="error-outline">レシピを読み込めませんでした</EmptyState>;
 
-  const ingredientRows = ingredientLines.fields.map((ingredientLine, index) => (
-    <View key={ingredientLine.id} style={styles.rowContent}>
-      <IngredientNameInput rowIndex={index} />
-      <TextField
-        name={`ingredients.${index}.amount`}
-        style={styles.ingredientAmount}
-        placeholder="200g、大さじ1"
-        maxLength={MAX_AMOUNT_LENGTH}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <RowControls lines={ingredientLines} rowIndex={index} />
-    </View>
-  ));
-
   return (
-    <Screen preset="form">
+    <Screen preset="form" scrollRef={scrollRef}>
       <Stack.Screen
         options={{ title: editingRecipeId ? "レシピを編集" : "レシピを書く" }}
       />
@@ -253,7 +241,29 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         </Section>
 
         <Section title="材料">
-          {ingredientRows.length > 0 && <Card style={styles.cardRows}>{ingredientRows}</Card>}
+          {ingredientLines.fields.length > 0 && (
+            <Card>
+              <SortableRows
+                lines={ingredientLines}
+                scrollRef={scrollRef}
+                renderRow={(index, dragHandle) => (
+                  <View style={styles.ingredientRow}>
+                    {dragHandle}
+                    <IngredientNameInput rowIndex={index} />
+                    <TextField
+                      name={`ingredients.${index}.amount`}
+                      style={styles.ingredientAmount}
+                      placeholder="200g、大さじ1"
+                      maxLength={MAX_AMOUNT_LENGTH}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
+                    <IconButton icon="close" label="削除" onPress={() => ingredientLines.remove(index)} />
+                  </View>
+                )}
+              />
+            </Card>
+          )}
           <Button
             label={isIngredientListFull ? `材料は${MAX_RECIPE_LINES}行まで` : "材料を追加"}
             icon="add"
@@ -264,29 +274,38 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         </Section>
 
         <Section title="作り方">
-          {stepLines.fields.map((stepLine, index) => (
-            <Card key={stepLine.id} style={styles.editableRow}>
-              <View style={styles.rowHeader}>
-                <StepNumber number={index + 1} />
-                <RowControls lines={stepLines} rowIndex={index} />
-              </View>
-              <View style={styles.rowContent}>
-                <TextField
-                  name={`steps.${index}.body`}
-                  style={styles.stepText}
-                  multiline
-                  placeholder="手順を入力"
-                  maxLength={MAX_TEXT_LENGTH}
-                />
-                <ImageField
-                  name={`steps.${index}.image_url`}
-                  label="写真"
-                  style={styles.stepImageField}
-                  onUploadingChange={countUploadingPhotos}
-                />
-              </View>
-            </Card>
-          ))}
+          {stepLines.fields.length > 0 && (
+            <SortableRows
+              lines={stepLines}
+              scrollRef={scrollRef}
+              renderRow={(index, dragHandle) => (
+                <Card style={styles.step}>
+                  <View style={styles.stepHeader}>
+                    {dragHandle}
+                    <StepNumber number={index + 1} />
+                    <View style={styles.stepDelete}>
+                      <IconButton icon="close" label="削除" onPress={() => stepLines.remove(index)} />
+                    </View>
+                  </View>
+                  <View style={styles.stepContent}>
+                    <TextField
+                      name={`steps.${index}.body`}
+                      style={styles.stepText}
+                      multiline
+                      placeholder="手順を入力"
+                      maxLength={MAX_TEXT_LENGTH}
+                    />
+                    <ImageField
+                      name={`steps.${index}.image_url`}
+                      label="写真"
+                      style={styles.stepImageField}
+                      onUploadingChange={countUploadingPhotos}
+                    />
+                  </View>
+                </Card>
+              )}
+            />
+          )}
           <Button
             label={isStepListFull ? `手順は${MAX_RECIPE_LINES}行まで` : "手順を追加"}
             icon="add"
@@ -344,16 +363,6 @@ function RecipeEditor({ editingRecipeId }: { editingRecipeId?: string }) {
         />
       </FormProvider>
     </Screen>
-  );
-}
-
-function RowControls({ lines, rowIndex }: { lines: Pick<UseFieldArrayReturn, "fields" | "move" | "remove">; rowIndex: number }) {
-  return (
-    <View style={styles.rowControls}>
-      <IconButton icon="arrow-upward" label="上へ" onPress={() => lines.move(rowIndex, rowIndex - 1)} disabled={rowIndex === 0} />
-      <IconButton icon="arrow-downward" label="下へ" onPress={() => lines.move(rowIndex, rowIndex + 1)} disabled={rowIndex === lines.fields.length - 1} />
-      <IconButton icon="close" label="削除" onPress={() => lines.remove(rowIndex)} />
-    </View>
   );
 }
 
@@ -493,11 +502,33 @@ const styles = StyleSheet.create({
   thumbnailField: {
     width: 112,
   },
+  step: {
+    gap: spacing.xs,
+  },
+  stepHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  stepDelete: {
+    marginLeft: "auto",
+  },
+  stepContent: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
   stepText: {
     flex: 1,
   },
   stepImageField: {
     width: 96,
+  },
+  ingredientRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceContainerLow,
   },
   ingredientName: {
     flex: 3,
@@ -506,23 +537,6 @@ const styles = StyleSheet.create({
   ingredientAmount: {
     flex: 2,
     width: 0,
-  },
-  editableRow: {
-    gap: spacing.xs,
-  },
-  rowHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingLeft: (controlHeight.md - iconSize.md) / 2,
-  },
-  rowContent: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: spacing.sm,
-  },
-  rowControls: {
-    flexDirection: "row",
   },
   cardRows: {
     gap: spacing.sm,
