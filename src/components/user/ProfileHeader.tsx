@@ -88,11 +88,13 @@ const styles = StyleSheet.create({
   },
   main: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: spacing.lg,
   },
   identity: {
     flex: 1,
+    minWidth: 160,
     gap: spacing.xs,
   },
   social: {
