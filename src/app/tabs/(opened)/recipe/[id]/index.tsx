@@ -64,6 +64,8 @@ import { Screen } from "@/components/ui/Screen";
 
 type RecipeTabKey = "recipe" | "history" | "proposals" | "arrangements";
 
+const labelWithCount = (label: string, count: number) => (count > 0 ? `${label} ${count}` : label);
+
 function conversionBasisNote(ingredient: WeighedIngredient): string {
   const foodLabel = ingredient.food ? `食品成分表の「${ingredient.food.name}」` : "この材料";
   const weightFacts = [
@@ -107,9 +109,9 @@ function RecipeDetail({ recipeId }: { recipeId: string }) {
   const otherSetupCount = totalOf(recipe, "other_setup_recipes");
   const recipeTabs: { key: RecipeTabKey; label: string }[] = [
     { key: "recipe", label: "レシピ" },
-    { key: "history", label: `変更履歴 ${recipe.commits_count}` },
-    { key: "proposals", label: openProposalCount > 0 ? `提案 ${openProposalCount}` : "提案" },
-    { key: "arrangements", label: `アレンジ ${arrangementCount + otherSetupCount}` },
+    { key: "history", label: labelWithCount("変更履歴", recipe.commits_count) },
+    { key: "proposals", label: labelWithCount("提案", openProposalCount) },
+    { key: "arrangements", label: labelWithCount("アレンジ", arrangementCount + otherSetupCount) },
   ];
 
   let tabContent: ReactNode;
