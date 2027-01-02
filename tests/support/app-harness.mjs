@@ -127,13 +127,16 @@ export const mountedProps = (componentName) => [...platform.mountedComponents.va
 
 export const inputWithPlaceholder = (placeholder) => mountedProps("TextInput").findLast((props) => props.placeholder === placeholder);
 
-export const textIn = (node) => (Array.isArray(node) ? node.map(textIn).join("") : typeof node === "string" || typeof node === "number" ? String(node) : node?.props ? textIn(node.props.children) : "");
+// Without the marks that only steer where a line may break.
+const readable = (text) => String(text).replaceAll("\u00a0", " ").replaceAll("\u2060", "");
+
+export const textIn = (node) => (Array.isArray(node) ? node.map(textIn).join("") : typeof node === "string" || typeof node === "number" ? readable(node) : node?.props ? textIn(node.props.children) : "");
 
 export const shownTexts = () => mountedProps("Text").map(({ children }) => textIn(children));
 
 // Everything on the page in reading order, also what components inside a Text add to it.
 const domText = (node) => node.nodeValue || node.childNodes.map(domText).join("");
-export const pageText = () => domText(document.body);
+export const pageText = () => readable(domText(document.body));
 
 export function buttonLabelled(label) {
   return mountedProps("Pressable").findLast((props) => props.accessibilityLabel === label || textIn(typeof props.children === "function" ? props.children({ pressed: false }) : props.children).includes(label));
