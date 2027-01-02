@@ -2023,6 +2023,7 @@ export interface components {
             /** @description 閲覧者が元のレシピを見られなければ null */
             parent_recipe_id: string | null;
             stars_count: number;
+            /** @description 変更履歴の件数 */
             changes_count: number;
             arrangements_count: number;
             last_change: string | null;
