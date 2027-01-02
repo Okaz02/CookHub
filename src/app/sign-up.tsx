@@ -35,7 +35,6 @@ export default function SignUp() {
     if (!registrationId) return;
     try {
       await finishSignUp(registrationId, code.normalize("NFKC").trim());
-      router.replace("/tabs");
     } catch (error) {
       toast.error("登録できませんでした。", { description: errorReason(error) });
     }

@@ -16,6 +16,7 @@ export default function TabsLayout() {
   return (
     <AuthGate>
       <Tabs
+        backBehavior="history"
         screenOptions={{
           ...headerOptions,
           tabBarActiveTintColor: colors.roastedBean,

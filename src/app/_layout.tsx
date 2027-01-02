@@ -3,10 +3,27 @@ import { Stack } from "expo-router/stack";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Toaster } from "sonner-native";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { fontFamily } from "@/theme";
 
 const toastTextStyle = { fontFamily, fontWeight: "400" } as const;
+
+function RootStack() {
+  const { account } = useAuth();
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="tabs" />
+      {/* Signing in leaves these for the tabs, so none stays below them as something to go back to. */}
+      <Stack.Protected guard={!account} redirectTo="tabs">
+        <Stack.Screen name="welcome" />
+        <Stack.Screen name="login" options={{ presentation: "modal" }} />
+        <Stack.Screen name="sign-up" options={{ presentation: "modal" }} />
+        <Stack.Screen name="reset-password" options={{ presentation: "modal" }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   const [isFontLoaded, fontError] = useFonts({
@@ -18,14 +35,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <AuthProvider>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="welcome" />
-            <Stack.Screen name="tabs" />
-            <Stack.Screen name="login" options={{ presentation: "modal" }} />
-            <Stack.Screen name="sign-up" options={{ presentation: "modal" }} />
-            <Stack.Screen name="reset-password" options={{ presentation: "modal" }} />
-          </Stack>
+          <RootStack />
         </AuthProvider>
         <Toaster richColors toastOptions={{ titleStyle: toastTextStyle, descriptionStyle: toastTextStyle, actionButtonTextStyle: toastTextStyle }} />
       </KeyboardProvider>

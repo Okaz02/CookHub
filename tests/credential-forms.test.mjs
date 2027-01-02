@@ -19,20 +19,23 @@ async function openWelcome() {
     auth = useAuth();
     return null;
   }
-  const { TestStack, dispatch } = createTestStack(
-    { welcome: () => null, "sign-up": loadFromApp("app/sign-up.tsx").default, login: loadFromApp("app/login.tsx").default, "reset-password": loadFromApp("app/reset-password.tsx").default, tabs: SignedInTabs },
-    "welcome"
-  );
+  const screens = { welcome: () => null, "sign-up": loadFromApp("app/sign-up.tsx").default, login: loadFromApp("app/login.tsx").default, "reset-password": loadFromApp("app/reset-password.tsx").default, tabs: SignedInTabs };
+  const { TestStack, dispatch, declareRoutes } = createTestStack(screens, "welcome");
+  // app/_layout.tsx guards every screen but the tabs this way.
+  function EntranceGuard() {
+    const { account } = useAuth();
+    React.useEffect(() => declareRoutes(account ? ["tabs"] : Object.keys(screens), { name: "tabs", redirect: true }), [account]);
+    return null;
+  }
   platform.router.push = (href) => dispatch("PUSH", href.slice(1));
   platform.router.replace = (href) => dispatch("REPLACE", href.slice(1));
-  const app = await mount(React.createElement(AuthProvider, null, React.createElement(TestStack)));
+  const app = await mount(React.createElement(AuthProvider, null, React.createElement(TestStack), React.createElement(EntranceGuard)));
   return {
     app,
-    logOut: () =>
-      act(async () => {
-        await auth.signOut();
-        platform.router.replace("/welcome");
-      }),
+    logOut: async () => {
+      await act(() => auth.signOut());
+      await act(() => platform.router.replace("/welcome"));
+    },
   };
 }
 

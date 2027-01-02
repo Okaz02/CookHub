@@ -11,6 +11,7 @@ function stubComponent(name) {
       mountedComponents.set(instance, { name, props });
     });
     React.useLayoutEffect(() => () => mountedComponents.delete(instance), [instance]);
+    React.useImperativeHandle(props.ref, () => ({ measureInWindow: (report) => report(0, 0, 0, 0) }), []);
     const children = typeof props.children === "function" ? props.children({ pressed: false }) : props.children;
     return React.createElement("div", null, children);
   };
@@ -26,7 +27,7 @@ const dismissToast = (id) => {
 const router = {};
 const secureItems = new Map();
 
-const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null });
+const Stack = Object.assign(stubComponent("Stack"), { Screen: ({ options }) => options?.headerRight?.() ?? null, Protected: stubComponent("Protected") });
 const Tabs = Object.assign(stubComponent("Tabs"), { Screen: () => null });
 
 const components = {};
@@ -38,6 +39,12 @@ const FlatListProps = stubComponent("FlatList");
 function FlatList(props) {
   const rows = props.data.map((item, index) => React.createElement(React.Fragment, { key: item.key ?? item.id }, props.renderItem({ item, index })));
   return React.createElement(FlatListProps, props, props.ListHeaderComponent, rows, props.ListFooterComponent);
+}
+
+const SortableGridProps = stubComponent("SortableGrid");
+function SortableGrid(props) {
+  const rows = props.data.map((item, index) => React.createElement(React.Fragment, { key: props.keyExtractor(item) }, props.renderItem({ item, index })));
+  return React.createElement(SortableGridProps, props, rows);
 }
 
 const focusEffects = new Set();
@@ -60,7 +67,7 @@ function leaveAndComeBack() {
 
 module.exports = {
   __esModule: true,
-  default: stubComponent("Icon"),
+  default: Object.assign(stubComponent("Icon"), { Grid: SortableGrid, Handle: ({ children }) => children }),
   ...components,
   FlatList,
   BottomSheet: ({ isPresented, children }) => (isPresented ? children : null),
@@ -86,4 +93,7 @@ module.exports = {
   useFocusEffect,
   leaveAndComeBack,
   useBottomTabBarHeight: () => 0,
+  useAnimatedRef: () => React.useRef(null),
+  useFonts: () => [true, null],
+  FontDisplay: {},
 };

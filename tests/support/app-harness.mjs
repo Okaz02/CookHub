@@ -3,10 +3,12 @@
 // The router pieces that decide which screen stays mounted and which params it reads are expo-router's own.
 import { createRequire, registerHooks } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import ts from "typescript";
+import { fileURLToPath } from "node:url";
 
 const ROOT_URL = new URL("../../", import.meta.url);
+const require = createRequire(new URL("package.json", ROOT_URL));
+// Importing it would make node read its 9 MB once more to list its exports, for every test file.
+const ts = require("typescript");
 const SRC_URL = new URL("src/", ROOT_URL).href;
 const STUBS_URL = new URL("./platform-stubs.cjs", import.meta.url).href;
 
@@ -14,11 +16,14 @@ const STUBBED_MODULES = new Set([
   "react-native",
   "react-native-keyboard-controller",
   "react-native-gesture-handler",
+  "react-native-reanimated",
+  "react-native-sortables",
   "@expo/ui",
   "expo-router",
   "expo-router/stack",
   "expo-router/tabs",
   "expo-clipboard",
+  "expo-font",
   "expo-image-picker",
   "expo-linking",
   "expo-secure-store",
@@ -28,6 +33,8 @@ const STUBBED_MODULES = new Set([
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (STUBBED_MODULES.has(specifier) || specifier.startsWith("@expo/vector-icons")) return { url: STUBS_URL, shortCircuit: true };
+    // metro.config.js leaves the same file out of the app.
+    if (specifier.endsWith("/html_processor.js") && context.parentURL?.includes("/budoux/")) return { url: STUBS_URL, shortCircuit: true };
     if (specifier.startsWith(".") && context.parentURL?.startsWith(SRC_URL)) {
       for (const extension of ["", ".ts", ".tsx"]) {
         const url = new URL(specifier + extension, context.parentURL);
@@ -38,7 +45,7 @@ registerHooks({
   },
   load(url, context, nextLoad) {
     if (!url.startsWith("file:")) return nextLoad(url, context);
-    if (url.endsWith(".png")) return { format: "commonjs", source: `module.exports = ${JSON.stringify(url)};`, shortCircuit: true };
+    if (/\.(png|ttf)$/.test(url)) return { format: "commonjs", source: `module.exports = ${JSON.stringify(url)};`, shortCircuit: true };
     if (!url.startsWith(SRC_URL) || !/\.tsx?$/.test(url)) return nextLoad(url, context);
     const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(url), "utf8"), {
       fileName: fileURLToPath(url),
@@ -94,8 +101,6 @@ globalThis.__DEV__ = false;
 let answerRequest = () => Promise.reject(new Error("serveApi has not been called"));
 globalThis.fetch = (request) => answerRequest(request);
 
-const require = createRequire(new URL("package.json", ROOT_URL));
-
 export const React = require("react");
 const { createRoot } = require("react-dom/client");
 export const platform = require(fileURLToPath(STUBS_URL));
@@ -121,7 +126,13 @@ export const mountedProps = (componentName) => [...platform.mountedComponents.va
 
 export const inputWithPlaceholder = (placeholder) => mountedProps("TextInput").findLast((props) => props.placeholder === placeholder);
 
-const textIn = (node) => (Array.isArray(node) ? node.map(textIn).join("") : typeof node === "string" || typeof node === "number" ? String(node) : node?.props ? textIn(node.props.children) : "");
+export const textIn = (node) => (Array.isArray(node) ? node.map(textIn).join("") : typeof node === "string" || typeof node === "number" ? String(node) : node?.props ? textIn(node.props.children) : "");
+
+export const shownTexts = () => mountedProps("Text").map(({ children }) => textIn(children));
+
+// Everything on the page in reading order, also what components inside a Text add to it.
+const domText = (node) => node.nodeValue || node.childNodes.map(domText).join("");
+export const pageText = () => domText(document.body);
 
 export function buttonLabelled(label) {
   return mountedProps("Pressable").findLast((props) => props.accessibilityLabel === label || textIn(typeof props.children === "function" ? props.children({ pressed: false }) : props.children).includes(label));
@@ -187,5 +198,10 @@ export function createTestStack(screens, initialRouteName, initialParams) {
       )
     );
   }
-  return { TestStack, dispatch, routes: () => stackState.routes };
+  // What a Stack.Protected does when its guard changes: the router drops the screens that are no longer declared.
+  function declareRoutes(declaredNames, replacement) {
+    stackState = stackRouter.getStateForDeclaredRoutes(stackState, declaredNames, replacement);
+    setStackState(stackState);
+  }
+  return { TestStack, dispatch, declareRoutes, routes: () => stackState.routes };
 }

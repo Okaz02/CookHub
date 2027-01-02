@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { act, loadFromApp, mount, mountedProps, platform, React, serveApi } from "./support/app-harness.mjs";
+import { act, loadFromApp, mount, platform, React, serveApi, shownTexts } from "./support/app-harness.mjs";
 
 const { AuthProvider, useAuth } = loadFromApp("context/AuthContext.tsx");
 const { AuthGate } = loadFromApp("components/user/AuthGate.tsx");
@@ -33,7 +33,6 @@ async function openTab() {
   return Object.assign(tab, page);
 }
 
-const shownTexts = () => mountedProps("Text").map((props) => props.children).flat(Infinity);
 const countShown = (text) => shownTexts().filter((shownText) => shownText === text).length;
 
 test("片方のタブでログアウトすると、もう片方のタブの非公開レシピも消える", async () => {

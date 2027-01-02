@@ -20,7 +20,6 @@ export default function Login() {
   const submitLogin = loginForm.submitWith(async ({ username, password }) => {
     try {
       await signIn(username, password);
-      router.replace("/tabs");
     } catch (error) {
       toast.error("ログインできませんでした。", { description: errorReason(error) });
     }
