@@ -37,7 +37,6 @@ test("重さか体積の一方しか分からない材料は、できない換�
 test("登録済みの印は、名前がそのまま登録されている材料だけに付ける", async () => {
   const app = await openWithIngredients([OIL, { ...OIL, id: "partly", name: "わが家のサラダ油", food: { ...OIL.food, exact: false } }]);
   const registeredCount = mountedProps("Icon").filter(({ accessibilityLabel }) => accessibilityLabel === "登録済み").length;
-  const ownNameCount = shownTexts().filter((text) => text === "独自").length;
   await app.unmount();
-  assert.deepEqual([registeredCount, ownNameCount], [1, 1]);
+  assert.equal(registeredCount, 1);
 });

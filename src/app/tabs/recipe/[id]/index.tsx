@@ -432,13 +432,17 @@ function IngredientRow({ ingredient, shownUnit, isUnitMenuOpen, onToggleUnitMenu
   const isConvertible = unitChoices.length > 1 && ingredient.amount !== null;
   const convertedAmount = shownUnit && shownUnit !== ingredient.unit ? convertAmount(ingredient, shownUnit) : null;
   const amountText = convertedAmount ?? formatIngredientAmount(ingredient);
+  const nameCell = (
+    <View style={styles.ingredientNameCell}>
+      <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
+      {ingredient.food?.exact && <RegisteredNameMark />}
+    </View>
+  );
 
   if (!isConvertible) {
     return (
       <View style={[styles.ingredientItem, styles.ingredientRow]}>
-        <View style={styles.ingredientNameCell}>
-          <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
-        </View>
+        {nameCell}
         <Text preset="body" style={styles.ingredientAmount}>{amountText || "適量"}</Text>
       </View>
     );
@@ -447,10 +451,7 @@ function IngredientRow({ ingredient, shownUnit, isUnitMenuOpen, onToggleUnitMenu
   return (
     <View style={styles.ingredientItem}>
       <View style={styles.ingredientRow}>
-        <View style={styles.ingredientNameCell}>
-          <Text preset="body" style={styles.ingredientName}>{ingredient.name}</Text>
-          <RegisteredNameMark isRegistered={ingredient.food?.exact ?? false} />
-        </View>
+        {nameCell}
         <Pressable
           style={({ hovered, pressed }) => [styles.amountButton, (hovered || pressed) && pressedStyles.dim]}
           onPress={onToggleUnitMenu}

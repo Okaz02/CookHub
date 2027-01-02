@@ -399,7 +399,7 @@ function IngredientNameInput({ rowIndex }: { rowIndex: number }) {
       onChangeText={changeName}
       placeholder="材料名"
       maxLength={MAX_NAME_LENGTH}
-      trailing={ingredientName.trim() ? <RegisteredNameMark isRegistered={isRegistered} /> : null}
+      trailing={isRegistered ? <RegisteredNameMark /> : null}
     />
   );
 }
