@@ -88,8 +88,11 @@ export async function saveMembers(recipeId: RecipeId, savedMembers: Member[], ed
 export const deleteRecipe = (recipeId: RecipeId, accessToken: string) =>
     readApiData(apiClient.DELETE("/api/recipes/{id}", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
 
-export const forkRecipe = (recipeId: RecipeId, accessToken: string) =>
-    readApiData(apiClient.POST("/api/recipes/{id}/fork", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));
+export const forkRecipe = (recipeId: RecipeId, accessToken: string, commitId?: string) => {
+    const headers = bearerAuthHeaders(accessToken);
+    if (commitId === undefined) return readApiData(apiClient.POST("/api/recipes/{id}/fork", { params: { path: { id: recipeId } }, headers }));
+    return readApiData(apiClient.POST("/api/recipes/{id}/commits/{commitId}/fork", { params: { path: { id: recipeId, commitId } }, headers }));
+};
 
 export const fetchCollaborators = (recipeId: RecipeId, accessToken: string) =>
     readApiData(apiClient.GET("/api/recipes/{id}/collaborators", { params: { path: { id: recipeId } }, headers: bearerAuthHeaders(accessToken) }));

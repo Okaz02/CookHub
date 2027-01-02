@@ -10,10 +10,10 @@ export function useCreateArrangement() {
   const router = useRouter();
   const [arrangingRecipeId, setArrangingRecipeId] = useState<RecipeId | null>(null);
 
-  async function createArrangement(recipeId: RecipeId) {
+  async function createArrangement(recipeId: RecipeId, commitId?: string) {
     setArrangingRecipeId(recipeId);
     try {
-      const arrangement = await forkRecipe(recipeId, accessToken);
+      const arrangement = await forkRecipe(recipeId, accessToken, commitId);
       router.push({ pathname: "/tabs/post/write", params: { id: arrangement.id } });
     } catch (error) {
       toast.error("アレンジを作れませんでした。", { description: errorReason(error) });

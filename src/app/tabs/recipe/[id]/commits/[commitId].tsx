@@ -8,6 +8,7 @@ import { colors, spacing } from "@/theme";
 import { Text } from "@/components/ui/Text";
 import { useAuth } from "@/context/AuthContext";
 import { formatCommitDate, fetchRecipeCommitDetail, restoreRecipe } from "@/lib/api-recipe";
+import { useCreateArrangement } from "@/hooks/useCreateArrangement";
 import { useFocusedRequest } from "@/hooks/useFocusedRequest";
 import { confirmAction } from "@/lib/confirm";
 import { RecipeChangesView } from "@/components/recipe/RecipeChangesView";
@@ -28,6 +29,7 @@ export default function CommitDetailScreen() {
   );
   const { data: commit, isLoading } = useFocusedRequest(fetchCommit, "変更内容を読み込めませんでした。");
   const [isRestoring, setIsRestoring] = useState(false);
+  const { createArrangement, arrangingRecipeId } = useCreateArrangement();
 
   async function confirmAndRestoreCommit() {
     if (!commit) return;
@@ -67,6 +69,11 @@ export default function CommitDetailScreen() {
       {commit.snapshot !== null && commit.permissions.push && (
         <View style={styles.section}>
           <Button label="この時点の作り方に戻す" size="lg" onPress={confirmAndRestoreCommit} isLoading={isRestoring} />
+        </View>
+      )}
+      {commit.snapshot !== null && !commit.permissions.member && (
+        <View style={styles.section}>
+          <Button label="この版をアレンジ" icon="fork-right" size="lg" onPress={() => createArrangement(recipeId, commit.sha)} isLoading={arrangingRecipeId !== null} />
         </View>
       )}
     </Screen>

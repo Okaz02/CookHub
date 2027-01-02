@@ -1306,6 +1306,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/{id}/commits/{commitId}/fork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["RecipeId"];
+                commitId: components["parameters"]["CommitId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** その時点の内容を複製（アレンジ。できたレシピは非公開） */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["RecipeId"];
+                    commitId: components["parameters"]["CommitId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                201: components["responses"]["SavedRecipe"];
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/{id}/commits/{commitId}/restore": {
         parameters: {
             query?: never;
