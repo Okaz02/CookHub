@@ -1,4 +1,5 @@
 import { FontDisplay, useFonts } from "expo-font";
+import { Platform, type TextStyle } from "react-native";
 import { Stack } from "expo-router/stack";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -6,7 +7,8 @@ import { Toaster } from "sonner-native";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { fontFamily } from "@/theme";
 
-const toastTextStyle = { fontFamily, fontWeight: "400" } as const;
+// A toast takes only plain text, so here the browser itself has to find the phrases.
+const toastTextStyle: TextStyle = { fontFamily, fontWeight: "400", ...Platform.select({ web: { wordBreak: "auto-phrase" } as TextStyle }) };
 
 function RootStack() {
   const { account } = useAuth();

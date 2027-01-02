@@ -58,6 +58,6 @@ const styles = StyleSheet.create({
   multilineInput: {
     lineHeight: textStyles.body.lineHeight,
     textAlignVertical: "center",
-    ...Platform.select({ web: { fieldSizing: "content", alignContent: "center" } as TextStyle }),
+    ...Platform.select({ web: { fieldSizing: "content", alignContent: "center", wordBreak: "auto-phrase" } as TextStyle }),
   },
 });
